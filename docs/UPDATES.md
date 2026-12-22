@@ -8,12 +8,13 @@
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.3-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.4-win-x64.zip'
 ```
 
 ## 之后的版本
 
 - 启动并完成首次确认后，电脑首页显示检查结果。点版本栏可以看当前版本、主分支提交、每次检查时间、更新日志和再次检查按钮。代码提交和正式发布分开处理。只有新提交时，程序只提示源码变化。
+- 自 0.4.4 起，GitHub 接口[限制请求](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)时，程序会记住可重试时间。即使重新启动也会等到该时间之后再查源码。这时仍可点「检查更新」，程序会从[最新正式发布链接](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)读取签名清单。无法访问源码接口时，不会显示源码一致。限流结束后可再次点击检查，或在下次启动时核对。0.4.3 若已受限，等网络恢复或手动安装 0.4.4。
 - 有更高版本的正式包时，应用验证与内置公钥匹配的 Ed25519 清单。点「更新并重启」并确认，才下载、核对大小与 SHA-256。签名、版本、项目、包名和来源任一不符合要求都会停止。请在退出游戏后更新，手机与平板会短时断开。
 - 更新先在同级目录完整解压，核对文件清单，再退出应用并替换文件夹。旧版保留在旁边的 `Star-Latitude-backup-版本-编号`。新控制台与仪表模块未正常启动时，更新器会尝试恢复并重新打开旧程序。请预留压缩包、新程序与备份需要的磁盘空间。
 - 目录里有额外文件、链接、权限不足或文件被占用时会停止。保留个人资料，将正式 ZIP 解压到新的空目录。离线或 GitHub 限流不会阻止继续使用已安装的版本。
@@ -34,6 +35,6 @@ $check.ExitCode
 
 ## English
 
-Download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
+Download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. From 0.4.4 the stable release link also works during API rate limits. Retry the source check after the displayed time or on the next launch. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
 
 Exit the game before updating. Keep personal files out of the installation directory. A previous installation is retained alongside the upgraded folder. If the new application fails its startup check, the updater tries to restore the previous version. You can also quit and open the executable from the backup. User profiles are separate from the application backup.

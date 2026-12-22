@@ -39,7 +39,7 @@ function assetUrl(tag,name){
  return repo+'/releases/download/'+tag+'/'+name
 }
 const trusted=new Set(['api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'])
-async function get(url,{fetcher=globalThis.fetch,headers={},signal}={}){
+async function get(url,{fetcher=globalThis.fetch,headers={},signal,redirect}={}){
  for(let i=0;i<5;i++){
   const target=new URL(url)
   if(target.protocol!=='https:'||target.port||target.username||target.password||!trusted.has(target.hostname))reject()
@@ -50,6 +50,7 @@ async function get(url,{fetcher=globalThis.fetch,headers={},signal}={}){
    await r.body?.cancel()
    if(!next)reject()
    url=new URL(next,target).href
+   redirect?.(target.href,url)
    continue
   }
   return r
@@ -73,17 +74,54 @@ async function small(r,limit){
  await read(r,limit,b=>{a.push(b)})
  return Buffer.concat(a).toString('utf8')
 }
-// Cache only validated IDs and ETags. A cached tag still requires a new signed manifest.
+// Cache only validated IDs, ETags and REST retry time. A cached tag still requires a new signed manifest.
 function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}){
  if(!sem(version))reject()
  const headers={'accept':'application/vnd.github+json','x-github-api-version':'2022-11-28'}
+ // Only REST observes this cooldown. The documented latest release link is
+ // public and is verified independently of the source API and its cache.
+ const resumeAt=()=>Number.isSafeInteger(cache.apiResume)&&cache.apiResume>Date.now()&&cache.apiResume<=Date.now()+86401000?cache.apiResume:0
+ function observe(r){
+  if(r.status!==403&&r.status!==429)return
+  const now=Date.now(),retry=r.headers.get('retry-after')
+  const reset=r.headers.get('x-ratelimit-remaining')==='0'?Number(r.headers.get('x-ratelimit-reset'))*1000:0
+  const at=retry&&/^\d+$/.test(retry)?now+Number(retry)*1000:Date.parse(retry||'')
+  const times=[reset,at].filter(t=>Number.isSafeInteger(t)&&t>now)
+  const until=times.length?Math.max(...times)+1000:now+60000
+  cache.apiResume=Math.max(resumeAt(),Math.min(now+86400000,until))
+ }
+ async function releaseLink(data,reason){
+  // Bind the signature to the exact repository tag GitHub selected. A
+  // redirect to another release, repository or file must never select a build.
+  let tag=''
+  try{
+   const start=repo+'/releases/latest/download/'+signedName
+   const response=await get(start,{fetcher,signal:AbortSignal.timeout(24000),redirect:(from,to)=>{
+    if(from===start){
+     const candidate=new URL(to).pathname.split('/').at(-2)
+     if(!validTag(candidate)||assetUrl(candidate,signedName)!==to)reject()
+     tag=candidate
+    }
+   }})
+   const signed=await small(response,65536)
+   const m=verify(signed,tag,publicKey)
+   const details={...data,latest:m.tag,viaRelease:true}
+   if(!newer(m.version,version))return {...details,state:data.source==='unknown'?'partial':'current'}
+   return {...details,state:'available',manifest:m}
+  }catch(e){
+   return {...data,state:e.reason==='invalid'?'invalid':e.reason==='absent'?'unsigned':reason==='rate'?'rate':'offline'}
+  }
+ }
  async function apiField(id,path,asSha,signal){
+  if(resumeAt())reject('rate')
+  delete cache.apiResume
   const prev=Object.hasOwn(cache,id)&&cache[id]
   const ok=asSha?sha:validTag
   const extra={...headers}
   if(asSha)extra.accept='application/vnd.github.sha'
   if(prev&&ok(prev.value)&&typeof prev.etag==='string'&&/^(W\/)?"[\w\-:.]{1,140}"$/.test(prev.etag))extra['if-none-match']=prev.etag
   const r=await get(api+path,{fetcher,signal,headers:extra})
+  observe(r)
   if(r.status===304&&extra['if-none-match'])return prev.value
   const body=await small(r,asSha?256:512*1024)
   let v
@@ -99,18 +137,22 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}
  }
  async function check(){
   const signal=AbortSignal.timeout(26000)
-  const [head,current,latest]=await Promise.allSettled([
-   apiField('main','/commits/main',true,signal),
-   sha(revision)?revision:apiField('v'+version,'/commits/v'+version,true,signal),
-   apiField('tag','/releases/latest',false,signal)])
-  const data={checked:Date.now(),head:head.value||'',current:current.value||'',latest:latest.value||'',
+  const field=async(...args)=>{
+   try{return {value:await apiField(...args,signal)}}
+   catch(e){return {reason:e.reason||'offline'}}
+  }
+  // Serial requests let us stop immediately on a rate limit.
+  const head=await field('main','/commits/main',true)
+  const current=sha(revision)?{value:revision}:await field('v'+version,'/commits/v'+version,true)
+  const latest=await field('tag','/releases/latest',false)
+  const data={checked:Date.now(),head:head.value||'',current:current.value||'',latest:latest.value||'',resumeAt:resumeAt(),
    source:!head.value||!current.value?'unknown':head.value===current.value?'same':'different'}
   if(!latest.value){
-   const reason=latest.reason?.reason
-   return {...data,state:reason==='absent'&&head.value?'no-release':reason==='invalid'?'invalid':reason==='rate'?'rate':'offline'}
+   if(latest.reason==='rate'||latest.reason==='offline')return releaseLink(data,latest.reason)
+   return {...data,state:latest.reason==='absent'&&head.value?'no-release':latest.reason==='invalid'?'invalid':'offline'}
   }
   const tag=latest.value
-  if(!newer(tag.slice(1),version))return {...data,state:head.value?'current':'partial'}
+  if(!newer(tag.slice(1),version))return {...data,state:data.source==='unknown'?'partial':'current'}
   try{
    const signed=await small(await get(assetUrl(tag,signedName),{fetcher,signal:AbortSignal.timeout(24000)}),65536)
    const m=verify(signed,tag,publicKey)

@@ -92,7 +92,7 @@ async function bytes(fetcher,url,limit){
  const request=new AbortController()
  const end=setTimeout(()=>request.abort(),30000)
  try{
-  const res=await fetcher(url,{method:'GET',headers:{Accept:'application/json,text/plain','User-Agent':'Star-Latitude/0.4.3'},credentials:'omit',redirect:'manual',signal:request.signal})
+  const res=await fetcher(url,{method:'GET',headers:{Accept:'application/json,text/plain','User-Agent':'Star-Latitude/0.4.4'},credentials:'omit',redirect:'manual',signal:request.signal})
   if(res.status!==200||!res.body||Number(res.headers?.get('content-length'))>limit){
    await res.body?.cancel?.()
    throw Error('unavailable')

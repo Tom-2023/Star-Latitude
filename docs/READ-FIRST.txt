@@ -1,4 +1,4 @@
-星纬 · STAR LATITUDE   |   Pilot 04c   |   0.4.3   |   Windows x64
+星纬 · STAR LATITUDE   |   Pilot 04c   |   0.4.4   |   Windows x64
 
 完整解压到独立文件夹。退出旧版托盘入口后，打开 Star Latitude.exe。
 请勿移动单个 EXE 或直接覆盖旧目录。压缩包和个人文件请放在程序目录外。

@@ -5,7 +5,8 @@ const notes=require('./update-notes.json')
 const {feed,sha,systemFetch}=require('./update-feed.cjs')
 const {version}=notes
 const pause=t=>new Promise(r=>setTimeout(r,t))
-const topics=new Set(['guide',...notes.history[0].changes.map(row=>row[1])])
+const history=notes.history.map(h=>({version:h.version,keys:h.changes.filter(row=>row[0]!=='baseline').map(row=>row[1])}))
+const topics=new Set(['guide',...history.flatMap(h=>h.keys)])
 function stateStore(dir){
  const file=path.join(dir,'updates.json')
  let cache={},events=[],viewed={}
@@ -19,7 +20,14 @@ function stateStore(dir){
    }
   }
  }catch{}
- const read=new Set(Array.isArray(viewed[version])?viewed[version].filter(k=>topics.has(k)):[])
+ // Preserve read state only as far back as the last change to that topic.
+ const read=new Set(),pending=new Set(topics)
+ for(const h of history){
+  const keys=viewed[h.version]
+  if(Array.isArray(keys))for(const k of keys)if(pending.has(k))read.add(k)
+  pending.delete('guide')
+  for(const k of h.keys)pending.delete(k)
+ }
  function save(){
   try{
    fs.mkdirSync(dir,{recursive:true})

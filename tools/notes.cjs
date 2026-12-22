@@ -20,7 +20,7 @@ function write(filename,lines){
 assert.equal(notes.version,notes.history[0].version);
 assert.equal(notes.version,require('../star-big-title-0.3.0/build/windows.cjs').extraMetadata.version);
 const log=['# 星纬更新记录 · Changelog','','[下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)',''];
-const labels={new:'新增 · Added',fix:'修复 · Fixed',change:'调整 · Changed'};
+const labels={new:'新增 · Added',fix:'修复 · Fixed',change:'调整 · Changed',baseline:'基线 · Baseline'};
 const rows=R.entries(I,A);
 for(const h of notes.history){
  log.push('## '+h.version+' · '+h.date,'');

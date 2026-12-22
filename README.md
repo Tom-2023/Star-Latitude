@@ -1,6 +1,6 @@
 # 星纬 · Star Latitude
 
-**Pilot 04c · v0.4.3 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04c · v0.4.4 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -12,9 +12,9 @@
 - 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
 - 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.3/Star-Latitude-0.4.3-win-x64.zip)** · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.3/Star-Latitude-0.4.3-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.4/Star-Latitude-0.4.4-win-x64.zip)** · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.4/Star-Latitude-0.4.4-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。
+首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。0.4.3 如遇 GitHub 限流，可以稍后重查，或手动下载 0.4.4 完整包。0.4.4 起在限流时单独核验正式包。
 
 [查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
 
@@ -96,7 +96,7 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. Download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.3), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The optional Android shell is built and signed locally.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. Download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.4), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The optional Android shell is built and signed locally.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 

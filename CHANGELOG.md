@@ -2,6 +2,13 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.4.4 · 2026-12-23
+
+### 修复 · Fixed
+
+- **updates** GitHub 接口限流或不可达时，改由正式发布页核验签名清单。限流等待期间暂停源码请求，显示可重查的时间。 If the GitHub API is rate limited or unreachable, verify the signed manifest through the stable release link. Source requests pause until the displayed retry time.
+- **updates** 升级后只给有新变化或尚未查看的功能标红。点开条目可查看对应版本的说明。 Keep read status for unchanged features. Open a marked topic to see the relevant release notes.
+
 ## 0.4.3 · 2026-12-23
 
 ### 新增 · Added
@@ -32,3 +39,7 @@
 - **geodb** 站点资料可按需同步。自动合并休息站后缀与星门旧称，区分三种 QV 站。同步失败保留本机资料。 Optional site sync merges old rest-stop and gateway aliases, distinguishes three QV station types and preserves the local index on failure.
 
 ## 0.2.1 · 2026-12-22
+
+### 基线 · Baseline
+
+- **start** Pilot 04b 公开源码基线。首次使用软件内更新需先安装 04c。 Pilot 04b source snapshot. Install 04c once to enable in-app updates.

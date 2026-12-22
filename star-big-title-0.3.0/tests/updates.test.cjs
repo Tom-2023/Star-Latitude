@@ -93,3 +93,81 @@ test('read indicators survive relaunch, stay per-topic and reset on new releases
  fs.writeFileSync(path.join(dir,'StarLatitude.release'),[project,version,local].join('\n'))
  assert.equal(identity(dir),local)
 })
+function limited({status=403,headers={},cache={},redirect,manifest=signed(),installed=version,apiDown=false,linkDown=false}={}){
+ const calls=[]
+ const start='https://github.com/'+project+'/releases/latest/download/'+signedName
+ const dest=start.replace('/latest/download/','/download/'+tag+'/')
+ const client=feed({version:installed,revision:local,cache,publicKey:pair.publicKey,fetcher:async(url,opt)=>{
+  calls.push(url)
+  assert.equal(opt.credentials,'omit');assert.equal(opt.method,'GET')
+  if(url.startsWith(api+'/')){
+   if(apiDown)throw Error('unreachable')
+   if(status!==200)return new Response(null,{status,headers})
+   if(url===api+'/commits/main')return new Response(local)
+   return Response.json({tag_name:tag,draft:false,prerelease:false})
+  }
+  if(linkDown)throw Error('link offline')
+  if(url===start)return Response.redirect(redirect||dest)
+  if(url===dest)return new Response(manifest)
+  throw Error('unexpected request')
+ }})
+ return {client,calls,cache,start,dest}
+}
+test('respect the REST reset across launches and check the stable signature separately',async t=>{
+ const dir=temp(t),a=stateStore(dir)
+ const reset=Math.floor(Date.now()/1000)+360
+ const h=limited({cache:a.cache,headers:{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(reset)}})
+ const r=await h.client.check()
+ assert.equal(r.state,'available');assert.equal(r.manifest.version,incoming)
+ assert.equal(r.source,'unknown');assert.equal(r.viaRelease,true)
+ assert.equal(r.resumeAt,reset*1000+1000)
+ assert.deepEqual(h.calls,[api+'/commits/main',h.start,h.dest])
+ a.log(r.state)
+ const cache=stateStore(dir).cache
+ const next=limited({cache,status:200,installed:incoming})
+ const same=await next.client.check()
+ assert.equal(same.state,'partial');assert.equal(same.latest,tag)
+ assert.equal(same.manifest,undefined);assert.deepEqual(next.calls,[h.start,h.dest])
+ cache.apiResume=Date.now()-1000
+ const ok=await next.client.check()
+ assert.equal(ok.state,'current');assert.equal(ok.source,'same')
+ assert.equal(ok.resumeAt,0);assert.equal(cache.apiResume,undefined)
+ assert.deepEqual(next.calls.slice(2),[api+'/commits/main',api+'/releases/latest'])
+})
+test('429 retry-after, unavailable API and failure of the public release link',async()=>{
+ for(const [value,minimum] of [['90',90000],[new Date(Date.now()+125000).toUTCString(),123000],['invalid',60000]]){
+  const h=limited({status:429,headers:{'retry-after':value}}),start=Date.now()
+  const info=await h.client.check()
+  assert.ok(info.resumeAt>=start+minimum);assert.equal(info.state,'available')
+ }
+ assert.equal((await limited({apiDown:true}).client.check()).state,'available')
+ assert.equal((await limited({apiDown:true,linkDown:true}).client.check()).state,'offline')
+ assert.equal((await limited({linkDown:true}).client.check()).state,'rate')
+})
+test('require a stable tag, same project and authentic signature on the release link',async()=>{
+ const h=limited()
+ for(const redirect of [h.dest.replace(project,'other/project'),h.dest.replace(tag,'v4.0.0-rc'),h.dest+'?debug',h.dest.replace('https:','http:')]){
+  const trial=limited({redirect})
+  const r=await trial.client.check()
+  assert.equal(r.state,'invalid');assert.equal(r.manifest,undefined)
+  assert.deepEqual(trial.calls,[api+'/commits/main',h.start])
+ }
+ const damaged=JSON.parse(signed());damaged.signature=Buffer.alloc(64).toString('base64')
+ for(const manifest of ['{}',' '.repeat(65537),JSON.stringify(damaged),signed({...payload,tag:'v2.0.0'}),signed({...payload,project:'other/project'})]){
+  const r=await limited({manifest}).client.check()
+  assert.equal(r.state,'invalid');assert.equal(r.manifest,undefined)
+ }
+ const older=await limited({installed:'9.0.0'}).client.check()
+ assert.equal(older.state,'partial');assert.equal(older.manifest,undefined)
+})
+test('unread markers survive an upgrade until the specific topic changes',t=>{
+ const dir=temp(t),f=path.join(dir,'updates.json')
+ fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['guide','updates','armory','unknown']}}))
+ const a=stateStore(dir)
+ assert.deepEqual([...a.read],['armory'])
+ assert.equal(a.seen('fly'),true)
+ const again=stateStore(dir)
+ assert.ok(again.read.has('fly'));assert.ok(again.read.has('armory'))
+ assert.ok(!again.read.has('updates'));assert.ok(again.seen('updates'))
+ assert.ok(stateStore(dir).read.has('updates'))
+})

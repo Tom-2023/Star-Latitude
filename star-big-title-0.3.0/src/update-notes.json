@@ -2,9 +2,27 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "edition": "Pilot 04c",
   "history": [
+    {
+      "version": "0.4.4",
+      "date": "2026-12-23",
+      "changes": [
+        [
+          "fix",
+          "updates",
+          "GitHub 接口限流或不可达时，改由正式发布页核验签名清单。限流等待期间暂停源码请求，显示可重查的时间。",
+          "If the GitHub API is rate limited or unreachable, verify the signed manifest through the stable release link. Source requests pause until the displayed retry time."
+        ],
+        [
+          "fix",
+          "updates",
+          "升级后只给有新变化或尚未查看的功能标红。点开条目可查看对应版本的说明。",
+          "Keep read status for unchanged features. Open a marked topic to see the relevant release notes."
+        ]
+      ]
+    },
     {
       "version": "0.4.3",
       "date": "2026-12-23",
