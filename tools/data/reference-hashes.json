@@ -1,0 +1,14 @@
+{
+  "MERIDIAN-1.2/app/src/telemetry/chart-index.cjs": "c19c5abe7ce5307a0d1665652ec08cf8b9099e88c93da713753e9d9c1074381d",
+  "MERIDIAN-1.2/app/src/telemetry/ship-catalog.cjs": "b83c2fd480b89c601c1410f899c59747b63d444e820101df9343de6731ffe12f",
+  "MERIDIAN-1.2/app/src/telemetry/service-catalog.cjs": "92e47a8222d29b4f01efbc2b3c8ef8225e9993e92f38040450804e86472ca231",
+  "MERIDIAN-1.2/app/src/renderer/v5/atlas-data.js": "0e744914a1eec9162a50836573369f0c68984da0c5834d7b194b4ccf6d01b7ae",
+  "MERIDIAN-1.2/app/src/renderer/v5/flight-roster.js": "80d9463b022d456b40c509676ee0460cce6665fe2ab811ebd4f5a3086ad29c50",
+  "MERIDIAN-1.2/app/src/renderer/v5/sites-5.js": "9b9e187b8e72c8f92a7a3f96a3742595e5105f2cdad273ad3ad27544a49b648b",
+  "MERIDIAN-1.2/app/src/renderer/v5/mining-data.js": "c64b5f99e26d446a728b36ad8ba3762dbae250137081b001065545b712d0e1a5",
+  "MERIDIAN-1.2/app/src/renderer/v5/recovery-centres.js": "62bcd00894e48403e8d79d2aed2cdc38a379fba1bf0d5441decf8d422c99df1f",
+  "MERIDIAN-1.2/app/src/renderer/v5/coordinates.js": "f5b980316a82c564a35e58a92000484d9feeda4b421dbab70184c746e0984b52",
+  "star-big-title-0.3.0/src/data/sites-5.json": "eaf7bc2fef71442ff600bc0ad0c6a7c03dabda600172bf1e90708a0ec0b75b7f",
+  "star-big-title-0.3.0/src/data/locations.json": "5f2a51a47a7ac876de98e2cda05d37f9f3f91c8c6279f813d716f54bfbf150c0",
+  "star-big-title-0.3.0/src/data/location-industry-data.json": "814d53d7764fb1896f445af5fa753f0e77364cf7f7c0815b25eb4cdf1708b276"
+}

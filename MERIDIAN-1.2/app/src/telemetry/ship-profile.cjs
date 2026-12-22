@@ -1,0 +1,37 @@
+// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+'use strict';
+const catalog=require('./ship-catalog.cjs');
+const deckIndex=require('../renderer/v5/ship-layouts.js');
+const manufacturers=new Map(catalog.map(r=>[r.code,r.manufacturer]));
+const normalize=value=>String(value||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/mk(iv|iii|ii|i|v)(?=[a-z]|$)/g,(_,n)=>'mk'+({iv:4,iii:3,ii:2,i:1,v:5})[n]);
+const exact=new Map(), loose=new Map();
+function register(table,key,row){
+ if(key)table.set(key,table.has(key)&&table.get(key)!==row?null:row);
+}
+for(const row of catalog){
+ const n=normalize(row.name);
+ const extra=({c2hercules:['starLifterC2','herculesC2','c2'],m2hercules:['starLifterM2','herculesM2','m2'],a2hercules:['starLifterA2','herculesA2','a2'],mercury:['mercurystarrunner','msr'],'890jump':['890j'],auroramk2:['aurora2'],cutlassblack:['cutlass'],gladius:['gladiusbase'],guardian:['guardianbase'],constellationmk4andromeda:['constellation']})[n]||[];
+ for(const prefix of ['',row.code,normalize(row.manufacturer)]){
+  for(const alias of [n,...extra.map(normalize)])register(exact,prefix+alias,row);
+  register(loose,prefix+n.replace(/mk[1-5]/g,''),row);
+ }
+}
+function shipProfile(ship){
+ if(!ship)return {};
+ const hits=[ship.className,ship.name].map(normalize).filter(Boolean);
+ const lookup=table=>hits.map(value=>table.get(value)||table.get((ship.makerKey||'')+value)).find(Boolean);
+ // Match a specific game class before generic or translated display names.
+ const hull=deckIndex.identify(ship),kit=deckIndex.configuration(ship);
+ const deckKit=kit.module||kit.medPort&&'tier'+kit.medPort;
+ const row=hull?exact.get(normalize(hull.name)):lookup(exact)||lookup(loose);
+ if(!row&&hull){
+  const parent=hull.base&&exact.get(normalize(deckIndex.byId.get(hull.base)?.name));
+  return {nameZh:hull.zh,nameEn:hull.name,makerKey:hull.code,manufacturer:manufacturers.get(hull.code),
+   role:hull.role||parent?.role,size:parent?.size,padType:parent?.padType,
+   lengthM:Number(hull.length)||parent?.lengthM,cargoScu:typeof hull.capacity==='number'&&hull.capacity>=0?hull.capacity:undefined};
+ }
+ if(!row)return {};
+ return {...(deckKit?{deckKit}:{}),nameZh:row.nameZh,nameEn:row.name,makerKey:row.code,manufacturer:row.manufacturer,role:row.role,size:row.size,padType:row.padType,lengthM:row.lengthM,
+    cargoScu: typeof row.cargoScu==='number'&&row.cargoScu>=0?row.cargoScu:undefined};
+}
+module.exports={shipProfile};

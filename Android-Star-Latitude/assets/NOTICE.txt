@@ -1,0 +1,5 @@
+Star Latitude Mobile 0.2.1 beta. Free, unofficial local-network display for Star Latitude PC.
+Includes the unmodified ZXing core 3.5.3 library for offline QR recognition.
+Copyright ZXing authors. https://github.com/zxing/zxing
+Apache License, Version 2.0. See ZXing-Apache-2.0.txt.
+Interface and data sources served by the paired PC are documented under Credits in Star Latitude. This beta includes no game media or telemetry credentials.

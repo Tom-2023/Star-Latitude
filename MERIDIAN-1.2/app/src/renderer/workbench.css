@@ -1,0 +1,382 @@
+/* Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE. */
+/* Navigation and industrial reference panels. Scales to the local display. */
+/* MIRAI Guardian MX. Staggered emissive panels and an outward shutter. */
+.ship-boot[data-mx=true]{background:transparent;animation:none;--speed:4.58s;--mx-w:min(48cqw,67cqh);overflow:hidden}
+.ship-boot[data-mx=true]::before,.ship-boot[data-mx=true] .boot-axis,.mx-flare,.mx-glass[hidden]{display:none}
+.ship-boot>.mx-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;background:transparent}
+.ship-boot[data-mx=true] .boot-face{width:88cqw;gap:0;height:calc(var(--mx-w)*.27);transform:translateY(-2.4cqh);overflow:visible}
+.ship-boot[data-mx=true] .boot-emblem{width:var(--mx-w);height:100%;overflow:visible;animation:none}
+.ship-boot[data-mx=true] .boot-logo,.ship-boot[data-mx=true] .mx-flare{position:absolute;left:0;top:50%;width:100%;height:var(--mx-w);transform:translateY(-50%);max-width:none;max-height:none;object-fit:contain;display:block;filter:invert(1);animation:mxLetters var(--speed) linear both}
+.ship-boot[data-mx=true] .mx-flare{filter:none;animation-name:mxMark}
+.ship-boot[data-mx=true] .boot-rails{left:calc(50% - var(--mx-w)*.45);top:calc(100% + 3.8cqh);height:max(2px,.58cqh);width:calc(var(--mx-w)*.9);background:#8ca9d555;overflow:hidden;animation:mxTrack var(--speed) linear both}
+.ship-boot[data-mx=true] .boot-rails i{display:none}
+.ship-boot[data-mx=true] .boot-rails::after{content:"";position:absolute;inset:0;background:#ff5749;transform-origin:left;animation:mxFill var(--speed) linear both}
+.ship-boot[data-mx=true] .boot-footer{font-size:min(3.05cqw,4.05cqh);top:calc(100% + 7.9cqh);line-height:1.32;letter-spacing:.075em;color:#e1edff;animation:mxName var(--speed) linear both}
+@keyframes mxLetters{0%,29%{opacity:0;clip-path:inset(34% 73% 34% 26%)}39%,68%{opacity:1;clip-path:inset(34% 0 34% 26%)}75%,100%{opacity:0;clip-path:inset(34% 0 34% 26%)}}
+@keyframes mxMark{0%,15%{opacity:0;clip-path:polygon(12% 50%,13% 50%,12% 50%,12% 50%)}18%{opacity:1;clip-path:polygon(15% 43%,19% 43%,8% 57%,7% 57%)}25%,69%{opacity:1;clip-path:polygon(0 33%,26% 33%,26% 67%,0 67%)}75%,100%{opacity:0;clip-path:polygon(0 33%,26% 33%,26% 67%,0 67%)}}
+@keyframes mxTrack{0%,14%,77%,100%{opacity:0}18%,72%{opacity:1}}
+@keyframes mxFill{0%,16%{transform:scaleX(0)}69%,100%{transform:scaleX(1)}}
+@keyframes mxName{0%,37%,74%,100%{opacity:0}46%,68%{opacity:1}}
+@container(max-aspect-ratio:1){.ship-boot[data-mx=true]{--mx-w:70cqw}.ship-boot[data-mx=true] .boot-footer{font-size:4cqw}}
+.cockpit[data-mx=true]{--base:#070a21;--shade:#101a44;--hue:#192b68;--ink:#edf6ff;--accent:#50c7ed;--tip:#d6f6ff;--soft:#93a9d7;--label:#afc7ee;--line:#488ac368;--sub:#27498754;background:radial-gradient(ellipse at 51% 25%,#13265899,transparent 57%),#070a21}
+.cockpit[data-mx=true] .flight-head::after{background:linear-gradient(90deg,#52c9f4 40%,transparent 40% 42%,#4498d6 42% 46%,transparent 46% 48%,#fa5260 48% 50%,transparent 50%)}
+.cockpit[data-mx=true] .flight-status>[data-key]{clip-path:polygon(.6em 0,100% 0,100% calc(100% - .6em),calc(100% - .6em) 100%,0 100%,0 .6em)}
+/* Shared, touch-friendly mining table, internal scroll only. */
+.ops-head .mc-launch,.ops-local .mc-regions{font-size:.94em;color:var(--ink);background:var(--sub);border:1px solid var(--line);padding:.4em .8em;cursor:pointer;min-height:2.1em}
+.ops-head .mc-launch{margin-left:.45em;border-color:var(--accent);color:var(--accent)}
+.ops-unit[data-op=MINING] .ops-local{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:.4em;align-items:center}
+.ops-unit[data-op=MINING] .ops-body{grid-column:1/-1;height:100%;min-height:0;align-self:start;overflow:auto}
+.mine-calc>section{width:min(96%,76em);height:95%;max-height:95%;padding:.12em 1.1em .55em;grid-template-rows:auto auto minmax(0,1fr) auto}
+.mine-calc header{font-size:1.06em;padding:.3em 0;border-bottom:0}.mine-calc header strong{color:var(--ink)}
+.mine-calc nav,.mc-save,.mc-stats{display:flex;align-items:center;gap:.4em}
+.mine-calc nav button,.mc-save button{flex:1;padding:.54em .3em}
+.mine-calc button,.mine-calc input,.mine-calc select{box-sizing:border-box;min-width:0;padding:.47em .7em;font-size:.95em;border-radius:2px;touch-action:manipulation}
+.mine-calc button[aria-pressed=true],.mine-calc .mc-action{color:var(--base);background:var(--accent);border-color:var(--accent)}
+.mine-calc button:disabled{opacity:.45;pointer-events:none}
+.mine-calc main{margin:.55em 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.mc-page{display:grid;align-content:start;gap:.7em;min-width:0;padding-right:.28em}
+.mc-page p{line-height:1.39;margin:.25em 0}
+.mc-page input,.mc-page select{font:600 1.04em var(--face);background:var(--sub);color:var(--ink);border:1px solid var(--line);width:100%;padding:.46em;outline-color:var(--accent);user-select:text}
+.mc-page option{color:var(--ink);background:var(--base)}
+.mc-page input::placeholder{color:var(--soft);opacity:.77}
+.mc-page label{display:grid;align-content:start;gap:.2em;min-width:0;color:var(--soft);font-size:.93em}
+.mc-main,.mc-split{display:grid;grid-template-columns:1.68fr 1fr;gap:1em}
+.mc-split{grid-template-columns:1fr 1.1fr}
+.mc-fields,.mc-filters,.mc-oregrid{display:grid;align-content:start;gap:.45em .6em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mc-split .mc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc-report,.mc-explain,.mc-stats{background:var(--sub);border-left:2px solid var(--accent);padding:.65em .86em;min-width:0}
+.mc-report b,.mc-explain b,.mc-stats b,.mc-subhead{color:var(--accent);font-size:1.09em}
+.mc-report strong{display:block;font-size:1.25em;line-height:1.27;margin:.08em 0}
+.mc-report p,.mc-explain p,.mc-muted,.mine-calc footer span{color:var(--soft);font-size:.9em;line-height:1.45}
+.mc-report button{margin-top:.25em}
+.mc-tip,.mc-logbar{line-height:1.45;color:var(--ink);font-size:.96em}
+.mc-chart,.mc-specs,.mc-records{min-width:0;overflow:auto}
+.mc-page table{border-collapse:collapse;width:100%;margin-bottom:.58em;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums;font-size:.95em}
+.mc-page th,.mc-page td{padding:.46em .5em;border-bottom:1px solid var(--line)}
+.mc-page th{color:var(--soft);font-weight:500;background:var(--sub)}
+.mc-hi{color:var(--accent);background:var(--sub)}
+.mc-specs tbody tr{cursor:pointer}.mc-specs tbody tr:hover{background:var(--sub)}
+.mc-filters{grid-template-columns:1.4fr .84fr 1.1fr}
+.mc-subhead{margin-bottom:.45em}
+.mc-oregrid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:.66em}
+.mc-rock{display:grid;grid-template-columns:1fr auto;gap:.35em;align-items:center;text-align:left}
+.mc-rock meter{width:100%;grid-column:1/-1;height:.49em;appearance:none;background:var(--line)}
+.mc-rock meter::-webkit-meter-bar{border:0;background:transparent}.mc-rock meter::-webkit-meter-optimum-value{background:currentColor}
+.mc-stats{flex-wrap:wrap}.mc-stats p{width:100%;font-size:.94em;color:var(--soft)}
+.mc-stats .mc-caution,.mc-save button[data-result=boom]{color:#ff8369}
+.mc-feedback{color:var(--accent)}.mc-feedback:empty{display:none}
+.mine-calc footer{padding-top:.44em;border-top:1px solid var(--line);gap:.48em}
+.mine-calc footer span{margin-right:auto;flex:1;min-width:0}.mine-calc footer button{white-space:nowrap}
+@container(max-aspect-ratio:6/5){
+ .ops-unit[data-op=MINING] .ops-head>b{display:none}.ops-unit[data-op=MINING] .ops-head{gap:.22em}
+ .ops-head .mc-launch{margin-left:0;font-size:.89em;padding:.4em .48em}
+ .ops-unit[data-op=MINING] .ops-local{max-height:none}
+ .mine-calc>section{padding:.25em .7em .65em}.mine-calc nav{gap:.22em}.mine-calc nav button{font-size:.86em;min-height:3em}
+ .mc-main,.mc-split,.mc-oregrid{grid-template-columns:1fr}
+ .mc-fields,.mc-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mc-filters>label:first-child{grid-column:1/-1}.mc-page th,.mc-page td{padding:.6em .32em}
+ .mc-page select,.mc-page input{min-height:2.78em}
+ .mc-save button{font-size:.84em;min-height:3em}
+ .mc-page table{font-size:.9em}.mine-calc footer span{font-size:.82em}
+}
+@media(max-height:430px) and (orientation:landscape){.mine-calc{font-size:clamp(11px,3.5vh,15px)}}
+.ship-boot{pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.ship-boot[hidden]{pointer-events:none}
+.ship-boot[data-maker=orig]{background:radial-gradient(ellipse at 50% 30%,#17365366,transparent 62%),#060e1b}
+.ship-boot[data-maker=orig] .boot-rails{overflow:hidden;animation:bootAxis calc(var(--speed)*.2) ease-out both}
+.ship-boot[data-maker=orig] .boot-rails::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,white,transparent);animation:origLight var(--speed) ease-in-out both}
+.ship-boot[data-maker=orig] .boot-footer{animation:origName var(--speed) both;letter-spacing:.1em}
+@keyframes origLight{0%,14%{transform:translateX(-110%)}62%,100%{transform:translateX(110%)}}
+@keyframes origName{0%,18%,97%,100%{opacity:0}28%,84%{opacity:1}}
+.ship-boot[data-maker=gama] .boot-rails{animation-duration:calc(var(--speed)*.65)}
+.ship-boot[data-maker=drak] .boot-words{animation:bootCrt .4s steps(5) .17s both}
+.ship-boot[data-maker=drak] .boot-rails{animation-duration:calc(var(--speed)*.7)}
+.mine-calc .mc-report{display:flex;flex-direction:column;justify-content:center}
+@container(max-aspect-ratio:6/5){.mine-calc .mc-chart table,.mine-calc .mc-records table{white-space:normal;line-height:1.32}.mc-page td,.mc-page th{overflow-wrap:anywhere}}
+.mc-filters{grid-template-columns:1.02fr 1.16fr 1.13fr .89fr 1.25fr}
+.mc-map table button{padding:.24em .6em;color:var(--accent)}
+@container(max-aspect-ratio:6/5){.mc-filters{grid-template-columns:1fr 1fr}.mc-filters label:first-child{grid-column:auto}.mc-filters label:last-child{grid-column:1/-1}}
+.mc-config{grid-template-columns:1fr 1fr auto;align-items:end}.mc-store{min-height:2.5em;color:var(--accent)!important}.mc-store:hover{color:var(--base)!important}
+.mc-fittings{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.6em,1fr));gap:.5em}
+.mc-details>summary{padding:.6em .45em;color:var(--accent);cursor:pointer;border-block:1px solid var(--line)}
+.mc-details[open]>summary{margin-bottom:.6em}
+.mc-person{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.3em,1fr));gap:.4em}
+.mc-details .mc-fields{margin-bottom:.55em}
+@container(max-aspect-ratio:6/5){
+ .mine-calc>section{height:96%;max-height:96%;width:96%;padding:.25em .75em .55em}
+ .mine-calc .mc-page{gap:.85em}
+ .mc-config{grid-template-columns:1fr 1fr}
+ .mc-config button{grid-column:1/-1}
+ .mc-fittings{grid-template-columns:1fr}
+ .mc-page label{font-size:.92em;gap:.27em}
+ .mc-fields{gap:.7em}
+ .mc-chart table,.mc-records table,.mc-map table,.mc-specs table{font-size:.86em;white-space:normal}
+ .mine-calc footer .mc-action{min-height:2.85em}
+ .mc-oregrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mc-oregrid .mc-rock{grid-template-columns:1fr;gap:.25em;padding:.5em;font-size:.88em}
+ .mc-oregrid .mc-rock b{font-size:1.15em}
+ .mc-person:has(input[data-f=custom]:not([hidden])){gap:.28em}
+}
+.cockpit .flight-pages{grid-row:auto;z-index:7;max-height:80%;overflow:auto}
+.cockpit .flight-pages button[data-page=work]{grid-column:1/-1}
+.cockpit .side-instrument{grid-template-rows:auto minmax(0,1fr) auto;row-gap:.19em;box-sizing:border-box}
+.side-instrument .power-board{grid-template-rows:minmax(0,1fr) auto;min-height:0;gap:.38em;padding:.22em 0}
+.power-board .feed-bus{display:none}
+.power-board .power-grid{grid-template-rows:repeat(2,minmax(0,1fr));min-height:0;gap:.32em}
+.power-board .circuit-leds{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.28em}
+.power-board .circuit-leds>div{gap:.11em;font-size:.76em;line-height:1.12;min-width:0}
+.power-board .circuit-leds [data-state=OK] i,.power-board .circuit-leds [data-state=QT] i{background:var(--accent)}
+.power-board .circuit-leds [data-state="!"] i{background:var(--danger)}
+.power-board .circuit-leds [data-state]::after{content:attr(data-state);font-weight:600;line-height:1}
+.power-board .circuit-leds [data-state=ON]::after,.power-board .circuit-leds [data-state=OK]::after{color:var(--accent)}
+.cockpit .side-instrument .solar-read{position:static;margin:0;padding-top:.12em;line-height:1.14;min-height:0;align-self:end;border-top:1px solid var(--line)}
+.cockpit .power-grid [data-circuit]{padding:.1em .56em;font-size:.91em}
+.power-grid [data-circuit] strong{font-size:1.21em}
+.cockpit .ops-modes button{white-space:nowrap}
+.cockpit .ops-modes button[data-key=flymode]:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.cockpit .ops-head .ops-close{white-space:nowrap}
+@container(max-aspect-ratio:6/5){.cockpit .ops-head .ops-close{font-size:.79em}.ops-unit .ops-head b{display:none}.ops-unit .ops-head .ops-modes button{font-size:.83em;padding:.2em .36em}.ops-head .mc-launch{padding:.27em .38em}.ops-unit .ops-head{gap:.18em}}
+@container(min-aspect-ratio:2.24){.power-board .circuit-leds [data-state]::after{display:none}}
+/* Match the progress sweep to each complete sequence, including the final reveal. */
+.ship-boot:not([hidden]){pointer-events:auto;touch-action:manipulation}
+.ship-boot[data-mx=false] .boot-rails{animation:slLoad var(--speed) linear both}
+.ship-boot[data-mx=false]:not([data-maker=mrai],[data-maker=orig],[data-maker=gama]) .boot-rails{animation-timing-function:steps(16,end)}
+.ship-boot[data-mx=false][data-maker=orig] .boot-rails{background:linear-gradient(90deg,#427182,#83ccdf 55%,#f1ffff);height:max(1.5px,.32cqh)}
+@keyframes slLoad{0%,8%{clip-path:inset(0 100% 0 0)}84%,100%{clip-path:inset(0 0 0 0)}}
+html[lang=en] :is(.control-key,.ops-modes button,.circuit-leds>div,.flight-pages button,.power-grid button,.flight-key) small{font-size:.94em;line-height:1.15}html[lang=en] .circuit-leds div span:not(:empty)+small,html[lang=en] .control-key b:not(:empty)+small{display:none}html[lang=en] .control-key b{font-size:.9em}html[lang=en] .circuit-leds span{font-size:.85em}html[lang=en] :is(.flight-key,.control-key,.walk-frame button,.ops-work button,.industry-panel button){overflow-wrap:anywhere}
+.map-detail.atlas{font:500 clamp(12px,min(1.74vw,3.38vh),28px)/1.25 B,"Microsoft YaHei UI",sans-serif;grid-template-rows:12% minmax(0,1fr) 8.6%;isolation:isolate;z-index:23;overscroll-behavior:none;overflow:hidden;padding:0 2.15vw;container-type:normal}
+.map-detail.atlas[hidden]{display:none!important}
+.map-detail.atlas>header,.map-detail.atlas>footer{gap:.85em;min-width:0}
+.atlas>header .atlas-root{margin-left:auto}
+.atlas>header .nav-back,.atlas>header .atlas-root,.atlas .atlas-action{margin:0;font-size:.94em;min-height:2.3em;white-space:nowrap}
+.atlas>header .atlas-root{margin-left:auto}
+.atlas .map-full{grid-template-columns:minmax(0,1fr) 33%;gap:2.1%;min-height:0;grid-template-rows:minmax(0,1fr);padding:.66em 0}
+.atlas-left,.atlas-right{display:grid;gap:.6em;min-width:0;min-height:0;grid-template-rows:minmax(0,1fr) auto}
+.atlas .nav-large{overflow:visible;position:relative;background:radial-gradient(ellipse at 50% 53%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 77%)}
+.atlas .nav-large svg{position:absolute;width:100%;height:100%;overflow:visible}
+.atlas .nav-large .body-select{cursor:pointer}
+.atlas .nav-large .body-select:hover text{fill:var(--accent)}
+.atlas .nav-large .body-select:hover circle:not([fill="transparent"]){stroke-width:2}
+.atlas .nav-inspect{display:flex;align-items:center;gap:.8em;border-top:1px solid var(--line);padding-top:.6em;min-height:3.45em;min-width:0}
+.atlas .nav-inspect .atlas-art{flex:0 0 19%;display:block}
+.atlas .nav-inspect .atlas-art svg{width:100%;height:3.8em;max-height:13vh}
+.atlas .atlas-caption{min-width:0;flex:1;max-height:5em;overflow:auto;scrollbar-width:thin}
+.atlas .atlas-caption strong,.atlas .atlas-caption span{display:block;font-size:1em;line-height:1.23}
+.atlas .atlas-caption span{font-size:.92em;margin-top:.28em}
+.atlas-right{grid-template-rows:2.8em minmax(0,1fr);border-left:1px solid var(--line);padding-left:1.1em}
+.atlas-search{border:1px solid var(--line);border-left:.2em solid var(--accent);border-radius:0;background:var(--sub);font:inherit;min-width:0;width:100%;color:var(--ink);padding:.6em;user-select:text;touch-action:manipulation}
+.atlas-search::placeholder{color:var(--soft);font-size:.9em}
+.atlas-search:focus,.atlas button:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+.atlas .nav-choices{overscroll-behavior:contain;min-height:0;padding-right:.23em;min-width:0;overflow-x:hidden}
+.atlas .nav-choices button{margin:0 0 .22em;min-height:2.8em;font-size:1em;overflow-wrap:anywhere;border:0;border-bottom:1px solid var(--line);background:transparent}
+.atlas .nav-choices button:active,.atlas .nav-choices [aria-pressed=true]{background:var(--accent);color:var(--base)}
+@media(hover:hover){.atlas .nav-choices button:hover:not([aria-pressed=true]),.atlas button.atlas-action:hover{background:var(--shade);color:var(--ink)}}
+.atlas .nav-row small{display:block;font:.9em/1.28 B,"Microsoft YaHei UI",sans-serif;margin-top:.28em;opacity:.82}
+.atlas .atlas-fine{display:block;color:var(--accent);margin:.52em 0;font-size:.84em;font-weight:600;line-height:1.3}
+.atlas .atlas-quote,.atlas .atlas-ore{border-bottom:1px solid var(--line);padding:.58em .15em;line-height:1.36;overflow-wrap:anywhere}
+.atlas .atlas-quote b,.atlas .atlas-quote strong,.atlas .atlas-quote small{display:block}
+.atlas .atlas-quote strong{font-size:1.27em;color:var(--accent);font-variant-numeric:tabular-nums}
+.atlas .atlas-quote small{font-size:.9em;color:var(--soft)}
+.atlas .atlas-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;position:sticky;top:0;z-index:2;background:var(--base)}
+.atlas .atlas-tabs button{font-size:.91em;text-align:center;padding:.37em .2em;border:1px solid var(--line);min-height:3.1em}
+.atlas .atlas-tabs button:disabled{opacity:.5}
+.atlas>footer b{line-height:1.33;overflow:auto;max-height:2.68em;font-size:1em;min-width:0;color:var(--ink);font-weight:500;scrollbar-width:none}
+.atlas>footer span{flex:none;color:var(--accent);margin-left:auto}
+html[lang=en] .chart-zh{display:none}
+html[lang=en] .chart-en{font-weight:600;transform:translateY(-.72em)}
+@media(max-aspect-ratio:1/1){
+ .map-detail.atlas{font-size:clamp(12px,min(3.46vw,2.55vh),24px);grid-template-rows:max(8%,3.4em) minmax(0,1fr) max(6%,2.8em);padding:0 3.4vw}
+ .atlas>header small{display:none}.map-detail.atlas>header{gap:.38em}.map-detail.atlas>header b{font-size:1em}
+ .atlas>header .atlas-root,.atlas>header .nav-back{padding:.48em;font-size:.87em}
+ .atlas .map-full{grid-template-columns:minmax(0,1fr);grid-template-rows:42% minmax(0,1fr);gap:1em}
+ .atlas-left{gap:0}.atlas-right{border-left:0;padding:0}
+ .atlas .nav-inspect{min-height:3.1em;padding-top:.38em;gap:.52em}
+ .atlas .nav-inspect .atlas-art{flex-basis:16%}
+ .atlas .nav-inspect .atlas-art svg{height:3.1em}
+ .atlas .nav-large text{stroke-width:2.7px}
+ .atlas .nav-choices button{min-height:3.05em}
+ .atlas .atlas-quote{display:grid;grid-template-columns:1fr auto;gap:.2em}
+ .atlas .atlas-quote small{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.atlas *,.orbits *{animation:none!important;transition:none!important}}
+/* Star Latitude 0.2.1 · preflight. Static vector, no launch animation. */
+.departure{position:fixed;inset:0;z-index:5;container-type:size;overflow:hidden;background:#071621;color:#e4f6f6;isolation:isolate;font:500 16px B,"Microsoft YaHei UI","PingFang SC",sans-serif}
+.depart-grid{height:100%;padding:5cqh 6cqw 6cqh;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:54% 46%;background:radial-gradient(ellipse at 75% 51%,#0c304066,transparent 51%),linear-gradient(150deg,#0d2737,#071720 62%);letter-spacing:.035em}
+.depart-grid :is(header,footer){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4cqw}
+.depart-grid header{font:600 clamp(12px,2.35cqmin,28px) B,'Microsoft YaHei UI',sans-serif;letter-spacing:.18em;color:#88ddd6;border-bottom:1px solid #95d8ec3b;padding-bottom:3cqh}
+.depart-grid header span{color:#a3bac8;font-size:.87em;letter-spacing:.085em}
+.depart-grid article,.depart-grid aside{align-self:center;min-width:0}
+.depart-grid aside{text-align:center;color:#88c5d3}
+.depart-grid aside svg{display:block;width:100%;height:52cqh;max-width:48cqw;max-height:65cqh;margin:auto}
+.depart-grid small{display:block;color:#91b5c5;font-size:clamp(11px,2.09cqmin,26px);letter-spacing:.095em}
+.depart-time{margin:1.5cqh 0 2.6cqh;font:600 min(19cqw,29cqh)/.94 C,B,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.depart-date{color:#b9d4de;font-size:clamp(11px,2.45cqmin,37px)}
+.depart-grid footer{padding-top:3.5cqh;border-top:1px solid #95d8ec3b;align-items:flex-start}
+.depart-grid footer>div{flex:1;padding-left:1.7cqw;border-left:.32cqw solid #f8b07b}
+.depart-grid footer>div[data-ok=true]{border-color:#79d8c3}
+.depart-grid footer b{display:block;font-size:clamp(13px,3.4cqmin,44px);font-weight:500;margin-top:1cqh}
+@container (aspect-ratio < 1/1){
+ .depart-grid{grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;padding:4cqh 6cqw 4cqh}
+ .depart-grid aside{grid-row:2}.depart-grid aside svg{max-width:72cqw;height:33cqh}
+ .depart-grid article{text-align:center;padding:2cqh 0 5cqh}
+ .depart-time{font-size:32cqw}.depart-grid footer{min-height:12cqh}.depart-grid footer>div{padding-left:3cqw}
+}
+body[data-device=mobile]>:is(.atlas-detail,.ship-interior){
+ inset:auto!important;left:var(--sl-x,0px)!important;top:var(--sl-y,0px)!important;width:var(--sl-w,100vw)!important;height:var(--sl-h,100dvh)!important;box-sizing:border-box}
+/* One full, stationary bleed plane. The control grid occupies only safe content. */
+body[data-device=mobile]{--sl-insets:var(--sl-top,0px) var(--sl-right,0px) var(--sl-bottom,0px) var(--sl-left,0px)}
+body[data-device=mobile]>:is(.cockpit,.departure,.ground-nav,.ship-boot,#link,#actions){
+ position:fixed!important;inset:0!important;box-sizing:border-box;width:auto!important;height:auto!important;margin:0!important}
+body[data-device=mobile]>:is(.cockpit,.departure,.ground-nav){padding:var(--sl-insets)!important}
+body[data-device=mobile]>.departure{padding-left:var(--sl-edge,0px)!important;padding-right:var(--sl-edge,0px)!important}
+body[data-device=mobile]:has(>.ship-boot:not([hidden])) #tip{display:none!important}
+body[data-device=mobile]>.departure{background:radial-gradient(ellipse at 75% 51%,#0c304066,transparent 51%),linear-gradient(150deg,#0d2737,#071720 62%)}
+body[data-device=mobile]>.departure .depart-grid{background:none}
+body[data-device=mobile]>.cockpit{background-image:radial-gradient(ellipse 62% 78% at 84% 36%,color-mix(in srgb,var(--hue) 60%,transparent),transparent 79%),linear-gradient(130deg,var(--shade) -24%,var(--base) 52%)}
+body[data-device=mobile]>.cockpit .instrument{background:none!important}
+body[data-device=mobile]>.cockpit[data-maker=drak]{background:radial-gradient(ellipse at 53% 48%,#97612823,transparent 85%),var(--base)}
+body[data-device=mobile]>.cockpit[data-maker=gama]{background:radial-gradient(ellipse at 52% 77%,#0c0819 13%,transparent 68%),radial-gradient(ellipse at -7% 53%,var(--hue),transparent 48%),radial-gradient(ellipse at 111% 46%,var(--hue),transparent 48%),var(--base)}
+body[data-device=mobile]>.cockpit:not([data-maker=drak],[data-maker=gama]) .instrument::before{inset:calc(-1 * var(--sl-top,0px)) calc(-1 * var(--sl-right,0px)) calc(-1 * var(--sl-bottom,0px)) calc(-1 * var(--sl-left,0px))}
+body[data-device=mobile]>.cockpit:not([data-maker=drak],[data-maker=gama]) .instrument{overflow:visible}
+body[data-device=mobile]>.ship-boot{padding:0!important;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body[data-device=mobile]>.ship-boot .boot-face{max-width:calc(100cqw - 2 * var(--sl-edge,0px) - 12cqw)}
+body[data-device=mobile]>.ship-boot[data-maker=orig]::before{content:none}
+body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-face{transform:translateY(-3cqh)}
+body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-axis{inset:-12cqh -4cqw -18cqh}
+body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-rails{left:17%;width:66%;animation:slOriginRead var(--speed) linear both}
+body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-footer{top:calc(100% + 8cqh);font-size:clamp(13px,min(4.7cqw,5.1cqh),36px);letter-spacing:.055em;white-space:normal;text-wrap:balance}
+@keyframes slOriginRead{0%,8%{clip-path:inset(0 50%)}84%,100%{clip-path:inset(0 0)}}
+@media(orientation:portrait){
+ body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-emblem{height:14cqh;width:68%}
+ body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-axis{inset:-6cqh -2cqw -14cqh}
+ body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-rails{top:calc(100% + 3cqh)}
+ body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-footer{top:calc(100% + 6cqh)}
+}
+body[data-device=mobile] :is(#link,#actions){background:linear-gradient(145deg,#0d2a3a,#071722 70%);color:#e3f2fa;padding:max(10px,var(--sl-top,0px)) max(5vw,var(--sl-right,0px)) max(12px,var(--sl-bottom,0px)) max(5vw,var(--sl-left,0px))}
+body[data-device=mobile] #word{color:#91e4d8}
+#link.ready{visibility:hidden;transition:none}#link svg,#link svg *{animation:none}
+#pair-again{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;margin-top:1rem}
+#pair-input{background:#0b2030;color:#eee;border:1px solid #86d4d566;padding:9px;width:min(18rem,82vw);font:16px B,sans-serif}
+#pair-again button{margin:0;height:auto;padding:10px 18px;background:#8be1d4;color:#051923}
+@media(max-height:420px){#link:has(#pair-again:not([hidden])) svg{display:none}}
+.depart-grid,.depart-grid *{box-sizing:border-box}
+.depart-grid{grid-template-rows:auto minmax(0,1fr) auto}
+@container (aspect-ratio < 1/1){.depart-grid{grid-template-rows:auto minmax(0,1fr) auto auto}}
+.sl-launch{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2.3cqmin;color:#effaff;background:radial-gradient(ellipse at 50% 43%,#113043,#061621 65%);animation:slDissolve 1.9s ease both;pointer-events:none}
+.sl-launch-icon{width:24cqmin;height:24cqmin;overflow:visible;filter:drop-shadow(0 0 3cqmin #65dddf40)}
+.sl-launch-icon g>*{stroke-dasharray:280;animation:slEtch .85s cubic-bezier(.33,0,.24,1) both}
+.sl-launch-icon g ellipse{animation-delay:.22s}
+.sl-launch-icon>path,.sl-launch-icon>circle{transform-origin:center;animation:slStar .62s .36s both}
+.sl-launch b{font:600 4.6cqmin B,sans-serif;letter-spacing:.33em;text-indent:.33em;animation:slEtchText .72s .42s both}
+.sl-launch small{font:500 2.7cqmin "Microsoft YaHei UI","PingFang SC",sans-serif;color:#8adcd7;letter-spacing:.4em;text-indent:.4em;animation:slEtchText .7s .53s both}
+:lang(en) .sl-launch small{display:none}
+@keyframes slDissolve{0%,74%{opacity:1}100%{opacity:0}}
+@keyframes slStar{0%{opacity:0;transform:scale(.55) rotate(-14deg)}100%{opacity:1;transform:none}}
+@keyframes slEtch{from{stroke-dashoffset:280;opacity:.15}to{stroke-dashoffset:0;opacity:1}}
+@keyframes slEtchText{from{clip-path:inset(0 48%);opacity:.25}to{clip-path:inset(0);opacity:1}}
+/* Color follows reported integrity. Flash feedback never changes hit areas. */
+.cockpit .meter[data-health] #phone-hullbar{background:var(--hull-ink)!important;transition:width .18s linear,background-color .28s}
+.cockpit .meter[data-health] #phone-hull{color:var(--hull-ink)!important;transition:color .28s}
+#phone-faces>div{border-radius:2px}
+@media(prefers-reduced-motion:reduce){.cockpit .meter[data-health] :is(#phone-hull,#phone-hullbar){transition:none}}
+/* The maker palette also drives the flight preparation controls. */
+.cockpit .ready-button{position:relative;white-space:nowrap;flex:none;justify-content:center;min-height:2em;gap:.46em;font-weight:600;border-color:var(--accent);letter-spacing:.018em}
+.cockpit .ready-button svg{width:1.22em;height:1.22em;flex:none}
+.cockpit .ready-button[data-command=power]{background:var(--sub);color:var(--accent);box-shadow:inset 0 0 0 1px var(--line)}
+.cockpit .ready-button[data-command=power] svg{color:var(--amber)}
+.cockpit[data-maker=orig] .ready-button{clip-path:none;border-radius:2.4em;padding-inline:1.15em;font-weight:500}
+.cockpit[data-maker=drak] .ready-button{clip-path:none;border-radius:1px;font-family:Consolas,"Microsoft YaHei UI",sans-serif;border-left:.34em double var(--soft);letter-spacing:0}
+.cockpit[data-maker=misc] .ready-button,.cockpit[data-maker=crus] .ready-button{border-radius:.56em;clip-path:none}
+.cockpit:is([data-maker=gama],[data-maker=mrai],[data-maker=xnaa]) .ready-button{clip-path:polygon(.7em 0,100% 0,100% calc(100% - .7em),calc(100% - .7em) 100%,0 100%,0 .7em)}
+.cockpit .ready-button:disabled{opacity:.65}
+.cockpit .ground-options button{background:var(--sub);color:var(--ink);box-sizing:border-box;display:grid;gap:.28em;font:inherit;flex:1;padding:.72em .3em;border:1px solid var(--line);cursor:pointer}
+.cockpit .ground-options button[aria-pressed=true]{background:var(--accent);color:var(--base)}
+.cockpit .ground-options small{letter-spacing:.1em}
+.control-pad .ground-help{font-size:.88em;color:var(--accent);margin-left:auto}
+@container(max-width:1080px){.cockpit .ready-button small{display:none}.cockpit .ready-button{padding:.22em .65em;height:74%}}
+@container(max-aspect-ratio:6/5){.cockpit.cold .ship-ident{padding-right:7.45em}.cockpit.cold .ready-button{padding:.15em .56em;height:76%}}
+@media(orientation:portrait){.control-pad header:has(.ground-help:not([hidden])) small{display:none}}
+.cockpit .ground-options button[aria-pressed=true] small{color:inherit}
+.cockpit .ready-button b{font-weight:600;line-height:1.25}
+.cockpit .ready-button{touch-action:manipulation}
+.cockpit .ready-button[data-state=locked]{background:var(--sub);color:var(--accent);border:1px dashed currentColor;clip-path:none}
+.cockpit .ready-button[data-state=locked] svg{color:inherit}
+.cockpit .ship-ident{min-width:0;grid-template-columns:minmax(0,1fr)}
+@container (max-width:1000px){
+ .cockpit.cold .flight-head{column-gap:.83em}
+ .cockpit.cold .ship-ident #phone-ship-role{display:none}
+ .cockpit.cold .ship-ident:after{content:attr(data-brief);font-size:.85em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@container (max-aspect-ratio:6/5){
+ .cockpit.cold .flight-head{grid-template-columns:3.25em minmax(0,1fr) auto;column-gap:.65em}
+ .cockpit.cold .ship-ident{grid-area:1/2/2/3;padding-right:6.6em}
+ .cockpit.cold .ship-ident strong{font-size:1.1em}
+ .cockpit.cold .ready-button{grid-area:1/2/2/3;font-size:.87em;padding-inline:.6em;height:72%;clip-path:none}
+ .cockpit.cold .ready-button svg{width:1em;height:1em}
+}
+
+/* A firm hue difference and a second shape cue distinguish opposite power commands. */
+.cockpit .ready-button {
+ --start-fill:#54e4bc;--start-type:#032a27;--stop-fill:#ff9473;--stop-type:#381509;
+ --launch-fill:var(--accent);--launch-type:var(--base);
+}
+.cockpit[data-maker=drak] .ready-button{--start-fill:#acd98b;--stop-fill:#ff965b}
+.cockpit[data-maker=misc] .ready-button{--start-fill:#bcf4a3;--stop-fill:#ffac76}
+.cockpit[data-maker=crus] .ready-button{--start-fill:#087465;--start-type:#f1fffc;--stop-fill:#b23d29;--stop-type:#fff7f1}
+.cockpit[data-maker=orig] .ready-button{--start-fill:#92ebd6;--stop-fill:#ffb5a0}
+.cockpit:is([data-maker=gama],[data-maker=xnaa]) .ready-button{--start-fill:#79f1d2;--stop-fill:#ff92ac}
+.cockpit:is([data-maker=argo],[data-maker=anvl],[data-maker=aegs],[data-maker=tmbl]) .ready-button{--start-fill:#8feaaf;--stop-fill:#ff8966;border-left:.24em solid}
+.cockpit .ready-button[data-command=ready]{--launch-fill:var(--start-fill);--launch-type:var(--start-type)}
+.cockpit .ready-button[data-command=power]{--launch-fill:var(--stop-fill);--launch-type:var(--stop-type)}
+.cockpit .ready-button[data-state=available]{background:var(--launch-fill);color:var(--launch-type);border-color:var(--launch-fill);box-shadow:inset 0 -2px #0002}
+.cockpit .ready-button:is([data-state=locked],[data-state=missing]){border:1px dashed var(--launch-fill);color:var(--launch-fill);background:var(--base);box-shadow:none;clip-path:none}
+.cockpit .ready-button svg{color:inherit!important;stroke-linecap:round;stroke-linejoin:round;width:1.24em;height:1.24em}
+.cockpit .ready-button small{color:inherit;letter-spacing:.055em;opacity:.88}
+.cockpit .ready-button[data-state=pending]{color:var(--ink);background:var(--sub);border:1px solid var(--line);box-shadow:none;opacity:1}
+.cockpit .ready-button:enabled:active{filter:brightness(.83)}
+.cockpit .ready-button:focus-visible{outline:2px solid var(--ink);outline-offset:-.32em}
+/* Landing Services are confirmed via mobiGlas. These are local help topics. */
+.cockpit .service-sheet>section{width:min(91%,43em);box-sizing:border-box}
+.cockpit .service-sheet .svc-site{display:flex;align-items:baseline;flex-wrap:wrap;gap:.18em .72em;margin:.18em 0 .75em}
+.cockpit .svc-site h3{font-size:1em;line-height:1.35;margin:0 auto 0 0;overflow-wrap:anywhere}
+.cockpit .svc-site span{font-size:.9em;color:var(--accent);font-weight:600}
+.cockpit .service-sheet .ground-options{gap:.58em}
+.cockpit .service-sheet .ground-options button{position:relative;display:grid;justify-items:center;align-content:center;gap:.16em;min-width:0;padding:.72em .1em;letter-spacing:0;line-height:1.23;touch-action:manipulation;transition:background-color .14s,color .14s}
+.cockpit .service-sheet .ground-options svg{width:1.62em;height:1.62em;margin-bottom:.15em}
+.cockpit .service-sheet .ground-options button[aria-pressed=true]{box-shadow:inset 0 -.27em 0 var(--ink);border-color:var(--accent);background:var(--accent);color:var(--base)}
+.cockpit .service-sheet .ground-options button[aria-pressed=true]::after{content:"";position:absolute;top:.4em;right:.4em;height:.42em;width:.42em;background:currentColor;transform:rotate(45deg)}
+.cockpit .service-sheet .ground-options button[aria-pressed=false]:hover{border-color:var(--accent);color:var(--accent);background:var(--sub)}
+.cockpit .service-sheet .ground-options button:active{filter:brightness(.8)}
+.cockpit .service-sheet small:empty{display:none}
+.cockpit .svc-how{border-left:.25em solid var(--accent);background:var(--sub);padding:.6em .84em;margin:.85em 0 .1em}
+.cockpit .svc-how b{font-size:1.06em;color:var(--accent)}
+.cockpit .svc-how p{margin:.23em 0 0;line-height:1.45}
+.cockpit .service-sheet footer{display:block;border-top:1px solid var(--line);font-size:.9em;padding-top:.56em;color:var(--soft)}
+@container(max-aspect-ratio: 6/5){.cockpit .service-sheet{font-size:clamp(12px,3.48cqw,45px)}.cockpit .service-sheet>section{padding-inline:.92em}.cockpit .service-sheet header{gap:.42em}.cockpit .service-sheet header small{display:none}.cockpit .service-sheet .svc-site{display:grid;row-gap:.35em}.cockpit .service-sheet .ground-options{gap:.32em}.cockpit .service-sheet .ground-options button{padding-block:.94em}.cockpit .service-sheet .ground-options small{font-size:.73em;letter-spacing:.06em}}
+/* Once the seat is vacated, the ship channel cannot establish which side of the airlock the actor is on. */
+.ground-nav .walk-frame[hidden],.ground-nav .foot-select[hidden]{display:none!important}
+.foot-select{width:min(88%,1140px);height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:4cqh;color:var(--ink);font:500 min(2.2cqw,4cqh)/1.25 var(--face)}
+.foot-select header{display:grid;gap:1.6cqh}
+.foot-select header strong{font-size:1.68em}
+.foot-select header small,.foot-select button span{color:var(--accent);font-size:.76em;letter-spacing:.12em}
+.foot-select>div{display:grid;grid-template-columns:1fr 1fr;gap:2.25cqw}
+.foot-select button{display:grid;gap:2.5cqh;border:1px solid var(--line);border-left:.22em solid var(--accent);background:linear-gradient(110deg,var(--shade),var(--sub));padding:5cqh 2.5cqw;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0;align-content:center}
+.foot-select button:focus-visible,.foot-select button:hover{background:var(--shade);outline:1px solid var(--accent)}
+.foot-select button:active{transform:scale(.985)}
+.foot-select button b{font-size:1.38em}
+.foot-select button small{color:var(--soft);overflow-wrap:anywhere;line-height:1.35}
+@media(orientation:portrait){.foot-select{font-size:min(4.3cqw,2.8cqh)}.foot-select>div{grid-template-columns:1fr;gap:2cqh}.foot-select button{padding:3.2cqh 6cqw;gap:1.6cqh}}
+
+.foot-plan .lev-section [data-level],.foot-plan .lev-section [data-stop]{cursor:pointer}
+.foot-plan .lev-section [data-level]:hover rect,.foot-plan .lev-section [data-stop]:hover rect{fill:var(--accent);fill-opacity:.22}
+.foot-plan .lev-section text{stroke-width:1.2px}
+.foot-plan .lev-section{animation:levOpen .26s ease-out both}
+@keyframes levOpen{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.foot-plan .lev-section{animation:none}}
+
+.atlas .atlas-place-header{padding:.92em .84em;display:grid;gap:.68em;background:color-mix(in srgb,var(--accent) 7%,transparent);border-left:.19em solid var(--accent);margin-bottom:.55em;overflow-wrap:anywhere}
+.atlas .atlas-place-header strong{font-size:1.16em;line-height:1.36}
+.atlas .atlas-place-header small{color:var(--accent);font-size:.86em;line-height:1.37}
+.atlas .atlas-sites,.atlas .atlas-more{color:var(--accent);font-weight:650}
+.atlas .nav-row[data-site]{min-height:3.65em;height:auto}
+.atlas .nav-row[data-site] span,.atlas .nav-row[data-site] small{white-space:normal;line-height:1.25;overflow-wrap:anywhere}

@@ -1,0 +1,13 @@
+* { margin:0; padding:0; pointer-events:none; user-select:none }
+body {
+  display:grid; place-items:center; width:100vw; height:100vh; overflow:hidden;
+  background:transparent; color:white; font-family:"Google Sans Variable","Microsoft YaHei UI",sans-serif;
+}
+#titles { position:absolute; left:50%; top:50%; translate:-50% -50%; text-align:center; width:max-content; max-width:100vw; white-space:nowrap }
+#titles[hidden] { display:none !important }
+#title,#subtitle { width:max-content; margin:auto; font-weight:700; font-variation-settings:"GRAD" 170; line-height:1.06 }
+#title { letter-spacing:-.044em; padding-right:.044em }
+#subtitle { margin-top:1.85vh; letter-spacing:.19em; padding-left:.19em; line-height:1.25 }
+#subtitle:empty { display:none }
+#local-time{font:500 clamp(13px,2.4vh,32px) Bahnschrift,'Microsoft YaHei UI',sans-serif;margin-top:1.1vh;letter-spacing:.07em;text-shadow:0 1px 4px #000b;color:#e8f2f4;order:4}
+#local-time:empty{display:none}

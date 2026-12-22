@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Star Latitude</title>
+  <link rel="stylesheet" href="../../node_modules/@fontsource-variable/google-sans/full.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../title-themes.css">
+  <link rel="stylesheet" href="latitude.css">
+  <script src="../title-motion.js" defer></script>
+  <script src="../title-face.js" defer></script>
+  <script src="../layout.js" defer></script>
+  <script type="module" src="bundle.js"></script>
+</head>
+<body>
+
+  <header class="window-bar"><img src="mark.svg" alt="" width="26" height="26"><b data-zh="星纬" data-en="STAR LATITUDE"></b><small data-zh="STAR LATITUDE" data-en="FLIGHT CONSOLE"></small><div id="status" role="status"></div></header>
+  <main hidden id="console">
+    <aside id="rail">
+      <div class="brand"><img src="mark.svg" alt="" width="55" height="55"><strong data-zh="星纬" data-en="Latitude"></strong><span>STAR LATITUDE</span></div>
+      <nav id="pages"></nav>
+      <div class="rail-bottom">
+       <button id="bulletin" data-zh="启动公告" data-en="Startup notices"></button>
+       <label for="lang" data-text="uiLang"></label>
+       <select id="lang"><option value="system" data-zh="跟随系统" data-en="Use system language"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select>
+       <span class="release-code">SL &nbsp; 0.2.1 &nbsp; / &nbsp; 04B · SOURCE</span>
+      </div>
+    </aside>
+    <article id="workspace">
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div>
+     <div id="connect" class="scene">
+      <section id="hero"><div><small>STAR CITIZEN　 /　 5.0</small><h2 data-zh="飞行控制台" data-en="Flight console"></h2><p data-zh="地点大字、右侧仪表和手机副屏" data-en="Location titles, desktop instruments and phone display"></p>
+        <button data-launch="demo" class="hot" data-zh="查看演示　▶" data-en="View demo　▶"></button><button class="secondary" data-page="guide" data-zh="了解功能" data-en="Explore features"></button></div>
+        <svg class="planet" viewBox="0 0 540 280" aria-hidden="true"></svg>
+      </section>
+      <div class="home-grid">
+       <div class="column">    <section class="connect-card">
+      <div class="row">
+        <h2><svg data-icon="game"></svg><span data-text="connection"></span></h2>
+        <md-text-button id="forget" hidden></md-text-button>
+      </div>
+      <div class="row controls">
+        <md-outlined-text-field id="secret" type="password" autocomplete="off" spellcheck="false">
+          <svg slot="leading-icon" data-icon="key"></svg>
+          <md-icon-button slot="trailing-icon" id="eye" toggle>
+            <svg data-icon="show"></svg>
+            <svg slot="selected" data-icon="hide"></svg>
+          </md-icon-button>
+        </md-outlined-text-field>
+        <md-filled-button id="action"></md-filled-button>
+      </div>
+      <p id="hint" aria-live="polite"></p>
+    </section>
+            <section class="row sound">
+      <h2><svg data-icon="sound"></svg><label for="sound" data-text="sound"></label></h2>
+      <md-switch id="sound"></md-switch>
+      <md-slider id="volume" min="0" max="100" step="1"></md-slider>
+      <output id="level" for="volume"></output>
+      <md-icon-button id="previewSound"><svg data-icon="play"></svg></md-icon-button>
+    </section></div>
+       <section class="outputs">
+        <div class="output-head"><h2 data-zh="显示设备" data-en="Displays"></h2><small id="panel-link" role="status"></small></div>
+        <div class="device-row" data-for="right"><button class="device" data-launch="right"><i></i><span data-zh="右侧副屏" data-en="Right display"></span><small data-zh="仅电脑" data-en="Desktop"></small></button><button class="stop-device" data-launch="stopRight" disabled title="关闭右侧副屏 / Close desktop" data-zh="关闭" data-en="Close"></button></div>
+        <div class="device-row" data-for="phone"><button class="device" data-launch="phone"><i></i><span data-zh="手机与平板" data-en="Phone or tablet"></span><small data-zh="扫码配对" data-en="Pair by QR"></small></button><button class="stop-device" data-launch="stopPhone" disabled title="关闭手机与平板 / Disconnect phone" data-zh="关闭" data-en="Close"></button></div>
+        <div class="device-row" data-for="dual"><button class="device" data-launch="dual"><i></i><span data-zh="同时开启双屏" data-en="Both displays"></span><small data-zh="局域网" data-en="Local network"></small></button><button class="stop-device" data-launch="stopDual" disabled title="关闭双屏 / Close both" data-zh="全关" data-en="Close all"></button></div>
+        <button class="ref" data-launch="configure" data-zh="连接设置　↗" data-en="Connection settings　↗"></button>
+       </section>
+      </div>
+      <section class="boot-quick">
+        <div><h2 data-zh="登舰动画" data-en="Ship animation"></h2><md-switch id="enableBoot"></md-switch></div>
+        <label for="quickTiming" data-zh="启动时长" data-en="Duration"></label>
+        <select id="quickTiming"><option value="-1" data-zh="按舰型与尺寸自动" data-en="Ship and size preset"></option><option value="3">3 s</option><option value="5">5 s</option><option value="99" data-zh="自定义" data-en="Custom"></option></select>
+        <input id="quickSec" aria-label="Seconds" type="number" min="3" max="30" step="1" value="6" hidden>
+        <button data-page="displays" class="ref" data-zh="时长说明　↗" data-en="Timing rules　↗"></button>
+      </section>
+      <div class="footnote"><span data-text="tray"></span><div><button class="ref" id="submit" data-zh="提交日志" data-en="Submit diagnostics"></button><button class="ref" id="logs" data-zh="查看本机日志　↗" data-en="Local logs　↗"></button></div></div>
+     </div>
+     <div id="titles" class="scene" hidden>
+      <div class="title-edit"><div class="canvas-column">
+       <div class="row"><b id="display-size"></b><button class="ref" id="auto" data-zh="恢复自动适配" data-en="Restore auto fit"></button></div>
+       <div class="screen-bed">      <div id="sample" aria-live="polite">
+        <div id="sampleTitle" class="location-group" data-style="original"><strong id="primary" class="location-main"></strong><div id="secondary" class="location-sub" lang="zh-CN"></div><span class="sample-time title-clock">17:42 · 参考时间</span></div>
+        <button id="grip" type="button" aria-label="Resize" hidden></button><span id="centre-x"></span><span id="centre-y"></span></div>
+</div>
+       <div class="row edit-desc"><span id="editTip"></span><span id="layout-size"></span></div>
+             <div class="adjustments">
+        <label for="titleWidth" data-text="titleWidth"></label>
+        <md-slider id="titleWidth"></md-slider>
+        <output for="titleWidth" id="titleWidthValue"></output>
+        <md-icon-button id="titleWidthReset"><svg data-icon="reset"></svg></md-icon-button>
+        <label for="detailScale" data-text="detailScale"></label>
+        <md-slider id="detailScale"></md-slider>
+        <output for="detailScale" id="detailScaleValue"></output>
+        <md-icon-button id="detailScaleReset"><svg data-icon="reset"></svg></md-icon-button>
+        <label for="titleX" data-text="titleX"></label>
+        <md-slider id="titleX"></md-slider>
+        <output for="titleX" id="titleXValue"></output>
+        <md-icon-button id="titleXReset"><svg data-icon="reset"></svg></md-icon-button>
+        <label for="titleY" data-text="titleY"></label>
+        <md-slider id="titleY"></md-slider>
+        <output for="titleY" id="titleYValue"></output>
+        <md-icon-button id="titleYReset"><svg data-icon="reset"></svg></md-icon-button>
+        <label for="cooldownSeconds" data-text="cooldownSeconds"></label>
+        <md-slider id="cooldownSeconds"></md-slider>
+        <output for="cooldownSeconds" id="cooldownSecondsValue"></output>
+        <md-icon-button id="cooldownSecondsReset"><svg data-icon="reset"></svg></md-icon-button>
+      </div>
+
+      </div><section class="title-column"><div class="row">        <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
+        <div class="row zoom">
+          <label for="quantumZoom" data-text="quantumZoom"></label>
+          <md-switch id="quantumZoom"></md-switch>
+        </div>
+      </div>
+      <md-outlined-segmented-button-set id="mode">
+        <md-outlined-segmented-button data-value="en"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="zh"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="both"></md-outlined-segmented-button>
+      </md-outlined-segmented-button-set>
+      <div class="row style-row">
+        <label for="titleStyle" data-text="titleStyle"></label>
+        <md-text-button id="replayPreview" data-text="replayPreview"></md-text-button>
+      </div>
+      <div id="titleStyle" role="group">
+        <button type="button" data-value="original"></button>
+        <button type="button" data-value="cinematic"></button>
+        <button type="button" data-value="military"></button>
+        <button type="button" data-value="engineering"></button>
+      </div>
+      <div id="timingOptions" hidden><button type="button" data-value="short">3.5 s</button><button type="button" data-value="long">7 s</button></div>
+      <div class="hold-control"><label for="hold" id="hold-label">停留时间</label><input type="range" id="hold" min="1" max="30" step="1" value="5"><output id="hold-summary"></output></div>
+
+       <button id="editLayout" class="hot full"></button>
+      </section></div>
+     </div>
+     <div id="displays" class="scene" hidden>
+       <div class="display-grid">
+         <section><small>01　/　BOOT SEQUENCE</small><h2 data-zh="登舰动画" data-en="Ship identification"></h2>
+          <div id="bootSelect"></div>
+          <div id="bootFine" hidden><input id="seconds" type="range" min="3" max="30" value="6" step="1"><output id="sec"></output></div>
+          <p id="bootNote"></p><button data-topic="boot" class="ref" data-zh="查看全部规则 ↗" data-en="See all rules ↗"></button>
+         </section>
+         <section class="duration"><small>02　/　FACTORY PRESET</small><h2 data-zh="预设时长" data-en="Preset ranges"></h2><div id="ranges"></div></section>
+       </div>
+       <section class="sl-oled"><div><h2 data-zh="OLED 像素微移" data-en="OLED pixel shift"></h2><p data-zh="每 80 秒轻移 1 像素，双屏同步设置" data-en="One pixel every 80 s · Applies to both displays"></p></div><button data-topic="oled" class="ref" data-zh="查看说明 ↗" data-en="How it works ↗"></button><md-switch id="screenShift"></md-switch></section>
+       <section class="pair-help"><div><h2 data-zh="配对与触控权限" data-en="Pairing and control"></h2><p id="pairHelp"></p></div><div><button class="hot" data-launch="dual" data-zh="双屏实测" data-en="Start both"></button><button class="secondary" data-launch="demoPair" data-zh="双屏演示" data-en="Demo both"></button></div></section>
+     </div>
+     <div id="setup" class="scene" hidden></div>
+     <div id="guide" class="scene" hidden><div class="guide-grid"><div class="topics"><input id="filter" autocomplete="off" type="search"><nav id="topics"></nav></div><section id="topic" tabindex="-1"></section></div></div>
+     <div id="credits" class="scene" hidden><div id="credit-list"></div><div class="footnote"><span data-zh="非官方社区工具。所有功能免费。" data-en="Independent community tool. All features are free."></span><md-text-button id="about" data-text="about"></md-text-button></div></div>
+     <div hidden>    <section class="row language">
+      <h2><svg data-icon="language"></svg><span data-text="uiLang"></span></h2>
+      <md-outlined-segmented-button-set id="ui">
+        <md-outlined-segmented-button data-value="en" label="English"></md-outlined-segmented-button>
+        <md-outlined-segmented-button data-value="zh" label="简体中文"></md-outlined-segmented-button>
+      </md-outlined-segmented-button-set>
+    </section></div>
+    </article>
+  </main>
+  <dialog id="support"><small>SL / SUPPORT</small><h2 data-zh="提交本次运行日志" data-en="Diagnostics for this run"></h2>
+    <p data-zh="保存一个 ZIP，包含本次启动以来的版本、显示比例、连接与异常类型、已有遥测字段及操作回执。旧记录受日志轮换限制。" data-en="Save a ZIP with this run’s version, display scale, connection events, error types, available fields and action results. Earlier records may rotate out."></p>
+    <p data-zh="不含游戏口令、配对码、玩家身份、地址、账目、聊天、截图或游戏原始日志。文件只保存到你选择的位置。" data-en="Excludes secrets, pairing codes, identity, network addresses, finances, chat, screenshots and raw game logs. The file stays where you save it."></p>
+    <p data-zh="可以检查文件后再私信维护者，说明出错时间和操作。如果私信不支持 ZIP，请先联系维护者，别公开发布日志。" data-en="Inspect the file and message the maintainer privately with the time and steps. If ZIP attachments are unavailable, ask for a private channel. Keep logs out of public issues."></p>
+    <p id="exportResult"></p><div class="row"><button class="secondary" id="closeSupport" data-zh="关闭" data-en="Close"></button><button data-open="report" class="ref" data-zh="私信鸽up　↗" data-en="Message maintainer　↗"></button><button class="hot" id="export" data-zh="保存诊断包" data-en="Save ZIP"></button></div>
+  </dialog>
+  <dialog id="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="Language"><option value="system">Auto</option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>
+    <div id="intro"></div>
+    <div id="intro-foot"><span id="stepcount"></span><button id="back" class="secondary"></button><button id="accept" class="hot"></button></div>
+  </dialog>
+  <div role="status" id="feedback" hidden></div>
+  <md-dialog id="info">
+    <div slot="headline">Star Latitude <small id="version"></small></div>
+    <div slot="content">
+      <p data-text="help"></p><p data-text="privacy"></p><p data-text="credits"></p>
+      <p data-text="scope"></p>
+      <p><span data-text="contact"></span>　<button class="ref" data-open="home">Bilibili ↗</button></p>
+      <md-text-button id="licenses" data-text="licenses"></md-text-button>
+      <pre hidden id="notice"></pre>
+    </div>
+    <div slot="actions"><md-text-button id="done" data-text="done"></md-text-button></div>
+  </md-dialog>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE. */
+.emergency-warning{position:fixed;inset:0;z-index:9;display:grid;place-items:center;isolation:isolate;background:#100e10;color:#f0d435;overflow:hidden;container-type:size;font-family:B,'Microsoft YaHei UI',sans-serif;pointer-events:none}
+.emergency-warning[hidden]{display:none!important}
+.emergency-warning::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 0 0,#d12b3c85,transparent 38%),radial-gradient(ellipse at 100% 0,#d12b3c85,transparent 38%),radial-gradient(ellipse at 0 100%,#d12b3c85,transparent 38%),radial-gradient(ellipse at 100% 100%,#d12b3c85,transparent 38%);animation:emergency-pulse 1.8s ease-in-out infinite}
+.emergency-warning .tape{position:absolute;left:0;right:0;top:9%;height:5.2%;background:repeating-linear-gradient(135deg,#efd02a 0 17px,#111117 17px 35px);background-size:49.5px 49.5px;animation:emergency-tape 1.2s linear infinite}
+.emergency-warning .tape.bottom{top:auto;bottom:9%;animation-direction:reverse}
+.emergency-warning .message{text-align:center;line-height:1.08;padding-inline:5%;width:100%}
+.emergency-warning strong{font-size:min(10cqw,17cqh);font-weight:600;letter-spacing:.12em;display:block}
+.emergency-warning strong span{display:inline-block;letter-spacing:0;margin-right:.12em}
+.emergency-warning .instruction{color:#f5f3ec;font:800 min(6.8cqw,13cqh)/1.2 'Microsoft YaHei UI',sans-serif;letter-spacing:.13em;margin-top:2cqh}
+.emergency-warning .percent{color:#edb4b4;font-size:min(2.9cqw,5.5cqh);letter-spacing:.13em;margin-top:5cqh}
+@keyframes emergency-tape{to{background-position:49.5px 0}}
+@keyframes emergency-pulse{0%,100%{opacity:.25}50%{opacity:.82}}
+.emergency-warning[data-steady=true]::before,.emergency-warning[data-steady=true] .tape{animation:none}
+@media(prefers-reduced-motion:reduce){.emergency-warning::before,.emergency-warning .tape{animation:none}}

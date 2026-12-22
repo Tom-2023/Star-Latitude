@@ -1,0 +1,112 @@
+/* Shared live / preview lettering. Only B and C run on a timeline. */
+.location-group{--details:1;--life:3500ms;--pale:#c1ecf3;--wire:#89d9f0;--white:#f8fbff;--sans:Bahnschrift,'Microsoft YaHei UI','Google Sans Variable',sans-serif;--mono:Consolas,'Microsoft YaHei UI',monospace;color:white;line-height:1.06}
+.location-group[data-timing=long]{--life:7000ms}
+.location-group *{box-sizing:border-box}
+.location-group[hidden],.location-group :is(.title-intel,.title-stamp,.title-meta):empty{display:none!important}
+.location-group .maker-logo{display:block;object-fit:contain;filter:brightness(0) invert(1) drop-shadow(0 1px 1px #0006)}
+.location-group[data-style=original] .title-clock{display:flex;gap:.7em;justify-content:center;align-items:center;font-size:calc(1em * var(--details));font-family:var(--sans)}
+.location-group[data-style=original] .title-clock b{font-size:1.23em}
+.location-group:is([data-style=military],[data-style=cinematic]){display:grid!important;align-items:center;grid-template-areas:"meta meta meta" "main badge badge" "sub sub time" "details details details";grid-template-columns:auto auto 1fr;width:max-content;text-align:left!important;isolation:isolate;text-shadow:0 .06em .34em #000b}
+.location-group:is([data-style=military],[data-style=cinematic])[hidden]{display:none!important}
+.location-group[data-style=cinematic]::before{position:absolute;content:"";inset:-2.5em -3em -2.5em -2em;background:linear-gradient(90deg,#060e18a1,transparent);mask-image:linear-gradient(0deg,transparent,#000 23%,#000 81%,transparent);z-index:-1}
+.location-group .title-meta{grid-area:meta;display:flex;gap:1.15em;align-items:center;color:var(--pale);font:600 .92em/1 var(--mono);letter-spacing:.13em;padding-bottom:.95em;border-bottom:1px solid #ccefff88;margin-bottom:.55em;white-space:nowrap}
+.title-meta .title-notch{width:.86em;height:.86em;background:var(--wire);clip-path:polygon(0 0,100% 0,100% 70%,65% 100%,0 100%)}
+.title-meta .title-route{margin-left:auto;letter-spacing:.16em}
+.title-meta .title-scale{width:4em;height:.7em;background:repeating-linear-gradient(-60deg,currentColor 0 .19em,transparent .19em .48em)}
+.location-group:is([data-style=military],[data-style=cinematic]) :is(.location-main,.location-sub){margin:0!important;text-align:left;padding:0!important}
+.location-group[data-style=cinematic] .location-main{grid-area:main;font:700 6.45em/.98 var(--sans)!important;letter-spacing:.035em!important}
+.location-group[data-style=cinematic] .location-sub{grid-area:sub;font:600 calc(1.85em * var(--details))/1.4 var(--sans)!important;letter-spacing:.32em!important;margin-top:.25em!important}
+.location-group .title-stamp{grid-area:badge;display:grid;justify-items:center;gap:.43em;margin-left:1.66em;padding-left:1.45em;border-left:1px solid #dbf2ff88;justify-self:end;min-width:7em}
+.title-stamp .maker-logo{width:6.15em;height:3.45em}
+.title-stamp span{font:500 .73em/1 var(--mono);color:var(--pale);letter-spacing:.08em}
+.location-group:is([data-style=military],[data-style=cinematic]) .title-clock{grid-area:time;margin:.25em 0 0 .9em!important;font:600 calc(.91em * var(--details))/1 var(--mono)!important;text-align:right;white-space:nowrap;letter-spacing:.06em!important;color:var(--pale)!important;justify-self:end;display:flex;align-items:center;gap:1em}
+.location-group .clock-digits{font:600 1.68em/1 var(--sans);letter-spacing:.055em;color:var(--white)}
+.title-intel{grid-area:details;display:grid;gap:.42em;border-top:1px solid #b0ced357;margin-top:.93em;padding-top:.76em;font:500 calc(.97em * var(--details))/1.05 var(--sans)}
+.intel-row{display:flex;align-items:center;gap:.84em;min-height:1.68em}
+.intel-row .maker-logo{width:3.2em;height:1.64em}
+.intel-row .intel-label{width:11.1em;font:500 .85em/1 var(--mono);letter-spacing:.04em;color:var(--pale)}
+.intel-row .intel-name{font-weight:600;white-space:pre;letter-spacing:.03em}
+.intel-row .motto{font-size:.89em;color:#e4edf2;font-style:normal;border-left:1px solid #bee8f588;padding-left:.89em}
+.intel-row .market-version{color:#c8dde3;margin-left:auto;white-space:pre}
+.intel-row.ship-sales .maker-logo{width:3.12em;height:1.8em}
+.intel-row .more-brands{color:var(--wire);font-family:var(--mono)}
+/* The in-flight report is left-aligned text, not a cockpit panel. */
+.location-group[data-style=military]{--pale:white;--wire:white;--mono:Consolas,'Microsoft YaHei UI',sans-serif;
+ grid-template-areas:"sub main badge . ." "meta meta meta meta meta" "details details details details details";
+ grid-template-columns:max-content max-content max-content max-content 1fr;column-gap:0;align-items:baseline;justify-items:start;color:#fff;text-shadow:0 .045em .10em #000,0 0 .5em #000b}
+.location-group[data-style=military] .location-main{grid-area:main;font:600 1.48em/1.08 var(--mono)!important;letter-spacing:.025em!important;padding-left:.48em!important}
+.location-group[data-style=military] .location-sub,.location-group[data-style=military][data-bilingual=false] .location-main{grid-area:sub;font:600 2.15em/1.1 var(--mono)!important;letter-spacing:.04em!important;padding:0!important}
+.location-group[data-style=military] .title-stamp{border:none;min-width:0;justify-self:start;align-self:center;padding:0;margin:0 0 0 .9em}
+.location-group[data-style=military] .title-stamp img{width:3em;height:1.7em}
+.location-group[data-style=military] .title-meta{color:inherit;border:none;font:600 calc(1.17em * var(--details))/1.2 var(--mono);letter-spacing:.01em;margin:.18em 0 .09em;padding:0;gap:0}
+.location-group[data-style=military] .title-route{margin:0;letter-spacing:.035em}
+.location-group[data-style=military] .title-clock{font:500 calc(1.03em * var(--details))/1.1 var(--sans)!important;letter-spacing:.015em!important;justify-self:start;gap:.54em;margin:0 0 0 .62em!important;align-self:center;color:white!important}
+.location-group[data-style=military] .title-meta{align-items:baseline;justify-content:flex-start;white-space:nowrap}
+.location-group[data-style=military] .title-meta .title-clock{display:inline-flex!important;align-self:baseline;align-items:baseline;font-size:.91em!important}
+.location-group[data-style=military] .title-meta .title-clock:first-child{margin-left:0!important}
+.location-group[data-style=military] .clock-digits{font:600 1.15em/1 var(--mono);color:white;letter-spacing:0}
+.location-group[data-style=military] .title-intel{font:500 calc(1.1em * var(--details))/1.14 var(--sans);padding:0;gap:.16em;margin:0;border:0}
+.location-group[data-style=military] .intel-row{gap:.53em;min-height:1.24em;white-space:nowrap}
+.location-group[data-style=military] .intel-row .intel-label{letter-spacing:0;width:auto;font:500 .88em var(--sans);opacity:.92}
+.location-group[data-style=military] .intel-name{font-weight:500;letter-spacing:0}
+.location-group[data-style=military] .intel-row .maker-logo{width:2em;height:1.08em}
+.location-group[data-style=military] .intel-row .motto{border:none;padding:0;margin:0;color:inherit;font-size:.93em}
+.location-group[data-style=military] .market-version{margin:0;color:white}
+
+/* The tall red reading spans both Chinese baselines. The rule starts at line two. */
+.location-group[data-style=engineering]{--red:#f23b2c;--label-size:2.24em;display:grid!important;grid-template-areas:"zh digits" "caption digits" "english english" "gloss gloss";
+ grid-template-columns:max-content max-content;grid-template-rows:auto auto auto auto;align-items:center;justify-items:end;column-gap:.38em;white-space:nowrap;text-align:right!important;text-shadow:0 .035em .2em #0009;width:max-content;isolation:isolate}
+.location-group[data-style=engineering][hidden]{display:none!important}
+.location-group[data-style=engineering] .location-sub,.location-group[data-style=engineering][data-bilingual=false] .location-main,.location-group[data-style=engineering] .clock-caption{
+ font:600 var(--label-size)/1.18 Bahnschrift,'Microsoft YaHei UI',sans-serif!important;letter-spacing:.046em!important;margin:0!important;padding:0!important;color:#fff}
+.location-group[data-style=engineering] .location-sub,.location-group[data-style=engineering][data-bilingual=false] .location-main{grid-area:zh}
+.location-group[data-style=engineering] .location-sub::before,.location-group[data-style=engineering][data-bilingual=false] .location-main::before{content:attr(data-prefix)}
+.location-group[data-style=engineering] .title-clock{display:contents!important;letter-spacing:0!important;margin:0!important;font-size:1em!important;text-shadow:inherit!important}
+.location-group[data-style=engineering] .clock-caption{grid-area:caption;position:relative;justify-self:end}
+.location-group[data-style=engineering] .clock-caption::before{position:absolute;content:"";top:.09em;left:-.37em;width:.145em;bottom:.08em;background:var(--red)}
+.location-group[data-style=engineering][data-bilingual=true] .clock-caption::before{bottom:calc(-.12em - 1.18em * var(--details))}
+.location-group[data-style=engineering] .clock-digits{grid-area:digits;color:var(--red);justify-self:start;align-self:center;display:block;line-height:1;font:700 6.56em/.80 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:-.046em;transform-origin:left center;transform:scaleX(.76);width:2.01em;font-variant-numeric:tabular-nums}
+.location-group[data-style=engineering] .clock-digits .time-sep{position:relative;top:-.04em;margin:0 .018em}
+.location-group[data-style=engineering][data-bilingual=true] .location-main,.location-group[data-style=engineering] .clock-gloss{justify-self:start;text-align:left!important;letter-spacing:.027em!important;font:600 calc(1.21em * var(--details))/1.09 Bahnschrift,'Arial Narrow',sans-serif!important;padding:0!important;margin:0!important;margin-left:var(--film-indent,0px)!important;white-space:nowrap}
+.location-group[data-style=engineering][data-bilingual=true] .location-main{grid-area:english;padding-top:.16em!important}
+.location-group[data-style=engineering] .clock-gloss{grid-area:gloss}
+.time-sep{animation:secondsTick 1s steps(1,end) infinite}
+@keyframes secondsTick{0%{opacity:1}50%,100%{opacity:.12}}
+@media(prefers-reduced-motion:reduce){.time-sep{animation:none}}
+/* The time at full legibility is a separate user setting. */
+.location-group.entering:is([data-style=cinematic],[data-style=military]){animation:cardEnvelope var(--life) linear}
+.location-group.entering:is([data-style=cinematic],[data-style=military]) .title-meta{animation:drawTrack var(--life) ease-in-out}
+.location-group.entering[data-style=cinematic] .location-main{animation:fieldReveal var(--life) ease-out}
+.location-group.entering[data-style=military] :is(.location-main,.location-sub){animation:briefReveal var(--life) steps(22,end)}
+.location-group.entering[data-style=cinematic] :is(.location-sub,.title-stamp,.title-clock),.location-group.entering[data-style=military] :is(.title-stamp,.title-clock){animation:subReveal var(--life) ease-out}
+.location-group.entering:is([data-style=cinematic],[data-style=military]) .title-intel{animation:readoutOpen var(--life) ease-in-out}
+@keyframes cardEnvelope{0%{opacity:0}5%,94%{opacity:1}100%{opacity:0}}
+@keyframes drawTrack{0%{clip-path:inset(0 100% 0 0)}14%,85%{clip-path:inset(0)}100%{clip-path:inset(0 0 0 100%)}}
+@keyframes fieldReveal{0%,5%{opacity:0;transform:translateX(-.18em);clip-path:inset(0 100% 0 0)}28%,78%{opacity:1;transform:none;clip-path:inset(0)}96%,100%{opacity:0;transform:translateX(.15em);clip-path:inset(0 0 0 100%)}}
+@keyframes briefReveal{0%,9%{clip-path:inset(0 100% 0 0)}27%,82%{clip-path:inset(0)}97%,100%{clip-path:inset(0 100% 0 0)}}
+@keyframes subReveal{0%,19%{opacity:0;transform:translateY(.45em)}35%,77%{opacity:1;transform:none}91%,100%{opacity:0;transform:translateY(-.39em)}}
+@keyframes readoutOpen{0%,26%{clip-path:inset(0 0 100% 0);opacity:0}42.85%,71.43%{clip-path:inset(0);opacity:1}88%,100%{clip-path:inset(0 0 100% 0);opacity:0}}
+#sampleTitle:not([data-style=original]){font-size:calc(min(1.38cqw,3.25cqh) * var(--scale,1))!important}
+#sampleTitle:is([data-style=engineering],[data-style=military]){font-size:calc(min(1.17cqw,2cqh) * var(--scale,1))!important;translate:0 0;max-width:none}
+#sampleTitle[data-style=military]{font-size:calc(min(1.14cqw,1.9cqh) * var(--scale,1))!important}
+#sampleTitle[data-style=original] .title-clock{font-size:.18em}
+#timingOptions{display:flex;gap:6px}#timingOptions[hidden]{display:none}
+#timingOptions button{border-radius:12px;padding:4px 10px;cursor:pointer;border:1px solid #8d989e;background:transparent;color:inherit;font:500 12px system-ui}
+#timingOptions button[aria-pressed=true]{background:#c6e5f2;color:#0a2938}
+.location-group[data-style=engineering]:is([data-gate=system],[data-gate=station]){grid-template-areas:"meta meta" "zh digits" "caption digits" "english english" "gloss gloss";grid-template-rows:auto auto auto auto auto}
+.location-group[data-style=engineering] .title-meta{justify-self:start;color:var(--red);font:700 1.12em/1.12 var(--sans);letter-spacing:.13em;border:0;padding:0 0 .44em;margin:0}
+.location-group[data-style=engineering] .gate-kicker{display:block;border-left:.3em solid;padding-left:.6em}
+.location-group[data-style=engineering] .clock-digits:has(.gate-zone){display:inline-flex;align-items:baseline;width:auto;transform:none;font-size:5.58em;letter-spacing:-.05em}
+.location-group[data-style=engineering] .gate-zone{margin-left:.65em;letter-spacing:.08em;font:600 .15em/1 var(--mono);color:#e5ebef}
+.location-group[data-style=engineering] .clock-caption{text-align:left}
+.location-group[data-style=engineering] .title-meta{width:auto}
+.location-group[data-mission=site] .title-intel:has(.task-line+.task-line){display:grid;grid-template-columns:1fr;gap:.32em}
+/* Task detail replaces the territory line on the second card. */
+.location-group[data-style=engineering][data-mission=site]{grid-template-areas:"zh digits" "caption digits" "english english" "gloss gloss" "details details";grid-template-rows:repeat(5,auto)}
+.location-group[data-mission=site] .task-line{display:flex;gap:.9em;align-items:baseline;max-inline-size:46em;line-height:1.34;letter-spacing:.025em;text-align:left}
+.location-group[data-mission=site] .task-label{flex:none;font:600 .8em/1.3 var(--mono);color:#b8d8dc;letter-spacing:.06em}
+.location-group[data-mission=site] .task-copy{white-space:normal;overflow-wrap:anywhere;min-width:0;font:600 1.08em/1.35 var(--sans);text-align:left}
+.location-group[data-style=original][data-mission=site] .title-intel{display:flex;justify-content:center;border:0;margin:.56em auto .28em;padding:0;font-size:calc(1.36em * var(--details))}
+.location-group[data-style=engineering][data-mission=site] .title-intel{margin-top:.85em;border:0;padding:0 0 0 .7em;border-left:.36em solid var(--red);font-size:calc(1.05em * var(--details))}
+.location-group[data-style=engineering] .task-label{color:#fff}
+.location-group[data-style=military][data-mission=site] .task-line{margin-top:.36em}

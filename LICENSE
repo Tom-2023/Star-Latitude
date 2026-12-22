@@ -1,0 +1,12 @@
+Star Latitude Pilot 04b — component license index
+
+This repository contains separately licensed components. No single grant or restriction applies to every file. Nothing here changes the rights granted by third parties.
+
+1. Desktop integration and title code in star-big-title-0.3.0, including changes by Star Latitude, use the MIT license in star-big-title-0.3.0/LICENSE, subject to the exceptions below.
+2. Instrument code in MERIDIAN-1.2, including changes by Star Latitude, uses MERIDIAN-1.2/LICENSE (Apache-2.0). Preserve MERIDIAN-1.2/NOTICE, THIRD_PARTY.md and TRADEMARK.md. Changes are noted in docs/MODIFICATIONS.md and source headers.
+3. The unmodified Star Citizen SDK protocol files are governed by the accompanying LICENSE and NOTICE in star-big-title-0.3.0/sdk and MERIDIAN-1.2/app/src/telemetry/proto. Using the game interface also requires compliance with the SDK terms.
+4. VerseTime source data in reference/VerseTime, its accompanying converter tools/clock.py, the derived verse-time-data.json and clock-table.cjs use the attached GPLv3 terms in reference/VerseTime/LICENSE. Chinese name adaptations based on SCCL retain CC BY-NC-SA 4.0 attribution and terms. See SOURCES.md for scope.
+5. Only independently written Star Latitude Android client code, root review pages and icon generator, standalone build tools and original documentation are offered under LICENSE-Star-Latitude (MITNC-1.0). This does not extend to other contributors' material, data, third-party libraries, protocol definitions, adaptations covered by sections 1–4, or content for which the project does not hold rights. ZXing uses Apache-2.0. See Android-Star-Latitude/assets.
+6. Lookup identifiers and trademarks identify their respective products. No rights in game content or third-party branding are granted. Dependencies fetched by package managers have their own licenses.
+
+These are source-available materials. MITNC-1.0 has restrictions and is not an OSI-approved open source license. The repository is free of charge. Preserve notices on redistribution and review each relevant component's conditions first.

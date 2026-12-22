@@ -1,0 +1,273 @@
+// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+'use strict';
+const http=require('node:http'),fs=require('node:fs'),net=require('node:net'),os=require('node:os'),path=require('node:path');
+const {randomBytes,randomInt,timingSafeEqual}=require('node:crypto');
+const {WebSocketServer,WebSocket}=require('ws');
+const QRCode=require('qrcode-terminal/vendor/QRCode');
+const {challenge}=require('./touch-consent.cjs');
+const {gauges,hardware}=require('./mobile-model.cjs');
+const dir=path.join(__dirname,'renderer');
+const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/mobile.css','mobile.css'],['/emergency.css','emergency.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
+allowed.set('/flight-status.css','flight-status.css');
+allowed.set('/ship-atlas.css','ship-atlas.css');
+allowed.set('/workbench.css','workbench.css');
+allowed.set('/apple-touch-icon.png','../../assets/icon.png');
+const scripts=mode=>[...fs.readFileSync(path.join(dir,mode+'.html'),'utf8').matchAll(/<script src="(v5\/[A-Za-z0-9_-]+\.js)"/g)].map(m=>m[1]);
+const lists={live:scripts('index'),demo:scripts('demo')};
+for(const f of lists.demo)if(f!=='v5/player.js')allowed.set('/'+f,f);
+allowed.set("/v5/mobile-player.js","v5/mobile-player.js");
+for(const f of fs.readdirSync(path.join(dir,'fonts')))if(/^[\w-]+\.ttf$/.test(f))allowed.set('/fonts/'+f,'fonts/'+f);
+const logoDir=path.join(dir,'logos');if(fs.existsSync(logoDir))for(const f of fs.readdirSync(logoDir))if(/^logo-[\w-]+\.svg$/.test(f))allowed.set('/logos/'+f,'logos/'+f);
+const mime={'.png':'image/png','.css':'text/css','.html':'text/html','.js':'text/javascript','.ttf':'font/ttf','.svg':'image/svg+xml'};
+const private4=a=>net.isIPv4(a)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
+const num=a=>a.split('.').reduce((s,v)=>(s<<8)|Number(v),0);
+function networks(get=os.networkInterfaces){
+ const list=[];
+ try{
+  for(const [name,rows] of Object.entries(get()))for(const row of rows||[]){
+   const {address,netmask,internal}=row;
+   if(internal||!private4(address)||!net.isIPv4(netmask)||!num(netmask))continue;
+   const score=/(vpn|vmware|hyper-v|vbox|virtual|tun|tailscale|vethernet|zerotier|wsl|虚拟)/i.test(name)?9:/wi.?fi|ethernet|wlan|以太网|无线/i.test(name)?0:1;
+   list.push({name,address,netmask,score})
+  }
+ }catch{}
+ return list.sort((a,b)=>a.score-b.score)
+}
+const token=()=>randomBytes(24).toString('base64url');
+function match(a,b){
+ return typeof a==='string'&&typeof b==='string'&&/^[\w-]{32}$/.test(a)&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b))
+}
+const PAIR_MS=120000,IDLE_MS=12*60*60*1000;
+class MobileHost{
+ constructor({press=null,mineLog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
+  this.mineLog=mineLog;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
+  this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
+ }
+ get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
+ get listening(){return !!this.server?.listening}
+ get origin(){return this.listening?'http://'+this.net.address+':'+this.port:''}
+ ticket(){
+  return this.pin&&this.pin.until>this.clock()?this.pin:null
+ }
+ invite(){
+  if(!this.listening)return null;
+  this.dismissRequest();
+  const key=token(),url=this.origin+'/#pair='+key;
+  const q=new QRCode(-1,0);q.addData(url);q.make();
+  this.pin={key,url,until:this.clock()+PAIR_MS,modules:q.modules};
+  return this.pin
+ }
+ dismissRequest(){
+  const p=this.approval;
+  if(!p)return;
+  this.approval=null;clearTimeout(p.timer);
+  if(p.ws.readyState===WebSocket.OPEN)p.ws.close(4004);
+ }
+ decision(approve,code){
+  const p=this.approval;
+  if(!p||typeof code!=='string'||code!==p.code)return false;
+  if(!approve||this.ticket()!==p.ticket||this.clock()>=p.until||p.ws.readyState!==WebSocket.OPEN){
+   this.dismissRequest();this.change('dismissed');return false
+  }
+  clearTimeout(p.timer);this.approval=null;p.allow();return true
+ }
+ revoke(){
+  this.dismissRequest();this.pin=null;this.session=null;
+  this.kick(4003);
+ }
+ kick(code){
+  const peer=this.peer;
+  this.peer=null;this.idle=true;clearInterval(this.pulse);
+  if(peer){peer.close(code);const task=setTimeout(()=>peer.terminate(),300);task.unref();peer.once('close',()=>clearTimeout(task))}
+ }
+ async open(row,port=42880){
+  this.stop();
+  if(!row||!(private4(row.address)||row.address==='127.0.0.1')||!net.isIPv4(row.netmask)||!num(row.netmask))throw Error('NO_LAN');
+  this.net=row;
+  const seq=this.generation;
+  const server=this.server=http.createServer({maxHeaderSize:8192,headersTimeout:6000,requestTimeout:8000,keepAliveTimeout:4000},(req,res)=>this.serve(req,res));
+  const hub=this.hub=new WebSocketServer({noServer:true,clientTracking:true,perMessageDeflate:false,maxPayload:512});
+  server.maxConnections=40;
+  server.on('connection',socket=>{
+   this.clients.add(socket);socket.once('close',()=>this.clients.delete(socket));
+   if(!this.local(socket.remoteAddress))socket.destroy()
+  });
+  server.on('upgrade',(req,socket,head)=>{
+   if(this.server!==server||!this.accept(req)||req.url!=='/display'||req.headers.origin!==this.origin||
+      req.headers['sec-websocket-protocol']||this.pending.size>=6){socket.destroy();return}
+   hub.handleUpgrade(req,socket,head,ws=>this.attach(ws,req.headers.cookie||'',socket.remoteAddress))
+  });
+  const bind=n=>new Promise((ok,bad)=>{
+    const clear=()=>{server.off('error',fail);server.off('listening',done);server.off('close',stopped)};
+    const stopped=()=>{clear();bad(Error('STOPPED'))};
+    const done=()=>{clear();ok()};
+    const fail=e=>{clear();bad(e)};
+    server.once('close',stopped);server.once('error',fail);server.once('listening',done);
+    server.listen({host:row.address,port:n,exclusive:true})
+  });
+  try{
+   try{await bind(port)}catch(err){
+    if(seq!==this.generation||!port||!['EADDRINUSE','EACCES'].includes(err.code))throw err;
+    await bind(0)
+   }
+   if(this.server!==server||seq!==this.generation){server.close();return false}
+   this.port=server.address().port;
+   server.on('error',()=>{if(this.server===server){this.stop();this.change('error')}});return true
+  }catch(err){
+   if(seq!==this.generation){if(server.listening)server.close();return false}
+   this.stop();throw err
+  }
+ }
+ local(ip){
+  const {address,netmask}=this.net;
+  return !!ip&&net.isIPv4(ip)&&(private4(ip)||ip===address)&&((num(ip)^num(address))&num(netmask))===0
+ }
+ accept(req){
+  return req.method==='GET'&&req.headers.host===this.origin.slice(7)&&this.local(req.socket.remoteAddress)&&
+   (!req.headers.origin||req.headers.origin===this.origin)
+ }
+ serve(req,res){
+  if(req.url==='/mining-50.json'&&this.listening&&this.accept(req)){
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+   res.end(JSON.stringify(require('./mining-reference.cjs').read()));return
+  }
+  const asset=allowed.get(req.url);
+  if(!asset||!this.listening||!this.accept(req)){res.writeHead(404,{Connection:'close'});res.end();return}
+  if(asset==='v5/feed.js'&&!this.state().demo){res.writeHead(404);res.end();return}
+  const data=fs.createReadStream(path.join(dir,asset));
+  res.on('close',()=>data.destroy());
+  data.on('error',()=>{if(!res.headersSent)res.writeHead(404);res.end()});
+  data.on('open',()=>{
+   res.writeHead(200,{'Content-Type':mime[path.extname(asset)],'X-Content-Type-Options':'nosniff',
+    'Referrer-Policy':'no-referrer','Cache-Control':asset.endsWith('.ttf')?'private, max-age=3600':'no-store',
+    'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY',
+    'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy':"default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' ws://"+this.net.address+":"+this.port});
+   data.pipe(res)
+  })
+ }
+ attach(ws,cookie,ip){
+  const g=this.generation;
+  this.pending.add(ws);const timeout=setTimeout(()=>ws.terminate(),4700);timeout.unref();
+  const settled=()=>{clearTimeout(timeout);this.pending.delete(ws)};
+  ws.on('error',()=>ws.terminate());
+  ws.once('close',()=>{
+   settled();
+   if(this.approval?.ws===ws){this.dismissRequest();this.change('dismissed')}
+   if(this.peer===ws){this.peer=null;this.idle=true;clearInterval(this.pulse);if(this.session)this.session.until=this.clock()+IDLE_MS;this.change('idle')}
+  });
+  // Request approval works only while the PC has a current QR invitation.
+  // The six digits identify one socket on the PC; they cannot authenticate it.
+  ws.once('message',(data,binary)=>{
+   settled();
+   if(binary||this.generation!==g||ws.readyState!==WebSocket.OPEN){ws.terminate();return}
+   let auth;try{auth=JSON.parse(data.toString())}catch{}
+   if(auth?.requestInstall===true){
+    const ticket=this.ticket(),now=this.clock();
+    if(!ticket||this.approval||now<(this.nextApproval||0)){ws.close(4004);return}
+    this.nextApproval=now+2000;
+    const code=String(randomInt(100000,1000000)),until=Math.min(ticket.until,now+45000);
+    const timer=setTimeout(()=>{if(this.approval?.ws===ws){this.dismissRequest();this.change('dismissed')}},until-now);
+    timer.unref();
+    this.approval={ws,ticket,code,timer,until,allow:()=>login({nativeTouch:auth.nativeTouch===true,standalone:auth.standalone===true,appleInstall:auth.appleInstall===true},true)};
+    ws.send(JSON.stringify(['compare',code]));this.change('compare');return
+   }
+   login(auth)
+  });
+  const login=(auth,approved=false)=>{
+   if(this.generation!==g||ws.readyState!==WebSocket.OPEN)return;
+   const install=this.session?.install;
+   const crumb=String(cookie).split(';').map(s=>s.trim()).find(s=>s.startsWith('sl_home_'+this.port+'='))?.split('=')[1];
+   const migrated=!!(auth?.standalone===true&&install&&this.session.until>this.clock()&&this.clock()<install.until&&install.ip===ip&&match(crumb,install.key));
+   const fresh=approved||migrated||match(auth?.pair,this.ticket()?.key);
+   if(fresh){
+    this.revoke();this.session={key:token(),until:Infinity}
+   }else if(this.session&&this.session.until>this.clock()&&match(auth?.resume,this.session.key)){
+    if(!this.ticket()?.replacement){this.dismissRequest();this.pin=null}
+    this.kick(4001);this.session.until=Infinity
+   }else{ws.close(4003);return}
+   this.peer=ws;this.idle=true;
+   this.session.verified='';
+   let proof=auth?.nativeTouch===true?challenge(this.origin,this.clock):null;
+   let pong=true,stamp=0,lastNote=-Infinity;
+   ws.on('pong',()=>{pong=true});
+   ws.on('message',(msg,isBin)=>{
+    if(isBin||this.peer!==ws)return;
+    const value=msg.toString();
+    if(value.startsWith('proof:')){
+     if(!proof)return;
+     const id=proof.consume(value.slice(6));proof=null;
+     if(id&&this.peer===ws&&this.session){this.session.verified=id;this.change('verified')}
+     return;
+    }
+    if(value==='leave'){
+     this.session=null;this.kick(4003);this.change('leave');return
+    }
+    if(value==='refresh-mine'&&!this.state().demo&&this.mineLog){
+     const ref=require('./mining-reference.cjs');
+     ref.update().then(fresh=>{if(this.peer===ws)this.send('mineref',{ok:!!fresh})});return
+    }
+    if(value.startsWith('mine:')&&this.mineLog&&!this.state().demo){
+     if(this.clock()-lastNote<350){this.send('mine',{error:'fast'});return}
+     lastNote=this.clock();
+     try{
+      const input=JSON.parse(value.slice(5));
+      this.send('mine',this.mineLog(input))
+     }catch{this.send('mine',{error:'invalid'})}
+     return;
+    }
+    const key=/^press:([a-z]{2,10}):(\d{1,10}-\d{1,10}-\d{10,16}):(\d{1,8})$/.exec(value);
+    if(key&&this.press){
+     const once=this.permitted()&&!this.state().demo?this.press(key[1],key[2]):'DENIED';
+     Promise.resolve(once).catch(()=>'UNAVAILABLE').then(status=>{if(this.peer===ws)this.send('result',{id:key[3],status})});return;
+    }
+    if(value!=='clock'&&value!=='flight'){ws.close(1008);return}
+    if(this.idle!==(value==='clock')){
+     this.idle=value==='clock';this.change('scene')
+    }
+   });
+   const pulse=this.pulse=setInterval(()=>{
+    if(this.peer!==ws){clearInterval(pulse);return}
+    if(!pong){ws.terminate();return}
+    pong=false;ws.ping();this.send('beat',++stamp);
+   },4000);pulse.unref();
+   const {demo,steady,highlights,tour,kind,displayPrefs,unit}=this.state();
+   const code=lists[demo?'demo':'live'].filter(f=>f!=='v5/locale.js');code.splice(-1,1,'v5/mobile-view.js','v5/mobile-player.js');
+   // Reopening the Safari tab must not invalidate a cookie just copied by iOS.
+   const saved=this.session.install;
+   const grant=auth?.appleInstall===true&&!auth?.standalone?
+     (saved?.ip===ip&&saved.until>this.clock()?saved.key:token()):undefined;
+   this.session.install=grant?(saved?.key===grant?saved:{key:grant,ip,until:this.clock()+600000}):null;
+   this.send('hello',{unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs});
+   this.change(fresh?'paired':'resumed')
+  }
+ }
+ send(type,value){
+  const p=this.peer;
+  if(!p||p.readyState!==WebSocket.OPEN)return;
+  if(p.bufferedAmount>65536){p.terminate();return}
+  p.send(JSON.stringify([type,value]))
+ }
+ frame(m){
+  if(!this.active||this.state().demo)return;
+  const out=this.gauges(m);
+  if(this.permitted()&&m.control)out.control={keys:m.control.keys,token:m.control.token};
+  else out.control={keys:[],locked:true};
+  this.send('telemetry',out);
+ }
+ sample(s){if(this.active&&this.idle)this.send('hardware',hardware(s))}
+ stop(){
+  this.generation++;
+  if(this.active)this.send('disabled',true);
+  this.revoke();this.port=0;
+  const server=this.server,hub=this.hub;this.server=null;this.hub=null;
+  if(server){server.close();server.closeAllConnections?.()}
+  if(hub){for(const ws of hub.clients)if(ws.readyState!==WebSocket.CLOSING)ws.terminate();hub.close()}
+  for(const s of this.clients){
+   if(s.writableLength>0){s.end();const task=setTimeout(()=>s.destroy(),300);task.unref();s.once('close',()=>clearTimeout(task))}
+   else s.destroy()
+  }
+  this.clients.clear();this.pending.clear();
+ }
+}
+module.exports={MobileHost,networks,private4};

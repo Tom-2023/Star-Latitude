@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE. --><html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'">
+<title>STAR LATITUDE LIVE · 遥测设置</title>
+<style>
+@font-face{font-family:B;src:url(fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:30px 34px;color:#f7f6ef;background:#101214;font:14px/1.58 'Microsoft YaHei UI','Noto Sans CJK SC',sans-serif;user-select:none}
+header{letter-spacing:2.3px;font:600 15px B;letter-spacing:1.85px;color:#f5f4ef} header span{color:#9aa2a7;float:right;letter-spacing:1px}
+h1{font-size:25px;margin:22px 0 10px;line-height:1.2}
+p{color:#c2c7ca;margin:6px 0} b{color:#fbf7f1;font-weight:500}
+input,button{font:inherit;border:0;outline:none;border-radius:4px}
+input{width:100%;height:48px;padding:10px 16px;background:#1d2124;margin:13px 0;border:1px solid #41464a;color:white;letter-spacing:1px;font-size:15px}
+input:focus,button:focus-visible{outline:1px solid #ff6933}
+button{cursor:pointer;height:42px;padding:0 17px;background:#252b2e;color:#e2e6e7}
+button[type=submit]{background:#ff6933;color:#140b08;font-weight:600;float:right}
+button:disabled{opacity:.55}
+small{display:block;font-size:13px;line-height:1.6;color:#a6afb2;margin:0 0 18px}
+#result{margin-top:16px;color:#ffa884;line-height:1.45}
+</style></head><body>
+<header><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="vertical-align:middle;margin-right:12px" viewBox="0 0 100 100">
+<rect width="100" height="100" rx="20" fill="#081722"/>
+<g fill="none" stroke="#85e4e2"><circle cx="50" cy="50" r="35" stroke-width="3"/><path d="M16 50H84M25 28Q50 40 75 28M25 72Q50 60 75 72" stroke-width="2.5" opacity=".8"/>
+<ellipse cx="50" cy="50" rx="45" ry="15" transform="rotate(-32 50 50)" stroke-width="3.5"/></g>
+<path d="M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z" fill="#f4f8ee"/><circle cx="18" cy="75" r="6" fill="#ff9d62"/></svg>STAR LATITUDE LIVE<span>LOCAL &nbsp; 127.0.0.1</span></header>
+<h1>设置游戏遥测口令</h1>
+<p>在游戏的 <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> 中<br>找到遥测口令。请勿输入 RSI 账号密码。</p>
+<form id="form" autocomplete="off">
+<input aria-label="遥测口令" type="password" id="key" placeholder="Telemetry passphrase" autocomplete="off" maxlength="128" autocapitalize="off" spellcheck="false" required autofocus>
+<small>仅在当前 Windows 用户下加密保存。软件只用你输入的遥测口令。清除后需重新填写。</small>
+<button type="button" id="clear">清除已保存口令</button><button type="submit">保存并重连</button></form>
+<div id="result" role="status"></div>
+<script src="v5/locale.js"></script>
+<script src="settings.js"></script></body></html>

@@ -1,0 +1,11 @@
+Star Latitude / 星纬 • Pilot 04b • 2026-12-22
+Free, unofficial, non-commercial community companion for Star Citizen.
+This project is independent and is not sponsored, approved or endorsed by Cloud Imperium Games, Roberts Space Industries, GrakePCH or the MERIDIAN contributors. Star Citizen and related marks belong to their respective owners.
+
+Star Big Title 0.3.0, Copyright (c) 2026 GrakePCH, MIT. Adapted desktop settings, stream connection, overlay rendering, location recognition and title styles.
+MERIDIAN 1.2 LIVE, Copyright 2026 MERIDIAN contributors, Apache License 2.0. Adapted the display runtime, telemetry, mobile hosting, local controls, pairing and visual design. The historical version printed by the upstream NOTICE is preserved.
+Star Latitude, Copyright (c) 2026 Tom-2023 and Star Latitude contributors. Integration and original implementation include multi-device roles, permission UX, interactive deck diagrams, Android companion, title editor, animation timing and diagnostics.
+See LICENSE for the component-specific terms, SOURCES.md for credits and docs/MODIFICATIONS.md for changes. Upstream notices and licenses remain in their component directories.
+CIG SDK protocol definitions and notices, VerseTime data and derivatives, community localization, third-party fonts, libraries and trademarks retain their separate terms.
+
+本项目免费，个人开发，与游戏官方和两位上游作者没有隶属关系。感谢 GrakePCH 和喵5厨（NoctiluxM5）开放项目。首次使用时可查看项目来源，设置中也可再次查看。请按各组件原有许可使用。

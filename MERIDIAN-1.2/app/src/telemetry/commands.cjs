@@ -1,0 +1,134 @@
+// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+'use strict';
+// Closed list. User gesture -> one available, named SDK action. No holds, input
+// emulation, combat, destructive commands, queues or replay on reconnect.
+const layout={
+ gear:['v_toggle_landing_system','v_deploy_landing_system','v_retract_landing_system'],
+ door:['v_toggle_all_doors','v_open_all_doors','v_close_all_doors'],
+ lock:['v_toggle_all_doorlocks','v_lock_all_doors','v_unlock_all_doors'],
+ atc:['v_atc_request'],cargo:['v_atc_loading_area_request'],dock:['v_toggle_docking_request'],
+ power:['v_power_toggle','v_power_set_on','v_power_set_off'],
+ engine:['v_power_toggle_thrusters','v_power_set_thrusters_on','v_power_set_thrusters_off'],
+ shield:['v_power_toggle_shields','v_power_set_shields_on','v_power_set_shields_off'],
+ weapon:['v_power_toggle_weapons','v_power_set_weapons_on','v_power_set_weapons_off'],
+ lights:['v_lights','v_lights_on','v_lights_off'],
+ vtol:['v_vtol_toggle','v_vtol_on','v_vtol_off'],
+ gsafe:['v_ifcs_toggle_gforce_safety','v_ifcs_gsafe_on','v_ifcs_gsafe_off'],
+ coupled:['','v_ifcs_vector_decoupling_off','v_ifcs_vector_decoupling_on'],
+ ready:['v_flightready'],hud:['v_flight_advanced_hud_toggle'],map:['v_starmap'],
+ mode:['v_master_mode_cycle'],ping:['v_invoke_ping'],assist:['v_ifcs_proximity_assist_toggle'],
+ scan:['v_set_scan_mode'],nav:['v_master_mode_set_nav'],scm:['v_master_mode_set_scm'],esp:['v_ifcs_toggle_esp']
+};
+const tooling={
+ MINING:{minetype:'v_toggle_mining_laser_type'},
+ SALVAGE:{salfrac:'v_salvage_focus_fracture',saldiss:'v_salvage_focus_disintegrate',salcycle:'v_salvage_cycle_modifiers_focused',salleft:'v_salvage_focus_left',salright:'v_salvage_focus_right',salboth:'v_salvage_focus_all_heads',salplus:'v_salvage_increase_beam_spacing',salminus:'v_salvage_decrease_beam_spacing',salreset:'v_salvage_reset_gimbal'}
+};
+const walks=['agree','angry','atease','attention','blah','bored','bow','burp','cheer','chicken','clap','come','cry','dance','disagree','failure','flex','flirt','gasp','gloat','greet','laugh','launch','point','rude','salute','sit','sleep','smell','taunt','threaten','wait','wave','whistle'];
+const gestures={wipe:'visor_wipe',...Object.fromEntries(walks.map(k=>[k,'emote_'+k]))};
+function commandMap(model,available){
+ const x=model?.context;
+ if(x?.game==='IN_GAME'&&x.menuOpen===false&&model.flags?.onFoot&&!model.flags.hasVehicle&&x.motion==='ON_FOOT'){
+  return Object.fromEntries(Object.entries(gestures).filter(([,name])=>available.has(name)));
+ }
+ if(!model?.flags?.hasVehicle||x?.role!=='PILOT'||x.game!=='IN_GAME'||x.menuOpen)return {};
+ const moves=new Set(['DEPLOYING','RETRACTING']);
+ const binary=(v,on,off)=>v===on?true:v===off?false:null;
+ const status={gear:binary(x.gear,'DEPLOYED','RETRACTED'),vtol:binary(x.vtol,'DEPLOYED','RETRACTED'),
+  door:binary(x.door,'OPENED','CLOSED'),lock:binary(x.doorLock,'LOCKED','UNLOCKED'),
+  lights:x.lights,power:x.power?.main,engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
+  coupled:model.flight?.ifcs?.coupled,gsafe:model.flight?.ifcs?.gSafe};
+ const out={};
+ if(model.quantum?.state!=='TRAVELING'&&x.op!=='COMBAT')for(const [k,f] of [['minemode','mining'],['salvmode','salvage'],['flymode','flight']]){
+  const action='v_set_'+f+'_mode';if(x.op!==f.toUpperCase()&&available.has(action))out[k]=action;
+ }
+ if(model.quantum?.state!=='TRAVELING'&&Object.hasOwn(tooling,x.op))for(const [k,name] of Object.entries(tooling[x.op]))if(available.has(name))out[k]=name;
+ for(const [key,[toggle,on,off]] of Object.entries(layout)){
+  if(moves.has(x[key]))continue;
+  if(key==='ready'&&(x.power?.main!==false||x.power?.engine!==false||['MINING','SALVAGE'].includes(x.op)))continue;
+  if(key==='door'&&(!['OPENED','CLOSED'].includes(x.door)||(x.door==='CLOSED'&&x.doorLock!=='UNLOCKED')))continue;
+  if(key==='lock'&&(!['LOCKED','UNLOCKED'].includes(x.doorLock)||(x.doorLock==='UNLOCKED'&&x.door!=='CLOSED')))continue;
+  if(model.quantum?.state==='TRAVELING'&&!['map','hud','lights'].includes(key))continue;
+  const current=status[key],direct=current===false?on:current===true?off:null;
+  if(direct&&available.has(direct))out[key]=direct;
+  else if(toggle&&available.has(toggle))out[key]=toggle;
+ }
+ return out;
+}
+function unary(link,rpc,request){
+ const client=link?.client,md=link?.actionMetadata;
+ if(!client||!md||link.stopped||!link.stream||typeof client[rpc]!=='function')return Promise.reject(new Error('offline'));
+ return new Promise((resolve,reject)=>{
+  client[rpc](request,md,{deadline:new Date(Date.now()+1800)},(error,v)=>{
+   if(error||client!==link.client||!link.stream||link.stopped)return reject(new Error('unavailable'));
+   resolve(v);
+  });
+ });
+}
+function commands(getLink,clock=Date.now,capabilities=()=>{}){
+ let version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
+ let lastTool='',slot='',powerState='';
+ const selection=['salleft','salright','salboth','salfrac','saldiss'];
+ function reset(){lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
+ async function discover(link){
+  owner=link.client;
+  const current=++version;
+  index=new Set();
+  try{
+   const res=await unary(link,'listTriggerableActions',{});
+   if(version===current&&owner===link.client){index=new Set((res.actions||[]).map(a=>a.actionName));capabilities([...index])}
+  }catch{capabilities(null);/* unavailable actions stay disabled until a new connection */}
+ }
+ function frame(m){
+  const link=getLink();
+  if(!link?.client||!link?.stream){reset();return}
+  const now=clock(), ship=m.flags.hasVehicle?(m.ship?.className||m.ship?.name||''):m.flags.onFoot?'@foot':'';
+  if(owner!==link.client){reset();discover(link)}
+  if(ship!==shipId||now-latest>1600){mark++;shipId=ship;since=now}
+  const station=ship+'|'+m.context?.op+'|'+m.context?.role;
+  if(slot!==station||now-latest>1600){lastTool='';slot=station}
+  if(lastTool)m.context.lastTool=lastTool;
+  // A click spanning liftoff or a power transition must not turn into the opposite operation.
+  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine].join('/');
+  if(signal!==powerState){powerState=signal;mark++}
+  const next=commandMap(m,index||new Set());
+  if(next.minetype){
+   if(!lastTool){
+    next.markfrac=next.markextr=next.minetype;
+   }else{
+    next[lastTool==='minfract'?'minextract':'minfract']=next.minetype;
+    next.minclear=next.minetype;
+   }
+   delete next.minetype;
+  }
+  if(Object.keys(next).some(k=>next[k]!==binding[k])||Object.keys(binding).some(k=>!next[k]))mark++;
+  binding=next;latest=now;
+  m.control={keys:Object.keys(next),token:version+'-'+mark+'-'+now};
+ }
+ async function press(key,token,onAction){
+  const now=clock();
+  if(typeof key!=='string'||!Object.hasOwn(binding,key)||typeof token!=='string'||!/^\d+-\d+-\d+$/.test(token))return 'UNAVAILABLE';
+  const [ver,idx,time]=token.split('-').map(Number);
+  if(!shipId||ver!==version||idx!==mark||time<since||time>latest||now-time>1500||now-latest>1200)return 'STALE';
+  if(busy||now-ts<360)return 'RATE_LIMITED';
+  const link=getLink(),name=binding[key],seat=slot;
+  if(!link||owner!==link.client||!index?.has(name))return 'UNAVAILABLE';
+  // Local calibration never sends an action. Explicit target presses are
+  // translated to a single game toggle only for the opposite, calibrated mode.
+  if(['markfrac','markextr','minclear'].includes(key)){
+   lastTool=({markfrac:'minfract',markextr:'minextract',minclear:''})[key];
+   binding={};mark++;return 'OK';
+  }
+  busy=true;ts=now;
+  try{
+   if(typeof onAction==='function')onAction(name);
+   const result=await unary(link,'triggerGameAction',{actionName:name});
+   const code=String(result.status).replace(/^TRIGGER_GAME_ACTION_STATUS_/,'');
+   if(code==='OK'&&ver===version&&seat===slot&&(selection.includes(key)||key==='minfract'||key==='minextract')){
+    lastTool=key;binding={};mark++
+   }
+   return ver===version&&['OK','MAP_INACTIVE','FILTERED','RATE_LIMITED','UNKNOWN_ACTION','FAILED'].includes(code)?code:'UNAVAILABLE';
+  }catch{if(key==='minfract'||key==='minextract'){lastTool='';binding={};mark++}return 'UNAVAILABLE'}finally{busy=false}
+ }
+ return {reset,frame,press};
+}
+module.exports={commands,commandMap,layout,gestures,tooling};

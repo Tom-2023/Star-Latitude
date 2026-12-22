@@ -1,0 +1,99 @@
+"""Assemble a new local Windows folder from the two independently built components."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+BASE = Path(__file__).resolve().parents[1]
+WIN = BASE/'star-big-title-0.3.0/dist/win-unpacked'
+APP = BASE/'MERIDIAN-1.2/app'
+OUT = BASE/'out'
+APK = '星纬-安卓测试版-0.2.1-05.apk'
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def checked_apk():
+    apk = OUT/APK
+    if apk.is_symlink() or not apk.is_file():
+        raise ValueError('Build the Android companion first.')
+    expected = apk.with_suffix('.apk.sha256').read_text(encoding='utf8').split()[0]
+    if digest(apk) != expected:
+        raise ValueError('Local APK checksum mismatch')
+    java = Path(os.environ['JAVA_HOME'])/'bin/java.exe'
+    sdk = Path(os.environ['ANDROID_HOME'])
+    tools = Path(os.environ.get('ANDROID_TOOLS', sdk/'build-tools/36.0.0'))
+    subprocess.run([java, '-jar', tools/'lib/apksigner.jar', 'verify', '--verbose', apk], check=True)
+    return expected
+
+
+def assemble(name, android):
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,63}', name):
+        raise ValueError('Use a fresh folder name containing only letters, digits and hyphens.')
+    dist = OUT/name
+    if OUT.is_symlink() or not dist.resolve().is_relative_to(BASE) or dist.exists():
+        raise FileExistsError('Select a fresh directory inside out/ with --name')
+    for f in (WIN/'Star Latitude.exe', WIN/'resources/app.asar',
+              APP/'assets/icon.png', APP/'src/panel-session.cjs',
+              APP/'node_modules/qrcode-terminal/package.json', APP/'node_modules/ws/package.json'):
+        if not f.is_file():
+            raise FileNotFoundError(f)
+    verified = checked_apk() if android else None
+    shutil.copytree(WIN, dist)
+    target = dist/'Instruments/runtime/resources/app'
+    target.mkdir(parents=True)
+    for name in ('package.json','package-lock.json'):
+        shutil.copy2(APP/name, target/name)
+    ignored = shutil.ignore_patterns('.git', '.env*', '.npmrc', '*.log', '*.key', '*.keystore',
+                                    '*.p12', '*.jks', '*.keypass', '.cache', '.bin')
+    for name in ('src', 'assets', 'licenses'):
+        shutil.copytree(APP/name, target/name, ignore=ignored)
+    # The panel has only runtime dependencies. Include only locked package directories.
+    packages = json.loads((APP/'package-lock.json').read_text(encoding='utf8'))['packages']
+    for name, meta in packages.items():
+        if not name.startswith('node_modules/') or meta.get('dev'):
+            continue
+        src = APP/name
+        if not src.is_dir() and meta.get('optional'):
+            continue
+        if not src.resolve().is_relative_to((APP/'node_modules').resolve()) or src.is_symlink():
+            raise ValueError('Unexpected dependency location')
+        if not (src/'package.json').is_file():
+            raise FileNotFoundError(src)
+        shutil.copytree(src, target/name, ignore=shutil.ignore_patterns('node_modules','.npmrc','.git','*.log'))
+    notes = dist/'Notices'
+    for filename in ('LICENSE', 'LICENSE-Star-Latitude', 'NOTICE', 'SOURCES.md', 'docs/MODIFICATIONS.md',
+                     'star-big-title-0.3.0/LICENSE', 'star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt',
+                     'star-big-title-0.3.0/src/settings/LICENSES.txt',
+                     'MERIDIAN-1.2/LICENSE', 'MERIDIAN-1.2/NOTICE', 'MERIDIAN-1.2/TRADEMARK.md',
+                     'MERIDIAN-1.2/THIRD_PARTY.md', 'tools/clock.py'):
+        (notes/filename).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(BASE/filename, notes/filename)
+    shutil.copytree(BASE/'reference/VerseTime', notes/'reference/VerseTime')
+    if verified:
+        shutil.copy2(OUT/APK, dist/APK)
+        if digest(dist/APK) != verified:
+            raise ValueError('APK changed during copy')
+        code = target/'src/companion-download.cjs'
+        js, n = re.subn(r"const apkHash='[a-f0-9]{64}';", "const apkHash='"+verified+"';",
+                        code.read_text(encoding='utf8'))
+        if n != 1 or APK not in js:
+            raise ValueError('Unexpected companion download module')
+        code.write_text(js, encoding='utf8')
+        shutil.copytree(BASE/'Android-Star-Latitude/assets', notes/'Android')
+    print(dist/'Star Latitude.exe')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--android', action='store_true', help='Include your locally built and signed APK')
+    parser.add_argument('--name', default='Star-Latitude', help='Fresh folder name inside out/')
+    args = parser.parse_args()
+    assemble(args.name, args.android)

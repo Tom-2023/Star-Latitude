@@ -1,0 +1,337 @@
+{
+  "AsteroidClusterBase_Nyx_Rockcracker_001": {
+    "en": "QV Breaker Station",
+    "zh": "QV碎岩站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Social_Keeger_001": {
+    "en": "People's Service Station Alpha",
+    "zh": "人民服务站 阿尔法",
+    "key": "Nyx_SocialStation_001"
+  },
+  "AsteroidClusterBase_Nyx_Social_Keeger_002": {
+    "en": "People's Service Station Delta",
+    "zh": "人民服务站 德尔塔",
+    "key": "Nyx_SocialStation_002"
+  },
+  "AsteroidClusterBase_Nyx_Social_Keeger_003": {
+    "en": "People's Service Station Theta",
+    "zh": "人民服务站 西塔",
+    "key": "Nyx_SocialStation_003"
+  },
+  "AsteroidClusterBase_Nyx_Social_Keeger_004": {
+    "en": "People's Service Station Lambda",
+    "zh": "人民服务站 拉姆达",
+    "key": "Nyx_SocialStation_004"
+  },
+  "Nyx1": {
+    "en": "Nyx I",
+    "zh": "尼克斯 I",
+    "key": "Nyx1"
+  },
+  "Nyx2": {
+    "en": "Nyx II",
+    "zh": "尼克斯 II",
+    "key": "Nyx2"
+  },
+  "Nyx3": {
+    "en": "Nyx III",
+    "zh": "尼克斯 III",
+    "key": "Nyx3"
+  },
+  "NyxSolarSystem": {
+    "en": "Nyx System",
+    "zh": "尼克斯星系",
+    "key": "NyxSystem"
+  },
+  "NyxStar": {
+    "en": "Nyx",
+    "zh": "尼克斯",
+    "key": "Nyx_Star"
+  },
+  "Nyx_Levski": {
+    "en": "Levski",
+    "zh": "列夫斯基",
+    "key": "ui_pregame_port_Levski_name"
+  },
+  "Nyx_TSG_QVExtractionStation_001": {
+    "en": "QV Extraction Station",
+    "zh": "QV 开采站",
+    "key": "Intersec_TSG_location"
+  },
+  "Nyx_TSG_QVExtractionStation_002": {
+    "en": "QV Extraction Station",
+    "zh": "QV 开采站",
+    "key": "Intersec_TSG_location"
+  },
+  "Nyx_TSG_QVExtractionStation_008": {
+    "en": "QV Extraction Station",
+    "zh": "QV 开采站",
+    "key": "Intersec_TSG_location"
+  },
+  "Outpost_OLP_Stanton2b_Lamina": {
+    "en": "Lamina OLP",
+    "zh": "拉米纳轨道激光平台",
+    "key": "Stanton2b_OLP_001"
+  },
+  "Pyro1": {
+    "en": "Pyro I",
+    "zh": "派罗 I",
+    "key": "Pyro1"
+  },
+  "Pyro2": {
+    "en": "Monox",
+    "zh": "殁氧星",
+    "key": "Pyro2"
+  },
+  "Pyro3": {
+    "en": "Bloom",
+    "zh": "盛放星",
+    "key": "Pyro3"
+  },
+  "Pyro4": {
+    "en": "Pyro IV",
+    "zh": "派罗 IV",
+    "key": "Pyro4"
+  },
+  "Pyro5": {
+    "en": "Pyro V",
+    "zh": "派罗 V",
+    "key": "Pyro5"
+  },
+  "Pyro5a": {
+    "en": "Ignis",
+    "zh": "伊格尼斯",
+    "key": "Pyro5a_Ignis"
+  },
+  "Pyro5b": {
+    "en": "Vatra",
+    "zh": "瓦塔拉",
+    "key": "Pyro5b_Vatra"
+  },
+  "Pyro5c": {
+    "en": "Adir",
+    "zh": "阿迪尔",
+    "key": "Pyro5c_Adir"
+  },
+  "Pyro5d": {
+    "en": "Fairo",
+    "zh": "法伊罗",
+    "key": "Pyro5d_Fairo"
+  },
+  "Pyro5e": {
+    "en": "Fuego",
+    "zh": "弗果",
+    "key": "Pyro5e_Fuego"
+  },
+  "Pyro5f": {
+    "en": "Vuur",
+    "zh": "伏尔",
+    "key": "Pyro5f_Vuur"
+  },
+  "Pyro6": {
+    "en": "Terminus",
+    "zh": "端点星",
+    "key": "Pyro6"
+  },
+  "PyroSolarSystem": {
+    "en": "Pyro System",
+    "zh": "派罗星系",
+    "key": "PyroSystem"
+  },
+  "PyroStar": {
+    "en": "Pyro",
+    "zh": "派罗",
+    "key": "PyroStar"
+  },
+  "RR_ARC_L1": {
+    "en": "ARC-L1 Wide Forest Station",
+    "zh": "弧-L1 广袤森林站",
+    "key": "RR_ARC_L1"
+  },
+  "RR_ARC_LEO": {
+    "en": "Baijini Point",
+    "zh": "拜基尼站",
+    "key": "Stanton3_Transfer"
+  },
+  "RR_CRU_LEO": {
+    "en": "Seraphim Station",
+    "zh": "赤天使空间站",
+    "key": "Stanton2_Transfer_Seraphim"
+  },
+  "RR_HUR_LEO": {
+    "en": "Everus Harbor",
+    "zh": "埃弗勒斯港",
+    "key": "Stanton1_Transfer"
+  },
+  "RR_JP_NyxCastra": {
+    "en": "Stanton Gateway",
+    "zh": "斯坦顿星门空间站",
+    "key": "Nyx_Stanton_JPStation"
+  },
+  "RR_JP_NyxPyro": {
+    "en": "Pyro Gateway",
+    "zh": "派罗星门空间站",
+    "key": "Nyx_Pyro_JPStation"
+  },
+  "RR_JP_PyroNyx": {
+    "en": "Nyx Gateway",
+    "zh": "尼克斯星门空间站",
+    "key": "Pyro_Nyx_JPStation"
+  },
+  "RR_JP_PyroStanton": {
+    "en": "Stanton Gateway",
+    "zh": "斯坦顿星门空间站",
+    "key": "Pyro_Stanton_JPStation"
+  },
+  "RR_JP_StantonMagnus": {
+    "en": "Nyx Gateway",
+    "zh": "尼克斯星门空间站",
+    "key": "Stanton_Nyx_JPStation"
+  },
+  "RR_JP_StantonPyro": {
+    "en": "Pyro Gateway",
+    "zh": "派罗星门空间站",
+    "key": "Stanton_Pyro_JPStation"
+  },
+  "RR_JP_StantonTerra": {
+    "en": "Terra Gateway",
+    "zh": "泰拉星门空间站",
+    "key": "Stanton_Terra_JPStation"
+  },
+  "RR_MIC_LEO": {
+    "en": "Port Tressler",
+    "zh": "特雷斯勒港",
+    "key": "Stanton4_Transfer"
+  },
+  "RR_P2_LEO": {
+    "en": "PYAM-FARSTAT-2-0",
+    "zh": "焰联-远程站-2-0",
+    "key": "RR_P2"
+  },
+  "RR_P3_LEO": {
+    "en": "Orbituary",
+    "zh": "轨道讣闻站",
+    "key": "RR_P3"
+  },
+  "RR_P5_L2": {
+    "en": "Gaslight",
+    "zh": "煤气灯空间站",
+    "key": "RR_P5_L2"
+  },
+  "Stanton1": {
+    "en": "Hurston",
+    "zh": "赫斯顿",
+    "key": "Stanton1"
+  },
+  "Stanton1_Lorville": {
+    "en": "Lorville",
+    "zh": "洛维尔",
+    "key": "ui_pregame_port_Lorville_name"
+  },
+  "Stanton1a": {
+    "en": "Arial",
+    "zh": "艾瑞尔",
+    "key": "Stanton1a"
+  },
+  "Stanton1b": {
+    "en": "Aberdeen",
+    "zh": "阿伯丁",
+    "key": "Stanton1b"
+  },
+  "Stanton1c": {
+    "en": "Magda",
+    "zh": "玛格达",
+    "key": "Stanton1c"
+  },
+  "Stanton1d": {
+    "en": "Ita",
+    "zh": "依塔",
+    "key": "Stanton1d"
+  },
+  "Stanton2": {
+    "en": "Crusader",
+    "zh": "十字军",
+    "key": "Stanton2"
+  },
+  "Stanton2_Orison": {
+    "en": "Orison",
+    "zh": "奥里森",
+    "key": "ui_pregame_port_Orison_name"
+  },
+  "Stanton2a": {
+    "en": "Cellin",
+    "zh": "赛琳",
+    "key": "Stanton2a"
+  },
+  "Stanton2b": {
+    "en": "Daymar",
+    "zh": "代码尔",
+    "key": "Stanton2b"
+  },
+  "Stanton2b_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S2B1",
+    "zh": "玛瑙 设施 S2B1",
+    "key": "Stanton2b_ASD_Delving_Facility_001"
+  },
+  "Stanton2c": {
+    "en": "Yela",
+    "zh": "耶拉",
+    "key": "Stanton2c"
+  },
+  "Stanton3": {
+    "en": "ArcCorp",
+    "zh": "弧光星",
+    "key": "Stanton3"
+  },
+  "Stanton3_Area18": {
+    "en": "Area18",
+    "zh": "十八区",
+    "key": "ui_pregame_port_Area18_name"
+  },
+  "Stanton3a": {
+    "en": "Lyria",
+    "zh": "莉瑞雅",
+    "key": "Stanton3a"
+  },
+  "Stanton3b": {
+    "en": "Wala",
+    "zh": "瓦菈",
+    "key": "Stanton3b"
+  },
+  "Stanton4": {
+    "en": "microTech",
+    "zh": "微科星",
+    "key": "Stanton4"
+  },
+  "Stanton4_NewBabbage": {
+    "en": "New Babbage",
+    "zh": "新巴贝奇",
+    "key": "ui_pregame_port_NewBabbage_name"
+  },
+  "Stanton4a": {
+    "en": "Calliope",
+    "zh": "卡利俄佩",
+    "key": "Stanton4a"
+  },
+  "Stanton4b": {
+    "en": "Clio",
+    "zh": "克利俄",
+    "key": "Stanton4b"
+  },
+  "Stanton4c": {
+    "en": "Euterpe",
+    "zh": "欧忒耳佩",
+    "key": "Stanton4c"
+  },
+  "StantonSolarSystem": {
+    "en": "Stanton System",
+    "zh": "斯坦顿星系",
+    "key": "StantonSystem"
+  },
+  "StantonStar": {
+    "en": "Stanton",
+    "zh": "斯坦顿",
+    "key": "StantonStar"
+  }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE. --><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b202f"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="星纬"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<title>星纬</title><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="emergency.css"><link rel="stylesheet" href="flight-status.css"><link rel="stylesheet" href="workbench.css"><link rel="stylesheet" href="ship-atlas.css">
+</head><body data-device="mobile">
+<div id="limits" aria-hidden="true"></div>
+<div id="link" role="status">
+ <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 100 100">
+
+<g fill="none" stroke="#85e4e2"><circle cx="50" cy="50" r="35" stroke-width="3"/><path d="M16 50H84M25 28Q50 40 75 28M25 72Q50 60 75 72" stroke-width="2.5" opacity=".8"/>
+<ellipse cx="50" cy="50" rx="45" ry="15" transform="rotate(-32 50 50)" stroke-width="3.5"/></g>
+<path d="M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z" fill="#f4f8ee"/><circle cx="18" cy="75" r="6" fill="#ff9d62"/></svg>
+ <div id="word">STAR LATITUDE</div><h1 id="hint">正在连接仪表</h1>
+ <div id="info">请让手机和电脑保持在同一局域网。</div>
+ <button type="button" id="recover" hidden>在电脑确认连接</button>
+ <button type="button" id="manual" hidden>粘贴配对链接</button>
+ <form id="pair-again" hidden><input type="password" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="196" id="pair-input" aria-label="配对链接 / Pairing link" placeholder="粘贴新二维码链接 / Paste QR link"><button>配对 / Pair</button></form>
+ <button id="retry" hidden>重新连接</button>
+</div>
+<div id="actions" hidden>
+ <button id="fullscreen">全屏显示</button>
+ <button id="leave">断开连接</button>
+ <button id="back">返回仪表</button>
+</div>
+<div id="tip" hidden>轻点仪表可查看显示选项</div>
+<main id="phone-dashboard" hidden></main>
+<script src="v5/pixel-shift.js"></script><script src="v5/locale.js"></script>
+<script src="mobile.js"></script>
+</body></html>

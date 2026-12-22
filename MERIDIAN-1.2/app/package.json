@@ -1,0 +1,18 @@
+{
+  "name": "meridian-flight-instruments",
+  "productName": "MERIDIAN",
+  "version": "1.2.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "MERIDIAN 1.2 LIVE · Desktop & mobile flight instruments",
+  "main": "src/main.cjs",
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "qrcode-terminal": "0.12.0",
+    "ws": "8.23.4"
+  },
+  "scripts": {
+    "test": "node --test ../tests/mobile.cjs ../tests/phone-consent.cjs ../tests/power-echo.cjs ../tests/outputs.cjs"
+  }
+}

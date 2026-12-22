@@ -1,0 +1,104 @@
+'use strict';
+// Star Latitude. All dimensions are logical pixels of the target content area.
+// Placement is stored as a percentage of free travel, never the last monitor's pixels.
+const LatitudeLayout=(()=>{
+ const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+ // Reserve the same two columns for both cuts. Measure both strings in the
+ // real font, including the Chinese/English prefix and the time caption.
+ function pairLayout(box,opts,width,height,partner){
+  const peer=box.cloneNode(true)
+  peer.removeAttribute('id')
+  peer.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
+  peer.classList.remove('entering')
+  peer.setAttribute('aria-hidden','true')
+  Object.assign(peer.style,{position:'absolute',left:'0',top:'0',visibility:'hidden',pointerEvents:'none',translate:'0 0',width:'max-content'})
+  peer.querySelector('.location-main').textContent=partner.title
+  peer.querySelector('.location-sub').textContent=partner.subtitle||''
+  TitleFace.apply(peer,partner,opts)
+  const cards=[box,peer]
+  box.parentElement.append(peer)
+  try{
+   let font=Math.min(height/50,width/84)*opts.titleWidth/85
+   const maxWidth=width*opts.titleWidth/100
+   let w=0,h=0
+   for(let i=0;i<5;i++){
+    for(const item of cards){
+     item.style.setProperty('font-size',font+'px','important')
+     item.style.removeProperty('--film-indent')
+     item.style.gridTemplateColumns='max-content max-content'
+     item.querySelector('.clock-caption').style.minWidth=''
+    }
+    const measures=cards.map(item=>{
+     const a=item.querySelector(item.dataset.bilingual==='true'?'.location-sub':'.location-main')
+     const b=item.querySelector('.clock-caption'),c=item.querySelector('.clock-digits')
+     return [a.offsetWidth,b.offsetWidth,c.offsetWidth]
+    })
+    const cap=Math.max(...measures.map(m=>m[1]))+1
+    const col=Math.max(cap,...measures.map(m=>m[0]+1))
+    const digits=Math.max(...measures.map(m=>m[2]))+1
+    for(const item of cards){
+     item.querySelector('.clock-caption').style.minWidth=cap+'px'
+     item.style.gridTemplateColumns=col+'px '+digits+'px'
+     TitleFace.align(item)
+    }
+    w=Math.max(...cards.map(c=>Math.max(c.scrollWidth,c.offsetWidth)))
+    h=Math.max(...cards.map(c=>Math.max(c.scrollHeight,c.offsetHeight)))
+    const scale=Math.min(1,maxWidth/w,height*.94/h)
+    if(scale>=.999)break
+    font*=scale*.99
+   }
+   const dx=Math.max(0,width-w),dy=Math.max(0,height-h)
+   const x=clamp((opts.customPlacement?dx:width)*opts.titleX/100,0,dx)
+   const y=clamp((opts.customPlacement?dy:height)*opts.titleY/100,0,dy)
+   Object.assign(box.style,{translate:'0 0',left:x+'px',top:y+'px'})
+   return {x,y,w,h,dx,dy,width,height}
+  }finally{peer.remove()}
+ }
+ function place(box,opts,width,height,partner=null){
+  if(width<1||height<1||box.hidden)return
+  const title=box.querySelector('.location-main'),sub=box.querySelector('.location-sub')
+  const ratio=opts.titleWidth/85, detail=opts.detailScale/100
+  const style=opts.titleStyle, original=style==='original',maxWidth=width*opts.titleWidth/100
+  box.style.maxWidth='none'
+  box.style.gridTemplateColumns=''
+  box.style.removeProperty('--film-indent')
+  const cap=box.querySelector('.clock-caption');if(cap)cap.style.minWidth=''
+  box.style.setProperty('--details',String(detail))
+  function base(px){box.style.setProperty('font-size',px+'px','important')}
+  function fit(el,w,h){
+   if(!el.textContent)return
+   el.style.fontSize='100px'
+   const size=100*Math.min(w/Math.max(1,el.offsetWidth),h/Math.max(1,el.offsetHeight))
+   el.style.fontSize=size+'px'
+   if(el.offsetWidth>w)el.style.fontSize=size*w/el.offsetWidth+'px'
+  }
+  let font=Math.min(height/50,width/84)*ratio
+  base(font)
+  if(original){
+    fit(title,maxWidth,height*.35*ratio)
+    fit(sub,Math.min(maxWidth,width*.78*ratio*detail),height*.055*ratio*detail)
+    sub.style.marginTop=(height*.0185*ratio)+'px'
+  }else{
+    title.style.fontSize=sub.style.fontSize=sub.style.marginTop=''
+  }
+  if(style==='engineering'&&partner)return pairLayout(box,opts,width,height,partner)
+  for(let j=0;j<3;j++){
+    TitleFace.align(box)
+    const f=Math.min(1,maxWidth/Math.max(1,box.scrollWidth,box.offsetWidth),height*.94/Math.max(1,box.scrollHeight,box.offsetHeight))
+    if(f>=.999)break
+    font*=f*.996;base(font)
+    if(original)for(const el of [title,sub])if(el.textContent)el.style.fontSize=(parseFloat(el.style.fontSize)*f*.996)+'px'
+  }
+  TitleFace.align(box)
+  const w=box.offsetWidth,h=box.offsetHeight
+  const dx=Math.max(0,width-w),dy=Math.max(0,height-h),pinned=['military','engineering'].includes(style)
+  // Preserve the upstream style anchors with custom movement over the whole available frame.
+  const custom=opts.customPlacement
+  const x=clamp((!custom&&pinned?width:dx)*opts.titleX/100,0,dx)
+  const y=clamp(!custom&&pinned?height*opts.titleY/100:!custom&&style==='cinematic'?height*opts.titleY/100-h/2:dy*opts.titleY/100,0,dy)
+  box.style.translate='0 0'
+  box.style.left=x+'px';box.style.top=y+'px'
+  return {x,y,w,h,dx,dy,width,height}
+ }
+ return {place,clamp}
+})();

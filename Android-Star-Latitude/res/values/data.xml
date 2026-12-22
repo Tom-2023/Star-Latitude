@@ -1,0 +1,5 @@
+<resources><string name="name">星纬</string>
+<style name="StarLatitude" parent="android:style/Theme.Material.NoActionBar">
+ <item name="android:fontFamily">sans</item><item name="android:colorAccent">#8DE5D2</item><item name="android:windowBackground">#081924</item>
+ <item name="android:navigationBarColor">#081924</item><item name="android:statusBarColor">#081924</item><item name="android:windowNoTitle">true</item>
+</style></resources>

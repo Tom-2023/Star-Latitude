@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE. -->
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星纬　·　移动仪表</title><link rel="stylesheet" href="pair.css"></head>
+<body><div id="panel">
+<header><img src="../../assets/mark.svg" alt=""><strong id="brand">星纬</strong><span>STAR LATITUDE</span><em id="mode">MOBILE</em></header>
+<nav id="pair-slots" aria-label="显示布局 / Display layouts"><button id="role0"></button><button id="role1"></button><button id="swap" type="button"></button><span id="pair-count"></span></nav>
+<main>
+ <section><div id="eyebrow">MOBILE DISPLAY</div>
+ <h1 id="headline">连接移动仪表</h1>
+ <p id="sub" role="status"></p>
+ <button id="touch" type="button" role="switch" aria-checked="false" hidden><span></span><i></i></button>
+ <button id="remember" type="button" role="switch" aria-checked="false" hidden><span></span><i></i></button>
+ <div id="picker"><label for="network" id="net-title">电脑网络</label><select id="network"></select></div>
+ <small id="detail"></small></section>
+ <div id="plate"><div id="holder"><canvas id="dial" width="260" height="260" hidden></canvas>
+ <svg id="connected" viewBox="0 0 248 220" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+ <g opacity=".38"><ellipse cx="124" cy="113" rx="115" ry="48" transform="rotate(-29 124 113)"/><circle cx="124" cy="111" r="98" stroke-dasharray="1 8"/><path d="M0 110h45m158 0h45M124 0v12m0 196v12"/></g>
+ <rect x="75" y="25" width="98" height="170" rx="14" fill="#0c2533" stroke-width="2"/><path d="M112 35h24M109 184h30" stroke-width="3" stroke-linecap="round"/>
+ <path d="m96 110 19 19 38-41" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" id="check"/>
+ </svg>
+ <div id="compare" hidden><span>PAIR ID</span><b id="digits"></b></div></div>
+ <div id="time"></div><div class="bar"><i id="fill"></i></div></div>
+</main>
+<footer><button id="stop" type="button"></button><button id="reload" hidden></button><button id="reject" hidden></button><button id="cancel" hidden></button><button id="refresh" hidden></button><button id="approve" class="primary" hidden></button><button id="done" class="primary"></button></footer>
+</div><script src="v5/locale.js"></script><script src="pair.js"></script></body></html>

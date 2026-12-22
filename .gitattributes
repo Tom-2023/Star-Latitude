@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.csv -text
+**/sdk/**/*.proto -text
+**/proto/**/*.proto -text
+**/sdk/LICENSE -text
+**/sdk/NOTICE -text
+**/proto/LICENSE -text
+**/proto/NOTICE -text

@@ -1,0 +1,578 @@
+// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+'use strict';
+// Star Latitude integration, adapted from MERIDIAN under Apache-2.0.
+// In the suite the host owns the app, all authentication and the sole game subscription.
+function start(host=null){
+const launchArgs=host?.args||process.argv;
+const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
+const path=require('node:path'),fs=require('node:fs');
+const {HardwareSampler}=require('./hardware.cjs');
+
+const {physical,pick,layout}=require('./displays.cjs');
+const name='Star Latitude Panels',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
+if(!host)app.setName(name);
+if(!host)app.setAppUserModelId('StarLatitude.Panels');
+const profile=path.join(app.getPath('appData'),'Star Latitude Instruments');
+const consoleFile=path.join(app.getPath('appData'),'Star Latitude','latitude.json');
+const readDisplay=()=>{
+ let settings={};try{settings=JSON.parse(fs.readFileSync(consoleFile,'utf8'))}catch{}
+ const native=app.isReady()?(app.getPreferredSystemLanguages()[0]||app.getLocale()):'zh'
+ const en=settings.language==='en'||(settings.language!=='zh'&&!/^zh/i.test(native))
+ const n=settings.boot
+ return {language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+}
+let displayPrefs=readDisplay();
+const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
+fs.mkdirSync(profile,{recursive:true});
+if(!host)app.setPath('userData',profile);
+const miningReference=require('./mining-reference.cjs');miningReference.init(profile);
+const mineJournal=require('./mining-log.cjs').miningLog(profile);
+function mineLog(row){
+ if(demo||!needed()||!latest||Date.now()-latest.timestamp>2600||latest.context?.op!=='MINING')return {error:'offline'};
+ const hull=String(latest.ship?.nameEn||latest.ship?.name||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
+ const reply=mineJournal.log(row,hull,miningReference.read()||require('./renderer/v5/mining-data.js'));if(reply.rows)reply.rows=reply.rows.slice(0,100);return reply
+}
+const diagnostics=require('./diagnostics.cjs').diagnostics(profile);
+const logFile=path.join(profile,'monitor.log'),cfgFile=path.join(profile,'display.json'),secretFile=path.join(profile,'telemetry-auth.bin');
+function log(text){
+ try{
+  if(fs.existsSync(logFile)&&fs.statSync(logFile).size>1024*1024)fs.renameSync(logFile,logFile+'.old');
+  fs.appendFileSync(logFile,new Date().toISOString()+'  '+text+'\n')
+ }catch{}
+}
+const arg=(argv,k)=>argv.includes('--'+k);
+let preferred='auto',steady=false,desktop=true,mobile=false;
+let adapter='',pairWindow,minimized=false,flipped=false;
+let tour=arg(launchArgs,'tour');
+const mode=()=>({demo,highlights,tour,steady,kind:linkKind,displayPrefs});
+function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady,desktop,mobile,adapter,flipped}))}catch{log('Display settings could not be saved')}}
+
+try{const cfg=JSON.parse(fs.readFileSync(cfgFile,'utf8')),v=cfg.target;steady=cfg.steady===true;
+flipped=cfg.flipped===true;desktop=cfg.desktop!==false;mobile=cfg.mobile===true;adapter=typeof cfg.adapter==='string'?cfg.adapter:'';if(typeof v==='string')preferred=v}catch{}
+function selectOutputs(argv){
+ if(arg(argv,'add-right')){preferred='right';desktop=true;mobile=false;return}
+ if(arg(argv,'add-phone')){mobile=true;desktop=false;return}
+ if(arg(argv,'right'))preferred='right';
+ if(arg(argv,'dual')){desktop=true;mobile=true}
+ else if(arg(argv,'mobile-only')){desktop=false;mobile=true}
+ else if(arg(argv,'desktop-only')){desktop=true;mobile=false}
+ else if(arg(argv,'demo')||arg(argv,'windowed')||arg(argv,'screen'))desktop=true;
+}
+selectOutputs(launchArgs);
+let highlights=arg(launchArgs,'highlights');
+let demo=arg(launchArgs,'demo'),windowOnly=arg(launchArgs,'windowed')||(demo&&!arg(launchArgs,'screen'));
+let win,settings,tray,hardware,link,screenTimer,closing=false,hidden=false;
+let target=null,scene='clock',lastSample=null,latest=null,loaded=false,restarts=0,layoutSig='';
+let linkKind='idle',lastKind='',lastLine='';
+const statusNames=()=>({
+ idle:tr('正在初始化','Initializing'),connecting:tr('正在连接游戏','Connecting to game'),connected:tr('已连接遥测','Telemetry connected'),
+ waiting_game:tr('等待游戏或遥测服务','Waiting for game or telemetry'),auth_error:tr('遥测口令被拒绝','Passphrase rejected'),waiting_auth:tr('需要遥测口令','Passphrase required'),
+ error:tr('连接异常，正在重试','Connection error. Retrying'),demo:tr('离线演示 · 未连接游戏','Offline demo')
+});
+function alive(w){return !!w&&!w.isDestroyed()}
+function send(topic,value){
+ if(!desktop||((hidden||minimized)&&topic!=='control'))return;
+ if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,value)
+}
+function publish(kind){
+ if(!demo&&linkKind!==kind)diagnostics.link(kind);
+ linkKind=kind;
+ if(kind!=='connected')latest=null;
+ send('telemetry-status',{kind,paired:connected()});publishBoth('status',{kind});
+ if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
+ updateTray()
+}
+function secret(){
+ try{
+  if(fs.existsSync(secretFile)&&safeStorage.isEncryptionAvailable())return safeStorage.decryptString(fs.readFileSync(secretFile)).trim()
+ }catch{log('Cannot load local encrypted telemetry setting.')}
+ return ''
+}
+function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
+function needed(){return !closing&&(localVisible()||connected())}
+function monitorHardware(){
+ if(!hardware)return;
+ const useClock=(localVisible()&&scene==='clock')||slots.some(s=>s.host?.active&&s.host.idle);
+ if(!closing&&useClock)hardware.start();
+ else {hardware.stop();lastSample=null}
+}
+function sync(){
+ if(closing)return;
+ if(!needed()||demo){
+  if(link){link.stop();link=null}
+  latest=null;
+  const state=demo?'demo':'idle';
+  if(linkKind!==state)publish(state)
+ }else if(!link)restartLink();
+ monitorHardware();updateTray()
+}
+function desktopVisible(value){
+ desktop=!!value;minimized=hidden=false;
+ if(desktop){if(!alive(win))place(true);else show()}
+ else{
+  loaded=false;target=null;layoutSig='';scene='clock';
+  const old=win;win=null;if(alive(old))old.destroy()
+ }
+ sync()
+}
+function visibility(){
+ const show=localVisible();
+ send('control',{visible:show,steady,displayPrefs});
+ if(show){
+  send('telemetry-status',{kind:linkKind,paired:connected()});
+  if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
+  if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample)
+ }
+ sync()
+}
+const manual=async(key,token,from='desktop')=>{
+ const before=latest;let action;
+ const status=!demo&&link&&needed()?await link.press(key,token,name=>{action=name}):'UNAVAILABLE';
+ if(!demo)diagnostics.press(from,key,status,before,action);
+ return status
+};
+
+let selected=0;
+function makeSlot(index){
+ let bridge,choices=[],lanError='',epoch=0,standbyTimer,expiryTimer,closeTimer;
+ const unit=()=>Boolean(index)!==flipped?'desktop':'phone';
+function waitForResume(){
+ clearTimeout(standbyTimer);
+ if(!bridge?.session||bridge.active||!Number.isFinite(bridge.session.until))return;
+ standbyTimer=setTimeout(()=>{
+  if(!bridge||bridge.active)return;
+  if(bridge.session?.until>Date.now()){waitForResume();return}
+  bridge.session=null;
+  if(!bridge.ticket())bridge.stop();
+  pushPair();sync()
+ },Math.max(5,bridge.session.until-Date.now()+5));
+ standbyTimer.unref()
+}
+const touch=require('./touch-consent.cjs').consent(profile,Date.now,index);
+let pairSequence=index*100000000,touchIssue=false;
+const phoneEnabled=()=>!!bridge?.active&&!demo&&touch.enabled(bridge.session);
+function emitTouch(){
+ if(latest&&!demo&&Date.now()-latest.timestamp<500)bridge?.frame(latest);
+ updateTray();pushPair();
+}
+function changeTouch(enable,sequence,remember=false){
+ if(!bridge?.active||!bridge.session||demo||sequence!==pairSequence)return;
+ const session=bridge.session;
+ if(remember&&!session.verified)return;
+ touchIssue=!(remember?touch.remember(session,enable===true):touch.grant(session,enable===true));
+ emitTouch()
+}
+function forgetTouch(){
+ touchIssue=!touch.forget();emitTouch()
+}
+function reloadPhone(){
+ if(bridge?.active)bridge.send('mode',{demo,highlights,tour});
+}
+function mobileEvent(reason){
+ if(!demo)diagnostics.paired(reason);
+ if(['paired','leave','error'].includes(reason)){touch.reset();touchIssue=false;pairSequence++}
+ if(reason==='resumed'){touch.reconnect(bridge.session);pairSequence++}
+ if(reason==='verified'){touch.verified(bridge.session);emitTouch();return}
+ if(closing)return;
+ if(reason==='error')lanError=tr('连接已关闭，请刷新网络。','Connection closed. Refresh the network.');
+ if(reason==='idle')waitForResume();
+ if(reason==='leave'&&!bridge.ticket())bridge.stop();
+ if(reason==='paired'||reason==='resumed'){
+  clearTimeout(standbyTimer);
+  // A brief background pause or a change of display mode must not turn a
+  // known device into a replacement invitation.
+  if(reason==='paired'||!bridge.ticket()?.replacement){
+   bridge.dismissRequest();bridge.pin=null;clearTimeout(expiryTimer);
+  }
+  clearTimeout(closeTimer); // Keep the explicit PC consent control available until Done.
+  if(latest&&!demo&&Date.now()-latest.timestamp<500)bridge.frame(latest);
+  if(lastSample&&Date.now()-lastSample.at<4500)bridge.sample(lastSample)
+ }
+ if(reason==='scene'){monitorHardware();return}
+ send('telemetry-status',{kind:linkKind,paired:connected()});
+ sync();pushPair()
+}
+function issueCode(replacement=false){
+ clearTimeout(closeTimer);clearTimeout(expiryTimer);
+ const pin=bridge?.invite();
+ if(!pin)return;
+ pin.replacement=!!replacement;
+ expiryTimer=setTimeout(()=>{
+  if(bridge?.pin!==pin)return;
+  bridge.dismissRequest();bridge.pin=null;
+  if(!bridge.session)bridge.stop();
+  pushPair();updateTray()
+ },Math.max(0,pin.until-Date.now())+20);expiryTimer.unref()
+}
+async function bindPhone(value,force=false){
+ const {MobileHost,networks}=require('./mobile-host.cjs');
+ const id=++epoch;lanError='';
+ choices=networks();
+ const current=choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
+ clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
+ if(!bridge)bridge=new MobileHost({mineLog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
+ if(!current){bridge.stop();lanError=tr('没有可用的局域网地址，请连接 Wi-Fi 或有线网络。','Connect to Wi-Fi or Ethernet.');sync();pushPair();return}
+ if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
+  const promise=bridge.open(current,index===0?42880:42883);sync();
+  try{if(!await promise||id!==epoch)return}
+  catch{if(id===epoch){lanError=tr('无法启动，请检查网卡和专用网络权限。','Check your adapter and private network permissions.');sync();pushPair()}return}
+ }
+ if(!mobile||id!==epoch||closing)return;
+ if(force||!bridge.session)issueCode(force&&!!bridge.session);
+ else{bridge.dismissRequest();bridge.pin=null}
+ waitForResume();
+ pushPair();updateTray()
+}
+
+ function cancelInvite(){
+  epoch++;clearTimeout(expiryTimer);clearTimeout(closeTimer);
+  if(!bridge)return;
+  bridge.dismissRequest();bridge.pin=null;
+  if(!bridge.session)bridge.stop();
+ }
+ function stop(){
+  cancelInvite();clearTimeout(standbyTimer);touch.reset();pairSequence++;
+  if(bridge)bridge.stop();
+  bridge=undefined;lanError='';touchIssue=false
+ }
+ function info(){
+  const ticket=bridge?.ticket();
+  return {
+  choices:choices.map(({address,name})=>({address,name})),current:bridge?.net?.address,
+  address:bridge?.origin||'',active:!!bridge?.active,known:!!bridge?.session,
+  canTouch:!!bridge?.active&&!demo,touch:!!phoneEnabled()&&!demo,sequence:pairSequence,
+  verified:!!bridge?.session?.verified,remembered:touch.matches(bridge?.session),savedTouch:touch.exists(),touchIssue,
+  compare:bridge?.approval?.code,compareUntil:bridge?.approval?.until,replacing:!!ticket?.replacement,expires:ticket?.until,modules:ticket?.modules,error:lanError,steady,demo
+  }
+ }
+ function act(action,value){
+   if(action==='touch'){if(typeof value?.enable==='boolean')changeTouch(value.enable,value.sequence);return}
+   if(action==='remember'){if(typeof value?.enable==='boolean')changeTouch(value.enable,value.sequence,true);return}
+   if(action==='reload'){if(value===pairSequence)reloadPhone();return}
+   if(action==='forget'){if(value===pairSequence)forgetTouch();return}
+   if(action==='approve'||action==='reject'){bridge?.decision(action==='approve',value);pushPair();return}
+   if(action==='refresh')bindPhone(bridge?.net?.address,!bridge?.session);
+   if(action==='replace'&&bridge?.session)bindPhone(bridge.net.address,true);
+   if(action==='cancel'&&bridge?.session)bindPhone(bridge.net.address,false);
+   if(action==='select'&&!bridge?.session){
+    const network=choices.find(n=>n.address===value);
+    if(network){adapter=network.name;persist();bindPhone(value,true)}
+   }
+ }
+ return {get host(){return bridge},get enabled(){return phoneEnabled()},unit,info,act,stop,touch,cancelInvite,
+   open:()=>bindPhone(bridge?.net?.address),reloadPhone,forgetTouch,grant:changeTouch};
+}
+const slots=[makeSlot(0),makeSlot(1)];
+function currentSlot(){return slots[selected]}
+function connected(){return slots.some(s=>s.host?.active)}
+function eachPhone(cb){for(const s of slots)if(s.host?.active)cb(s.host)}
+function publishBoth(topic,body){eachPhone(h=>h.send(topic,body))}
+function closeAllInvites(){slots.forEach(s=>s.cancelInvite())}
+function clearPair(){
+ for(const s of slots)s.stop();
+ selected=0;send('telemetry-status',{kind:linkKind,paired:false});
+ if(alive(pairWindow))pairWindow.destroy();pairWindow=null;sync()
+}
+function pushPair(){
+ if(!alive(pairWindow)||pairWindow.webContents.isDestroyed())return;
+ pairWindow.webContents.send('pair-state',{...currentSlot().info(),selected,
+  slots:slots.map(s=>({unit:s.unit(),active:!!s.host?.active,known:!!s.host?.session}))})
+}
+function pair(){
+ if(closing||!mobile)return;
+ if(alive(pairWindow)){
+  if(pairWindow.isMinimized())pairWindow.restore();
+  pairWindow.show();pairWindow.focus();
+  if(!currentSlot().host?.ticket()&&!currentSlot().host?.session)currentSlot().open();
+  else pushPair();
+  return
+ }
+ const area=screen.getPrimaryDisplay().workArea;
+ const w=new BrowserWindow({width:Math.min(area.width-18,856),height:Math.min(area.height-45,526),useContentSize:true,
+  show:false,title:name+tr('  /  移动设备','  /  Mobile devices'),resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:'#091b28',titleBarStyle:'hidden',titleBarOverlay:{color:'#091b28',symbolColor:'#b7dedf',height:34},
+  icon:path.join(root,'assets','icon.ico'),webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
+ pairWindow=w;secureWindow(w);
+ w.on('closed',()=>{
+  if(pairWindow!==w)return;
+  pairWindow=null;closeAllInvites();
+  sync()
+ });
+ w.loadFile(path.join(ui,'pair.html'),{query:{lang:displayPrefs.language}}).then(()=>{
+  if(w!==pairWindow||!alive(w))return;
+  pushPair();w.show();w.focus();currentSlot().open()
+ }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,tr('无法打开配对页，请完整解压运行包。','Unpack the entire folder before pairing.'))}})
+}
+function setPhone(value){
+ mobile=value;
+ if(mobile)pair();else clearPair();
+ updateTray()
+}
+function restartLink(){
+ if(link){link.stop();link=null}
+ latest=null;
+ if(demo||!needed()){publish(demo?'demo':'idle');return}
+ publish('idle');
+ const {LiveService}=require('./telemetry/live-service.cjs');
+ link=new LiveService({
+   address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:host?'':secret(),attach:host?.attach,
+   onCapabilities:diagnostics.capabilities,
+   onFrame:model=>{latest=model;diagnostics.frame(model);send('telemetry',model);eachPhone(b=>b.frame(model))},
+   onStatus:s=>publish(s.kind),
+   log:{error:msg=>{if(String(msg).startsWith('Telemetry model mapping'))diagnostics.error();const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
+ });
+ link.start()
+}
+function setTarget(value){
+ windowOnly=false;preferred=value;
+ persist();
+ hidden=minimized=false;place(true);sync()
+}
+function show(){
+ if(!desktop){
+  if(mobile)pair();else{desktopVisible(true);persist()}
+  return
+ }
+ hidden=minimized=false;
+ if(!alive(win)){place(true);sync();return}
+ if(target){win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
+ visibility()
+}
+function chooseMode(isDemo,asWindow,short=false,quick=false){
+ tour=isDemo&&quick;
+ highlights=isDemo&&short;
+ const changed=demo!==isDemo;
+ demo=isDemo;windowOnly=asWindow;hidden=false;minimized=false;
+ if(changed){latest=null;scene='clock';loaded=false}
+ if(desktop)place(true);else if(alive(win))desktopVisible(false);
+ publishBoth('mode',{demo,highlights,tour});
+ if(changed)restartLink();
+ sync();pushPair()
+}
+// Display-only status, no pair ticket, URL, gameplay or passphrase.
+function outputStatus(){
+ return {right:!closing&&desktop,phone:!closing&&mobile,paired:!closing&&connected(),devices:slots.filter(s=>s.host?.active).length,units:slots.filter(s=>s.host?.active).map(s=>s.unit()),
+  touch:!closing&&slots.some(s=>s.enabled),verified:!closing&&slots.some(s=>s.host?.active&&!!s.host.session?.verified),remembered:!closing&&slots.some(s=>s.host?.active&&s.touch.matches(s.host.session)),
+  link:closing?'off':demo?'demo':linkKind,live:!closing&&!!latest&&!demo&&Date.now()-latest.timestamp<2600}
+}
+const stopTargets=argv=>['right','phone','dual'].find(k=>arg(argv,'stop-'+k));
+function switchDisplay(request){
+ if(request==='phone'||request==='dual')setPhone(false);
+ if(request==='right'||request==='dual')desktopVisible(false);
+ persist();sync();
+}
+function addOutput(request){
+ if(demo)chooseMode(false,false);
+ if(request==='right'){
+   preferred='right';windowOnly=false;
+   if(desktop&&alive(win))setTarget('right');else desktopVisible(true)
+ }else if(request==='phone'){setPhone(true)}
+ persist();sync();
+}
+function updateTray(){;
+ if(!tray||closing)return;
+ const primary=screen.getPrimaryDisplay();
+ const opts=screen.getAllDisplays().filter(d=>d.id!==primary.id);
+ const mode=!needed()?'PAUSED':demo?'DEMO':(localVisible()?scene==='clock':slots.every(s=>!s.host?.active||s.host.idle))?'STANDBY':'LIVE';
+ const subtitle=needed()?statusNames()[linkKind]||tr('请查看连接状态','Check connection status'):mobile?tr('等候手机连接 · 采样已暂停','Waiting for phone · paused'):tr('输出已暂停','Outputs paused');
+ const where=!desktop?tr('副屏已关','Desktop disabled'):target?physical(target).join(' × '):tr('窗口','Window');
+ const entries=[
+  {label:'STAR LATITUDE   /   '+mode+'   ·   '+where,enabled:false},
+  {label:subtitle,enabled:false},
+  {type:'separator'},
+  {label:tr('桌面副屏','Desktop display'),type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
+  {label:tr('手机与平板','Phone and tablet')+(connected()?tr(' · 已连接',' · connected'):''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
+  ...slots.filter(s=>s.host?.active||s.touch.exists()).map((s)=>({
+   label:(s.unit()==='desktop'?tr('移动副屏','Remote panel'):tr('手机布局','Phone'))+' / '+tr('触控','Touch'),
+   submenu:[{label:tr('允许本次触控','Allow touch'),type:'checkbox',enabled:!!s.host?.active&&!demo,checked:s.enabled,click:(seq=>()=>s.grant(!s.enabled,seq))(s.info().sequence)},
+    {label:tr('刷新页面','Reload'),enabled:!!s.host?.active,click:s.reloadPhone},
+    {label:tr('撤销记住的授权','Forget device'),enabled:s.touch.exists(),click:s.forgetTouch}]
+  })),
+  {label:connected()?tr('管理移动设备…','Manage device…'):tr('连接移动设备…','Pair phone…'),click:()=>{setPhone(true);persist()}},
+  {type:'separator'},
+  {label:hidden?tr('显示仪表','Show instruments'):tr('显示或定位仪表','Show or locate instruments'),enabled:desktop,click:show},
+  {label:tr('隐藏到托盘','Hide to tray'),enabled:desktop&&!hidden,click:()=>{if(alive(win)){hidden=true;win.hide();visibility()}}},
+  {label:tr('显示位置','Display position'),enabled:desktop,submenu:[
+    {label:tr('右侧副屏（自动定位）','Right display (auto)'),type:'radio',checked:!windowOnly&&preferred==='right',click:()=>setTarget('right')},
+    {label:tr('自动识别 960 × 640 副屏','Auto-detect 960 × 640 display'),type:'radio',checked:!windowOnly&&preferred==='auto',click:()=>setTarget('auto')},
+    {label:tr('普通窗口','Windowed'),type:'radio',checked:windowOnly||preferred==='window',click:()=>setTarget('window')},
+    ...opts.map((d,i)=>({label:tr('副屏 ','Display ')+(i+1)+'    '+physical(d).join(' × ')+'    '+String(d.label||'').slice(0,40),
+       type:'radio',checked:!windowOnly&&preferred===String(d.id),click:()=>setTarget(String(d.id))}))
+  ]},
+  {type:'separator'},
+  {label:tr('警示灯常亮（关闭闪烁提醒）','Steady alerts (disable flashing)'),type:'checkbox',checked:steady,click:()=>{steady=!steady;persist();send('control',{visible:localVisible(),steady});publishBoth('steady',steady);pushPair();updateTray()}},
+  {label:tr('设置遥测口令…','Set passphrase…'),enabled:!demo,click:configure},
+  {label:tr('重新连接','Reconnect'),enabled:!demo&&needed(),click:restartLink},
+  {label:tr('预览起飞、量子与四面盾 · 64 秒','Takeoff, QT and shields · 64 s'),click:()=>chooseMode(true,windowOnly,false,true)},
+  {label:tr('预览起降与战斗 · 60 秒','Takeoff and combat · 60 s'),click:()=>chooseMode(true,windowOnly,true)},
+  {label:demo?tr('返回实时监控','Return to live'):tr('播放离线演示','Run offline demo'),click:()=>chooseMode(!demo,demo?false:windowOnly)},
+  {label:tr('打开本地日志目录','Open log folder'),click:()=>shell.openPath(profile)},
+  {type:'separator'},
+  {label:tr('退出星纬仪表','Quit Star Latitude Panels'),click:()=>host?switchDisplay('dual'):app.quit()}
+ ];
+ tray.setToolTip(name+'  /  '+mode+'  ·  '+subtitle);
+ tray.setContextMenu(Menu.buildFromTemplate(entries))
+}
+function secureWindow(w){
+ w.setMenu(null);
+ w.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+ w.webContents.on('will-navigate',e=>e.preventDefault());
+ w.webContents.on('preload-error',()=>{diagnostics.fault('boot');log('preload failed')});
+}
+function webPreferences(preload){
+ return {preload:path.join(__dirname,preload),contextIsolation:true,nodeIntegration:false,sandbox:true,spellcheck:false,backgroundThrottling:false,devTools:false};
+}
+function place(force=false){
+ if(closing||!desktop)return;
+ const primary=screen.getPrimaryDisplay();
+ const next=pick(screen.getAllDisplays(),primary,windowOnly?'window':preferred);
+ const bounds=layout(next,primary);
+ const signature=JSON.stringify([demo,next?.id,primary.id,bounds,next?.scaleFactor]);
+ if(!force&&layoutSig===signature&&alive(win)){if(!hidden&&!minimized&&!win.isVisible())win.showInactive();updateTray();return}
+ layoutSig=signature;target=next;loaded=false;
+ const old=win;win=null;if(alive(old))old.destroy();
+ const normal=!target;
+ scene='clock';monitorHardware();
+ const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:'#090B0D',
+   frame:normal,focusable:true,skipTaskbar:!normal,fullscreenable:false,autoHideMenuBar:true,
+   maximizable:normal,minimizable:normal,resizable:normal,
+   icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
+   webPreferences:webPreferences('preload.cjs')});
+ win=w;minimized=false;secureWindow(w);
+ w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
+ w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
+ w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile||host){desktopVisible(false);persist()}else app.quit()}}});
+ w.webContents.on('render-process-gone',(_e,detail)=>{
+   if(closing||w!==win||detail.reason==='clean-exit')return;
+   log('renderer stopped '+detail.reason);
+   if(restarts++<2)setTimeout(()=>{if(w===win)place(true)},750);
+   else {dialog.showErrorBox(name,tr('仪表绘制进程未能启动，请重新解压完整文件夹并查看本地日志。','Renderer unavailable. Check installation and local logs.'));if(host)switchDisplay('dual');else app.quit()}
+ });
+ w.loadFile(path.join(ui,demo?'demo.html':'index.html'),{query:{lang:displayPrefs.language,boot:String(displayPrefs.boot),shift:displayPrefs.pixelShift?'on':'off'},hash:demo&&tour?'tour':demo&&highlights?'highlights':''}).then(()=>{
+   if(w!==win||!alive(w))return;
+   loaded=true;
+   send('telemetry-status',{kind:linkKind});
+   if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
+   if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
+   if(target){
+     w.setBounds(bounds);w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(false);
+     if(!hidden)w.showInactive()
+   }else if(!hidden)w.showInactive();
+   send('control',{visible:localVisible(),steady});sync();
+   log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
+ }).catch(()=>{if(w===win){dialog.showErrorBox(name,tr('找不到仪表文件。请先完整解压，再运行启动脚本。','Panel files missing. Extract the complete package.'));if(host)switchDisplay('dual');else app.quit()}})
+}
+function configure(){
+ if(host){host.configure();return}
+ if(alive(settings)){settings.show();settings.focus();return}
+ const w=new BrowserWindow({width:546,height:430,useContentSize:true,resizable:false,maximizable:false,show:false,
+  title:name+tr(' / 遥测设置',' / Telemetry'),backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
+ settings=w;secureWindow(w);
+ w.on('closed',()=>{if(settings===w)settings=null});
+ w.loadFile(path.join(ui,'settings.html'),{query:{lang:displayPrefs.language}}).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
+}
+function handleSecond(args){
+ const stop=stopTargets(args);if(stop){switchDisplay(stop);return}
+ if(arg(args,'add-right')||arg(args,'add-phone')){addOutput(arg(args,'add-right')?'right':'phone');return}
+ if(arg(args,'configure')){if(demo)chooseMode(false,false);configure();return}
+ const keepPhone=mobile&&slots.some(s=>s.host?.session)&&arg(args,'demo')&&arg(args,'desktop-only');
+ selectOutputs(args);
+ if(keepPhone)mobile=true;
+ if(!mobile&&(slots.some(s=>s.host)||pairWindow))clearPair();
+ if(arg(args,'demo'))chooseMode(true,!arg(args,'screen'),arg(args,'highlights'),arg(args,'tour'));
+ else if(arg(args,'live')||arg(args,'windowed'))chooseMode(false,arg(args,'windowed'));
+ else show();
+ if(mobile&&(!connected()||arg(args,'mobile-only')))pair()
+}
+if(!host&&(!app.requestSingleInstanceLock()||stopTargets(launchArgs)))app.quit();
+else{
+ if(!host)app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
+ app.on('before-quit',()=>{closing=true;;clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
+ app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
+ return app.whenReady().then(()=>{
+  displayPrefs=readDisplay()
+  const checkPrefs=()=>{
+   const next=readDisplay();if(next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
+   displayPrefs=next;updateTray()
+   for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
+   publishBoth('display-prefs',displayPrefs)
+  }
+  fs.watchFile(consoleFile,{interval:800,persistent:false},checkPrefs)
+  app.once('before-quit',()=>fs.unwatchFile(consoleFile,checkPrefs))
+  app.on('child-process-gone',()=>diagnostics.fault('process'))
+  ipcMain.on('pair-action',(e,action,value,slot)=>{
+   if(!mobile||!alive(pairWindow)||e.sender!==pairWindow.webContents||!e.senderFrame||e.senderFrame.parent!==null)return;
+   if(slot!==selected)return;
+   if(action==='close'){pairWindow.close();return}
+   if(action==='slot'){
+    if((value!==0&&value!==1)||value===selected)return;
+    currentSlot().cancelInvite();selected=value;pushPair();currentSlot().open();return
+   }
+   if(action==='swap'){
+    if(!connected()||slots.some(s=>s.host?.approval))return;
+    flipped=!flipped;persist();pushPair();updateTray();
+    publishBoth('mode',{demo,highlights,tour});return
+   }
+   if(action==='stop'){
+    currentSlot().stop();
+    if(!slots.some(s=>s.host?.session))setPhone(false);
+    else{selected=1-selected;pushPair();sync()}
+    persist();return
+   }
+   currentSlot().act(action,value);
+  });
+  ipcMain.handle('mine-log',(e,row)=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
+   return mineLog(row)
+  });
+  ipcMain.handle('mining-data',(e,refresh)=>{
+    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
+    return refresh===true?miningReference.update():miningReference.read();
+  });
+  ipcMain.handle('manual-control',(event,key,token)=>{
+    if(!alive(win)||!localVisible()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return 'DENIED';
+    return manual(key,token);
+  });
+  ipcMain.on('renderer-status',(e,s)=>{
+    if(!alive(win)||e.sender!==win.webContents)return;
+    if(s?.error){diagnostics.fault('renderer');log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
+    if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();updateTray()}
+  });
+  ipcMain.handle('v5-setting',(e,action,key)=>{
+   if(host)return 'denied';
+    if(!alive(settings)||e.sender!==settings.webContents||!e.senderFrame||e.senderFrame.parent!==null)return 'denied';
+    try{
+      if(action==='clear'){if(fs.existsSync(secretFile))fs.unlinkSync(secretFile)}
+      else if(action==='save'){
+        if(typeof key!=='string'||!key.trim()||key.trim().length>128||/[^\x20-\x7e]/.test(key.trim()))return 'invalid';
+        if(!safeStorage.isEncryptionAvailable())return 'storage';
+        const temp=secretFile+'.tmp';
+        fs.writeFileSync(temp,safeStorage.encryptString(key.trim()),{mode:0o600});fs.renameSync(temp,secretFile)
+      }else return 'denied';
+      restartLink();return 'ok'
+    }catch{log('local setting failed');return 'storage'}
+  });
+  if(!demo||host){
+   const stopRefresh=miningReference.duringSession(ok=>log('mining refresh '+(ok?'ok':'kept cached table')));
+   app.once('before-quit',stopRefresh);
+  }
+  const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
+  tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
+  tray.on('click',show);
+  for(const ev of ['display-added','display-removed','display-metrics-changed']){
+   screen.on(ev,()=>{
+     if(!desktop)return;
+     if(target&&(screen.getPrimaryDisplay().id===target.id||!screen.getAllDisplays().some(d=>d.id===target.id)))win?.hide();
+     clearTimeout(screenTimer);screenTimer=setTimeout(()=>place(),380);
+   })
+  }
+  hardware=new HardwareSampler(s=>{if(!needed())return;lastSample=s;if(scene==='clock')send('hardware',s);eachPhone(b=>b.sample(s))});
+  if(desktop)place(true);
+  if(mobile)pair();
+  sync();
+  if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
+  if(arg(launchArgs,'configure'))configure()
+  return {handle:handleSecond,read:outputStatus}
+ }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,tr('启动失败，请完整解压文件夹并查看本地日志。\n','Startup failed. Check the extracted folder and local logs.\n')+String(err.message).slice(0,200));if(host)throw err;app.exit(1)})
+}
+}
+module.exports={start,download:dir=>require('./companion-download.cjs').createDownload(dir)};
