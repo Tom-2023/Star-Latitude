@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Only a local public-key fingerprint and its expiration survive an app restart.
 // This never replaces pairing, game permissions or a deliberate user tap.

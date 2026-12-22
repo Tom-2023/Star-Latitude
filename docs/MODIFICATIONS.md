@@ -1,10 +1,11 @@
-# Pilot 04b · MERIDIAN
+# Pilot 04c · MERIDIAN
 
 Changes include dual-device pairing, display permissions, ship-specific layouts, walking and ship guides, diagnostics, controls, arrival visuals, accessibility and public build adaptations. The source baseline was MERIDIAN 1.2 LIVE. The upstream NOTICE is preserved, including its historical version number. Modified package scripts run the public tests. Default reference files are reduced or local-only. The SDK protocol definitions are unchanged.
 
 - added `MERIDIAN-1.2/app/src/companion-download.cjs`
 - added `MERIDIAN-1.2/app/src/diagnostics.cjs`
 - adapted `MERIDIAN-1.2/app/src/displays.cjs`
+- added `MERIDIAN-1.2/app/src/frame-health.cjs`
 - adapted `MERIDIAN-1.2/app/src/main.cjs`
 - added `MERIDIAN-1.2/app/src/mining-log.cjs`
 - added `MERIDIAN-1.2/app/src/mining-reference.cjs`
@@ -16,6 +17,7 @@ Changes include dual-device pairing, display permissions, ship-specific layouts,
 - adapted `MERIDIAN-1.2/app/src/preload.cjs`
 - adapted `MERIDIAN-1.2/app/src/renderer/demo.html`
 - added `MERIDIAN-1.2/app/src/renderer/emergency.css`
+- added `MERIDIAN-1.2/app/src/renderer/field-atlas.css`
 - added `MERIDIAN-1.2/app/src/renderer/flight-status.css`
 - adapted `MERIDIAN-1.2/app/src/renderer/index.html`
 - adapted `MERIDIAN-1.2/app/src/renderer/mobile.css`
@@ -27,13 +29,25 @@ Changes include dual-device pairing, display permissions, ship-specific layouts,
 - adapted `MERIDIAN-1.2/app/src/renderer/settings.html`
 - adapted `MERIDIAN-1.2/app/src/renderer/settings.js`
 - added `MERIDIAN-1.2/app/src/renderer/ship-atlas.css`
+- added `MERIDIAN-1.2/app/src/renderer/v5/arm-plot.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/armory.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/arms-core.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/arms-data.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/atlas-ui.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/boot-timing.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/cabin-briefs.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/cockpit.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/deck-points.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/deck-reference.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/deck-surface.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/departure.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/emergency.js`
 - adapted `MERIDIAN-1.2/app/src/renderer/v5/feed.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/field-atlas.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/field-guides.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/field-index.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/field-plans.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/field-tours.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/flight-deck.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/flight-pages.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/flight-status.js`
@@ -41,6 +55,7 @@ Changes include dual-device pairing, display permissions, ship-specific layouts,
 - added `MERIDIAN-1.2/app/src/renderer/v5/ground.js`
 - adapted `MERIDIAN-1.2/app/src/renderer/v5/kit.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/locale.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/map-lens.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/medical-range.js`
 - adapted `MERIDIAN-1.2/app/src/renderer/v5/meridian.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/mining-core.js`
@@ -51,10 +66,12 @@ Changes include dual-device pairing, display permissions, ship-specific layouts,
 - added `MERIDIAN-1.2/app/src/renderer/v5/operations.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js`
 - adapted `MERIDIAN-1.2/app/src/renderer/v5/player.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/roster-audit.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/sector.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/ship-atlas.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/ship-boot.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/ship-layouts.js`
+- added `MERIDIAN-1.2/app/src/renderer/v5/station-guide.js`
 - added `MERIDIAN-1.2/app/src/renderer/v5/utility.js`
 - added `MERIDIAN-1.2/app/src/renderer/workbench.css`
 - adapted `MERIDIAN-1.2/app/src/settings-preload.cjs`
@@ -70,11 +87,20 @@ Changes include dual-device pairing, display permissions, ship-specific layouts,
 - added `MERIDIAN-1.2/app/src/telemetry/star-map.cjs`
 - added `MERIDIAN-1.2/app/src/touch-consent.cjs`
 - added `MERIDIAN-1.2/tests/apk-download.cjs`
+- added `MERIDIAN-1.2/tests/arms.cjs`
+- added `MERIDIAN-1.2/tests/controls.cjs`
+- added `MERIDIAN-1.2/tests/doors.cjs`
+- added `MERIDIAN-1.2/tests/field-tours.cjs`
+- added `MERIDIAN-1.2/tests/ledger.cjs`
 - added `MERIDIAN-1.2/tests/maker-bleed.cjs`
+- adapted `MERIDIAN-1.2/tests/mobile.cjs`
 - adapted `MERIDIAN-1.2/tests/outputs.cjs`
 - added `MERIDIAN-1.2/tests/phone-consent.cjs`
 - added `MERIDIAN-1.2/tests/power-echo.cjs`
 - added `MERIDIAN-1.2/tests/preflight.cjs`
 - added `MERIDIAN-1.2/tests/prep-matrix.cjs`
 - added `MERIDIAN-1.2/tests/seat.cjs`
+- added `MERIDIAN-1.2/tests/service-lookup.cjs`
+- added `MERIDIAN-1.2/tests/stations.cjs`
 - added `MERIDIAN-1.2/tests/transfer.cjs`
+- added `MERIDIAN-1.2/tests/vehicle-register.cjs`

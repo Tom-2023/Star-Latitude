@@ -4,21 +4,24 @@ module.exports = {
   appId:'StarLatitude.Console',
   productName:'Star Latitude',
   extraMetadata:{
-    name:'star-latitude',version:'0.2.1', productName:'Star Latitude', main:'src/release.cjs',
+    name:'star-latitude',version:'0.4.3', productName:'Star Latitude', main:'src/release.cjs',
     description:'Flight displays and arrivals for Star Citizen', scripts:undefined,
   },
   // Electron may defer the runtime download until first use after npm ci.
   electronDist:require('node:path').dirname(require('electron')),
   npmRebuild:false,
   directories:{ output:'dist' },
+  extraResources:[{from:'build/generated/StarLatitude.Update.exe',to:'StarLatitude.Update.exe'}],
   files:[
+    'build/generated/runner.json','src/update-feed.cjs','src/update-manager.cjs','src/update-notes.json','src/update-public.pem',
     'LICENSE','THIRD_PARTY_NOTICES.txt','src/links.json',
-    'src/{release,release-preload,latitude,flight-session,gate-arrival,support,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,arrival-group,arrival-journal,mission-cards,site-rules}.cjs',
+    'src/{release,release-preload,latitude,flight-session,gate-arrival,support,report-data,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
     'src/{overlay.html,overlay.css,overlay.js,layout.js,title-motion.js,title-face.js,title-themes.css,arrival.wav,tactical-02-short.wav,tactical-02-long.wav,data/*.json,data/*.svg,data/VERSE-TIME-LICENSE.txt}',
     'src/settings/{app.ico,mark.svg,index.html,style.css,latitude.css,crusader.webp,bundle.js,LICENSES.txt}',
     'sdk/{LICENSE,NOTICE,sc/**/*.proto}',
     '!node_modules/koffi/{src/core,src/cnoke,doc,vendor}/**/*',
   ],
+  afterPack:async ({appOutDir})=>require('./verify-package.cjs')(appOutDir),
   asarUnpack:['node_modules/@koromix/koffi-win32-x64/**/*'],
   win:{ icon:'src/settings/app.ico', target:['portable','zip'], artifactName:'Star-Latitude-${version}-win-x64.${ext}' },
   // With electron-builder 26.18 this leaves UNPACK_DIR_NAME unset. Each

@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // The desktop, paired phone and offline visual review all mount this instrument.
 const Cockpit=(()=>{
@@ -25,8 +25,8 @@ const Cockpit=(()=>{
      <span class="brand-mark"><img id="phone-logo" hidden alt=""><span id="phone-monogram">M</span></span>
      <div class="ship-ident"><strong id="phone-ship"></strong><div id="phone-ship-role"></div></div>
      <div class="mode-tag" id="phone-mode"></div>
-     <div class="network"><span>服务器 <small>FPS</small></span><b id="phone-server"></b></div>
-     <div class="network"><span>延迟 <small>PING</small></span><b id="phone-ping"></b><small>ms</small></div>
+     <div class="flight-network"><div class="network"><span>服务器 <small>FPS</small></span><b id="phone-server"></b></div>
+     <div class="network"><span>延迟 <small>PING</small></span><b id="phone-ping"></b><small>ms</small></div></div>
      <button data-menu aria-label="显示选项 / MENU" id="phone-menu">•••</button>
     </header>
     <div class="main-instruments">
@@ -102,9 +102,14 @@ const Cockpit=(()=>{
   nodes.qswitch.onclick=()=>{which=which==='time'?'distance':'time';if(last?.quantum)setQuantum(last.quantum)};
   function service(nav,ship){
    const dist=nav?.distanceM; const reason=nav?.quality;
-   set('service-label',({quantum:'目的地维修 / ARRIVAL SERVICE',reference:'维修导航 · 地点估算 / REFERENCE','destination-reference':'目的地周边维修 / REFERENCE','destination-region':'目的地区域维修 / ARRIVAL AREA'})[reason]||'区域维修 / REPAIR FACILITY');
-   set('facility',(nav?.name?[nav.nameZh,nav.name].filter(Boolean).join(' / '):'')||(!ship?'等待载具 / NO VEHICLE':!ship.size&&!ship.padType?'机库规格未知 / PAD UNKNOWN':!last?.location?.map?.system?'等待定位 / LOCATING':'未找到适配站点 / NO MATCH'));
-   set('access',!nav?'':nav.docking&&ship?.size==='XL'||nav.docking&&ship?.size==='Capital'?'对接口 / DOCK':(nav.pads||[]).includes('XL')&&ship?.size==='Capital'?'超大型 / XL':nav.pads?.length?'停机位 / '+nav.pads.at(-1):'');
+   set('service-label',({onsite:'本站维修 / LOCAL SERVICE',quantum:'目的地维修 / ARRIVAL SERVICE',reference:'维修导航 · 地点估算 / REFERENCE','destination-reference':'目的地周边维修 / REFERENCE','destination-region':'目的地区域维修 / ARRIVAL AREA'})[reason]||'区域维修 / REPAIR FACILITY');
+   set('facility',(nav?.name?Utility.placeName(last?.location?.map?.system,nav.name,nav.nameZh):'')||(!ship?'等待载具 / NO VEHICLE':!ship.size&&!ship.padType?'机库规格未知 / PAD UNKNOWN':!last?.location?.map?.system?'等待定位 / LOCATING':'未找到适配站点 / NO MATCH'));
+   const dock=nav?.berth==='dock'||(!nav?.berth&&nav?.docking&&!nav?.checkPad&&(ship?.padType==='XL'||ship?.size==='Capital'));
+   const pad=nav?.berth||nav?.pads?.at(-1);
+   const badge=nav?.referenceOnly?'≈ ':'';
+   const access=!nav?'':nav.checkPad?'机位待核 / CHECK':dock?badge+'对接口 / DOCK':
+     pad==='XL'?badge+'超大型 / XL':pad?badge+'停机位 / '+pad:'';
+   set('access',access);
    set('distance',Number.isFinite(dist)?(reason==='quantum'?'剩余 / DTG ':'参考 / EST ≈ ')+(dist>=1e9?gm(dist)+' GM':num(dist/1000,1)+' km'):nav?'距离待定 / NO RANGE':'');
   }
   let damage=null;
@@ -219,7 +224,7 @@ const Cockpit=(()=>{
    }
    SectorChart.move(nodes.orbits,map.progress);
    const name=travel?[map.destZh,map.destName||m.quantum.dest]:[map.zh,s.place||s.body?.name];
-   set('position',name.filter(Boolean).join(' / ')||'位置未知 / UNKNOWN');
+   set('position',Utility.placeName(s.key||map.system,name[1],name[0])||'位置未知 / UNKNOWN');
    const progress=Number.isFinite(map.progress)?Math.round(100*map.progress):null;
    hide('progress',!travel||progress==null);
    if(travel&&progress!=null){

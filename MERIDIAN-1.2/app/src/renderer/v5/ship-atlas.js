@@ -1,7 +1,8 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const ShipAtlas=(()=>{
  const D=DeckIndex,R=RecoveryRange;
+ let arms,anchor='';
  let host,view,current,settings,deckId=0,focus='',mode='plan',origin=null,scope='local',tier=0,zone='all',last=null,liveMap=null,restore,activeKit={},reported={};
  const escape=x=>String(x??'').replace(/[&<>"']/g,n=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[n]));
  const en=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
@@ -37,6 +38,8 @@ const ShipAtlas=(()=>{
   host.addEventListener('click',e=>{
    const b=e.target.closest('[data-sl]');if(!b)return;
    const [op,arg]=b.dataset.sl.split(':');
+   if(op==='arms'&&view&&SLArms.resolve(view)){anchor=arg||'';mode='arms';draw();return}
+   if(op==='close'&&mode==='arms'&&arms?.back())return;
    if(op==='close'){if(mode==='plan'||!current)close();else{mode='plan';draw()}return}
    if(op==='pick'){mode='pick';draw();host.querySelector('.sl-query')?.focus({preventScroll:true});return}
    if(op==='ward'&&view?.kit==='medical'&&['0','2','3'].includes(arg)){
@@ -44,6 +47,13 @@ const ShipAtlas=(()=>{
     try{localStorage.setItem('sl.module.'+current.id,JSON.stringify(fitted))}catch{}
     settings.portTier=+arg;view=D.profile(current,settings);draw();return
    }
+   if(op==='room'&&mode==='plan'&&SLArms.resolve(view)){
+    const sheet=DeckSurface.sheetFor(view,deckId),seat=sheet?.rooms.find(r=>r.k===arg);
+    if(seat?.arm||seat?.cls==='amber'){
+     anchor=seat.arm||'';mode='arms';draw();return
+    }
+   }
+   if(op==='room'&&view?.refPlan){const med=DeckSurface.sheetFor(view,deckId)?.medics?.[arg];if(med){showRange(med);return}}
    if(op==='room'&&view?.base==='galaxy'&&view.kit==='medical'&&deckId===1){
     if(['t1P','t1S'].includes(arg)){showRange(1);return}
     if(['wardP','wardS'].includes(arg)){showRange(arg==='wardP'?view.portTier:5-view.portTier);return}
@@ -80,6 +90,7 @@ const ShipAtlas=(()=>{
   });
   host.addEventListener('change',e=>{
    const t=e.target;
+   if(t.matches('[data-level]')){deckId=+t.value;focus='';zone='all';draw();return}
    if(t.dataset.ds&&DeckSurface.interact(t.dataset.ds,t.value,view,deckId)){draw();return}
    if(t.dataset.bay){settings[t.dataset.bay]=t.value;save();view=D.profile(current,settings);if(view.module==='galaxy')deckId=1;zone='all';focus='';draw()}
    if(t.dataset.system){origin=defaultSite(t.value);draw()}
@@ -120,7 +131,10 @@ const ShipAtlas=(()=>{
   host.focus({preventScroll:true});
  }
  function close(){
+  host?.removeAttribute('data-map-full');
   if(!host||host.hidden)return;
+  arms?.dispose();arms=null;host._sheetSize?.disconnect();
+  host.querySelector('.ds-plot')?.__slDispose?.();
   host.hidden=true;host.replaceChildren();mode='plan';
   if(restore?.isConnected)restore.focus?.({preventScroll:true})
  }
@@ -141,10 +155,11 @@ const ShipAtlas=(()=>{
  }
  function heading(){
   const showBack=mode!=='plan';
+  const arm=mode==='plan'&&SLArms.resolve(view);
   const word=current?(en()?current.name:current.zh||current.name):local('选择舰船','Select a ship');
-  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+local('舰内导览','DECK GUIDE')+'</b></div></div>'+
+  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='arms'?local('武备配置','LOADOUT'):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
    act('pick','<span>'+escape(word)+(en()||!current?'':'<i>'+escape(current.name)+'</i>')+'</span><b>⌕</b>','sl-picker')+
-   '<div class="sl-seatmark">'+escape((current?.code||'SC').toUpperCase())+'　/　'+(view?.medical?'MED':'NAV')+'</div>'+
+   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'?'':'<div class="sl-seatmark">'+escape((current?.code||'SC').toUpperCase())+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
    (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',local('返回 ×','Back ×'),'sl-back'))+'</header>'
  }
  const matches=(k,q=zone)=>{
@@ -154,7 +169,7 @@ const ShipAtlas=(()=>{
  const option=(value,z,e,active)=>'<option value="'+escape(value)+'" '+(String(active)===String(value)?'selected':'')+'>'+escape(local(z,e))+'</option>';
  function selector(){
   const codes=[...new Set(items.map(x=>x.code))].sort();
-  return '<section class="sl-menu"><div class="sl-search"><input type="search" class="sl-query" aria-label="Search" placeholder="'+local('搜索中文名、型号或厂商','Search name, model or yard')+'"><select aria-label="Manufacturer" class="sl-family">'+option('','全部厂商','All manufacturers')+codes.map(c=>option(c,c.toUpperCase(),c.toUpperCase())).join('')+'</select><select aria-label="Filter" class="sl-type">'+option('','全部型号','All models')+option('med','有医疗配置','Medical')+option('ship','飞船','Ships')+option('normal','基础型号','Base models')+option('special','特别版','Editions')+option('vehicle','医疗地面载具','Medical ground vehicles')+'</select><strong class="sl-count"></strong></div><div class="sl-results"></div></section>'
+  return '<section class="sl-menu"><div class="sl-search"><input type="search" class="sl-query" aria-label="Search" placeholder="'+local('搜索中文名、型号或厂商','Search name, model or yard')+'"><select aria-label="Manufacturer" class="sl-family">'+option('','全部厂商','All manufacturers')+codes.map(c=>option(c,c.toUpperCase(),c.toUpperCase())).join('')+'</select><select aria-label="Filter" class="sl-type">'+option('','全部型号','All models')+option('med','有医疗配置','Medical')+option('ship','飞船','Ships')+option('normal','基础型号','Base models')+option('special','特别版','Editions')+option('vehicle','地面载具','Ground vehicles')+'</select><strong class="sl-count"></strong></div><div class="sl-results"></div></section>'
  }
  function filterShips(){
   const q=D.clean(host.querySelector('.sl-query').value),c=host.querySelector('.sl-family').value,kind=host.querySelector('.sl-type').value;
@@ -276,11 +291,15 @@ const ShipAtlas=(()=>{
  }
  function draw(){
   host.style.setProperty('--sl',labels[current?.code]||'#90dcd8');
+  arms?.dispose();arms=null;
   host.dataset.view=mode;
+  if(mode!=='plan')host.removeAttribute('data-map-full');
   const drawn=mode==='plan'&&typeof DeckSurface!=='undefined'&&!!DeckSurface.sheetFor(view,deckId);
   host._sheetSize?.disconnect();
+  host.querySelector('.ds-plot')?.__slDispose?.();
   host.dataset.sheet=String(drawn);
-  host.innerHTML='<div class="sl-deck-body">'+heading()+(drawn?DeckSurface.render(view,deckId,{en:en(),act,profiles:profiles()}):mode==='plan'?plan():mode==='pick'?selector():range())+'</div>';
+  host.innerHTML='<div class="sl-deck-body">'+heading()+(mode==='arms'?'<div class="sa-root"></div>':drawn?DeckSurface.render(view,deckId,{en:en(),act,profiles:profiles()}):mode==='plan'?plan():mode==='pick'?selector():range())+'</div>';
+  if(mode==='arms'){arms=SLArmory.mount(host,view,en(),anchor);return}
   if(drawn){DeckSurface.mount(host,view,deckId,en());return}
   if(mode==='pick')filterShips();
   if(mode==='plan'){

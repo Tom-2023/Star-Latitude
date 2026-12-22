@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude — wayfinding index. Labels are destinations, not traced game geometry.
 // Columns denote fore / midships / aft only on decks explicitly marked axial.
@@ -186,6 +186,12 @@ const DeckIndex=(()=>{
  plans.zeusmkiicl={...plans.zeusmkiicl,wiki:'Zeus_Mk_II_CL',decks:[axis('主甲板/Main deck','pilot ladderOut|crew galley|grid rear tow')]};
  plans.mpuvpersonnel={...plans.mpuvpersonnel,wiki:'MPUV_Personnel',decks:[help('载人舱/Passenger pod','pilot|jump|hatch')]};
  plans.mpuvcargo={...plans.mpuvcargo,wiki:'MPUV_Cargo',decks:[help('货运舱/Cargo pod','pilot|box|hatch')]};
+ // Include each base rover once. A piece of rolling stock has no walkable
+ // deck unless an authored cabin is available. Editions reuse their hull.
+ for(const row of rows){
+  if(row.kind==='surface'&&!row.base&&!plans[row.id])
+   guide(row.id,[help('驾乘位/Cab','seat')],'',{vehicle:true});
+ }
  // 5.0 editions share a shell unless a replacement module or changed interior is documented.
  const codeName=scheme=>scheme?.map(b=>b.map(x=>x))||[];
  function configuration(ship){
@@ -229,7 +235,8 @@ const DeckIndex=(()=>{
     if([1,2,3].includes(t))addGroup(k,[[t,t]]);
    }
   }else if(groups)addGroup('medical',codeName(groups));
-  return {...p,kit,portTier:base==='galaxy'&&kit==='medical'?(+settings.portTier===2?2:3):0,paths,decks,beds,areas,ship,base,medical:base==='galaxy'?kit==='medical':!!groups}
+  const m={...p,kit,portTier:base==='galaxy'&&kit==='medical'?(+settings.portTier===2?2:3):0,paths,decks,beds,areas,ship,base,medical:base==='galaxy'?kit==='medical':!!groups};
+  return typeof SLDeckPlans==='undefined'?m:SLDeckPlans.adapt(m)
  }
  const listed=rows.filter(s=>plans[s.base||s.id]);
  const missing=rows.filter(s=>s.kind==='ship'&&!plans[s.base||s.id]);

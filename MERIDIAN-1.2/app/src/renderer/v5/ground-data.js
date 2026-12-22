@@ -1,7 +1,8 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Public route topology, not surveyed coordinates. Switchbacks follow the order of travel.
 const FootRoutes=(()=>{
+ const stations=typeof module==='object'&&module.exports?require('./station-guide.js'):window.StationGuide;
  const lines={
   walk:['步行','WALK','#839fb6'],lift:['电梯','LIFT','#b891ef'],city:['城际空轨','CITYFLIGHT','#55bedc'],main:['主线','MAIN LINE','#29af80'],space:['太空港线','SPACEPORT','#438def'],central:['中央线','CENTRAL','#98a7af'],trade:['商务线','COMMERCE','#37ae68'],grand:['环城线','GRAND LINE','#25bbba'],shuttle:['穿梭机','SHUTTLE','#f09c4b'],route:['任务路线','OBJECTIVE','#e7ab53'],blue:['蓝卡门','BLUE ACCESS','#3595ee'],red:['红卡门','RED ACCESS','#eb5c50'],fuse:['保险丝门','FUSE','#cb9357'],timer:['计时门','TIMER','#bd7cd4']
  };
@@ -24,11 +25,11 @@ const FootRoutes=(()=>{
  [['巢穴公寓','The Nest'],['天际大厦','Aspire Grand'],['地铁站台','Metroloop','MT Metroloop'],['空港站台','NBIS Station'],['星际太空港','NBIS','New Babbage Interstellar Spaceport|机场|空港|太空港'],['公共区','The Commons']],
  [[0,1,'lift','乘电梯离开公寓，沿 Metroloop 标识前进'],[1,2,'walk','走下楼梯，左转找 Spaceport 标牌'],[2,3,'grand','选择 Spaceport 方向，第一站下车'],[3,4,'lift','下车直走，坐电梯到出发大厅'],[1,5,'grand','选择 The Commons 方向的列车']],4);
  network('siege','围攻奥里森','SIEGE OF ORISON',/siege of orison|solanki|hartmoore|retake platforms|orison platforms under attack|围攻奥|索兰基|哈特摩/i,
- [['展厅屋顶','Inspiration','Inspiration Station'],['索兰基平台','Solanki','Solanki Platform'],['医疗检查点','Med Bay'],['一号逆变器','Inverter 01'],['哈特摩平台','Hartmoore','Hartmoore Platform'],['行政中心','Admin Center']],
- [[0,1,'shuttle','穿过集结入口，乘穿梭机前往索兰基',true],[1,2,'lift','重置沿路两处保险丝盒，乘尽头电梯',true],[2,3,'route','出医疗区，按任务提示处理保险丝盒与第一台逆变器',true],[3,4,'route','跟随任务标记前往哈特摩平台，恢复网络节点',true],[4,5,'route','完成第二台逆变器目标后，按任务提示前往行政中心',true]],5,'mission');
+ [['灵感站','Inspiration Station','Inspiration|展厅屋顶'],['索兰基平台','Solanki','Solanki Platform'],['医疗检查点','Med Bay'],['一号逆变器','Inverter 01'],['哈特摩平台','Hartmoore','Hartmoore Platform'],['行政中心','Admin Center']],
+ [[0,1,'shuttle','乘梯到灵感站，换乘到集结区，过门下楼去索兰基',true],[1,2,'lift','完成两翼节点，乘尽头电梯',true],[2,3,'route','出医疗区，按目标完成节点与第一台逆变器',true],[3,4,'shuttle','搭穿梭机前往哈特摩平台，恢复网络节点',true],[4,5,'shuttle','完成第二台逆变器目标后，按任务提示前往行政中心',true]],5,'mission');
  network('qv','QV 破碎站','QV BREAKER',/QV.*breaker|BRK[- ]?\d+|破碎站|碎岩站/i,
  [['入口电梯','Entry Lift'],['中央核心','Power Core'],['采矿区','Mining Area'],['操作室','Operations'],['透镜区','Lens Bay'],['激光控制室','Laser Control']],
- [[0,1,'lift','乘电梯至动力核心，确认缺失的电容器'],[1,2,'walk','从核心前往采矿区，收集电容器后沿原路返回'],[1,3,'route','安装四个电容器后恢复供电，再前往操作区'],[3,4,'lift','按任务提示制作并放置透镜'],[4,5,'route','确认透镜与催化剂就绪，返回激光控制室']],5,'mission');
+ [[0,1,'lift','乘电梯至动力核心，确认缺失的电容器'],[1,2,'walk','从核心前往采矿区，收集电容器后沿原路返回'],[1,3,'route','安装四个电容器后恢复供电，再前往操作区'],[3,4,'route','检查催化剂和透镜的位置'],[4,5,'route','确认透镜与催化剂就绪，返回激光控制室']],5,'mission');
  network('check','死局空间站','CHECKMATE',/checkmate|死局空间站|将死站/i,
  [['东／北入口','Entry 1 / 2'],['西区制卡机','Blue Printer'],['北翼 · 主板 1','Board 1'],['北线电梯','North Lift'],['机库 · 板 2/3','Boards 2 & 3','Board 2|Board 3|主板2|主板3'],['南线电梯','South Lift']],
  [[0,1,'fuse','东入口或北入口进入，过保险丝门去西侧制卡机'],[1,2,'red','过保险丝门与中央红卡门，转向北翼'],[1,3,'red','北线经过红卡门和蓝卡门，至单向电梯'],[3,4,'lift','搭单向电梯到机库，在货梯附近撤离',true],[0,5,'blue','南线需要两道蓝卡门，通过后前往单向电梯'],[5,4,'lift','单向进入机库，前往主板终端',true]],4,'cz');
@@ -66,6 +67,19 @@ const FootRoutes=(()=>{
  // Signs name the direction even when a platform's left/right depends on approach.
  // Sides are provided only relative to the exits or stairs described by the CIG city guides.
  const platform={
+  siege:{
+   '0-1':['索兰基方向','To Solanki','展厅电梯选 Inspiration Station，换乘至集结区，过门下楼，乘索兰基方向穿梭机。','Use the showroom lift to Inspiration Station. Transfer to the muster hub. Go downstairs past the gate and board for Solanki.'],
+   '1-2':['两翼节点','Both wings','先确认两翼的任务节点，完成后找远端电梯，去医疗区。','Check the objectives in both wings. Use the far lift for the clinic.'],
+   '2-3':['找红色天线','Red antenna','出医疗区向右找红色天线。完成两处节点，按目标取得通行卡后关闭第一台 IFF。','Look right for the red antenna. Complete both nodes. Use the objective keycard at the first IFF.'],
+   '3-4':['哈特摩方向','To Hartmoore','在站台核对 Hartmoore 方向。下车乘梯，出电梯沿前方路线穿过铁甲。','Board for Hartmoore. Take the lift after arrival and continue through the Ironclad.'],
+   '4-5':['往行政中心','Admin Center','完成球场两处节点和第二台 IFF 后，搭穿梭机去行政中心。下车找身后的下行电梯。','Complete the two course nodes and the second IFF. Take the shuttle to Admin Center. Look behind you for the lift down.']},
+  qv:{
+   '0-1':['往核心','Power core','从入口前往动力核心上层，检查缺失的电容器。','Head to the upper power core. Check the empty capacitor slots.'],
+   '1-2':['往矿道','Mine tunnels','循二号区的采矿通道寻找电容器，带回核心上层。','Check the Sector 2 mine tunnels for capacitors and bring them back to the upper core.'],
+   '2-1':['返回核心','Back to core','带上电容器返回核心上层。','Take the capacitors back to the upper core.'],
+   '1-3':['往操作区','Operations','核对四个电容器。恢复供电后搭环线去操作区重启系统。','Check the four capacitors. Restore power and take the loop to Operations for the reboot.'],
+   '3-4':['往激光区','Laser bay','从物流办公室调度催化剂，搭单轨车返回。催化剂放侧边，透镜放前方环座。','Release catalysts in the logistics office and return by monorail. Place catalysts at the sides and lenses in the front rings.'],
+   '4-5':['往控制室','Laser control','确认折射器代码与安装情况，返回激光控制室。','Check refractor codes and installation, then head back to laser control.']},
   orison:{
    '1-2':['↗ 后门右前方','↗ Ahead right','出绿环公寓后门，找主线 Main Line。','Use the Main Line stop ahead on the right from the Green Circle rear exit.'],
    '2-3':['往普罗维登斯','To Providence','核对下一站 Providence Platform。去空港在此下车，向右找电梯。','Board for Providence Platform. For the spaceport, get off there and find the lifts on the right.'],
@@ -91,7 +105,9 @@ const FootRoutes=(()=>{
  addStop('lor','新交易船行','New Deal',['买船','购船','卖船','船店','船行','舰船展厅'],2,['空港内','Inside Teasa','留在提萨太空港，沿取船终端附近的 New Deal 标识走。','Stay in Teasa. Follow New Deal signs near the ship terminals.'],['返回空港','To terminal','回提萨太空港大厅，往市区找蓝色太空港线。','Return to Teasa. For the city use the blue Spaceport Line.']);
  addStop('lor','L19 公寓','L19 Residences',['住宅','公寓','居住区','L19 Habitation'],5,['往住宅','To L19','在工人区找 L19 Residences 公寓入口。','Look for L19 Residences in the Workers District.'],['往工人区','To district','到工人区后，找 Metro Center 搭乘蓝色太空港线。','Go to the Workers District and find Metro Center for the blue Spaceport Line.']);
  nets.orison.nodes[5].aliases.push('买船','购船','展厅','船店','卖船','船行');
+ stations?.add(network,nets);
  function direction(net,a,b){
+  if(net.station)return stations.direction(net,a,b);
   if(net.levels){
    const i=floorOf(net,a),j=floorOf(net,b),n=net.nodes[b],deck='L0'+j;
    if(i!==j)return [j>i?'↓ 下行 '+deck:'↑ 上行 '+deck,(j>i?'↓ Down ':'↑ Up ')+deck,'在中央电梯沿'+(j>i?'下行':'上行')+'方向移动，确认 '+deck+' 楼层标识。','Use the central lift '+(j>i?'down':'up')+' and check the '+deck+' level sign.'];
@@ -116,6 +132,17 @@ const FootRoutes=(()=>{
   }
   return [];
  }
- return {nets,lines,route,locate,match,norm};
+ function resolve(values,sys='',title=''){
+  const text=values.join(' / ');
+  const station=stations?.detect(values,sys);
+  if(station){
+   const m=nets[station.key];
+   if(m.mission&&/contested[ _-]?zone|争夺区|CZ[-_ ](?:entrance|entry)|Executive Board|ghost arena|幽灵竞技场/i.test(text))return nets[m.mission];
+   return m;
+  }
+  if(nets.siege.test.test(text)||nets.siege.test.test(title)&&/orison|showroom|奥里森|solanki|hartmoore/i.test(text))return nets.siege;
+  return Object.values(nets).find(n=>!n.station&&n.test.test(text));
+ }
+ return {nets,lines,route,locate,match,norm,resolve};
 })();
 if(typeof module!=='undefined')module.exports=FootRoutes;

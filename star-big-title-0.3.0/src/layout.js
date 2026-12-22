@@ -58,7 +58,8 @@ const LatitudeLayout=(()=>{
   if(width<1||height<1||box.hidden)return
   const title=box.querySelector('.location-main'),sub=box.querySelector('.location-sub')
   const ratio=opts.titleWidth/85, detail=opts.detailScale/100
-  const style=opts.titleStyle, original=style==='original',maxWidth=width*opts.titleWidth/100
+  const style=opts.titleStyle, original=style==='original',cinematic=style==='cinematic'
+  const maxWidth=width*Math.min(opts.titleWidth/100,cinematic&&!opts.customPlacement?Math.max(.02,.98-opts.titleX/100):1)
   box.style.maxWidth='none'
   box.style.gridTemplateColumns=''
   box.style.removeProperty('--film-indent')
@@ -94,7 +95,11 @@ const LatitudeLayout=(()=>{
   const dx=Math.max(0,width-w),dy=Math.max(0,height-h),pinned=['military','engineering'].includes(style)
   // Preserve the upstream style anchors with custom movement over the whole available frame.
   const custom=opts.customPlacement
-  const x=clamp((!custom&&pinned?width:dx)*opts.titleX/100,0,dx)
+  const x=clamp((!custom&&(pinned||cinematic)?width:dx)*opts.titleX/100,0,dx)
+  if(cinematic){
+   box.style.setProperty('--edge-start',x+'px')
+   TitleFace.alignInk(box)
+  }
   const y=clamp(!custom&&pinned?height*opts.titleY/100:!custom&&style==='cinematic'?height*opts.titleY/100-h/2:dy*opts.titleY/100,0,dy)
   box.style.translate='0 0'
   box.style.left=x+'px';box.style.top=y+'px'

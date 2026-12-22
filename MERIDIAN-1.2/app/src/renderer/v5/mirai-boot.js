@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Original hexagonal display shutter. The transparent parts really expose the running
 // instruments, including the live clock and map. There is no captured cockpit texture.

@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<base href="./MERIDIAN-1.2/app/src/renderer/"><title>星纬 · 步行导览审阅</title>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="emergency.css"><link rel="stylesheet" href="flight-status.css"><link rel="stylesheet" href="workbench.css"><link rel="stylesheet" href="ship-atlas.css"><link rel="stylesheet" href="field-atlas.css">
+</head><body><main id="review"></main>
+<script src="v5/pixel-shift.js"></script><script src="v5/locale.js"></script><script src="v5/emergency.js"></script><script src="v5/flight-deck.js"></script><script src="v5/flight-status.js"></script><script src="v5/coordinates.js"></script><script src="v5/sector.js"></script><script src="v5/utility.js"></script>
+<script src="v5/atlas-data.js"></script><script src="v5/mining-data.js"></script>
+<script src="v5/mining-core.js"></script>
+<script src="v5/mining.js"></script>
+<script src="v5/operations.js"></script>
+<script src="v5/flight-pages.js"></script><script src="v5/flight-roster.js"></script><script src="v5/ship-layouts.js"></script><script src="v5/recovery-centres.js"></script><script src="v5/medical-range.js"></script><script src="v5/map-lens.js"></script><script src="v5/deck-surface.js"></script><script src="v5/deck-points.js"></script><script src="v5/cabin-briefs.js"></script><script src="v5/deck-reference.js"></script><script src="v5/arms-data.js"></script><script src="v5/arms-core.js"></script><script src="v5/arm-plot.js"></script><script src="v5/armory.js"></script><script src="v5/ship-atlas.js"></script>
+<script src="v5/field-index.js"></script><script src="v5/field-plans.js"></script><script src="v5/field-guides.js"></script><script src="v5/field-tours.js"></script><script src="v5/field-atlas.js"></script><script src="v5/station-guide.js"></script><script src="v5/ground-data.js"></script><script src="v5/ground.js"></script>
+<script src="v5/sites-5.js"></script>
+<script src="v5/atlas-ui.js"></script>
+<script src="v5/cockpit.js"></script><script src="v5/boot-timing.js"></script>
+<script src="v5/mirai-boot.js"></script>
+<script src="v5/departure.js"></script>
+<script src="v5/ship-boot.js"></script>
+<script>
+const opts=new URLSearchParams(location.search);
+if(opts.get("lang")==="en")document.documentElement.lang='en';
+const nav=GroundNav.mount(opts.get('screen')==='large');
+function showLocation(){
+ const place=decodeURIComponent(location.hash.slice(1))||"People's Service Station Delta";
+ const locationInfo={place,system:opts.get('system')||'',id:opts.get('site')||''};
+ const model={flags:{hasVehicle:false,onFoot:true},context:{game:'IN_GAME',motion:'ON_FOOT'},location:{map:locationInfo},control:{keys:[],locked:true}};
+ nav.update(model,false);
+}
+window.onhashchange=showLocation;showLocation();
+</script></body></html>

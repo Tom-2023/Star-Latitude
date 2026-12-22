@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Derive notices from confirmed SDK frames. No raw logs, key state or screen capture.
 const mask=(key,a,b)=>a===b||a==null||b==null?'':key+(b?'On':'Off');

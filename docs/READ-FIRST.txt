@@ -1,0 +1,29 @@
+星纬 · STAR LATITUDE   |   Pilot 04c   |   0.4.3   |   Windows x64
+
+完整解压到独立文件夹。退出旧版托盘入口后，打开 Star Latitude.exe。
+请勿移动单个 EXE 或直接覆盖旧目录。压缩包和个人文件请放在程序目录外。
+
+初次使用在首页阅读来源和说明。无需游戏账号或密码。
+在游戏中开启 Local Only 与 Game Telemetry，在星纬电脑端填写遥测口令。
+手机与电脑需在可信局域网内。点击左侧使用教程，按手机类型扫码。
+本次 Windows 发布不含 APK。安卓用浏览器或已有星纬应用，苹果用 Safari。
+默认只读。触控需要在电脑单独授权并开启游戏的 Game Telemetry Actions。
+配对地址、口令与日志请仅留本机。局域网通信未加密，切勿做端口转发。
+正式更新会先检查签名，等你确认后才下载并重启。更新前请先退出游戏。
+
+本工具免费、非官方，与 RSI 和 Cloud Imperium Games 无隶属关系。
+地图为参考示意，未提供实时舱内定位。武备只保存在当前设备，不改游戏配装。
+公开版采用文字厂标、精简资料。在「功能介绍 → 本地站点资料」可选联网同步。
+检查版本和参考资料会访问 GitHub、SC Miner 或 StarMap.space。详情见 Notices/docs/USAGE.md。
+请查阅 Notices 中的来源、许可、使用与更新说明。
+项目 https://github.com/Tom-2023/Star-Latitude
+反馈 https://github.com/Tom-2023/Star-Latitude/issues
+隐私与支持 https://space.bilibili.com/395248170
+
+Extract all files to a new folder. Exit previous tray instances and launch Star Latitude.exe.
+Open Tutorial to pair on a trusted LAN. The local link is unencrypted. Keep pairing codes private.
+Android can use a browser or an existing companion. Use Safari on iOS. No APK is included in the public Windows download.
+Enable Local Only and Game Telemetry. Optional controls also require Game Telemetry Actions and device approval on the PC.
+Exit the game before updating. Keep unrelated files outside the installation directory.
+Free, independent community tool. Neither endorsed nor supported by RSI or Cloud Imperium Games.
+See Notices for credits, licenses, guide, limitations and rollback instructions.

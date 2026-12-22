@@ -7,3 +7,5 @@
 **/sdk/NOTICE -text
 **/proto/LICENSE -text
 **/proto/NOTICE -text
+*.wav binary
+*.pem text eol=lf

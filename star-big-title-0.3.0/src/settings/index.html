@@ -24,11 +24,11 @@
        <button id="bulletin" data-zh="启动公告" data-en="Startup notices"></button>
        <label for="lang" data-text="uiLang"></label>
        <select id="lang"><option value="system" data-zh="跟随系统" data-en="Use system language"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select>
-       <span class="release-code">SL &nbsp; 0.2.1 &nbsp; / &nbsp; 04B · SOURCE</span>
+       <span class="release-code">SL &nbsp; 0.4.3 &nbsp; / &nbsp; PILOT 04C</span>
       </div>
     </aside>
     <article id="workspace">
-     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div>
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.3</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
      <div id="connect" class="scene">
       <section id="hero"><div><small>STAR CITIZEN　 /　 5.0</small><h2 data-zh="飞行控制台" data-en="Flight console"></h2><p data-zh="地点大字、右侧仪表和手机副屏" data-en="Location titles, desktop instruments and phone display"></p>
         <button data-launch="demo" class="hot" data-zh="查看演示　▶" data-en="View demo　▶"></button><button class="secondary" data-page="guide" data-zh="了解功能" data-en="Explore features"></button></div>
@@ -74,7 +74,7 @@
         <input id="quickSec" aria-label="Seconds" type="number" min="3" max="30" step="1" value="6" hidden>
         <button data-page="displays" class="ref" data-zh="时长说明　↗" data-en="Timing rules　↗"></button>
       </section>
-      <div class="footnote"><span data-text="tray"></span><div><button class="ref" id="submit" data-zh="提交日志" data-en="Submit diagnostics"></button><button class="ref" id="logs" data-zh="查看本机日志　↗" data-en="Local logs　↗"></button></div></div>
+      <div class="footnote"><span data-text="tray"></span><div><button class="ref" id="account-show" data-zh="aUEC 历史" data-en="aUEC history"></button><button class="ref" id="submit" data-zh="提交日志" data-en="Submit diagnostics"></button><button class="ref" id="logs" data-zh="查看本机日志　↗" data-en="Local logs　↗"></button></div></div>
      </div>
      <div id="titles" class="scene" hidden>
       <div class="title-edit"><div class="canvas-column">
@@ -158,11 +158,35 @@
     </section></div>
     </article>
   </main>
-  <dialog id="support"><small>SL / SUPPORT</small><h2 data-zh="提交本次运行日志" data-en="Diagnostics for this run"></h2>
-    <p data-zh="保存一个 ZIP，包含本次启动以来的版本、显示比例、连接与异常类型、已有遥测字段及操作回执。旧记录受日志轮换限制。" data-en="Save a ZIP with this run’s version, display scale, connection events, error types, available fields and action results. Earlier records may rotate out."></p>
-    <p data-zh="不含游戏口令、配对码、玩家身份、地址、账目、聊天、截图或游戏原始日志。文件只保存到你选择的位置。" data-en="Excludes secrets, pairing codes, identity, network addresses, finances, chat, screenshots and raw game logs. The file stays where you save it."></p>
-    <p data-zh="可以检查文件后再私信维护者，说明出错时间和操作。如果私信不支持 ZIP，请先联系维护者，别公开发布日志。" data-en="Inspect the file and message the maintainer privately with the time and steps. If ZIP attachments are unavailable, ask for a private channel. Keep logs out of public issues."></p>
-    <p id="exportResult"></p><div class="row"><button class="secondary" id="closeSupport" data-zh="关闭" data-en="Close"></button><button data-open="report" class="ref" data-zh="私信鸽up　↗" data-en="Message maintainer　↗"></button><button class="hot" id="export" data-zh="保存诊断包" data-en="Save ZIP"></button></div>
+  <dialog id="update-sheet" aria-labelledby="up-label">
+   <div class="up-top"><div><small>SL   /   RELEASES</small><h2 id="up-label" data-zh="版本与更新" data-en="Releases"></h2></div><button class="quiet" id="up-close" data-zh="关闭" data-en="Close"></button></div>
+   <div id="update-scroll">
+    <section class="up-status"><b id="update-summary"></b><span id="up-remote"></span><span id="up-checked"></span><p id="up-msg"></p><progress hidden id="up-progress" max="100"></progress></section>
+    <div id="update-notes"></div>
+    <details><summary data-zh="本机更新记录" data-en="Local update history"></summary><div id="update-events"></div></details>
+   </div>
+   <footer><button class="ref" data-open="releases" data-zh="查看 GitHub 发布页  ↗" data-en="Releases on GitHub  ↗"></button><button class="secondary" id="up-check" data-zh="检查更新" data-en="Check now"></button><button class="hot" hidden id="up-install" data-zh="更新并重启" data-en="Update and restart"></button></footer>
+  </dialog>
+  <dialog id="account-sheet" aria-labelledby="account-title">
+   <div class="page-head"><div><small>HISTORY　 /　 aUEC</small><h2 id="account-title" data-zh="本机账单" data-en="Local history"></h2></div><button id="account-close" class="quiet" data-zh="关闭　×" data-en="Close　×"></button></div>
+   <label><span data-zh="选择连接时段" data-en="Session"></span><select id="account-period"></select></label>
+   <div id="account-summary"></div>
+   <div class="account-head"><span data-zh="本地时间" data-en="Local time"></span><span data-zh="变动" data-en="Change"></span><span data-zh="余额" data-en="Balance"></span></div>
+   <div id="account-rows" tabindex="0"></div>
+   <p id="account-note" role="status"></p><div class="page-head"><button class="quiet" id="account-clear" data-zh="清空本机历史" data-en="Clear local history"></button><button class="hot" id="account-copy" data-zh="复制本期账单" data-en="Copy statement"></button></div>
+  </dialog>
+  <dialog id="support" aria-labelledby="diagnosticHeading">
+   <div class="up-top"><div><small>SL   /   DIAGNOSTICS</small><h2 id="diagnosticHeading" data-zh="故障反馈" data-en="Report an issue"></h2></div><button id="closeSupport" class="quiet" data-zh="关闭" data-en="Close"></button></div>
+   <div class="support-in">
+    <div class="support-source"><label><input type="checkbox" id="with-game" checked><span data-zh="提取 Game.log 中的已知事件" data-en="Include recognized Game.log events"></span></label><button class="ref" id="choose-game" data-zh="手选 Game.log" data-en="Choose Game.log"></button><button class="ref" id="new-report" data-zh="刷新" data-en="Refresh"></button></div>
+    <p id="report-state" role="status"></p>
+    <h3 data-zh="GitHub 公开草稿预览" data-en="Public GitHub draft preview"></h3>
+    <pre tabindex="0" id="report-text"></pre>
+    <label id="agree-label"><input type="checkbox" id="agree-report"><span data-zh="我已检查上方摘要，允许带到 GitHub。最后在浏览器里确认提交。" data-en="I have reviewed this summary. Open it on GitHub for my final review and submission."></span></label>
+    <p class="support-hint" data-zh="本机 ZIP 含性能采样、操作状态、时间与屏幕信息，请留在本机。仅将上方摘要带到 GitHub。游戏日志可能来自上次运行。" data-en="Keep the ZIP local. Performance samples, control states, timestamps and display details stay on this device. Only the preview goes to GitHub. Game events may predate this session."></p>
+    <p id="exportResult" role="status"></p>
+   </div>
+   <footer><button data-open="report" class="ref" data-zh="私信维护者　↗" data-en="Message maintainer　↗"></button><button class="secondary" id="export" data-zh="保存本机 ZIP" data-en="Save local ZIP"></button><button class="hot" id="compose-report" data-zh="去 GitHub 确认　↗" data-en="Review on GitHub　↗"></button></footer>
   </dialog>
   <dialog id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="Language"><option value="system">Auto</option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>

@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Closed list. User gesture -> one available, named SDK action. No holds, input
 // emulation, combat, destructive commands, queues or replay on reconnect.
@@ -38,6 +38,13 @@ function commandMap(model,available){
   lights:x.lights,power:x.power?.main,engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
   coupled:model.flight?.ifcs?.coupled,gsafe:model.flight?.ifcs?.gSafe};
  const out={};
+ // Directional actions must never be substituted with a toggle. An independent
+ // input device can have changed the real doors before the next SDK sample.
+ if(model.quantum?.state!=='TRAVELING'&&!['OPENING','CLOSING'].includes(x.door)){
+  if(available.has('v_close_all_doors'))out.doorclose='v_close_all_doors';
+  if(x.doorLock==='UNLOCKED'&&available.has('v_open_all_doors'))out.dooropen='v_open_all_doors';
+  if(x.doorLock==='UNLOCKED'&&available.has('v_toggle_all_doors'))out.doortoggle='v_toggle_all_doors';
+ }
  if(model.quantum?.state!=='TRAVELING'&&x.op!=='COMBAT')for(const [k,f] of [['minemode','mining'],['salvmode','salvage'],['flymode','flight']]){
   const action='v_set_'+f+'_mode';if(x.op!==f.toUpperCase()&&available.has(action))out[k]=action;
  }
@@ -66,7 +73,7 @@ function unary(link,rpc,request){
 }
 function commands(getLink,clock=Date.now,capabilities=()=>{}){
  let version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
- let lastTool='',slot='',powerState='';
+ let lastTool='',slot='',controlState='';
  const selection=['salleft','salright','salboth','salfrac','saldiss'];
  function reset(){lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
  async function discover(link){
@@ -88,8 +95,8 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   if(slot!==station||now-latest>1600){lastTool='';slot=station}
   if(lastTool)m.context.lastTool=lastTool;
   // A click spanning liftoff or a power transition must not turn into the opposite operation.
-  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine].join('/');
-  if(signal!==powerState){powerState=signal;mark++}
+  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine,m.context?.door,m.context?.doorLock].join('/');
+  if(signal!==controlState){controlState=signal;mark++}
   const next=commandMap(m,index||new Set());
   if(next.minetype){
    if(!lastTool){

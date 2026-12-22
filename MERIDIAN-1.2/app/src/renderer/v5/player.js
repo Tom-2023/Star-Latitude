@@ -1,29 +1,24 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-c.setAttribute('aria-label',showcase?'STAR LATITUDE DEMO':'STAR LATITUDE LIVE');
+c.hidden=true;c.setAttribute('aria-hidden','true');
 let engine=new Motion(),cursor=-1,timebase=null,visible=true,frameAt=-Infinity,count=0,measured=0,reportAt=0,lastPage='',errorAt=-Infinity;
 const splash=document.getElementById('loading');
 const instrumentRoot=document.getElementById('desktop-dashboard');
 const displayPanel=Cockpit.mount(instrumentRoot,{desktop:true,demo:showcase});
-const stageCaption=document.getElementById('stage-caption');
-const captions={park:'已着陆 / LANDED',landing:'进近 / APPROACH',align:'量子校准 / CALIBRATION',foot:'步行 / ON FOOT',pulse:'生命体征 / VITALS',eva:'舱外活动 / EVA',surface:'地面行驶 / SURFACE',gunner:'炮塔 / TURRET',crew:'乘员 / CREW',welcome:'飞行准备 / PREFLIGHT',hull:'船体受损 / HULL DAMAGE',health:'生命警告 / VITALS',contact:'接地 / TOUCHDOWN',planet:'已到达 / ARRIVAL',ended:'航程结束 / END',hit:'受击 / HIT',weapons:'武器 / WEAPONS',mission:'任务 / MISSION',missile:'导弹来袭 / MISSILE',tunnel:'量子旅行 / QUANTUM'};
 let lastPanel=-Infinity;
-function instruments(view,scene,ms){
- const v=view.v,m=v.model;
- // Keep switches available on approach and while parked. Retain crew and turret views.
- const flight=['MINING','SALVAGE'].includes(m?.context?.op)||!m?.context?.turret&&(m?.context?.role==='PILOT'||['pilot','quantum','park','landing','surface'].includes(v.home));
- const walking=(!m?.flags?.hasVehicle||v.stale)?displayPanel.feet.update(m,v.stale):false;
- const active=!!(flight&&m?.flags?.hasVehicle&&!v.stale);
- if(active&&(instrumentRoot.hidden||ms-lastPanel>=50)){displayPanel.update(m,false,noFlash||quiet);lastPanel=ms}
+function instruments(view,ms){
+ const {model:m,stale}=view.v;
+ const active=!!(m?.ship&&m?.flags?.hasVehicle&&!stale);
+ // Flush the cockpit at the boundary, including open work panels. Never
+ // show the old canvas in the gap between losing the seat and walking.
+ if(instrumentRoot.hidden===active||ms-lastPanel>=50){
+   displayPanel.update(m,stale,noFlash||quiet);lastPanel=ms;
+ }
  instrumentRoot.hidden=!active;
- if(m?.flags?.hasVehicle&&!active)displayPanel.feet.update(null,true);
- stageCaption.hidden=walking||active||!captions[scene];
- if(!stageCaption.hidden&&stageCaption.textContent!==captions[scene])stageCaption.textContent=captions[scene];
- const idle=Departure.update(!walking&&!active&&(scene==='clock'||!m||v.stale),v.stale?null:m);
- if(idle)stageCaption.hidden=true;
- return active||walking||idle;
+ const walking=!active&&!stale&&!!document.querySelector('.ground-nav:not([hidden])');
+ Departure.update(!walking&&!active,stale?null:m);
 }
 function displayError(e){
  const now=performance.now();
@@ -32,7 +27,6 @@ function displayError(e){
 }
 function modelEvent(m){
  if(showcase||!m||m.source!=='live')return;
- if(m.context?.game==='IN_GAME')startedInClock=false;
  const now=performance.now();
  try{
    engine.step(m,now);
@@ -63,7 +57,6 @@ function drive(ms){
  engine.step(null,ms);
  return [engine.sample(ms),ms/1000]
 }
-let startedInClock=false;
 let animation=0,loaded=false;
 function schedule(){if(visible&&loaded&&!animation)animation=requestAnimationFrame(draw)}
 function draw(){
@@ -80,21 +73,11 @@ function draw(){
    const [history,t]=drive(ms);signals.demoLocal=t;
    const view=history.current,scene=view.overlay?.kind||view.extra?.layer?.id||view.key;
    setMakerPalette(view.v.model?.flags?.hasVehicle?{makerKey:Cockpit.code(view.v.model.ship)}:null,view.v.stale);
-   const usingPanel=instruments(view,scene,ms);
+   instruments(view,ms);
    ShipBoot.update(view.v.model,view.v.stale,noFlash||quiet,ms);
    FlightStatus.update(view.v.model,view.v.stale,noFlash);
    EmergencyWarning.update(view.v.model,view.v.stale,noFlash);
-   advanceRoad(view,ms);
-   ctx.save();
-   try{
-    if(!usingPanel)stage(history,t);
-
-    if(showcase&&!startedInClock){
-     // Keep the demo mark outside the name and arc of the active dial.
-     const x=scene==='quad'?65:926;
-     rect(x-34,614,68,26,BG);type('DEMO',x,632,16,SIGNAL,'center',1.6,600,'B',62)
-    }
-   }finally{ctx.restore()}
+   // The clock, on-foot guide and ship dashboard own the complete surface.
    splash.hidden=true;
    count++;
    if(ms-reportAt>=1000){measured=round(1000*count/(ms-reportAt));count=0;reportAt=ms}

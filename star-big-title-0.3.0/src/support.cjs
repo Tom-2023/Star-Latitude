@@ -1,4 +1,4 @@
-// Star Latitude. One local session, allow-listed fields only, no upload.
+// Star Latitude. One local session. Only a user-reviewed summary can open an issue draft.
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),{crc32,deflateRawSync}=require('node:zlib')
 const stamp=n=>new Date(n).toISOString()
@@ -17,30 +17,24 @@ function zip(files,now){
  return Buffer.concat([...out,...index,end])
 }
 const word=/^[A-Za-z0-9_.-]{1,80}$/
-const events=new Set(['link','state','heartbeat','action','power-check','phone','supported','mapping-error','failure'])
-const signals=new Set('kind role mode locomotion game maker system level quantum gear door lock vtol qdrive missile from key reply type'.split(' '))
-const flags=new Set('menu vehicle coupled position wallet tracked local'.split(' '))
+const events=new Set(['link','state','heartbeat','action','power-check','performance','door-check','phone','supported','mapping-error','failure'])
+const signals=new Set('kind role mode locomotion game maker system level quantum gear door lock vtol qdrive missile from key reply type before'.split(' '))
+const flags=new Set('debug menu vehicle coupled position wallet tracked local'.split(' '))
 const arrays=new Set('buttons fields relevant'.split(' '))
 function clean(row){
  if(!row||!events.has(row.event)||!Number.isFinite(Date.parse(row.utc)))return null
  const out={utc:stamp(Date.parse(row.utc)),event:row.event}
  for(const [k,v] of Object.entries(row)){
   if(flags.has(k)&&typeof v==='boolean'||signals.has(k)&&typeof v==='string'&&word.test(v))out[k]=v
-  if(['hz','listed','seq','elapsedMs'].includes(k)&&Number.isFinite(v))out[k]=v
+  if(['hz','listed','seq','elapsedMs','clientFps','frameMs','mainMs','renderMs','gpuMs','pingMs','lossPct', 'serverFps','serverMaxMs','serverHitches','gapMs','panelLagMs','intervalMs','samples'].includes(k)&&Number.isFinite(v))out[k]=v
   if(arrays.has(k)&&Array.isArray(v))out[k]=v.filter(x=>typeof x==='string'&&word.test(x)).slice(0,160)
   if(k==='power'&&v&&typeof v==='object')out.power=Object.fromEntries(Object.entries(v).filter(([n,a])=>/^(main|engine|shield|weapon|life|cooling|gravity|sensors|shieldGen|emitters)$/.test(n)&&typeof a==='boolean'))
  }
  return out
 }
-function session(start=Date.now()){
- let activity=[],omitted=false
- function mark(kind,detail=''){
-  const code=word.test(detail)?detail:''
-  if(!word.test(kind))return
-  activity.push({utc:stamp(Date.now()),event:kind,code})
-  if(activity.length>50000){omitted=true;activity=activity.slice(-49000)}
- }
- function pack(folder,app,display,now=Date.now()){
+const {isMainThread,Worker,workerData,parentPort}=require('node:worker_threads')
+const diagnostics=require('./report-data.cjs')
+function collect({folder,version,display,now,start,activity,omitted,game,zh}){
   const logs=[];let skipped=0
   for(const f of ['flight-check.jsonl.previous','flight-check.jsonl']){
    try{
@@ -56,20 +50,82 @@ function session(start=Date.now()){
    }catch(e){if(e.code!=='ENOENT')skipped++}
   }
   const lines=a=>a.map(v=>JSON.stringify(v)).join('\n')+'\n'
-  const report={product:'Star Latitude',version:app.getVersion(),fromUTC:stamp(start),untilUTC:stamp(now),platform:process.platform,arch:process.arch,electron:process.versions.electron,display:{width:display.w,height:display.h,scale:display.dpr},consoleEvents:activity.length,panelEvents:logs.length,skipped,limited:omitted||skipped>0}
-  return zip({'report.json':JSON.stringify(report,null,2),'console.jsonl':lines(activity),'instruments.jsonl':lines(logs),'READ-ME.txt':'Star Latitude / local diagnostics only\r\nUTC times. Includes the current console session and available panel events from that interval. Rotation may limit older entries. No passphrases, pairing keys, player IDs, IP addresses, amounts, task text, screenshots or raw game logs.\r\n'},now)
+  const report={product:'Star Latitude',version:version,fromUTC:stamp(start),untilUTC:stamp(now),platform:process.platform,arch:process.arch,electron:process.versions.electron,display:{width:display.w,height:display.h,scale:display.dpr},consoleEvents:activity.length,panelEvents:logs.length,skipped,limited:omitted||skipped>0}
+  const draft=diagnostics.summary({report,logs,activity},game,zh)
+  const files={'report.json':JSON.stringify(report,null,2),'console.jsonl':lines(activity),'instruments.jsonl':lines(logs),
+    'game-events.json':JSON.stringify(game||{state:'excluded'},null,2),'local-only.txt':diagnostics.summary({report,logs,activity},game,zh,true).body,
+    'github-preview.txt':draft.title+'\r\n'+draft.body,
+    'READ-ME.txt':'Star Latitude / local diagnostics only\r\nUTC times. App events cover this run and available display records. Game.log is a separate optional source, possibly from an earlier game session. Times there are relative to its first available event. No raw game lines, chat, player names, network addresses or balance records. Only github-preview.txt is available to the issue composer. Keep this ZIP local. Share only the reviewed, public preview.\r\n'}
+  return {draft,zip:zip(files,now),game:game?.state||'excluded',prior:!!game?.endUTC&&Date.parse(game.endUTC)<start,truncated:!!game?.truncated,events:logs.length,entries:activity.length}
+}
+async function prepare(job){
+ const game=job.withGame?await diagnostics.gameLog(job.appData,job.manual):null
+ return collect({...job,game})
+}
+if(!isMainThread&&workerData?.sl==='report'){
+ prepare(workerData).then(result=>parentPort.postMessage(result),()=>parentPort.postMessage(null))
+}
+function offThread(job){
+ return new Promise((resolve,reject)=>{
+  const thread=new Worker(__filename,{workerData:{...job,sl:'report'}})
+  const timeout=setTimeout(()=>{thread.terminate();reject(Error('timeout'))},22000)
+  thread.once('message',msg=>{clearTimeout(timeout);if(msg)resolve(msg);else reject(Error('report'))})
+  thread.once('error',e=>{clearTimeout(timeout);reject(e)})
+  thread.once('exit',()=>{clearTimeout(timeout);reject(Error('exit'))})
+ })
+}
+function session(start=Date.now()){
+ let activity=[],omitted=false
+ function mark(kind,detail=''){
+  const code=word.test(detail)?detail:''
+  if(!word.test(kind))return
+  activity.push({utc:stamp(Date.now()),event:kind,code})
+  if(activity.length>50000){omitted=true;activity=activity.slice(-49000)}
  }
- async function save(win,lang,display){
+ let generation=0,body=null,manual=null
+ const discard=()=>{generation++;body=null;manual=null}
+ function pack(folder,app,display,now=Date.now()){
+  return collect({folder,version:app.getVersion(),display,now,start,activity,omitted,game:null,zh:true}).zip
+ }
+ async function preview(win,lang,display,action){
+  if(!['auto','choose','off'].includes(action))return null
+  const {app,dialog}=require('electron')
+  const zh=lang==='zh',id=++generation
+  body=null
+  if(action==='choose'){
+   const answer=await dialog.showOpenDialog(win,{title:zh?'选择星际公民 Game.log':'Choose Star Citizen Game.log',properties:['openFile'],filters:[{name:'Game.log',extensions:['log']}]})
+   if(id!==generation)return null
+   if(!answer.canceled&&answer.filePaths[0])manual=answer.filePaths[0]
+  }
+  const appData=app.getPath('appData')
+  const job={appData,folder:path.join(appData,'Star Latitude Instruments'),display,now:Date.now(),version:app.getVersion(),start,activity:[...activity],omitted,zh,withGame:action!=='off',manual}
+  try{
+   // Parsing long logs and deflating the ZIP must not stall live display frames.
+   const result=await offThread(job)
+   if(id!==generation)return null
+   const {draft,game,prior,truncated,events,entries}=result
+   body={id,draft,zip:Buffer.from(result.zip),until:Date.now()+15*60*1000}
+   return {id,...draft,game,prior,truncated,events,entries}
+  }catch{return null}
+ }
+ const valid=id=>!!body&&Number.isSafeInteger(id)&&body.id===id&&Date.now()<body.until
+ async function issue(id,consent){
+  if(!valid(id)||consent!==true)return false
+  try{await require('electron').shell.openExternal(diagnostics.issue(body.draft));return true}catch{return false}
+ }
+ async function save(win,lang,display,id){
+  if(id!==undefined&&!valid(id))return 'expired'
+  const snapshot=id===undefined?null:body.zip
   const {app,dialog,shell}=require('electron')
   const selected=await dialog.showSaveDialog(win,{title:lang==='zh'?'保存本次运行诊断包':'Save diagnostics for this run',defaultPath:path.join(app.getPath('downloads'),'Star-Latitude-'+stamp(Date.now()).slice(0,19).replaceAll(':','-')+'.zip'),filters:[{name:'ZIP',extensions:['zip']}],properties:['showOverwriteConfirmation']})
   if(selected.canceled||!selected.filePath)return 'cancel'
   if(path.extname(selected.filePath).toLowerCase()!=='.zip')return 'error'
   try{
-   const data=pack(path.join(app.getPath('appData'),'Star Latitude Instruments'),app,display)
+   const data=snapshot||pack(path.join(app.getPath('appData'),'Star Latitude Instruments'),app,display)
    await fs.promises.writeFile(selected.filePath,data,{mode:0o600})
    shell.showItemInFolder(selected.filePath);return 'saved'
   }catch{return 'error'}
  }
- return {mark,pack,save}
+ return {mark,pack,save,preview,issue,discard}
 }
-module.exports={session,clean};
+module.exports={session,clean,offThread,collect};

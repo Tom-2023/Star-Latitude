@@ -1,7 +1,7 @@
 'use strict'
 // Only allow listed event types and public place keys. Never log the raw location hierarchy.
 const fs=require('node:fs'),path=require('node:path')
-const allowed=new Set('location qt-target qt-exit qt-unconfirmed arrival-planned arrival-range arrival-confirmed arrival-merged surface-hierarchy replay-hook replay-request replay-empty title-no-focus title-request title-ready title-skipped title-drop title-failed title-queued'.split(' '))
+const allowed=new Set('location qt-target qt-exit qt-unconfirmed arrival-planned arrival-range arrival-confirmed arrival-merged station-repeat surface-hierarchy replay-hook replay-request replay-empty title-no-focus title-request title-ready title-skipped title-drop title-failed title-queued'.split(' '))
 const catalog=require('./data/locations.json')
 const tags=new Set('empty known-label other station surface nyx active busy lost disabled shortcut tray no-place no-focus expired menu travel changed renderer load first second unknown valid none'.split(' '))
 function journal(folder,support){

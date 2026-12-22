@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星纬 · 站点与任务地图审阅</title><style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#102c3d,#06121d 70vh) fixed;color:#e1f0f7;font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main{margin:auto;width:min(1170px,93vw);padding:5vh 0 12vh}header{border-top:3px solid #8de3d2;padding:20px 0 10px}
+h1{font-size:clamp(22px,3.8vw,42px);margin:8px 0 12px}small{font:14px/1.6 Consolas,monospace;letter-spacing:1.4px;color:#87dad5}
+a{color:#98deef;text-decoration:none}a:hover{text-decoration:underline}p{margin:.62em 0;color:#b9ccda}
+nav{position:sticky;top:0;padding:1em 0;background:#0a1b27;display:flex;gap:.6em;flex-wrap:wrap;border-bottom:1px solid #45869a}
+input,select{min-width:0;padding:.68em .86em;border:1px solid #6692a0;background:#112b39;color:inherit;font:inherit}input{flex:1;min-width:10em}#tally{align-self:center}
+section{display:grid;grid-template-columns:1.14fr .42fr 1.42fr .33fr;align-items:center;gap:1.2em;padding:1em .8em;border-bottom:1px solid #2f4857}
+section:hover{background:#1a3d4c66}section>div{min-width:0}section a{display:inline-block;margin-right:1em}b{font-size:1.08em}i{font:14px/1.6 Consolas,sans-serif;color:#95b3c3;display:block}
+em{font-style:normal;color:#83e5d2}em[data-type="外部资料"]{color:#ffc188}em[data-type="站点资料"]{color:#f49896}section strong{color:#95b3c3;font-weight:400}
+@media(max-width:700px){section{grid-template-columns:1fr auto;gap:.5em;font-size:14px}section div:nth-child(3){grid-column:1/-1}nav{font-size:13px;gap:.34em}input{flex-basis:65%}}
+</style></head>
+<body><main><header><small>STAR LATITUDE　 /　 04C　 ·　 ATLAS INDEX</small><h1>站点与任务地图</h1>
+<p>选「本地分层」看地标与换层连接。分区图上的箭头表示单向参考路线，详细楼层请看原图链接。选「站内导视」按路牌找服务区。选「任务流程」查穿梭机、入口和任务节点，流程图不表示实际房间边界。点「查看」会直接打开对应地图。只收录外链、未核到平面图的区域分开列出。</p>
+<p>对照 5.0 LIVE 和 <a href="https://uexcorp.space/api/documentation/id/get_space_stations">UEX 站点表</a>。UEX 的 59 条站名记录中，45 个常规站有导视，3 个维克洛站有交付指引，2 个主管站共用分层图，8 个远程站和杰里科还缺室内图。另列地点词典内的 2-0 远程站。这 10 处只提供站点资料。没有把奥利萨港算作在用站。</p>
+<p>同一地点可能同时有站内导视和争夺区分层图。俯视图重排了分区间距，仅展示空间和通行关系。社区图版本单独标注。</p></header>
+<nav><input type="search" placeholder="站名、系统编号或任务" aria-label="搜索"><select aria-label="星系"><option value="">全部星系</option></select><select aria-label="地图类型"><option value="">全部类型</option></select><span id="tally"></span></nav><div id="list"></div></main>
+<script src="MERIDIAN-1.2/app/src/renderer/v5/station-guide.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/ground-data.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/field-index.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/field-plans.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/field-guides.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/field-tours.js"></script>
+<script>
+const q=s=>document.querySelector(s),all=[],s=FieldIndex;
+function row(sys,z,e,type,about,refs=[],href='',search=[]){all.push({sys,z,e,type,about,refs,href,search})}
+const walk=(place,sys,id)=>'星纬-步行导览审阅.html?system='+sys+'&site='+encodeURIComponent(id||'')+'#'+encodeURIComponent(place);
+for(const n of s.areas){
+ const plan=FieldPlans[n.id],tour=FieldTours.plans[n.id];
+ row(n.sys,n.zh,n.en,plan?'本地分层':tour?'任务流程':n.brief?'站点资料':'外部资料',(plan?plan.levels.length+(plan.guide?' 个分区图　·　':' 个切片层　·　')+plan.rooms.length+(plan.guide?' 个地标　·　':' 个房间　·　'):tour?tour.sections.length+' 张流程图　·　'+tour.pins.length+' 个地标　·　':'')+(n.brief?'缺室内图 · ':'')+n.caption,n.keys,'星纬-三大星系任务地图来源审阅.html#'+n.id,[n.marks,n.ver,...(FieldGuides.plans[n.id]?.pins.flatMap(x=>[x[2],FieldGuides.labels[x[2]]])||[]),...(tour?.pins.flatMap(x=>[x[2],FieldTours.labels[x[2]]])||[])])
+}
+for(const k of ['a18','lor','orison','nb','levski','qv','siege']){
+ const n=FootRoutes.nets[k],i=['levski','qv'].includes(k)?2:0;
+ row(i,n.zh,n.en,n.levels?'分层导视':'步行线路',n.nodes.map(x=>x.zh).join(' · '),[],walk(n.en,i?'nyx':'stanton'));
+}
+for(const r of StationGuide.records){
+ const n=FootRoutes.nets[r.key];
+ row(s.names.indexOf(n.region[1]),r.zh,r.en,r.tag==='wk'?'交付指引':'站内导视',n.nodes.map(x=>x.zh).join(' · '),['stuex',({ps:'ps',gt:'gates',wk:'wkl',gh:'grim'})[r.tag]||'rrs'],walk(r.en,r.system,r.id),n.search)
+}
+const [system,type]=document.querySelectorAll('select');
+s.zones.forEach((z,i)=>system.add(new Option(z,i)));for(const k of new Set(all.map(r=>r.type)))type.add(new Option(k,k));
+const link=(url,t)=>{const a=document.createElement('a');a.textContent=t+' ↗';a.href=url;a.target='_blank';a.rel='noopener';return a};
+const fold=StationGuide.fold;
+function draw(){
+ const qs=fold(q('input').value),rows=all.filter(r=>(!system.value||system.value==r.sys)&&(!type.value||type.value===r.type)&&(!qs||fold([r.z,r.e,s.names[r.sys],s.zones[r.sys],r.search,r.about].join(' ')).includes(qs)));
+ q('#tally').textContent=rows.length+' 条';q('#list').replaceChildren();
+ for(const r of rows){
+  const el=document.createElement('section');
+  el.innerHTML='<div><b></b><i></i></div><div><em></em><i></i></div><div><strong></strong><div></div></div><div></div>';
+  const [a,b,c,d]=el.children;
+  a.children[0].textContent=r.z;a.children[1].textContent=r.e;b.children[0].textContent=r.type;b.children[0].dataset.type=r.type;b.children[1].textContent=s.zones[r.sys];
+  c.children[0].textContent=r.about;for(const k of r.refs){const li=s.links[k];if(li)c.children[1].append(link(li[1],li[0]))}
+  if(r.href)d.append(link(r.href,r.type==='站点资料'?'查资料':'查看'));else d.textContent='待补';
+  q('#list').append(el)
+ }
+}
+q('input').oninput=system.onchange=type.onchange=draw;draw();
+</script></body></html>

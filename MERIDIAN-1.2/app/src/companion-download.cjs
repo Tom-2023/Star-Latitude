@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // A deliberately separate short-lived download endpoint. No pairing key or game state is served here.
 const fs=require('node:fs'),http=require('node:http'),net=require('node:net'),path=require('node:path');

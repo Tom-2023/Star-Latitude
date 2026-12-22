@@ -1,11 +1,11 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Artboard is the monitor's actual pixel grid.
 const W=960,H=640, PI=Math.PI,TAU=PI*2, sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,pow=Math.pow,floor=Math.floor, round=Math.round,sqrt=Math.sqrt;
-let BG='#090B0D',INK='#F5F4EF', METAL='#BAC1C4', DIM='#A0A8AE', MID='#6C767C', HAIR='#34393D', GHOST='#202529', SIGNAL='#FF612D';
+let BG='#071622',INK='#ecf8fa', METAL='#bad7e0', DIM='#9ab9c6', MID='#6c9aa9', HAIR='#344e61', GHOST='#102b3a', SIGNAL='#86ece1';
 const WARN='#FF533B';
 const makerPalettes={
- default:['#090B0D','#F5F4EF','#BAC1C4','#A0A8AE','#6C767C','#34393D','#202529','#FF612D'],
+ default:[BG,INK,METAL,DIM,MID,HAIR,GHOST,SIGNAL],
  rsi:['#0A0D10','#EAF7F9','#B6DDE5','#8BABB3','#56818D','#2E515A','#172D37','#6EDBEE'],
  crus:['#E9EDF0','#1D2730','#334E61','#4B5E69','#597D93','#95AAB8','#D0DCE3','#315C83'],
  misc:['#253B30','#E7F1D7','#D4E1BD','#B3C6AA','#A0B491','#75917C','#344B3E','#C8E3AB'],

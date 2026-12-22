@@ -1,4 +1,4 @@
-@rem Star Latitude 04b. No profile override. Legacy runtime only.
+@rem Star Latitude 04c. No profile override. Legacy runtime only.
 @echo off
 setlocal
 if not exist "%~dp0runtime\MERIDIAN.exe" goto missing

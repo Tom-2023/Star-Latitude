@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude. Keep translated text at the view boundary, never in the control or data model.
 (()=> {
@@ -70,6 +70,8 @@
  "重型登陆": "Heavy Dropship",
  "小型舰载机母舰": "Snub Carrier",
  "起落架": "Gear",
+ "只关闭舱门":"Close all", "只打开舱门":"Open all", "切换舱门":"Toggle doors",
+ "舱门回传未变，请目视确认":"Doors unconfirmed", "锁定回传未变，请目视确认":"Lock unconfirmed",
  "全部舱门": "All doors",
  "舱门锁": "Door lock",
  "申请起降": "ATC",
@@ -371,6 +373,8 @@
  "剩余时间": "Time left",
  "切换距离": "Distance",
  "倒计时": "Countdown",
+ "本站维修": "Local service",
+ "机位待核": "Confirm berth",
  "目的地维修": "Repair at destination",
  "维修导航": "Service finder",
  "地点估算": "Est. from location",

@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Official Star Citizen local telemetry for the Electron monitor.
 // Uses the supplied telemetry schema and the original local LiveLink transport.
@@ -11,7 +11,7 @@ class LiveService {
   constructor(options) {
     this.options = options || {};
     this.boot=require('../renderer/v5/boot-timing.js').session();
-    this.ledger=require('./ledger.cjs').ledger();
+    this.ledger=this.options.cashBook||require('./ledger.cjs').ledger(this.options.makeStore?.());
     this.commands=require('./commands.cjs').commands(()=>this.link,Date.now,this.options.onCapabilities);
     this.route=require('./star-map.cjs').trackRoute();
     this.reports=require('./reports.cjs').reports();
@@ -37,7 +37,7 @@ class LiveService {
       protoDir,
       allowDiscovery: false,
       onStatus: s => {
-        if(s.kind!=='connected'){this.boot.clear();this.ledger.reset();this.commands.reset();this.reports.reset();this.route.reset();}
+        if(s.kind!=='connected'){this.boot.clear();if(!this.options.cashBook)this.ledger.reset();this.commands.reset();this.reports.reset();this.route.reset();}
         this._emitStatus(s);
         const k = s.kind + '|' + s.label;
         if (k !== this.lastLogKey) {
@@ -52,11 +52,11 @@ class LiveService {
           this.boot.set(model,now);
           this.maker=model.ship?.makerKey;
           this.route.update(model,raw,now);
-          model.wallet=this.ledger.sample(raw,model,now);
+          model.wallet=this.options.cashBook?this.ledger.current():this.ledger.sample(raw,model,now);
           this.commands.frame(model);
           model.reports=this.reports.read(model,raw,now);
           this.frames++;
-          if (this.options.onFrame) this.options.onFrame(model);
+          if (this.options.onFrame) this.options.onFrame(model,raw.game?.debug);
         } catch (err) {
           if (log.error) log.error('Telemetry model mapping failed: ' + (err && err.message || err));
         }
@@ -76,7 +76,7 @@ class LiveService {
     return output;
   }
   stop() {
-    this.boot.clear();this.ledger.reset();this.commands.reset();this.reports.reset();this.route.reset();
+    this.boot.clear();if(!this.options.cashBook)this.ledger.close();this.commands.reset();this.reports.reset();this.route.reset();
     try { if (this.link) this.link.close(); } catch { /* ignore */ }
     this.link = null;
   }

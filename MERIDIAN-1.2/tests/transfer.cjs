@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 const {chromium}=require('../../star-big-title-0.3.0/node_modules/playwright-core');
 const path=require('node:path');
 const {MobileHost}=require('../app/src/mobile-host.cjs');

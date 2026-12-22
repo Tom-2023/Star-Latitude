@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),store='star-latitude.021.resume';
@@ -73,7 +73,25 @@
  }
  let request=0,waiting=null;
  function finish(status){if(waiting){clearTimeout(waiting.timer);waiting.resolve(status);waiting=null}}
- let minePending=null,refreshPending=null;
+ let minePending=null,refreshPending=null,historyPending=null,sitesPending=null;
+ function siteCatalog(stamp=''){
+  if(!ready||!ws||ws.readyState!==1||document.hidden||sitesPending)return Promise.resolve(null);
+  if(!/^\d{0,16}$/.test(stamp))return Promise.resolve(null);
+  return new Promise(resolve=>{
+   const timer=setTimeout(()=>sitesPending?.(null),6000);
+   sitesPending=x=>{clearTimeout(timer);sitesPending=null;resolve(x)};
+   try{ws.send('site-index:'+stamp)}catch{sitesPending(null)}
+  })
+ }
+ function walletHistory(){
+  if(!ready||!ws||ws.readyState!==1||document.hidden||historyPending||window.mobileMode?.demo)return Promise.resolve({state:'offline',sessions:[]});
+  return new Promise(resolve=>{
+   const off={state:'offline',sessions:[]};
+   const timer=setTimeout(()=>historyPending?.(off),4500);
+   historyPending=x=>{clearTimeout(timer);historyPending=null;resolve(x)};
+   try{ws.send('ledger-history')}catch{historyPending(off)}
+  })
+ }
  async function miningData(refresh=false){
   if(!ready||ws?.readyState!==1||document.hidden)return null;
   if(refresh){
@@ -106,6 +124,8 @@
  function pause(){
   if(refreshPending)refreshPending(false);
   if(minePending)minePending({error:"offline"});
+  historyPending?.({state:'offline',sessions:[]});
+  sitesPending?.(null);
   finish('UNAVAILABLE');
   clearTimeout(deadline);clearTimeout(retryTimer);clearTimeout(uiTimer);clearTimeout(hideTimer);
   ++generation;
@@ -217,6 +237,8 @@
    else if(topic==='steady'){if(ready)emit('control',{visible:true,steady:msg});else window.pendingSteady=msg}
    else if(topic==='mineref')refreshPending?.(msg?.ok)
    else if(topic==='mine')minePending?.(msg)
+   else if(topic==='ledger')historyPending?.(msg)
+   else if(topic==='sites')sitesPending?.(msg)
    else if(topic==='result'&&msg.id===waiting?.id)finish(msg.status)
    else if(topic==='telemetry'||topic==='hardware'||topic==='status')emit(topic,msg)
   };
@@ -227,7 +249,7 @@
    retry()
   }
  }
- window.monitor={press,mineLog,miningData,onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
+ window.monitor={press,mineLog,miningData,siteCatalog,walletHistory,onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
    report(s){if(s?.error){loadingFailed=true;pause();present('仪表绘制已暂停','轻点重新连接，再次载入仪表。',true)}
    else if(s?.id)scene(s.id)},reveal};
  function background(){

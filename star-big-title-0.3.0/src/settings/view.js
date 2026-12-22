@@ -123,15 +123,8 @@ for (const [key,option] of Object.entries(titleOptions)) {
 }
 function updateLevel() {
   const volume = $('volume').value
-  const available = current.titleStyle==='military' ? HAS_TACTICAL_SOUND : HAS_ARRIVAL_SOUND
-  const missing = current.ui==='zh' ? '未附音效' : 'No clip'
-  $('sound').disabled = !available
-  $('volume').disabled = !available || !current.sound
-  $('level').value = available ? volume+'%' : '—'
-  $('previewSound').disabled = !available || !current.sound || !volume
-  const caption = document.querySelector('label[for="sound"]')
-  caption.textContent = available ? strings[current.ui].sound : missing
-  caption.title = available ? '' : (current.ui==='zh' ? '本地缺少当前样式的声音文件，详见 README。' : 'No local audio for this style. See README.')
+  $('level').value = volume + '%'
+  $('previewSound').disabled = !current.sound || !volume
 }
 function replayPreview() {
   const sample = $('sampleTitle')

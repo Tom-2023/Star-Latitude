@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Navigation is a local briefing. Only named survey points go on the diagram.
 // Route selection never sends game input and never represents a live XYZ fix.
@@ -175,7 +175,8 @@ const AtlasPanel=(()=>{
     item('span',head,'',bilingual('纬度','Lat')+' '+q.lat.toFixed(3)+'°');
     item('span',head,'',bilingual('经度','Lon')+' '+q.lon.toFixed(3)+'°');
    }
-   item('small',head,'',bilingual('资料索引 · 非实时坐标','Local index · no live coordinates'));
+   if(q.status==='external')item('small',head,'','StarMap.space · v4')
+    item('small',head,'',bilingual('资料索引 · 非实时坐标','Local index · no live coordinates'));
    if(q.body)button(choices,'nav-row',bilingual('浏览同一天体','Browse this body'),()=>{
     const body=point(s.key,q.body);if(body){select(body);mode='sites';renderList()}
     else{selection=null;mode='index';submode='';input.value='';choices.replaceChildren();localRows(db.search(s.key,q.body,'','',true))}
@@ -260,11 +261,27 @@ const AtlasPanel=(()=>{
    if(key!==signature){signature=key;render(true)}
    move(large,s.map.progress)
   }
+  async function loadLocalSites(){
+   if(!db?.update||!window.monitor?.siteCatalog)return
+   try{
+    const snapshot=await window.monitor.siteCatalog(db.stamp)
+    if(!snapshot)return
+    const old=mode==='localSite'?db.rows[Number(submode)]:null
+    if(!db.update(snapshot)||el.hidden||!s?.sys)return
+    if(old){
+     const now=db.find(old.system,old.name)
+     if(now)submode=String(now.id)
+     else{mode='index';submode=''}
+    }
+    if(mode==='sites'||old||input.value.trim()||selection)renderList()
+   }catch{/* The bundled index always works offline. */}
+  }
   function open(origin){
    if(!s?.sys||!el.hidden)return;
    const r=origin?.getBoundingClientRect();previous=origin;el.hidden=false;local=false;
    selection=null;submode='';mode='index';input.value='';signature='';
    signature=[s.key,maker,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');render(false);
+   void loadLocalSites();
    if(r?.width&&motion()){
     const t=large.getBoundingClientRect();
     const dx=r.left-t.left,dy=r.top-t.top;

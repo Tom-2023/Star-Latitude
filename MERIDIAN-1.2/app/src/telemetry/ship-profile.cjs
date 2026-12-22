@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const catalog=require('./ship-catalog.cjs');
 const deckIndex=require('../renderer/v5/ship-layouts.js');
@@ -16,6 +16,9 @@ for(const row of catalog){
   register(loose,prefix+n.replace(/mk[1-5]/g,''),row);
  }
 }
+// Fallback only for hulls without a matching matrix record. These are the
+// measured landing envelopes in the 5.0.0 reference, not ship-class guesses.
+const envelope={commandmodule:'XS',mpuvcargo:'Tiny',mpuvpersonnel:'Tiny',m60:'Tiny'};
 function shipProfile(ship){
  if(!ship)return {};
  const hits=[ship.className,ship.name].map(normalize).filter(Boolean);
@@ -26,8 +29,8 @@ function shipProfile(ship){
  const row=hull?exact.get(normalize(hull.name)):lookup(exact)||lookup(loose);
  if(!row&&hull){
   const parent=hull.base&&exact.get(normalize(deckIndex.byId.get(hull.base)?.name));
-  return {nameZh:hull.zh,nameEn:hull.name,makerKey:hull.code,manufacturer:manufacturers.get(hull.code),
-   role:hull.role||parent?.role,size:parent?.size,padType:parent?.padType,
+  return {...(deckKit?{deckKit}:{}),nameZh:hull.zh,nameEn:hull.name,makerKey:hull.code,manufacturer:manufacturers.get(hull.code),
+   role:hull.role||parent?.role,size:parent?.size,padType:parent?.padType||envelope[hull.id],
    lengthM:Number(hull.length)||parent?.lengthM,cargoScu:typeof hull.capacity==='number'&&hull.capacity>=0?hull.capacity:undefined};
  }
  if(!row)return {};

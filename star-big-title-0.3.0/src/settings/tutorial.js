@@ -1,5 +1,5 @@
 // First-run walkthrough and a permanent sidebar entry. No password is handled on this page.
-export function tutorial({root,api,local,go,flash}){
+export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
  let step=0,platform='',visible=false,pending=0,tick,report={},invitation;
  const z=(a,b)=>local(a,b);
  const q=k=>root.querySelector(k);
@@ -54,8 +54,8 @@ export function tutorial({root,api,local,go,flash}){
  }
  function render(){
   visible=true;
-  const apple=platform==='ios',android=platform==='android';
-  const tabs=[z('选设备','Device'),apple?z('网页连接','Web access'):z('装应用','Install'),z('扫码配对','Pair'),z('验证连接','Verify'),z('使用仪表','Explore')];
+  const apple=platform==='ios',android=platform==='android',web=android&&!hasAPK();
+  const tabs=[z('选设备','Device'),apple||web?z('网页连接','Web access'):z('装应用','Install'),z('扫码配对','Pair'),z('验证连接','Verify'),z('使用仪表','Explore')];
   const pages=[
    [z('你用哪种设备？','Choose your display'),z('先将电脑与移动设备连到同一可信局域网。电脑可以插网线。','Connect your PC and devices to the same trusted network. The PC can use Ethernet.'),
     z('手机和平板都可以用。没有实体副屏时，可让第二台设备显示右侧仪表。','No extra monitor is required. A second phone or tablet can show the full panel.'),
@@ -63,6 +63,9 @@ export function tutorial({root,api,local,go,flash}){
    apple?[z('用 Safari 打开星纬','Open in Safari'),z('下一步在电脑打开配对窗口。用系统相机扫配对码，选择 Safari 打开。','Open pairing on the PC in the next step. Scan with Camera and open in Safari.'),
      z('可直接使用网页。要全屏使用，配对后点分享 → 添加到主屏幕，在 10 分钟内从主屏幕打开。','Use the browser directly, or choose Share → Add to Home Screen after pairing. Launch it within ten minutes.'),
      z('主屏幕没接续时，先在电脑刷新配对码，再在网页请求连接，核对两边数字。','If the shortcut does not reconnect, refresh the QR on the PC and request a connection in the app. Check both codes.')]:
+    web?[z('用浏览器连接安卓设备','Android web access'),z('这一版不含 APK。保持电脑和手机连接同一可信局域网。','This build has no APK. Keep both devices on the same trusted network.'),
+     z('下一步点「打开配对」，用系统相机扫电脑上的配对码，再用手机浏览器打开。','Choose Open pairing in the next step. Scan with the system camera and open in a browser.'),
+     z('如果已安装星纬，也可以直接用应用内的相机扫配对码。','If you already have the app, its scanner works with the same pairing QR.')]:
     [z('下载安卓应用','Install on Android'),z('点右边生成下载码，用系统相机或浏览器扫码，将 APK 存到手机。','Create the download QR. Scan with your camera or browser and save the APK.'),
      z('在下载记录里打开星纬安装包，核对来源后按系统提示安装。已安装可直接下一步。','Open Star Latitude in Downloads, verify the source and follow Android’s installer. Skip this step if already installed.'),
      z('此码只提供安装包，有效 10 分钟。等下载完成再翻页。也可选择用网页配对。','This QR serves the APK for 10 minutes. Wait for the download to finish. Web pairing is also available.')],
@@ -78,14 +81,14 @@ export function tutorial({root,api,local,go,flash}){
   const row=pages[step];
   const actions=step===0?'<div class="walk-choice">'+btn('ios','iPhone / iPad','hot')+btn('android',z('安卓 · Android','Android'),'hot')+'</div>':
     step===2||step===3?btn('pair',z('打开配对','Open pairing'),'hot'):'';
-  const controls=step===1&&android;
+  const controls=step===1&&android&&!web;
   root.innerHTML='<nav class="walk-track">'+tabs.map((t,i)=>'<button data-walk="'+i+'" aria-current="'+(step===i)+'" '+(i&&!platform&&i!==4?'disabled':'')+'><i>0'+(i+1)+'</i>'+t+'</button>').join('')+'</nav>'+
    '<div class="walk-stage"><section><small>STAR LATITUDE　/　'+(step===0?'SETUP':apple?'iOS':android?'ANDROID':'PC')+'</small><h2>'+row[0]+'</h2>'+
     row.slice(1).map((t,i)=>'<div class="walk-step"><b>'+(i+1)+'</b><p>'+t+'</p></div>').join('')+actions+'</section>'+
     '<aside id="apk-panel">'+(controls?'<span class="walk-icon">↓</span>'+btn('apk',z('生成 APK 下载码','Create APK QR'),'hot')+'<small>'+z('限可信局域网','Trusted networks only')+'</small>':fig(report.devices)+'<strong data-live></strong>')+'</aside></div>'+
    '<footer>'+btn('home',step===4?z('完成，去连接','Finish & connect'):z('稍后再看','Maybe later'),step===4?'hot':'quiet')+
    (step===0?btn('4',z('只使用电脑','PC only')):btn('back',z('上一步','Back')))+
-   (step===4?btn('guide',z('查看功能介绍','Field guide')):step?btn('next',step===1&&android?z('已安装，去配对','Installed · Pair'):z('下一步','Next'),step===2||step===3?'secondary':'hot'):'')+'</footer>';
+   (step===4?btn('guide',z('查看功能介绍','Field guide')):step?btn('next',controls?z('已安装，去配对','Installed · Pair'):z('下一步','Next'),step===2||step===3?'secondary':'hot'):'')+'</footer>';
   status();if(controls&&invitation)code()
  }
  root.addEventListener('click',async e=>{

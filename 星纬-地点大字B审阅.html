@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="./star-big-title-0.3.0/src/"><title>星纬 · B 版边距与字卡</title>
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/google-sans/full.css">
+<link rel="stylesheet" href="overlay.css"><link rel="stylesheet" href="title-themes.css">
+<style>
+body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:#07121c;color:#dfedf1;font:14px/1.5 "Microsoft YaHei UI",sans-serif}
+header,footer{padding:15px 3vw;display:flex;align-items:center;gap:12px;flex-wrap:wrap;pointer-events:auto}
+header>*,footer>*{pointer-events:auto}
+header b{color:#99e3e0;font-size:16px;letter-spacing:.06em;margin-right:auto}
+button,select{font:inherit;border:1px solid #31505b;background:#0f2530;color:#d5ebf4;padding:6px 15px;cursor:pointer;border-radius:3px}
+option{background:#0f2530}button:hover,button[aria-pressed=true]{border-color:#93ddda;color:#9ae1d6}
+main{flex:1;min-height:0;display:grid;place-items:center}
+#stage{position:relative;overflow:hidden;background:linear-gradient(112deg,#050e1829,transparent),url(settings/crusader.webp) center/cover no-repeat;box-shadow:0 0 0 1px #294754}
+#stage.flat{background:#91a7b8}
+#stage.lines::after{content:"";position:absolute;left:7%;top:0;bottom:0;border-left:1px dashed #fb935e}
+footer{color:#b0c7d4;justify-content:space-between}#readout{font:14px Consolas;color:#80e6de}
+</style></head>
+<body><header><b>星纬　/　B 版地点大字</b><select id="site" aria-label="地点"></select><select id="ratio" aria-label="比例"><option value="1.77777778">16∶9</option><option value="2.38888889">21∶9</option><option value="3.55555556">32∶9</option><option value="1.3333333">4∶3</option></select><button id="line">边距线</button><button id="flat">纯色底</button><button id="play">播放入场与收尾</button></header>
+<main><div id="stage"><div id="titles" class="location-group" data-style="original" hidden><div id="title" class="location-main"></div><div id="subtitle" class="location-sub"></div><div class="title-intel" id="industry-context"></div><div class="title-clock" id="local-time"></div></div></div></main>
+<footer><span>左右方向键切换地点，空格播放。位置和时间均为排版示例。</span><span id="readout"></span></footer>
+<script src="title-motion.js"></script><script src="title-face.js"></script><script src="layout.js"></script>
+<script>
+const cases=[
+ {title:'列夫斯基',subtitle:'LEVSKI',faction:'People’s Alliance',time:'17:42',maker:'RSI'},
+ {title:'赤天使空间站',subtitle:'SERAPHIM STATION',time:'08:16',owner:'Crusader',body:'十字军',maker:'RSI',ownerSlogan:'A Higher Calling'},
+ {title:'戴玛尔',subtitle:'DAYMAR',time:'05:26',body:'十字军',missionStep:'body'},
+ {title:'奥尼克斯研究设施',subtitle:'ASD ONYX RESEARCH FACILITY',time:'05:26',body:'戴玛尔',missionStep:'site',mission:{zh:'地下研究区',en:'ASD Facility',title:'调查地下研究区的失联人员',kind:'tracked',objective:'找到前往研究区的电梯'}},
+ {title:'HUR-L5 High Course Station',subtitle:'',body:'Hurston',time:'11:59',maker:'RSI',owner:'Hurston',lang:'en'},
+ {title:'新巴贝奇',subtitle:'NEW BABBAGE',time:'03:10',maker:'Origin',owner:'microTech'},
+ {title:'人民空间站',subtitle:'PEOPLE’S SPACE STATION',time:'17:42',faction:'People’s Alliance',maker:'RSI'},
+ {title:'泰拉星门空间站',subtitle:'TERRA GATEWAY',maker:'Drake',time:'00:21',gateStep:'station',system:'斯坦顿'},
+]
+const $=id=>document.getElementById(id),box=$('titles'),stage=$('stage'),frame=document.querySelector('main'),site=$('site')
+for(const c of cases)site.add(new Option(c.title))
+site.selectedIndex=1
+let token=0
+async function draw(play=false){
+ const t=++token,ratio=+$('ratio').value,w=Math.floor(Math.min(frame.clientWidth-4,(frame.clientHeight-4)*ratio))
+ stage.style.width=w+'px';stage.style.height=Math.floor(w/ratio)+'px'
+ const data=cases[site.selectedIndex],settings={mode:data.lang||'both',titleStyle:'cinematic',titleTiming:'short',titleWidth:85,detailScale:100,titleX:7,titleY:45}
+ box.hidden=false;box.classList.remove('entering')
+ $('title').textContent=data.title;$('subtitle').textContent=data.subtitle
+ TitleFace.apply(box,data,settings);await document.fonts.ready
+ if(t!==token)return
+ const g=LatitudeLayout.place(box,settings,stage.clientWidth,stage.clientHeight)
+ $('readout').textContent=g.width+' × '+g.height+'  ·  LEFT 7%  /  '+g.x.toFixed(1)+' px'
+ if(play)TitleMotion.play(box,settings)
+}
+new ResizeObserver(()=>draw()).observe(frame)
+site.onchange=$('ratio').onchange=()=>draw()
+$('line').onclick=()=>{$('line').setAttribute('aria-pressed',String(stage.classList.toggle('lines')))}
+$('flat').onclick=()=>{$('flat').setAttribute('aria-pressed',String(stage.classList.toggle('flat')))}
+$('play').onclick=()=>draw(true)
+document.onkeydown=e=>{
+ if(e.target.tagName==='SELECT')return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();site.selectedIndex=(site.selectedIndex+(e.key==='ArrowLeft'?-1:1)+cases.length)%cases.length;draw()}
+ if(e.code==='Space'){e.preventDefault();draw(true)}
+}
+draw()
+</script></body></html>

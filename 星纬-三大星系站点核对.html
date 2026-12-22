@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'">
-<title>星纬 · 站点与舰内导览核对</title>
+<title>星纬 · 三大星系与舰内导览核对</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;font:15px/1.5 'Bahnschrift','Microsoft YaHei',sans-serif;background:#07131e;color:#d5e5ee}
 body{margin:0;background:radial-gradient(90% 560px at 30% 0,#133140a6,transparent);min-height:100vh}
@@ -25,23 +25,31 @@ th{color:#90aebd;background:#132b39;font-size:13px;font-weight:normal;position:s
 .pages{justify-content:flex-end;margin-top:16px}details{margin-top:16px;background:#0c202d;padding:14px;color:#a9c4d0}summary{cursor:pointer;color:#c5dce7}ul{line-height:1.75;padding-left:20px}
 [hidden]{display:none!important}footer{margin-top:22px;color:#93afc0;font-size:.9em}
 @media(max-width:750px){main{padding-top:14px}.cards{gap:5px}.cards button{padding:10px 7px;font-size:13px}.cards strong{font-size:22px}.cards label{display:none}.cards small{font-size:11px}.tools>*{min-width:0;flex:1 1 42%}.tools input{flex-basis:100%}thead{display:none}tr{padding:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid #234050}td{border:0;padding:0;font-size:14px}td:first-child{grid-column:span 2}td:last-child{grid-column:span 2}td small{font-size:12px}.summary{font-size:13px}.tabs button{font-size:14px;padding:9px}.count{gap:7px}}
+@media(max-width:750px){
+ main{padding:10px 11px 24px}header{padding-bottom:6px;font-size:12px;letter-spacing:1px}h1{margin:.25em 0 0}
+ .summary{padding:.4em 0;margin-top:.5em;gap:5px}p#intro{font-size:12px;margin:3px 0}
+ .k{font-size:11px}.cards{margin:9px 0 6px}.cards button{padding:5px 5px;line-height:1.46;font-size:12px}.cards small{letter-spacing:0}.cards strong{line-height:1.2}
+ .tools{gap:5px;margin:8px 0}.tools>*{padding:7px;font-size:14px;min-height:36px}
+ .quick{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}.quick button{flex:none;font-size:12px}
+ details{margin-top:8px;padding:9px;font-size:13px}.tabs{gap:5px;font-size:12px}.tabs button{padding:6px 8px;min-height:34px;font-size:13px}
+}
 </style>
 <main>
 <header><span>✦　STAR LATITUDE</span><span class="k">5.0　/　LOCAL INDEX</span></header>
-<div class="summary" style="margin:0;border:0"><h1 id="title">三大星系站点核对</h1><div class="tabs"><button id="placeTab" class="active">地点</button><button id="shipTab">舰船与载具</button></div></div>
+<div class="summary" style="margin:0;border:0"><h1 id="title">三大星系站点核对</h1><div class="tabs"><button id="placeTab" class="active">地点</button><button id="shipTab">舰船与载具</button><a href="星纬-舰船逐艘核对.html">炮位与年份 ↗</a><a href="星纬-站点与任务地图核对.html">任务与楼层 ↗</a></div></div>
 <p id="intro"></p>
 <section class="cards" id="cards"></section>
 <div class="tools"><input type="search" id="search" aria-label="搜索"><select id="body" aria-label="所属天体或厂商"></select><select id="scope" aria-label="类型"></select><select id="status" aria-label="覆盖状态"></select><button id="reset">全部重置</button></div>
 <div class="quick" id="quick"></div>
-<details id="gaps"><summary>哪些天体还没有独立的地表站名？</summary><div id="gapText"></div></details>
+<details id="gaps"><summary>哪些天体还没有可独立匹配的地表站名？</summary><div id="gapText"></div></details>
 <div class="summary"><div id="stat" class="count" aria-live="polite"></div><span id="position" class="k"></span></div>
 <table><thead id="head"></thead><tbody id="rows"></tbody></table>
 <div class="pages"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
 <footer>资料核对　<a href="https://starmap.space/api/docs.php" rel="noreferrer">StarMap.space</a>　<a href="https://uexcorp.space/" rel="noreferrer">UEX</a>　<a href="https://eunivers.net/usc/carte/" rel="noreferrer">EUnivers</a>　<a href="https://starcitizen.tools/Galaxy_Med_Bay_Module" rel="noreferrer">Star Citizen Wiki</a>　<a href="https://github.com/GrakePch/star-big-title" rel="noreferrer">Star Big Title</a><br>本页直接读取随附的本地索引。来源、位置和译名均有版本差异。实飞需要游戏回传相符的地点信息。</footer>
 </main>
 <script src="./MERIDIAN-1.2/app/src/renderer/v5/sites-5.js"></script>
-<script src="./MERIDIAN-1.2/app/src/renderer/v5/flight-roster.js"></script>
-<script src="./MERIDIAN-1.2/app/src/renderer/v5/ship-layouts.js"></script>
+<script src="MERIDIAN-1.2/app/src/renderer/v5/flight-roster.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/ship-layouts.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/recovery-centres.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/medical-range.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/map-lens.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-surface.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-points.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/cabin-briefs.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-reference.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arms-data.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arms-core.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arm-plot.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/armory.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/ship-atlas.js"></script>
+<script src="MERIDIAN-1.2/app/src/renderer/v5/roster-audit.js"></script>
 <script>
 const $=s=>document.getElementById(s),A=SiteGuide5,D=DeckIndex,N=A.norm,sys=A.systems,byBody=A.bodies;
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -49,8 +57,12 @@ const labels={surface:'地表',orbital:'空间设施或特殊着陆区',other:'�
 const options=(id,items)=>$(id).innerHTML=Object.entries(items).map(([k,v])=>'<option value="'+escape(k)+'">'+escape(v)+'</option>').join('');
 const body=b=>b?(byBody[b]?.[2]||b):'未指定天体';
 const sites=A.rows.map(x=>({...x,term:N([x.key,x.name,x.zh,x.planet,x.body,body(x.planet),body(x.body),x.system,sys[x.system],x.type,A.types[x.type]].join(' '))}));
-const ships=D.rows.map(x=>{const p=D.plans[x.base||x.id],kind=x.kind==='ship'?'舰船':'地面载具',guide=!p?'card':(x.base||x.id)==='galaxy'?'plan':'directory';return {...x,kindZh:kind,guide,levels:p?.decks?.length||0,med:!!D.medical[x.base||x.id],term:N([x.zh,x.id,x.name,x.code,...(x.aliases||[]),...(x.classes||[])].join(' '))}});
-const guides={plan:'分层剖面示意',directory:'舱室索引',card:'资料卡'};
+const ships=SLRegister.entries(D,SLArms).map(x=>{
+ const base=D.byId.get(x.id),ground=x.kind==='surface';
+ return {...base,guide:x.kind,levels:x.levels,kindZh:ground?'地面载具':'舰船',med:x.med,shared:x.alias,code:x.code,slots:x.slots,
+  term:N([base.zh,base.id,base.name,base.code,...(base.aliases||[]),...(base.classes||[])].join(' '))}
+});
+const guides=Object.fromEntries(Object.entries(SLRegister.byKind).map(([k,a])=>[k,a[0]]));
 let tab='sites',filter='',page=0,total=0;const size=24;
 function pickFilter(item){filter=filter===item?'':item;page=0;$('body').value='';makeOptions();render()}
 function makeCards(){
@@ -58,9 +70,9 @@ function makeCards(){
  $('cards').innerHTML=Object.entries(names).map(([key,zh])=>{
    let line1,line2,n;
    if(tab==='sites'){
-    const a=sites.filter(x=>x.system===key),b=a.filter(x=>x.area==='surface');n=a.length;line1=a.filter(x=>x.named).length+' 条名称可匹配';line2='地表 '+b.length+' · 可匹配 '+b.filter(x=>x.named).length;
+    const a=sites.filter(x=>x.system===key),b=a.filter(x=>x.area==='surface');n=a.length;line1=a.filter(x=>x.named).length+' 条可匹配';line2='地表 '+b.filter(x=>x.named).length+' / '+b.length;
    }else{
-    const a=ships.filter(x=>key==='med'?x.med:x.kind===key);n=a.length;line1=a.filter(x=>x.guide==='plan').length+' 个分层剖面示意';line2='舱室索引 '+a.filter(x=>x.guide==='directory').length+' · 资料卡 '+a.filter(x=>x.guide==='card').length;
+    const a=ships.filter(x=>key==='med'?x.med:x.kind===key);n=a.length;line1='甲板分区 '+a.filter(x=>x.guide==='plan').length+' · 舱段 '+a.filter(x=>x.guide==='cabin').length;line2='座舱 '+a.filter(x=>x.guide==='seat').length+' · 地面 '+a.filter(x=>x.guide==='surface').length;
    }
    return '<button data-filter="'+key+'" class="'+(filter===key?'active':'')+'" aria-pressed="'+(filter===key)+'"><span>'+zh+'　<label>'+key.toUpperCase()+'</label></span><strong>'+n+'</strong><span>'+line1+'</span><small>'+line2+'</small></button>';
  }).join('')
@@ -74,7 +86,7 @@ function init(t){
  const loc=t==='sites';
  $('placeTab').classList.toggle('active',loc);$('shipTab').classList.toggle('active',!loc);
  $('title').textContent=loc?'三大星系站点核对':'舰船与载具导览核对';
- $('intro').textContent=loc?'同名点合并统计。“可匹配”表示本地有可区分的名称，触发标题还需要游戏实际回传。重名或位置待核的记录只供查阅。':'点击舰名查看资料。分层剖面、舱室索引和资料卡分开计数。改装、舰船内部位置和实时出舱均需另行核实。';
+ $('intro').textContent=loc?'地表按可匹配数 / 记录数统计。显示标题还需游戏回传可区分的地名。重名、旧址及待核点仅供查阅。':'点击舰名查看资料。区分甲板分区、舱段示意、座舱出入和地面载具。改装、舰船内部位置和实时出舱均需另行核实。';
  $('search').value='';$('search').placeholder=loc?'搜列夫斯基、代码尔、派罗或 Lamina OLP':'搜银河、北极星或 Hull C';
  makeOptions(); options('scope',loc?{'':'全部类别',...labels}:{'':'全部资料',...guides});
  options('status',loc?{'':'全部状态',yes:'可按名称匹配',no:'仅作参考',zh:'缺中文名',single:'只有单一来源',legacy:'已有地点标识'}:{'':'全部状态',med:'医疗资料',base:'与基础型号共用',zh:'缺中文名'});
@@ -88,25 +100,25 @@ function init(t){
 const duo=(a,b)=>escape(a)+'<small>'+escape(b)+'</small>';
 function siteRow(x){
  const tag=x.named?'<b class="good">可匹配</b>':'<b class="warn">仅参考</b>';
- const src=['StarMap','UEX','EUnivers'].filter((k,i)=>x.src&(1<<i)).join(' · ');
+ const src=['StarMap','UEX','EUnivers','任务设施通用名'].filter((k,i)=>x.src&(1<<i)).join(' · ');
  return [duo(x.zh||x.name,x.zh?x.name:'中文名待核'),duo(sys[x.system]+' / '+body(x.body),x.body||x.system),duo(A.types[x.type]||x.type,labels[x.area]||x.area),tag+'<small>'+escape(x.count>1?'同名 '+x.count+' 处':x.status==='known'?'已有地点标识':'公开资料')+'</small>',duo(src,x.lat!=null&&x.lon!=null?'有参考经纬度':'')];
 }
-function shipRow(x){return ['<a href="review-atlas.html#'+encodeURIComponent(x.id)+'">'+escape(x.zh||x.name)+'</a><small>'+escape(x.name)+'</small>',duo((x.code||'').toUpperCase(),x.kindZh),duo(guides[x.guide],x.base?'沿用基础型号':'按当前型号'),x.med?'有医疗配置资料':'—',escape((x.classes||[])[0]||'—')]}
+function shipRow(x){return ['<a href="星纬-舰内剖面审阅.html#'+encodeURIComponent(x.id)+'">'+escape(x.zh||x.name)+'</a><small>'+escape(x.name)+'</small>',duo((x.code||'').toUpperCase(),x.kindZh),duo(guides[x.guide],x.levels+' 个视图'+(x.shared?' · 共用结构':'')),x.med?'有医疗配置资料':'—',escape((x.classes||[])[0]||'—')]}
 function render(){
  const loc=tab==='sites',q=N($('search').value),b=$('body').value,f=$('scope').value,m=$('status').value,exactBody=loc&&q&&A.bodyName(q);
  makeCards();
  const result=(loc?sites:ships).filter(x=>{
   if(exactBody ? x.body!==exactBody&&x.planet!==exactBody : q&&!x.term.includes(q))return false;
-  if(loc)return (!filter||x.system===filter)&&(!b||x.body===b)&&(!f||x.area===f)&&(!m||({yes:x.named,no:!x.named,zh:!x.zh,single:[1,2,4].includes(x.src),legacy:x.status==='known'})[m]);
-  return (!filter||(filter==='med'?x.med:x.kind===filter))&&(!b||x.code===b)&&(!f||x.guide===f)&&(!m||({med:x.med,base:!!x.base,zh:!x.zh})[m]);
+  if(loc)return (!filter||x.system===filter)&&(!b||x.body===b)&&(!f||x.area===f)&&(!m||({yes:x.named,no:!x.named,zh:!x.zh,single:[1,2,4,8].includes(x.src),legacy:x.status==='known'})[m]);
+  return (!filter||(filter==='med'?x.med:x.kind===filter))&&(!b||x.code===b)&&(!f||x.guide===f)&&(!m||({med:x.med,base:!!x.shared,zh:!x.zh})[m]);
  });
  total=result.length;const count=result.filter(x=>loc?x.named:x.guide==='plan').length;
- $('stat').innerHTML='筛选结果 <strong>'+total+'</strong>'+(loc?'可匹配':'分层剖面')+' <strong>'+count+'</strong> 缺中文名 <strong>'+result.filter(x=>!x.zh).length+'</strong>';
+ $('stat').innerHTML='筛选结果 <strong>'+total+'</strong>'+(loc?'可匹配':'甲板分区')+' <strong>'+count+'</strong> 缺中文名 <strong>'+result.filter(x=>!x.zh).length+'</strong>';
  const i=page*size;$('position').textContent=(total?i+1:0)+' – '+Math.min(total,i+size)+' / '+total;
  $('rows').innerHTML=result.slice(i,i+size).map(x=>'<tr>'+(loc?siteRow(x):shipRow(x)).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="5">没有符合条件的记录。可重置筛选或改用英文名称。</td></tr>';
  $('page').textContent=(page+1)+' / '+Math.max(1,Math.ceil(total/size));$('prev').disabled=!page;$('next').disabled=i+size>=total;
 }
-$('gapText').innerHTML='<ul>'+Object.keys(byBody).filter(b=>!sites.some(x=>x.body===b&&x.area==='surface')).map(b=>'<li>'+duo(body(b)+' / '+b,'归属此天体的其他类别记录 '+sites.filter(x=>x.body===b).length+' 条')+'</li>').join('')+'</ul><p>这里只统计直接归属该天体的地表项，不包含卫星。列夫斯基归在特殊着陆区。缺少地表项不能单独证明游戏中没有站点。</p>';
+$('gapText').innerHTML='<ul>'+Object.keys(byBody).filter(b=>!sites.some(x=>x.body===b&&x.area==='surface'&&x.named)).map(b=>'<li>'+duo(body(b)+' / '+b,'归属此天体的参考记录 '+sites.filter(x=>x.body===b).length+' 条')+'</li>').join('')+'</ul><p>这里只统计直接归属该天体的地表项，不包含卫星。列夫斯基归在特殊着陆区。缺少地表项不能单独证明游戏中没有站点。</p>';
 $('cards').onclick=e=>{const b=e.target.closest('[data-filter]');if(b)pickFilter(b.dataset.filter)};
 $('reset').onclick=()=>init(tab);$('placeTab').onclick=()=>init('sites');$('shipTab').onclick=()=>init('ships');
 for(const k of ['search','body','scope','status'])$(k).addEventListener('input',()=>{page=0;render()});

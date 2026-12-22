@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<base href="./MERIDIAN-1.2/app/src/renderer/">
+<title>星纬 · 舰内导览与医疗覆盖</title>
+<link rel="stylesheet" href="ship-atlas.css">
+<style>@font-face{font-family:B;src:local('Bahnschrift')}html,body{height:100%;margin:0;background:#06131d}html[data-micro-shift] .sl-deck-body{translate:var(--sl-dx) var(--sl-dy);transition:translate 1.8s ease-in-out}</style></head>
+<body>
+<script src="v5/pixel-shift.js"></script>
+<script src="v5/flight-roster.js"></script><script src="v5/ship-layouts.js"></script><script src="v5/recovery-centres.js"></script><script src="v5/medical-range.js"></script><script src="v5/map-lens.js"></script><script src="v5/deck-surface.js"></script><script src="v5/deck-points.js"></script><script src="v5/cabin-briefs.js"></script><script src="v5/deck-reference.js"></script><script src="v5/arms-data.js"></script><script src="v5/arms-core.js"></script><script src="v5/arm-plot.js"></script><script src="v5/armory.js"></script><script src="v5/ship-atlas.js"></script>
+<script>
+ const urlParams=new URLSearchParams(location.search);
+ if(urlParams.get('lang')==='en')document.documentElement.lang='en';
+ function showShip(){
+  const ship=DeckIndex.identify(decodeURIComponent(location.hash.slice(1)))||DeckIndex.identify('Galaxy');
+  const config=ship.id==='galaxy'?{module:urlParams.get('module')||'medical'}:ship.id.startsWith('apollo')?{medPort:1,medStar:3}:undefined;
+  ShipAtlas.open(ship,{persistent:true,demo:true,config});
+ }
+ window.onhashchange=showShip;showShip();LatitudeShift.enable(true);
+</script>
+</body></html>

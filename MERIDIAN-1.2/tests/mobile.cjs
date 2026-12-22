@@ -1,3 +1,4 @@
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Socket tests run only on ephemeral loopback ports with synthetic data.
 const {test}=require('node:test');
@@ -102,3 +103,38 @@ suite('explicit sign-out invalidates resume, output off sends shutdown before cl
  const [p]=await login(h,{pair:h.invite().key});
  const goodbye=once(p,'message');h.stop();assert.deepEqual(JSON.parse((await goodbye)[0]),['disabled',true]);assert.ok(!h.listening)
 });
+suite('aUEC history is paired only, rate limited, request-driven and disabled in demo', async(h,s,tick)=>{
+ let requested=0
+ h.walletHistory=()=>{requested++;return {state:'ready',sessions:[{total:'1790',rows:[]}]}}
+ const unpaired=wire(h)
+ await once(unpaired,'open');const close=once(unpaired,'close')
+ unpaired.send('ledger-history')
+ await close;assert.equal(requested,0)
+ const [ws,reply]=await login(h,{pair:h.invite().key});assert.equal(JSON.stringify(reply).includes('1790'),false)
+ async function query(){
+  const p=once(ws,'message');ws.send('ledger-history')
+  const [name,value]=JSON.parse((await p)[0]);assert.equal(name,'ledger');return value
+ }
+ assert.equal((await query()).sessions[0].total,'1790');assert.equal((await query()).state,'offline')
+ tick(1200);s.demo=true;assert.deepEqual((await query()).sessions,[])
+ assert.equal(requested,1);ws.terminate()
+});
+
+suite('Versioned site index only responds to paired displays and accepts no URL',async(h,s,tick)=>{
+ let calls=0
+ h.siteCatalog=stamp=>{calls++;return stamp==='45'?null:{stamp:'45',rows:[['Lamina OLP']]}}
+ const unpaired=wire(h)
+ await once(unpaired,'open');const close=once(unpaired,'close')
+ unpaired.send('site-index:0')
+ await close;assert.equal(calls,0)
+ const [ws]=await login(h,{pair:h.invite().key})
+ async function query(stamp){
+  const p=once(ws,'message');ws.send('site-index:'+stamp)
+  const [name,value]=JSON.parse((await p)[0]);assert.equal(name,'sites');return value
+ }
+ assert.equal((await query('')).rows[0][0],'Lamina OLP')
+ assert.equal(await query('0'),null)
+ tick(1800);assert.equal(await query('45'),null)
+ tick(1800);assert.equal(await query('https://example.org'),null)
+ assert.equal(calls,2);ws.terminate()
+})

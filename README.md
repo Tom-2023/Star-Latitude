@@ -1,8 +1,20 @@
 # 星纬 · Star Latitude
 
-**Pilot 04b · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04c · v0.4.3 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
-在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。**此仓库提供可构建的公开源码，未发布安装包。**
+在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
+
+## 安装前请先看
+
+星纬免费、非官方。它在本机读取游戏允许的遥测，生成标题、仪表和操作回执。只有本人在电脑授权、游戏开放对应动作且主动按下按钮时，才可能向游戏发出单项操作。部分地点只有资料卡，地图和理论伤害不能替代实况。旧版没有记录的 aUEC 交易无法补回。
+
+- 手机连接仅限本人受信任的局域网，页面和 WebSocket 未加密。配对链接、游戏口令和诊断 ZIP 请留在本机。启动检查版本会访问 GitHub，矿业资料检查访问 SC Miner，可选的站点同步访问 GitHub 和 StarMap.space。对方能收到 IP 等正常请求信息。游戏遥测不会随资料请求上传。
+- 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
+- 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
+
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.3/Star-Latitude-0.4.3-win-x64.zip)** · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.3/Star-Latitude-0.4.3-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+
+首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。
 
 [查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
 
@@ -12,14 +24,16 @@
 
 下载 [源码 ZIP](https://github.com/Tom-2023/Star-Latitude/archive/refs/heads/main.zip) 并完整解压。在浏览器里打开以下文件，保持目录结构。
 
-- [review-atlas.html](review-atlas.html) 可查看银河上下层、不同功能模块、病房等级校正和再生范围。舰内示意不提供玩家实时坐标。
+- [舰船逐艘核对](星纬-舰船逐艘核对.html) 按年份、厂商、舰型筛选。点船名看[舰内剖面](星纬-舰内剖面审阅.html)，点炮位数看[武备配置](星纬-舰船武备审阅.html)。[舰船清单](docs/VEHICLES.md)注明每艘船的资料深度。部分机型只有舱段关系或座舱示意。
+- [站点与任务](星纬-站点与任务地图核对.html) 区分分区导览、任务流程、服务指引与站点资料卡。玛瑙设施和派罗四处区域共 17 张地标图，原站房间图由各图的来源链接打开。[步行导览](星纬-步行导览审阅.html)与[任务地图](星纬-三大星系任务地图来源审阅.html)可单独打开。没有室内实时定位时请按地标核对方向。
+- [地点大字 B](星纬-地点大字B审阅.html) 可比较长短地名的留白与阴影。
 - [星纬-三大星系站点核对.html](星纬-三大星系站点核对.html) 可查本版地点样本和载具索引。分层图、功能舱索引与资料卡分别统计。
 
-公开版保留程序逻辑与精简资料，使用文字厂标。默认无游戏音频、截图、厂徽、完整站点库或原始矿业行情。未提供的音效会显示为缺失。没有可靠数据时不填写模拟读数。不同版本的资料覆盖和触发率请分开理解。
+公开包使用文字厂标、精简版地点索引、自绘示意和获许可的提示音。未分发游戏截图、厂徽、商业行情或全量第三方数据库。在「功能介绍 → 本地站点资料」可按需联网补充地点表，另可单独同步矿业资料。缺少可核对的数据时，不用模拟值代替实测值。已收录地名不代表能显示室内平面，能否弹出标题还取决于实际到站信号。
 
 ## 桌面构建
 
-使用 Windows x64、Node.js 24、npm 和 Python 3.11 以上版本。在仓库根目录的 PowerShell 执行以下命令。首次安装依赖和获取 Electron 需要联网。
+使用 Windows x64、系统自带的 .NET Framework 4.x C# 编译器、Node.js 24、npm 和 Python 3.11 以上版本。在仓库根目录的 PowerShell 执行以下命令。首次安装依赖和获取 Electron 需要联网。
 
 ```powershell
 npm.cmd --prefix MERIDIAN-1.2/app ci --ignore-scripts --no-audit --no-fund
@@ -39,11 +53,11 @@ python tools/assemble.py
 & '.\out\Star-Latitude\Star Latitude.exe'
 ```
 
-请保留整个输出目录。单独拿走 EXE 或只使用 `dist/win-unpacked` 会缺少仪表。`MERIDIAN-1.2/launch` 保留上游兼容脚本供测试使用，整合版请走上面的统一入口。
+需要发布页相同的字体时，请在打包前按下方可选资料步骤恢复 OFL 字体。请保留整个输出目录。单独拿走 EXE 或只使用 `dist/win-unpacked` 会缺少仪表。`MERIDIAN-1.2/launch` 保留上游兼容脚本供测试使用，整合版请走上面的统一入口。
 
 ## 安卓与 iOS
 
-iOS 使用局域网网页和 Safari 主屏入口，不需要付费账号。安卓可用网页，也可构建带扫码功能的原生外壳。没有随包 APK 时请直接扫码使用网页。请仅在可信的私人网络中启用，勿向公网转发端口。
+iOS 使用局域网网页和 Safari 主屏入口，不需要付费账号。安卓可用网页，也可构建带扫码功能的原生外壳。本次 Windows 公开包未附 APK。安卓与 iOS 都可以在「使用教程」中选择平台，直接扫描配对码。请仅在可信的私人网络中启用，勿向公网转发端口。
 
 构建 APK 需要已完成上方桌面依赖与 `build:ui` 步骤、JDK 17 或兼容版本、Android SDK Platform 36、Build Tools 36.0.0 及 [ZXing core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/)。将 `JAVA_HOME`、`ANDROID_HOME`、`ZXING_CORE` 分别指向 JDK 根目录、SDK 根目录和原始 JAR 文件。若目录布局不同，使用 `ANDROID_TOOLS` 与 `ANDROID_JAR` 覆盖工具目录和平台文件。
 
@@ -60,24 +74,32 @@ python tools/assemble.py --android --name Star-Latitude-Android
 ```powershell
 npm.cmd --prefix star-big-title-0.3.0 test
 npm.cmd --prefix MERIDIAN-1.2/app test
+node MERIDIAN-1.2/tests/controls.cjs
 node MERIDIAN-1.2/tests/preflight.cjs
 node MERIDIAN-1.2/tests/seat.cjs
 node MERIDIAN-1.2/tests/transfer.cjs
 node MERIDIAN-1.2/tests/prep-matrix.cjs
 node MERIDIAN-1.2/tests/maker-bleed.cjs
+node tools/notes.cjs --check
+node tools/test-updater.cjs
+node tools/test-map-input.cjs
+node tools/test-mission-maps.cjs
+node tools/test-station-index.cjs
 ```
 
 浏览器检查使用本机 Chrome，也可以通过 `CHROME_PATH` 指定路径。安卓连接与二维码测试另需 Python 的 numpy、qrcode 和 pillow 包，执行 `python Android-Star-Latitude/tests/pair_test.py`。这些测试使用本地模拟输入，无法代替真机实飞。
 
 - `python tools/clock.py` 使用随附的 VerseTime CSV 生成两端时间参数表。
-- `python tools/prepare.py --title-zip <原始源码包> --panel-zip <原始源码包>` 可分开使用。第一项从上游 Star Big Title 0.3.0 恢复原版提示音和地名表，第二项从 MERIDIAN 1.2 恢复 OFL 字体。只接受文件摘要匹配的源码包。C 款专用音效没有随包提供。
-- `--personal-reference` 仅供已有授权的 04b 开发目录在**单独的私人工作副本**中恢复通过摘要校验的本地参考表。会替换部分精简数据。其他资料转换脚本也需要自行准备的 `local-inputs`，日常运行不需要执行。请勿提交恢复后的个人资料和本地素材。
+- `python tools/prepare.py --title-zip <原始源码包> --panel-zip <原始源码包>` 可分开使用。第一项从上游 Star Big Title 0.3.0 恢复原版提示音和地名表，第二项从 MERIDIAN 1.2 恢复 OFL 字体。只接受文件摘要匹配的源码包。C 款使用独立的键盘与数字颗粒混音，授权来源见[音效说明](SOURCES.md#音效--audio)。
+- `--personal-reference` 仅供已有授权的 04c 开发目录在**单独的私人工作副本**中恢复通过摘要校验的本地参考表。会替换部分精简数据。其他资料转换脚本也需要自行准备的 `local-inputs`，日常运行不需要执行。请勿提交恢复后的个人资料和本地素材。
 - 请通过[问题页](https://github.com/Tom-2023/Star-Latitude/issues)描述版本、设备和操作步骤。请勿公开游戏口令、二维码、诊断包或私人日志。星纬免费，遇到冒名收费可[联系维护者](https://message.bilibili.com/#/whisper/mid395248170)。
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. This repository provides a reduced, buildable source edition. Download the source archive and open `review-atlas.html` for an offline preview. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The optional Android shell is built and signed locally.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. Download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.3), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The optional Android shell is built and signed locally.
+
+Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 
 Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. Select the deck or pedestrian guide manually after standing up. Local diagrams, medical coverage and time calculations are references, not live positions.
 
-This is a source-available project. [Licensing](LICENSE) varies by component. [Credits and original projects](SOURCES.md) include their upstream licenses. No game media, private telemetry, signing keys, prebuilt installers or commercial data snapshots are distributed here.
+This is a source-available project. [Licensing](LICENSE) varies by component. [Credits and original projects](SOURCES.md) include their upstream licenses. The public package includes text badges, original diagrams, licensed cues and a limited location index. It excludes game artwork, raw logs, private keys, personal settings and commercial market snapshots.

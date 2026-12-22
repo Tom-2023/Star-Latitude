@@ -129,5 +129,20 @@ const TitleFace=(()=>{
   const caption=root.querySelector('.clock-caption');
   if(caption)root.style.setProperty('--film-indent',Math.max(0,caption.offsetLeft)+'px');
  }
- return {apply,align};
+ // Align visible ink, including side bearings of Chinese fallback glyphs.
+ // CSS translate stays independent of the entry keyframes' transform.
+ let ruler;
+ function alignInk(root){
+  if(!ruler)ruler=document.createElement('canvas').getContext('2d');
+  if(!ruler)return;
+  for(const el of root.querySelectorAll('.location-main,.location-sub,.intel-label,.task-label')){
+   const first=Array.from(el.textContent)[0];if(!first)continue;
+   const c=getComputedStyle(el);
+   ruler.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;
+   const bearing=ruler.measureText(first).actualBoundingBoxLeft;
+   const limit=parseFloat(c.fontSize)*.21;
+   el.style.setProperty('--ink-align',(Number.isFinite(bearing)?Math.max(-limit,Math.min(limit,bearing)):0)+'px');
+  }
+ }
+ return {apply,align,alignInk};
 })();

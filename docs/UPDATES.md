@@ -1,0 +1,39 @@
+# 下载、更新与回退 · Windows x64
+
+## 第一次使用或从 04b 升级
+
+1. 在 [星纬正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest) 下载名称以 `-win-x64.zip` 结尾的文件和同名 `.zip.sha256`。GitHub 自动生成的 Source code 包只含源码。
+2. 比较下面命令的结果与发布页上的 SHA-256。包内还含每个文件的校验清单。项目使用独立发布密钥签署更新清单。EXE 没有 Windows Authenticode 证书。不要停用操作系统防护。
+3. 从托盘退出上一版。完整解压到一个新的、本人可写的短路径，例如 `D:\Apps\StarLatitude`。请把压缩包、校验文件和私人文档放在程序目录外。双击 `Star Latitude.exe`。保留整个目录结构。
+4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.3-win-x64.zip'
+```
+
+## 之后的版本
+
+- 启动并完成首次确认后，电脑首页显示检查结果。点版本栏可以看当前版本、主分支提交、每次检查时间、更新日志和再次检查按钮。代码提交和正式发布分开处理。只有新提交时，程序只提示源码变化。
+- 有更高版本的正式包时，应用验证与内置公钥匹配的 Ed25519 清单。点「更新并重启」并确认，才下载、核对大小与 SHA-256。签名、版本、项目、包名和来源任一不符合要求都会停止。请在退出游戏后更新，手机与平板会短时断开。
+- 更新先在同级目录完整解压，核对文件清单，再退出应用并替换文件夹。旧版保留在旁边的 `Star-Latitude-backup-版本-编号`。新控制台与仪表模块未正常启动时，更新器会尝试恢复并重新打开旧程序。请预留压缩包、新程序与备份需要的磁盘空间。
+- 目录里有额外文件、链接、权限不足或文件被占用时会停止。保留个人资料，将正式 ZIP 解压到新的空目录。离线或 GitHub 限流不会阻止继续使用已安装的版本。
+- 查阅「功能介绍」后，侧栏红点消失。每项功能打开后才清除自己的标记。检查记录与已读标记保存在该用户的 `updates.json`。
+- 手动回退时，先从托盘退出所有窗口，再去备份目录运行原来的 `Star Latitude.exe`。保留独立目录，避免覆盖。程序备份不包括 Windows 用户配置与手机浏览器数据。
+- 如果要核对程序能否启动，可以在程序目录使用下方命令。自检用单独的临时配置，启动隐藏窗口验证控制台和仪表模块后自动退出。不会连接游戏，也不会用已保存的口令。退出码 0 表示本机入口加载成功，21 表示仪表模块未加载，23 表示启动超时。
+
+```powershell
+$check = Start-Process -FilePath '.\Star Latitude.exe' -ArgumentList '--check-installation' -WindowStyle Hidden -PassThru -Wait
+$check.ExitCode
+```
+
+## 开发与发布
+
+[更新记录](../CHANGELOG.md)和[舰船清单](VEHICLES.md)由 `node tools/notes.cjs` 生成，`node tools/notes.cjs --check` 检查它们与内置版本记录、构建号、地图索引是否一致。每次发布使用独立的 Git 标签。04b 的源码保留为 [v0.2.1](https://github.com/Tom-2023/Star-Latitude/tree/v0.2.1)。
+
+按 [构建说明](../README.md) 可生成本机测试版。开发目录和普通自建版本可以查看更新，默认不启用原位替换。维护者从已审核的版本提交构建，运行 `python tools/bundle.py <40位提交号>` 生成带来源标记的单根目录 ZIP，并单独签署发布清单。下载文件名、版本标签和清单版本必须一致。公钥随源码分发，签名私钥只保存在维护者电脑上。
+
+## English
+
+Download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
+
+Exit the game before updating. Keep personal files out of the installation directory. A previous installation is retained alongside the upgraded folder. If the new application fails its startup check, the updater tries to restore the previous version. You can also quit and open the executable from the backup. User profiles are separate from the application backup.

@@ -1,0 +1,165 @@
+'use strict'
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
+const {spawn}=require('node:child_process')
+const notes=require('./update-notes.json')
+const {feed,sha,systemFetch}=require('./update-feed.cjs')
+const {version}=notes
+const pause=t=>new Promise(r=>setTimeout(r,t))
+const topics=new Set(['guide',...notes.history[0].changes.map(row=>row[1])])
+function stateStore(dir){
+ const file=path.join(dir,'updates.json')
+ let cache={},events=[],viewed={}
+ try{
+  if(fs.lstatSync(file).isFile()&&fs.statSync(file).size<65536){
+   const v=JSON.parse(fs.readFileSync(file,'utf8'))
+   if(v?.version===1){
+    if(v.cache&&typeof v.cache==='object'&&!Array.isArray(v.cache))cache=v.cache
+    if(Array.isArray(v.events))events=v.events.slice(-32).filter(x=>typeof x?.code==='string'&&/^[a-z-]{1,24}$/.test(x.code)&&Number.isFinite(x.when))
+    if(v.viewed&&typeof v.viewed==='object'&&!Array.isArray(v.viewed))viewed=v.viewed
+   }
+  }
+ }catch{}
+ const read=new Set(Array.isArray(viewed[version])?viewed[version].filter(k=>topics.has(k)):[])
+ function save(){
+  try{
+   fs.mkdirSync(dir,{recursive:true})
+   viewed[version]=[...read]
+   const tmp=file+'.'+crypto.randomBytes(5).toString('hex')
+   fs.writeFileSync(tmp,JSON.stringify({version:1,viewed,cache,events:events.slice(-32)}),{flag:'wx',mode:0o600})
+   fs.renameSync(tmp,file);return true
+  }catch{return false}
+ }
+ return {cache,read,events,save,
+  seen(k){if(!topics.has(k))return false;if(read.has(k))return true;read.add(k);return save()},
+  log(code){events.push({when:Date.now(),code});if(events.length>32)events.shift();save()}}
+}
+function identity(root){
+ try{
+  const f=path.join(root,'StarLatitude.release')
+  if(!fs.lstatSync(f).isFile()||fs.statSync(f).size>1024)return ''
+  const [name,v,id]=fs.readFileSync(f,'utf8').trim().split(/\r?\n/)
+  if(name===notes.project&&version===v&&sha(id))return id
+ }catch{}
+ return ''
+}
+function flag(code){throw Object.assign(new Error(code),{reason:code})}
+function bootState(root){
+ const nonce=process.env.SL_RELEASE_TRIAL,mode=process.env.SL_RELEASE_STATE
+ delete process.env.SL_RELEASE_STATE
+ delete process.env.SL_RELEASE_TRIAL
+ if(!/^[a-f0-9]{32}$/.test(nonce||'')||!['restored','trial'].includes(mode))return null
+ const dir=path.join(path.dirname(root),'.sl-stage-'+nonce)
+ try{
+  if(!fs.lstatSync(dir).isDirectory()||!fs.lstatSync(path.join(dir,'apply')).isFile())return null
+ }catch{return null}
+ return {dir,mode}
+}
+function ready(boot){
+ if(!boot||boot.mode!=='trial')return false
+ try{
+  fs.writeFileSync(path.join(boot.dir,'healthy'),'1',{flag:'wx'});return true
+ }catch{return false}
+}
+async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark}){
+ // A separate, new sibling is required. Never rename an arbitrary directory,
+ // a development checkout or the root of a drive.
+ if(!source||identity(root)!==source||root===path.parse(root).root||!fs.lstatSync(root).isDirectory())flag('folder')
+ const upstream=path.join(root,'resources','StarLatitude.Update.exe')
+ let runner
+ try{
+  runner=fs.readFileSync(upstream)
+  if(crypto.createHash('sha256').update(runner).digest('hex')!==require('../build/generated/runner.json').sha256)flag('helper')
+ }catch{flag('helper')}
+ const work=path.join(path.dirname(root),'.sl-stage-'+crypto.randomBytes(16).toString('hex'))
+ try{fs.mkdirSync(work,{mode:0o700})}catch{flag('folder')}
+ const worker=path.join(work,'runner.exe')
+ const file=path.join(work,'release.zip')
+ let applied=false,sub
+ try{
+  await engine.download(manifest,file,p=>progress('downloading',p))
+  progress('verifying',100)
+  if(busy())flag('game')
+  fs.writeFileSync(worker,runner,{flag:'wx',mode:0o700})
+  sub=spawn(worker,[String(process.pid),version,manifest.version,manifest.sha256,manifest.commit],{cwd:work,windowsHide:true,detached:true,stdio:'ignore'})
+  let failed=false
+  sub.on('error',()=>{failed=true})
+  sub.unref()
+  const limit=Date.now()+5*60*1000
+  while(!failed&&Date.now()<limit){
+   let value=''
+   try{value=fs.readFileSync(path.join(work,'status'),'ascii')}catch{}
+   if(value==='ready'){
+    if(busy())flag('game')
+    progress('installing',100)
+    mark('handover')
+    fs.writeFileSync(path.join(work,'apply'),'1',{flag:'wx'})
+    applied=true;exit();return
+   }
+   if(['folder','package','install'].includes(value))flag(value)
+   if(sub.exitCode!==null)break
+   await pause(200)
+  }
+  flag('helper')
+ }finally{
+  if(!applied){
+   if(sub){try{fs.writeFileSync(path.join(work,'cancel'),'1',{flag:'wx'})}catch{}}
+   // Only unlink a cancelled download. Keep diagnostic data for a failed worker.
+   try{fs.unlinkSync(file)}catch{}
+   try{fs.rmdirSync(work)}catch{}
+  }
+ }
+}
+function manager({app,session,net,dialog,window,log,busy,enabled}){
+ const root=path.dirname(process.execPath),source=app.isPackaged?identity(root):''
+ const saved=stateStore(app.getPath('userData'))
+ const boot=app.isPackaged?bootState(root):null
+ const engine=feed({version,revision:source,cache:saved.cache,fetcher:systemFetch(net,session.fromPartition('sl-release'))})
+ let info={state:'idle'},running=null,working=false,progress=null,problem='',confirmed=false
+ function mark(code){log('update-'+code);saved.log(code)}
+ const frozen=()=>({
+  version,edition:notes.edition,history:notes.history,read:[...saved.read],events:saved.events.slice(-12),
+  enabled:!!source&&app.isPackaged,boot:boot?.mode||'',busy:!!running||working,progress,problem,...info
+ })
+ function send(){
+  if(!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('update-changed',frozen())
+ }
+ function shown(){
+  if(confirmed)return true
+  confirmed=true
+  if(boot?.mode==='restored')mark('restored')
+  if(boot?.mode==='trial'&&ready(boot))mark('booted')
+  return true
+ }
+ function check(){
+  if(!enabled()||working)return frozen()
+  if(running)return running
+  problem='';progress=null
+  info={state:'checking'}
+  running=engine.check().then(r=>{info=r;mark(r.state)},()=>{info={state:'offline'};mark('offline')})
+  .then(()=>{running=null;send();return frozen()})
+  send();return running
+ }
+ async function install(zh){
+  if(!enabled()||!source||working||running||info.state!=='available'||!info.manifest)return false
+  const manifest=info.manifest
+  working=true;problem='';send()
+  try{
+   if(busy())flag('game')
+   const v=manifest.version
+   const answer=await dialog.showMessageBox(window,{type:'question',defaultId:0,cancelId:0,
+    buttons:zh?['稍后','更新并重启']:['Later','Update and restart'],
+    title:'Star Latitude',message:zh?'更新星纬至 '+v+'？':'Update Star Latitude to '+v+'?',
+    detail:zh?'星纬会关闭并重启。已配对仪表将暂时断开。公开版使用文字厂标和可分发资料，旧版目录保留在旁边。':'Displays will disconnect during restart. Public builds include text badging and redistributable data. A backup remains alongside the app.'})
+   if(answer.response!==1)return false
+   if(busy())flag('game')
+   mark('download')
+   await stageUpdate({root,source,engine,manifest,busy,mark,progress:(step,percent)=>{progress={step,percent};send()},exit:()=>app.quit()})
+   return true
+  }catch(e){
+   problem=['game','folder','package','invalid','install','helper','rate'].includes(e.reason)?e.reason:'failed'
+   mark(problem);return false
+  }finally{working=false;progress=null;send()}
+ }
+ return {shown,read:frozen,check,install,seen:k=>saved.seen(k)}
+}
+module.exports={manager,stateStore,identity,bootState,ready}

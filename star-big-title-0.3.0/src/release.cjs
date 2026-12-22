@@ -15,9 +15,9 @@ let trace=()=>{},queued=null
 support.mark('startup')
 const latitude=require('./latitude.cjs')
 const { screen,shell }=require('electron')
-let suite,approved=false,downloads
+let suite,approved=false,downloads,siteLibrary
 const flight=require('./flight-session.cjs').flightSession()
-let instruments,opening
+let instruments,opening,cashBook
 function openConnection(){
  show()
  win.webContents.send('show-connect')
@@ -31,7 +31,7 @@ async function display(mode){
    if(mode.startsWith('stop')&&!opening)return true
    if(!opening){
     const mod=latitude.panelModule(app.isPackaged)
-    opening=mod.start({args,attach:flight.attach,configure:openConnection})
+    opening=mod.start({args,cashBook,siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w)})
     try{instruments=await opening}finally{opening=null}
     return !!instruments
    }
@@ -42,7 +42,15 @@ async function display(mode){
  }catch{support.mark('panel-start-error');return false}
 }
 app.setName(product)
-if (!app.commandLine.hasSwitch('user-data-dir')) {
+// Documented installation check for an offline package or a staged update.
+// Never reuse a player profile, accept prompts, listen for devices, or connect.
+const selfCheck=process.env.STAR_LATITUDE_SELF_CHECK==='1'||app.commandLine.hasSwitch('check-installation')
+if (selfCheck) {
+  const dir=require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'sl-check-'))
+  for (const name of ['appData','userData','sessionData']) app.setPath(name,dir)
+  app.disableHardwareAcceleration()
+  setTimeout(()=>app.exit(23),45000).unref()
+} else if (!app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', path.join(app.getPath('appData'),product))
 }
 const icon = path.join(__dirname,'settings','app.ico')
@@ -51,15 +59,18 @@ let unsubscribe, stopKey, detector, zoom, lastPlace, generation = 0
 let phase = 'idle', error = '', trayLabel
 
 function show() {
-  if (!win || win.isDestroyed()) return
+  if (selfCheck || !win || win.isDestroyed()) return
   if (win.isMinimized()) win.restore()
   win.show()
   win.focus()
 }
 
+const bundleRoot=app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../..')
+// Presence controls the tutorial only. The download server checks the bytes before serving.
+const companion=require('node:fs').existsSync(path.join(bundleRoot,'星纬-安卓测试版-0.2.1-05.apk'))
 function state() {
   const d=screen.getPrimaryDisplay(), size=d.size
-  return { ...prefs.value,...suite.read(),accepted:approved,display:{w:size.width,h:size.height,dpr:d.scaleFactor}, phase, error, saved:cache.saved, version:app.getVersion() }
+  return { ...prefs.value,...suite.read(),accepted:approved,companion,display:{w:size.width,h:size.height,dpr:d.scaleFactor}, phase, error, saved:cache.saved, version:app.getVersion() }
 }
 
 function refresh() {
@@ -71,7 +82,7 @@ function refresh() {
     waiting:zh ? '等待游戏' : 'Waiting for game',
     connected:zh ? '已连接' : 'Connected',
   }[phase]
-  if (trayLabel !== label) {
+  if (tray && trayLabel !== label) {
     support.mark('connection',phase)
     trayLabel = label
     tray.setToolTip(product + ' · ' + label)
@@ -87,6 +98,7 @@ function refresh() {
 }
 
 function clearFlight() {
+  cashBook?.reset()
   queued=null
   stopKey?.()
   stopKey = lastPlace = detector = zoom = null
@@ -132,7 +144,7 @@ async function connect(input) {
   const near=places.proximity((...args)=>trace(...args))
   let authenticated = false
   unsubscribe = subscribe(secret, {
-    instrumentFrame:flight.publish,
+    instrumentFrame:(raw,transport)=>{cashBook?.observe(raw,Date.now());flight.publish(raw,transport)},
     onWaiting() {
       flight.status('waiting_game')
       clearFlight()
@@ -216,9 +228,11 @@ function create() {
       downloads?.stop();win.hide()
     }
   })
-  tray = new Tray(icon)
-  tray.on('click',show)
-  tray.on('double-click',show)
+  if(!selfCheck){
+    tray = new Tray(icon)
+    tray.on('click',show)
+    tray.on('double-click',show)
+  }
   trace=require('./arrival-journal.cjs').journal(path.join(app.getPath('appData'),'Star Latitude Instruments'),support)
   overlay = createOverlay(trace)
   const appearanceKeys = [...require('./title-motion.js').keys,'mode','titleTiming','titleStyle','titleWidth','detailScale','titleX','titleY']
@@ -238,14 +252,49 @@ function create() {
   }
   win.webContents.on('render-process-gone',(_,d)=>support.mark('render-crash',d.reason))
   app.on('child-process-gone',(_,d)=>support.mark('process-error',d.reason))
+  const updates=require('./update-manager.cjs').manager({
+    app,window:win,net:require('electron').net,session:require('electron').session,dialog:require('electron').dialog,
+    log:code=>support.mark(code),enabled:()=>approved||!suite.read().first,
+    busy:()=>phase==='connected'||require('./game-window.cjs').gameRunning()
+  })
+  const {net,session}=require('electron')
+  siteLibrary=require('./site-library.cjs').create({
+    dir,apply:places.index,
+    fetcher:require('./update-feed.cjs').systemFetch(net,session.fromPartition('reference-sites'))
+  })
+  handle('site-library',action=>{
+    if(approved&&!selfCheck){
+      if(action==='sync')return siteLibrary.sync()
+      if(action==='clear')return siteLibrary.clear()
+    }
+    return siteLibrary.describe()
+  })
+  handle('update-state',()=>updates.read())
+  handle('update-seen',key=>updates.seen(key))
+  handle('update-check',()=>updates.check())
+  handle('update-install',()=>approved?updates.install(prefs.value.ui==='zh'):false)
+  handle('settings-ready',()=>{
+    if(cashBook)updates.shown()
+    if(selfCheck){
+      // Stay alive past the worker's trial interval. Missing panels are a failure.
+      setTimeout(()=>app.exit(cashBook?0:21),4000)
+      return
+    }
+    if(!suite.read().first&&updates.read().state==='idle')void updates.check()
+  })
   handle('settings',state)
-  handle('support',()=>approved?support.save(win,prefs.value.ui,state().display):'cancel')
+  handle('support',id=>approved?support.save(win,prefs.value.ui,state().display,id):'cancel')
+  handle('diagnostic-preview',which=>approved?support.preview(win,prefs.value.ui,state().display,which):null)
+  handle('diagnostic-issue',(id,consent)=>approved?support.issue(id,consent):false)
+  handle('diagnostic-discard',()=>support.discard())
   handle('ui-error',kind=>{if(['script','resource','rejection'].includes(kind))support.mark('ui-error',kind)})
   handle('decline',()=>app.quit())
   handle('acknowledge',answer=>{
+    if(selfCheck)return false
     if(approved)return true
     if(!suite.confirm(answer))return false
     approved=true
+    if(updates.read().state==='idle')void updates.check()
     refresh()
     if(cache.saved)connect('')
     if(process.argv.includes('--open-dual'))display('dual')
@@ -262,11 +311,12 @@ function create() {
     if(action==='stop'){downloads?.stop();return true}
     if(action!=='open'||(ip!==undefined&&typeof ip!=='string'))return {error:'network'}
     try{
-      const root=app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../..')
-      downloads??=latitude.panelModule(app.isPackaged).download(root)
+      downloads??=latitude.panelModule(app.isPackaged).download(bundleRoot)
       return await downloads.open(ip)
     }catch{return {error:'missing'}}
   })
+  handle('account-history',()=>approved&&cashBook?cashBook.history(true):{state:'unavailable',sessions:[]})
+  handle('clear-account-history',()=>approved&&cashBook?.clear()===true)
   handle('panel-status',()=>approved?(instruments?.read()||{right:false,phone:false,paired:false,live:false,link:'off'}):null)
   handle('open-panels',async mode=>{
     if(!approved||typeof mode!=='string')return false
@@ -310,6 +360,7 @@ else {
   app.on('second-instance',show)
   app.on('activate',show)
   app.on('before-quit',() => {
+    cashBook?.close()
     downloads?.stop();quitting = true
     disconnect()
     overlay?.destroy()
@@ -317,6 +368,7 @@ else {
   })
   app.whenReady().then(() => {
     app.setAppUserModelId('StarLatitude.Console')
+    try{cashBook=latitude.panelModule(app.isPackaged).account()}catch{support.mark('history-unavailable')}
     create()
   })
 }

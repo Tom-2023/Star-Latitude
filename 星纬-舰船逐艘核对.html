@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星纬 · 舰船与地面载具逐项核对</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(80% 36rem at 70% 0,#143c50,transparent),#06131e;color:#dbeef4;font:15px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif;color-scheme:dark}
+main{margin:auto;width:min(1300px,94vw);padding:40px 0 10vh}a{color:#95eadd;text-decoration:none}a:hover,a:focus-visible{color:white;text-decoration:underline}
+h1{font:600 clamp(24px,3.9vw,41px)/1.2 'Microsoft YaHei UI',system-ui;margin:12px 0}
+header{border-top:2px solid #8ce6db;padding:1rem 0}header p{max-width:75ch;color:#bcd4df;margin:8px 0}header button{float:right}
+small,.num{font:14px/1.6 Bahnschrift,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:#86dcce}
+#stats{display:grid;gap:1px;grid-template-columns:repeat(4,1fr);margin:12px 0 20px}
+#stats button{text-align:left;display:flex;align-items:center;gap:1em;border:0;border-bottom:2px solid #416478;padding:1em}
+#stats b{font:500 2.4rem/1 Bahnschrift,monospace}button,input,select{border:1px solid #45667a;background:#0c2433;border-radius:3px;padding:10px 15px;font:inherit;color:inherit;min-width:0;max-width:100%}button,select{cursor:pointer}button:hover,select:hover{background:#133546}
+button[aria-pressed=true],#stats button[aria-pressed=true]{color:#06202c;background:#91efde;border-color:#91efde}
+nav,#tools,.sources{display:flex;gap:.6em;flex-wrap:wrap;align-items:center}nav{margin-top:.7em}nav button{min-height:44px}#tools{padding:1em 0;background:#06131ef8;position:sticky;top:0;z-index:1}
+#find{flex:1;min-width:215px}#count{font-variant-numeric:tabular-nums;color:#9fdde4;padding-inline:.45em}
+section{display:grid;grid-template-columns:1.45fr 1.05fr .99fr 1.53fr .54fr;align-items:center;padding:.86em .8em;gap:1em;border-bottom:1px solid #264455;background:#0a1c29}
+section:nth-child(odd){background:#0a202f}section:hover{background:#123347}section small{display:block;color:#a4c2d0;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}section span{overflow-wrap:anywhere;min-width:0}.src{justify-self:end;font-size:.91em}.num{letter-spacing:.04em}
+h2{font-size:.94rem;margin:0;padding:.8em 1em;background:#153648;color:#bbe2ee;font-weight:500}
+.head{padding-block:.48em;font-size:.93em}.muted{color:#97b7c6}.warn{color:#ffc581}footer{font-size:.92em;margin:1em 0;color:#a5c4d2}section b{font-size:1.08em}
+@media(max-width:870px){#stats{grid-template-columns:repeat(2,1fr)}#stats button{font-size:.9em;padding:.67em}#stats b{font-size:1.65rem}nav button{flex:auto}section{grid-template-columns:1.4fr 1fr 1fr;gap:.6em;font-size:.98em}section span:nth-child(4){grid-column:span 2;font-size:.92em}.head{display:none}#tools{position:static;padding:.55em 0}main{padding:18px 0}#find{min-width:100%}header button{float:none;margin-right:.55em}.sources{gap:.97em}}@media(max-width:520px){body{font-size:14px}section{grid-template-columns:1fr 1fr;align-items:start;padding:.85em}section span:nth-child(4){grid-column:span 1}section span:first-child{grid-column:1/-1}section span:nth-child(4){color:#b8d6e4}section .src{align-self:end}section small{font-size:.92em}button,input,select{padding:10px .6em}#stats button{gap:.5em}small{font-size:.8rem}}
+</style></head><body><main>
+<header><button id="lang">English</button><small>STAR LATITUDE　/　PILOT 04C</small><h1 id="title"></h1><p id="lead"></p><div class="sources"></div></header>
+<div id="stats"></div><nav></nav>
+<div id="tools"><input id="find" type="search"><select id="factory"></select><select id="fit"></select><output id="count"></output><button id="clear"></button></div>
+<h2 id="titlebar"></h2><div id="list"></div><footer></footer>
+</main>
+
+
+<script src="MERIDIAN-1.2/app/src/renderer/v5/flight-roster.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/ship-layouts.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/recovery-centres.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/medical-range.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/map-lens.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-surface.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-points.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/cabin-briefs.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/deck-reference.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arms-data.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arms-core.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/arm-plot.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/armory.js"></script><script src="MERIDIAN-1.2/app/src/renderer/v5/ship-atlas.js"></script>
+<script src="MERIDIAN-1.2/app/src/renderer/v5/roster-audit.js"></script>
+<script>
+ const data=SLRegister.entries(DeckIndex,SLArms),lang=new URLSearchParams(location.search).get('lang')==='en';let en=lang,which='',group='all';
+ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const q=s=>document.querySelector(s),label=(z,e)=>en?e:z;
+ const href=(u,t,c='')=>'<a rel="noopener noreferrer" target="_blank" class="'+c+'" href="'+esc(u)+'">'+esc(t)+'</a>';
+ const opt=(v,t)=>'<option value="'+v+'">'+esc(t)+'</option>';
+ const pair=(key,t,count,sel)=>'<button data-filter="'+key+'" aria-pressed="'+(key===sel)+'">'+(count==null?'':'<b>'+count+'</b>')+t+'</button>';
+ const init=()=>{
+  q('#lang').textContent=label('English','中文');document.documentElement.lang=en?'en':'zh-Hans';
+  document.title=q('#title').textContent=label('舰船与载具覆盖清单','Ship and vehicle coverage');
+  q('#lead').textContent=label('按资料精度分组。点击型号打开地图，点击武备查看挂点。数量包含特别版与模块配置，共用结构另行注明。舱段位置用于辨认方向，非等比例测绘。','Grouped by the level of detail available. Open a model for its diagram or select its guns. Counts include editions and module variants. Shared layouts are identified. Diagrams are not to scale.');
+  q('.sources').innerHTML=[
+   ['https://robertsspaceindustries.com/en/ship-matrix','RSI · Matrix'],['https://starcitizen.tools/Development_timeline#2026','Star Citizen Wiki · 2026'],['https://starcitizen.tools/Update%3AStar_Citizen_Alpha_5.0.0','Alpha 5.0'],['https://scshiptimeline.space/timeline.html','LatticeWorks'],['https://citizen-starter-guide.com/star-citizen-ship-interiors/','CMDR Quattro · CSG'],['https://sc-loadout-builder.pages.dev/','Loadout Builder'],['https://cculadder.com/loadouts/','CCU Ladder']
+  ].map(([u,t])=>href(u,t+' ↗')).join('');
+  const code=q('#factory').value,fit=q('#fit').value;
+  q('#factory').innerHTML=opt('',label('全部厂商','All manufacturers'))+[...new Set(data.map(r=>r.code))].sort().map(c=>opt(c,c)).join('');
+  q('#fit').innerHTML=opt('',label('全部武备状态','Any loadout'))+opt('rated',label('独立记录','Own record'))+opt('base',label('参考基础款','Base fit'))+opt('check',label('标配或坐标待核','Position or stock pending'))+opt('none',label('无机炮记录','No gun record'));
+  q('#factory').value=code;q('#fit').value=fit;
+  q('#find').placeholder=label('按名称、别名或厂商搜索','Search by name, alias or manufacturer');q('#clear').textContent=label('重置','Reset');
+  q('footer').textContent=label('“无机炮记录”包括无火炮与暂无可信数据的载具。秒伤按版本资料计算，实际装备与索赔结果请在游戏内核对。年度栏按首批可用时间记录，含提前租用与可分离模块。','No gun record includes unarmed vehicles and unknown fits. Ratings use the listed patch. Check equipment and insurance results in game. Debut includes early rental and detachable craft.');
+  render()
+ };
+ function render(){
+  q('#stats').innerHTML=Object.entries(SLRegister.byKind).map(([k,b])=>pair(k,b[+en],data.filter(x=>x.kind===k).length,which)).join('');
+  const groups={all:[label('全部型号','All'),x=>true],new:[label('2026 新增','2026 arrivals'),r=>!!r.yr],core:[label('重点复核','Priority'),r=>r.core],med:[label('医疗','Medical'),r=>r.med],shared:[label('沿用结构','Shared layout'),r=>r.alias],own:[label('排除衍生版','Base models'),r=>!r.alias]};
+  q('nav').innerHTML=Object.entries(groups).map(([k,b])=>pair(k,b[0]+'　'+data.filter(b[1]).length,null,group)).join('');
+  const filter=q('#fit').value,code=q('#factory').value,needle=DeckIndex.clean(q('#find').value);
+  let displayed=data.filter(r=>(!which||r.kind===which)&&groups[group][1](r)&&(!code||r.code===code)&&(!filter||filter===r.fit||filter==='check'&&(r.coord||r.unknown))&&(!needle||DeckIndex.clean([r.cn,r.name,r.id,r.code,...r.aliases].join(' ')).includes(needle)));
+  displayed.sort((a,b)=>group==='core'?SLRegister.reviewed.indexOf(a.id)-SLRegister.reviewed.indexOf(b.id):
+    group==='new'?b.yr.localeCompare(a.yr,'en',{numeric:true})||a.name.localeCompare(b.name):a.name.localeCompare(b.name,'en',{numeric:true}));
+  q('#count').textContent=displayed.length+' / '+data.length;
+  q('#titlebar').textContent=label('舰船导览　/　点击名称打开图示','Choose a model to open its diagram');
+  q('#list').innerHTML='<section class="head">'+(en?['Model','Guide','Loadout','Notes','Source']:['型号','导览类型','武备','核对说明','出处']).map(t=>'<span>'+t+'</span>').join('')+'</section>'+
+  (displayed.map(r=>{
+    const query=en?'?lang=en#':'#',map='星纬-舰内剖面审阅.html'+query+r.id,gun='星纬-舰船武备审阅.html'+query+r.id;
+    const facility=label(SLRegister.byKind[r.kind][0],SLRegister.byKind[r.kind][1]);
+    const stock=r.fit==='rated'?label('型号记录','Model'):r.fit==='base'?label('基础款参考','Base fit'):label('无机炮记录','Not listed');
+    const stat=r.fit==='none'?'':(r.empty?label(' · 空挂点 ',' · empty ')+r.empty:'')+(r.unknown?label(' · 标配待核',' · stock pending'):'')+(r.coord?label(' · 部分坐标待核',' · some positions pending'):'');
+    const path=r.src==='guide'?'https://citizen-starter-guide.com/star-citizen-ship-interiors/':r.src==='galaxy'?'https://starcitizen.tools/Galaxy_Med_Bay_Module':'https://starcitizen.tools/Special:Search?search='+encodeURIComponent(r.wiki.replaceAll('_',' '));
+    return '<section class="record" data-id="'+r.id+'"><span><small>'+esc(r.code)+(r.yr?'　·　'+r.yr:'')+'</small><b>'+href(map,(en?r.name:r.cn)+' ↗')+'</b>'+(en?'':'<small>'+esc(r.name)+'</small>')+'</span><span>'+facility+
+      '<small>'+r.levels+label(' 个视图',r.levels===1?' view':' views')+(r.alias?label(' · 共用',' · shared'):'')+'</small></span><span>'+(r.slots?href(gun,r.slots+label(' 个炮位槽 ↗',' gun slots ↗')):'—')+'<small class="'+(stat?'warn':'')+'">'+stock+stat+'</small></span><span>'+esc(r.note[+en])+'</span><span class="src">'+href(path,r.src==='guide'?'CSG ↗':'Wiki ↗')+'</span></section>';
+  }).join('')||'<p>'+label('没有匹配的型号，请重置筛选。','No matches. Try Reset.')+'</p>');
+ }
+ q('#stats').onclick=e=>{let b=e.target.closest('button');if(b){which=which===b.dataset.filter?'':b.dataset.filter;render()}};
+ q('nav').onclick=e=>{let b=e.target.closest('button');if(b){group=b.dataset.filter;render()}};
+ q('#find').oninput=q('#factory').onchange=q('#fit').onchange=render;
+ q('#lang').onclick=()=>{en=!en;init()};
+ q('#clear').onclick=()=>{group='all';which='';for(const e of document.querySelectorAll('select,input'))e.value='';render()};
+ if(location.hash==='#new'||location.hash==='#core')group=location.hash.slice(1);init()
+</script></body></html>

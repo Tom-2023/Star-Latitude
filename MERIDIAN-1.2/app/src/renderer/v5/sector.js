@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Original instrument graphics. Deterministic survey positions in GM. No text
 // from the game enters SVG markup. A changing telemetry frame moves only the cursor.

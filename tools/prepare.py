@@ -53,7 +53,7 @@ def upstream(path, project):
 
 
 def private_data(path):
-    """Import only the pinned catalogue files from your authorised 04b source tree."""
+    """Import only the pinned catalogue files from your authorised 04c source tree."""
     pairs = []
     for name, sha in hashes('reference-hashes.json').items():
         src = path/name
@@ -113,7 +113,7 @@ if __name__ == '__main__':
     parser.add_argument('--title-zip', type=Path, help='Optional upstream Star Big Title 0.3.0 source archive')
     parser.add_argument('--panel-zip', type=Path, help='Optional upstream MERIDIAN 1.2 source archive')
     parser.add_argument('--electron-zip', type=Path, help='Optional official Electron Windows x64 archive after npm ci')
-    parser.add_argument('--personal-reference', type=Path, help='Optional private copy of the 04b development tree')
+    parser.add_argument('--personal-reference', type=Path, help='Optional private copy of the 04c development tree')
     args = parser.parse_args()
     if args.electron_zip:
         electron(args.electron_zip)

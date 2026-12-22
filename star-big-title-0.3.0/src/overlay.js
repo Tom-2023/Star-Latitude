@@ -11,7 +11,7 @@ let appearance = { titleStyle:'original', titleWidth:originalWidth, detailScale:
 const cues = {}
 for (const speed of ['short','long']) {
   const clip = new Audio('tactical-02-'+speed+'.wav')
-  clip.preload = 'none'
+  clip.preload = 'auto'
   cues[speed] = clip
 }
 const voices = [arrival,...Object.values(cues)]
@@ -24,7 +24,6 @@ window.titles.onVolume(volume => {
 })
 function playSound() {
   if (!arrival.volume) return
-  if (appearance.titleStyle==='military' ? arrival.dataset?.localTactical : arrival.dataset?.localAudio) return
   const voice = appearance.titleStyle==='military' ? cues[appearance.titleTiming==='long'?'long':'short'] : arrival
   for (const other of voices) if (other!==voice&&!other.paused) other.pause()
   voice.currentTime = 0

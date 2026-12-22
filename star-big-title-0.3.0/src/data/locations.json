@@ -1,8 +1,433 @@
 {
+  "AsteroidClusterBase_Nyx_Outlaw": {
+    "en": "Asteroid Base",
+    "zh": "小行星基地",
+    "key": "asteroidbase_Interior_001"
+  },
+  "AsteroidClusterBase_Nyx_Outlaw_Glaciem": {
+    "en": "Moraine Base",
+    "zh": "冰碛帮基地",
+    "key": "Nyx_OutlawStation_Glaciem"
+  },
+  "AsteroidClusterBase_Nyx_Outlaw_Keeger": {
+    "en": "Moraine Base",
+    "zh": "冰碛帮基地",
+    "key": "Nyx_OutlawStation_Keeger"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
   "AsteroidClusterBase_Nyx_Rockcracker_001": {
     "en": "QV Breaker Station",
-    "zh": "QV碎岩站",
+    "zh": "QV 破碎站",
     "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_002": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_003": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_004": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_005": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_006": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_007": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_008": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_009": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_010": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_011": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_012": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_013": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_014": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_015": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_016": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_017": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_018": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_019": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_020": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_021": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_022": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_023": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_024": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_025": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_026": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_027": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_028": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_029": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_030": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_031": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_032": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_033": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_034": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_035": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_036": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_037": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_038": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_039": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_040": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_041": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_042": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_043": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_044": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_045": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_046": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_047": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_048": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_049": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_050": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_051": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_052": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_053": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_054": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_055": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_056": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_057": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_058": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_059": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_060": {
+    "en": "QV Breaker Station",
+    "zh": "QV 破碎站",
+    "key": "RockcrackerDungeon"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox": {
+    "en": "QV Breaker Station BRK-204",
+    "zh": "QV碎岩站 BRK-204",
+    "key": "Nyx_RockCracker_001"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_001": {
+    "en": "QV Breaker Station BRK-204",
+    "zh": "QV碎岩站 BRK-204",
+    "key": "Nyx_RockCracker_001"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_002": {
+    "en": "QV Breaker Station BRK-320",
+    "zh": "QV碎岩站 BRK-320",
+    "key": "Nyx_RockCracker_002"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_003": {
+    "en": "QV Breaker Station BRK-546",
+    "zh": "QV碎岩站 BRK-546",
+    "key": "Nyx_RockCracker_003"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_004": {
+    "en": "QV Breaker Station BRK-127",
+    "zh": "QV碎岩站 BRK-127",
+    "key": "Nyx_RockCracker_004"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_005": {
+    "en": "QV Breaker Station BRK-425",
+    "zh": "QV碎岩站 BRK-425",
+    "key": "Nyx_RockCracker_005"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_006": {
+    "en": "QV Breaker Station BRK-608",
+    "zh": "QV碎岩站 BRK-608",
+    "key": "Nyx_RockCracker_006"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_007": {
+    "en": "QV Breaker Station BRK-267",
+    "zh": "QV碎岩站 BRK-267",
+    "key": "Nyx_RockCracker_007"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_008": {
+    "en": "QV Breaker Station BRK-235",
+    "zh": "QV碎岩站 BRK-235",
+    "key": "Nyx_RockCracker_008"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_009": {
+    "en": "QV Breaker Station BRK-304",
+    "zh": "QV碎岩站 BRK-304",
+    "key": "Nyx_RockCracker_009"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_010": {
+    "en": "QV Breaker Station BRK-521",
+    "zh": "QV碎岩站 BRK-521",
+    "key": "Nyx_RockCracker_010"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_011": {
+    "en": "QV Breaker Station BRK-985",
+    "zh": "QV碎岩站 BRK-985",
+    "key": "Nyx_RockCracker_011"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_012": {
+    "en": "QV Breaker Station BRK-542",
+    "zh": "QV碎岩站 BRK-542",
+    "key": "Nyx_RockCracker_012"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_013": {
+    "en": "QV Breaker Station BRK-184",
+    "zh": "QV碎岩站 BRK-184",
+    "key": "Nyx_RockCracker_013"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_014": {
+    "en": "QV Breaker Station BRK-970",
+    "zh": "QV碎岩站 BRK-970",
+    "key": "Nyx_RockCracker_014"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_015": {
+    "en": "QV Breaker Station BRK-879",
+    "zh": "QV碎岩站 BRK-879",
+    "key": "Nyx_RockCracker_015"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_016": {
+    "en": "QV Breaker Station BRK-563",
+    "zh": "QV碎岩站 BRK-563",
+    "key": "Nyx_RockCracker_016"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_017": {
+    "en": "QV Breaker Station BRK-782",
+    "zh": "QV碎岩站 BRK-782",
+    "key": "Nyx_RockCracker_017"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_018": {
+    "en": "QV Breaker Station BRK-711",
+    "zh": "QV碎岩站 BRK-711",
+    "key": "Nyx_RockCracker_018"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_019": {
+    "en": "QV Breaker Station BRK-284",
+    "zh": "QV碎岩站 BRK-284",
+    "key": "Nyx_RockCracker_019"
+  },
+  "AsteroidClusterBase_Nyx_Rockcracker_Sandbox_020": {
+    "en": "QV Breaker Station BRK-437",
+    "zh": "QV碎岩站 BRK-437",
+    "key": "Nyx_RockCracker_020"
+  },
+  "AsteroidClusterBase_Nyx_Social_G_001_Hospital": {
+    "en": "Mercy Hospital",
+    "zh": "仁慈医院",
+    "key": "Delemar_Levski_Hospital"
   },
   "AsteroidClusterBase_Nyx_Social_Keeger_001": {
     "en": "People's Service Station Alpha",
@@ -23,6 +448,46 @@
     "en": "People's Service Station Lambda",
     "zh": "人民服务站 拉姆达",
     "key": "Nyx_SocialStation_004"
+  },
+  "AsteroidClusterBase_Nyx_VanduulInc": {
+    "en": "QV Logistics Station",
+    "zh": "QV 物流站",
+    "key": "Kaboos_Starmap_Name"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_Executive_001": {
+    "en": "PYAM-EXHANG-0-1",
+    "zh": "焰联-行政机库-0-1",
+    "key": "ExecutiveHangar_P0_L1"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_Executive_001a": {
+    "en": "Hangar 01",
+    "zh": "机库 01",
+    "key": "hangar_01"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_Executive_001b": {
+    "en": "Hangar 02",
+    "zh": "机库 02",
+    "key": "hangar_02"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_Executive_001c": {
+    "en": "Hangar 03",
+    "zh": "机库 03",
+    "key": "hangar_03"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_P3_L4": {
+    "en": "PYAM-SUPVISR-3-4",
+    "zh": "焰联-监控站-3-4",
+    "key": "AsteroidBase_P3_L4"
+  },
+  "AsteroidClusterBase_Pyro_Dungeon_P3_L5": {
+    "en": "PYAM-SUPVISR-3-5",
+    "zh": "焰联-监控站-3-5",
+    "key": "AsteroidBase_P3_L5"
+  },
+  "GrimHEX": {
+    "en": "Grim HEX",
+    "zh": "格里姆黑克斯",
+    "key": "ui_pregame_port_GrimHex_name"
   },
   "Nyx1": {
     "en": "Nyx I",
@@ -49,6 +514,11 @@
     "zh": "尼克斯",
     "key": "Nyx_Star"
   },
+  "Nyx_Kaboos_136": {
+    "en": "QV Logistics Station",
+    "zh": "QV 物流站",
+    "key": "Kaboos_Starmap_Name"
+  },
   "Nyx_Levski": {
     "en": "Levski",
     "zh": "列夫斯基",
@@ -56,18 +526,33 @@
   },
   "Nyx_TSG_QVExtractionStation_001": {
     "en": "QV Extraction Station",
-    "zh": "QV 开采站",
+    "zh": "QV 提取站",
     "key": "Intersec_TSG_location"
   },
   "Nyx_TSG_QVExtractionStation_002": {
     "en": "QV Extraction Station",
-    "zh": "QV 开采站",
+    "zh": "QV 提取站",
     "key": "Intersec_TSG_location"
   },
   "Nyx_TSG_QVExtractionStation_008": {
     "en": "QV Extraction Station",
-    "zh": "QV 开采站",
+    "zh": "QV 提取站",
     "key": "Intersec_TSG_location"
+  },
+  "Nyx_TSG_QVExtractionStation_037": {
+    "en": "QV Extraction Station",
+    "zh": "QV 提取站",
+    "key": "Intersec_TSG_location"
+  },
+  "Outpost_OLP_Stanton1b_Vivere": {
+    "en": "Vivere OLP",
+    "zh": "维韦雷轨道激光平台",
+    "key": "Stanton1b_OLP_002"
+  },
+  "Outpost_OLP_Stanton2b_Attritus": {
+    "en": "Attritus OLP",
+    "zh": "阿特里图斯轨道激光平台",
+    "key": "Stanton2b_OLP_002"
   },
   "Outpost_OLP_Stanton2b_Lamina": {
     "en": "Lamina OLP",
@@ -149,20 +634,160 @@
     "zh": "弧-L1 广袤森林站",
     "key": "RR_ARC_L1"
   },
+  "RR_ARC_L1_CLINIC": {
+    "en": "ARC-L1 Wide Forest Clinic",
+    "zh": "弧-L1 广袤森林诊所",
+    "key": "RR_ARC_L1_clinic"
+  },
+  "RR_ARC_L2": {
+    "en": "ARC-L2 Lively Pathway Station",
+    "zh": "弧-L2 活力小径站",
+    "key": "RR_ARC_L2"
+  },
+  "RR_ARC_L2_CLINIC": {
+    "en": "ARC-L2 Lively Pathway Clinic",
+    "zh": "弧-L2 活力小径诊所",
+    "key": "RR_ARC_L2_clinic"
+  },
+  "RR_ARC_L3": {
+    "en": "ARC-L3 Modern Express Station",
+    "zh": "弧-L3 摩登快车站",
+    "key": "RR_ARC_L3"
+  },
+  "RR_ARC_L3_CLINIC": {
+    "en": "ARC-L3 Modern Express Clinic",
+    "zh": "弧-L3 摩登快车诊所",
+    "key": "RR_ARC_L3_clinic"
+  },
+  "RR_ARC_L4": {
+    "en": "ARC-L4 Faint Glen Station",
+    "zh": "弧-L4 黯淡幽谷站",
+    "key": "RR_ARC_L4"
+  },
+  "RR_ARC_L4_CLINIC": {
+    "en": "ARC-L4 Faint Glen Clinic",
+    "zh": "弧-L4 黯淡幽谷诊所",
+    "key": "RR_ARC_L4_clinic"
+  },
+  "RR_ARC_L5": {
+    "en": "ARC-L5 Yellow Core Station",
+    "zh": "弧-L5 黄色核心站",
+    "key": "RR_ARC_L5"
+  },
+  "RR_ARC_L5_CLINIC": {
+    "en": "ARC-L5 Yellow Core Clinic",
+    "zh": "弧-L5 黄色核心诊所",
+    "key": "RR_ARC_L5_clinic"
+  },
   "RR_ARC_LEO": {
     "en": "Baijini Point",
     "zh": "拜基尼站",
     "key": "Stanton3_Transfer"
+  },
+  "RR_ARC_LEO_CLINIC": {
+    "en": "Baijini Point Clinic",
+    "zh": "拜基尼空间站诊所",
+    "key": "Stanton3_Transfer_clinic"
+  },
+  "RR_CRU_L1": {
+    "en": "CRU-L1 Ambitious Dream Station",
+    "zh": "十-L1 雄心伟梦站",
+    "key": "RR_CRU_L1"
+  },
+  "RR_CRU_L1_CLINIC": {
+    "en": "CRU-L1 Ambitious Dream Clinic",
+    "zh": "十-L1 雄心伟梦诊所",
+    "key": "RR_CRU_L1_clinic"
+  },
+  "RR_CRU_L4": {
+    "en": "CRU-L4 Shallow Fields Station",
+    "zh": "十-L4 轻浅田野站",
+    "key": "RR_CRU_L4"
+  },
+  "RR_CRU_L4_CLINIC": {
+    "en": "CRU-L4 Shallow Fields Clinic",
+    "zh": "十-L4 轻浅田野诊所",
+    "key": "RR_CRU_L4_clinic"
+  },
+  "RR_CRU_L5": {
+    "en": "CRU-L5 Beautiful Glen Station",
+    "zh": "十-L5 美丽峡谷站",
+    "key": "RR_CRU_L5"
+  },
+  "RR_CRU_L5_CLINIC": {
+    "en": "CRU-L5 Beautiful Glen Clinic",
+    "zh": "十-L5 美丽峡谷诊所",
+    "key": "RR_CRU_L5_clinic"
   },
   "RR_CRU_LEO": {
     "en": "Seraphim Station",
     "zh": "赤天使空间站",
     "key": "Stanton2_Transfer_Seraphim"
   },
+  "RR_CRU_LEO_CLINIC": {
+    "en": "Seraphim Clinic",
+    "zh": "炽天使诊所",
+    "key": "Stanton2_Transfer_Seraphim_clinic"
+  },
+  "RR_HUR_L1": {
+    "en": "HUR-L1 Green Glade Station",
+    "zh": "赫-L1 绿色林地站",
+    "key": "RR_HUR_L1"
+  },
+  "RR_HUR_L1_CLINIC": {
+    "en": "HUR-L1 Green Glade Clinic",
+    "zh": "赫-L1 绿色林地诊所",
+    "key": "RR_HUR_L1_clinic"
+  },
+  "RR_HUR_L2": {
+    "en": "HUR-L2 Faithful Dream Station",
+    "zh": "赫-L2 坚贞梦想站",
+    "key": "RR_HUR_L2"
+  },
+  "RR_HUR_L2_CLINIC": {
+    "en": "HUR-L2 Faithful Dream Clinic",
+    "zh": "赫-L2 坚贞梦想诊所",
+    "key": "RR_HUR_L2_clinic"
+  },
+  "RR_HUR_L3": {
+    "en": "HUR-L3 Thundering Express Station",
+    "zh": "赫-L3 雷霆快车站",
+    "key": "RR_HUR_L3"
+  },
+  "RR_HUR_L3_CLINIC": {
+    "en": "HUR-L3 Thundering Express Clinic",
+    "zh": "赫-L3 雷霆快车诊所",
+    "key": "RR_HUR_L3_clinic"
+  },
+  "RR_HUR_L4": {
+    "en": "HUR-L4 Melodic Fields Station",
+    "zh": "赫-L4 旋律领域站",
+    "key": "RR_HUR_L4"
+  },
+  "RR_HUR_L4_CLINIC": {
+    "en": "HUR-L4 Melodic Fields Clinic",
+    "zh": "赫-L4 旋律领域诊所",
+    "key": "RR_HUR_L4_clinic"
+  },
+  "RR_HUR_L5": {
+    "en": "HUR-L5 High Course Station",
+    "zh": "赫-L5 高速路线站",
+    "key": "RR_HUR_L5"
+  },
+  "RR_HUR_L5_CLINIC": {
+    "en": "HUR-L5 High Course Clinic",
+    "zh": "赫-L5 高速路线诊所",
+    "key": "RR_HUR_L5_clinic"
+  },
   "RR_HUR_LEO": {
     "en": "Everus Harbor",
     "zh": "埃弗勒斯港",
     "key": "Stanton1_Transfer"
+  },
+  "RR_HUR_LEO_CLINIC": {
+    "en": "Everus Harbor Clinic",
+    "zh": "埃弗勒斯空间站诊所",
+    "key": "Stanton1_Transfer_clinic"
   },
   "RR_JP_NyxCastra": {
     "en": "Stanton Gateway",
@@ -199,25 +824,250 @@
     "zh": "泰拉星门空间站",
     "key": "Stanton_Terra_JPStation"
   },
+  "RR_MIC_L1": {
+    "en": "MIC-L1 Shallow Frontier Station",
+    "zh": "微-L1 浅边站",
+    "key": "RR_MIC_L1"
+  },
+  "RR_MIC_L1_CLINIC": {
+    "en": "MIC-L1 Shallow Frontier Clinic",
+    "zh": "微-L1 浅边诊所",
+    "key": "RR_MIC_L1_clinic"
+  },
+  "RR_MIC_L2": {
+    "en": "MIC-L2 Long Forest Station",
+    "zh": "微-L2 长林站",
+    "key": "RR_MIC_L2"
+  },
+  "RR_MIC_L2_CLINIC": {
+    "en": "MIC-L2 Long Forest Clinic",
+    "zh": "微-L2 长林诊所",
+    "key": "RR_MIC_L2_clinic"
+  },
+  "RR_MIC_L3": {
+    "en": "MIC-L3 Endless Odyssey Station",
+    "zh": "微-L3 无尽漫游站",
+    "key": "RR_MIC_L3"
+  },
+  "RR_MIC_L3_CLINIC": {
+    "en": "MIC-L3 Endless Odyssey Clinic",
+    "zh": "微-L3 无尽漫游诊所",
+    "key": "RR_MIC_L3_clinic"
+  },
+  "RR_MIC_L4": {
+    "en": "MIC-L4 Red Crossroads Station",
+    "zh": "微-L4 红色十字路口站",
+    "key": "RR_MIC_L4"
+  },
+  "RR_MIC_L4_CLINIC": {
+    "en": "MIC-L4 Red Crossroads Clinic",
+    "zh": "微-L4 红色十字路口诊所",
+    "key": "RR_MIC_L4_clinic"
+  },
+  "RR_MIC_L5": {
+    "en": "MIC-L5 Modern Icarus Station",
+    "zh": "微-L5 现代伊卡洛斯站",
+    "key": "RR_MIC_L5"
+  },
+  "RR_MIC_L5_CLINIC": {
+    "en": "MIC-L5 Modern Icarus Clinic",
+    "zh": "微-L5 现代伊卡洛斯诊所",
+    "key": "RR_MIC_L5_clinic"
+  },
   "RR_MIC_LEO": {
     "en": "Port Tressler",
     "zh": "特雷斯勒港",
     "key": "Stanton4_Transfer"
+  },
+  "RR_MIC_LEO_CLINIC": {
+    "en": "Port Tressler Clinic",
+    "zh": "特雷斯勒空间站诊所",
+    "key": "Stanton4_Transfer_clinic"
+  },
+  "RR_NYX-CASTRA_JP1_CLINIC": {
+    "en": "Stanton Gateway Clinic",
+    "zh": "斯坦顿星门诊所",
+    "key": "Nyx_Stanton_JPStation_clinic"
+  },
+  "RR_NYX_PYRO_JP1_CLINIC": {
+    "en": "Pyro Gateway Clinic",
+    "zh": "派罗星门诊所",
+    "key": "Nyx_Pyro_JPStation_clinic"
+  },
+  "RR_P1_L2": {
+    "en": "PYAM-FARSTAT-1-2",
+    "zh": "焰联-远程站-1-2",
+    "key": "RR_P1_L2"
+  },
+  "RR_P1_L3": {
+    "en": "PYAM-FARSTAT-1-3",
+    "zh": "焰联-远程站-1-3",
+    "key": "RR_P1_L3"
+  },
+  "RR_P1_L5": {
+    "en": "PYAM-FARSTAT-1-5",
+    "zh": "焰联-远程站-1-5",
+    "key": "RR_P1_L5"
+  },
+  "RR_P2_L3": {
+    "en": "PYAM-FARSTAT-2-3",
+    "zh": "焰联-远程站-2-3",
+    "key": "RR_P2_L3"
+  },
+  "RR_P2_L4": {
+    "en": "Checkmate",
+    "zh": "死局空间站",
+    "key": "ui_pregame_port_Checkmate_name"
+  },
+  "RR_P2_L4_CLINIC": {
+    "en": "Checkmate Clinic",
+    "zh": "死局空间站诊所",
+    "key": "RR_P2_L4_Clinic"
   },
   "RR_P2_LEO": {
     "en": "PYAM-FARSTAT-2-0",
     "zh": "焰联-远程站-2-0",
     "key": "RR_P2"
   },
+  "RR_P3_L1": {
+    "en": "Starlight Service Station",
+    "zh": "星光服务站",
+    "key": "RR_P3_L1"
+  },
+  "RR_P3_L1_CLINIC": {
+    "en": "Starlight Clinic",
+    "zh": "星光服务站诊所",
+    "key": "RR_P3_L1_Clinic"
+  },
+  "RR_P3_L3": {
+    "en": "Patch City",
+    "zh": "补丁城",
+    "key": "RR_P3_L3"
+  },
+  "RR_P3_L3_CLINIC": {
+    "en": "Patch City Clinic",
+    "zh": "补丁城诊所",
+    "key": "RR_P3_L3_Clinic"
+  },
+  "RR_P3_L5": {
+    "en": "PYAM-FARSTAT-3-5",
+    "zh": "焰联-远程站-3-5",
+    "key": "RR_P3_L5"
+  },
   "RR_P3_LEO": {
     "en": "Orbituary",
     "zh": "轨道讣闻站",
     "key": "RR_P3"
   },
+  "RR_P3_LEO_CLINIC": {
+    "en": "Orbituary Clinic",
+    "zh": "轨道讣闻站诊所",
+    "key": "RR_P3_Clinic"
+  },
+  "RR_P5_L1": {
+    "en": "PYAM-FARSTAT-5-1",
+    "zh": "焰联-远程站-5-1",
+    "key": "RR_P5_L1"
+  },
   "RR_P5_L2": {
     "en": "Gaslight",
     "zh": "煤气灯空间站",
     "key": "RR_P5_L2"
+  },
+  "RR_P5_L2_CLINIC": {
+    "en": "Gaslight Clinic",
+    "zh": "煤气灯空间站诊所",
+    "key": "RR_P5_L2_Clinic"
+  },
+  "RR_P5_L3": {
+    "en": "PYAM-FARSTAT-5-3",
+    "zh": "焰联-远程站-5-3",
+    "key": "RR_P5_L3"
+  },
+  "RR_P5_L4": {
+    "en": "Rod's Fuel 'N Supplies",
+    "zh": "路德补给站",
+    "key": "RR_P5_L4"
+  },
+  "RR_P5_L4_CLINIC": {
+    "en": "Rod's Clinic",
+    "zh": "路德补给站诊所",
+    "key": "RR_P5_L4_Clinic"
+  },
+  "RR_P5_L5": {
+    "en": "Rat's Nest",
+    "zh": "鼠巢空间站",
+    "key": "RR_P5_L5"
+  },
+  "RR_P5_L5_CLINIC": {
+    "en": "Rat's Nest Clinic",
+    "zh": "鼠巢空间站诊所",
+    "key": "RR_P5_L5_Clinic"
+  },
+  "RR_P6_L2": {
+    "en": "PYAM-FARSTAT-6-2",
+    "zh": "焰联-远程站-6-2",
+    "key": "RR_P6_L2"
+  },
+  "RR_P6_L3": {
+    "en": "Endgame",
+    "zh": "终局空间站",
+    "key": "RR_P6_L3"
+  },
+  "RR_P6_L3_CLINIC": {
+    "en": "Endgame Clinic",
+    "zh": "终局空间站诊所",
+    "key": "RR_P6_L3_Clinic"
+  },
+  "RR_P6_L4": {
+    "en": "Dudley & Daughters",
+    "zh": "达德利父女空间站",
+    "key": "RR_P6_L4"
+  },
+  "RR_P6_L4_CLINIC": {
+    "en": "Dudley Clinic",
+    "zh": "达德利父女空间站诊所",
+    "key": "RR_P6_L4_Clinic"
+  },
+  "RR_P6_L5": {
+    "en": "Megumi Refueling",
+    "zh": "恩惠加油站",
+    "key": "RR_P6_L5"
+  },
+  "RR_P6_L5_CLINIC": {
+    "en": "Megumi Clinic",
+    "zh": "恩惠加油站诊所",
+    "key": "RR_P6_L5_Clinic"
+  },
+  "RR_P6_LEO_CLINIC": {
+    "en": "Ruin Clinic",
+    "zh": "废墟空间站诊所",
+    "key": "RR_P6_Clinic"
+  },
+  "RR_PYRO-STAN_JP1_CLINIC_1": {
+    "en": "Kel-To Rx Clinic",
+    "zh": "科途Rx诊所",
+    "key": "RR_Clinic"
+  },
+  "RR_PYRO_NYX_JP1_CLINIC": {
+    "en": "Nyx Gateway Clinic",
+    "zh": "尼克斯星门诊所",
+    "key": "Pyro_Nyx_JPStation_clinic"
+  },
+  "RR_STAN-MAGNUS_JP1_CLINIC": {
+    "en": "Magnus Gateway Clinic",
+    "zh": "马格努斯星门诊所",
+    "key": "Stanton_Magnus_JPStation_clinic"
+  },
+  "RR_STAN-PYRO_JP1_CLINIC": {
+    "en": "Pyro Gateway Clinic",
+    "zh": "派罗星门诊所",
+    "key": "Stanton_Pyro_JPStation_clinic"
+  },
+  "RR_STAN-TERRA_JP1_CLINIC": {
+    "en": "Terra Gateway Clinic",
+    "zh": "泰拉星门诊所",
+    "key": "Stanton_Terra_JPStation_clinic"
   },
   "Stanton1": {
     "en": "Hurston",
@@ -234,20 +1084,220 @@
     "zh": "艾瑞尔",
     "key": "Stanton1a"
   },
+  "Stanton1a_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S1A1",
+    "zh": "玛瑙 设施 S1A1",
+    "key": "Stanton1a_ASD_Delving_Facility_001"
+  },
+  "Stanton1a_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S1A2",
+    "zh": "玛瑙 设施 S1A2",
+    "key": "Stanton1a_ASD_Delving_Facility_002"
+  },
+  "Stanton1a_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S1A3",
+    "zh": "玛瑙 设施 S1A3",
+    "key": "Stanton1a_ASD_Delving_Facility_003"
+  },
+  "Stanton1a_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S1A4",
+    "zh": "玛瑙 设施 S1A4",
+    "key": "Stanton1a_ASD_Delving_Facility_004"
+  },
+  "Stanton1a_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S1A5",
+    "zh": "玛瑙 设施 S1A5",
+    "key": "Stanton1a_ASD_Delving_Facility_005"
+  },
+  "Stanton1a_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S1A6",
+    "zh": "玛瑙 设施 S1A6",
+    "key": "Stanton1a_ASD_Delving_Facility_006"
+  },
+  "Stanton1a_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S1A7",
+    "zh": "玛瑙 设施 S1A7",
+    "key": "Stanton1a_ASD_Delving_Facility_007"
+  },
+  "Stanton1a_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S1A8",
+    "zh": "玛瑙 设施 S1A8",
+    "key": "Stanton1a_ASD_Delving_Facility_008"
+  },
+  "Stanton1a_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S1A9",
+    "zh": "玛瑙 设施 S1A9",
+    "key": "Stanton1a_ASD_Delving_Facility_009"
+  },
+  "Stanton1a_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S1A10",
+    "zh": "玛瑙 设施 S1A10",
+    "key": "Stanton1a_ASD_Delving_Facility_010"
+  },
   "Stanton1b": {
     "en": "Aberdeen",
     "zh": "阿伯丁",
     "key": "Stanton1b"
+  },
+  "Stanton1b_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S1B1",
+    "zh": "玛瑙 设施 S1B1",
+    "key": "Stanton1b_ASD_Delving_Facility_001"
+  },
+  "Stanton1b_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S1B2",
+    "zh": "玛瑙 设施 S1B2",
+    "key": "Stanton1b_ASD_Delving_Facility_002"
+  },
+  "Stanton1b_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S1B3",
+    "zh": "玛瑙 设施 S1B3",
+    "key": "Stanton1b_ASD_Delving_Facility_003"
+  },
+  "Stanton1b_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S1B4",
+    "zh": "玛瑙 设施 S1B4",
+    "key": "Stanton1b_ASD_Delving_Facility_004"
+  },
+  "Stanton1b_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S1B5",
+    "zh": "玛瑙 设施 S1B5",
+    "key": "Stanton1b_ASD_Delving_Facility_005"
+  },
+  "Stanton1b_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S1B6",
+    "zh": "玛瑙 设施 S1B6",
+    "key": "Stanton1b_ASD_Delving_Facility_006"
+  },
+  "Stanton1b_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S1B7",
+    "zh": "玛瑙 设施 S1B7",
+    "key": "Stanton1b_ASD_Delving_Facility_007"
+  },
+  "Stanton1b_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S1B8",
+    "zh": "玛瑙 设施 S1B8",
+    "key": "Stanton1b_ASD_Delving_Facility_008"
+  },
+  "Stanton1b_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S1B9",
+    "zh": "玛瑙 设施 S1B9",
+    "key": "Stanton1b_ASD_Delving_Facility_009"
+  },
+  "Stanton1b_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S1B10",
+    "zh": "玛瑙 设施 S1B10",
+    "key": "Stanton1b_ASD_Delving_Facility_010"
   },
   "Stanton1c": {
     "en": "Magda",
     "zh": "玛格达",
     "key": "Stanton1c"
   },
+  "Stanton1c_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S1C1",
+    "zh": "玛瑙 设施 S1C1",
+    "key": "Stanton1c_ASD_Delving_Facility_001"
+  },
+  "Stanton1c_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S1C2",
+    "zh": "玛瑙 设施 S1C2",
+    "key": "Stanton1c_ASD_Delving_Facility_002"
+  },
+  "Stanton1c_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S1C3",
+    "zh": "玛瑙 设施 S1C3",
+    "key": "Stanton1c_ASD_Delving_Facility_003"
+  },
+  "Stanton1c_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S1C4",
+    "zh": "玛瑙 设施 S1C4",
+    "key": "Stanton1c_ASD_Delving_Facility_004"
+  },
+  "Stanton1c_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S1C5",
+    "zh": "玛瑙 设施 S1C5",
+    "key": "Stanton1c_ASD_Delving_Facility_005"
+  },
+  "Stanton1c_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S1C6",
+    "zh": "玛瑙 设施 S1C6",
+    "key": "Stanton1c_ASD_Delving_Facility_006"
+  },
+  "Stanton1c_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S1C7",
+    "zh": "玛瑙 设施 S1C7",
+    "key": "Stanton1c_ASD_Delving_Facility_007"
+  },
+  "Stanton1c_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S1C8",
+    "zh": "玛瑙 设施 S1C8",
+    "key": "Stanton1c_ASD_Delving_Facility_008"
+  },
+  "Stanton1c_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S1C9",
+    "zh": "玛瑙 设施 S1C9",
+    "key": "Stanton1c_ASD_Delving_Facility_009"
+  },
+  "Stanton1c_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S1C10",
+    "zh": "玛瑙 设施 S1C10",
+    "key": "Stanton1c_ASD_Delving_Facility_010"
+  },
   "Stanton1d": {
     "en": "Ita",
     "zh": "依塔",
     "key": "Stanton1d"
+  },
+  "Stanton1d_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S1D1",
+    "zh": "玛瑙 设施 S1D1",
+    "key": "Stanton1d_ASD_Delving_Facility_001"
+  },
+  "Stanton1d_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S1D2",
+    "zh": "玛瑙 设施 S1D2",
+    "key": "Stanton1d_ASD_Delving_Facility_002"
+  },
+  "Stanton1d_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S1D3",
+    "zh": "玛瑙 设施 S1D3",
+    "key": "Stanton1d_ASD_Delving_Facility_003"
+  },
+  "Stanton1d_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S1D4",
+    "zh": "玛瑙 设施 S1D4",
+    "key": "Stanton1d_ASD_Delving_Facility_004"
+  },
+  "Stanton1d_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S1D5",
+    "zh": "玛瑙 设施 S1D5",
+    "key": "Stanton1d_ASD_Delving_Facility_005"
+  },
+  "Stanton1d_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S1D6",
+    "zh": "玛瑙 设施 S1D6",
+    "key": "Stanton1d_ASD_Delving_Facility_006"
+  },
+  "Stanton1d_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S1D7",
+    "zh": "玛瑙 设施 S1D7",
+    "key": "Stanton1d_ASD_Delving_Facility_007"
+  },
+  "Stanton1d_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S1D8",
+    "zh": "玛瑙 设施 S1D8",
+    "key": "Stanton1d_ASD_Delving_Facility_008"
+  },
+  "Stanton1d_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S1D9",
+    "zh": "玛瑙 设施 S1D9",
+    "key": "Stanton1d_ASD_Delving_Facility_009"
+  },
+  "Stanton1d_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S1D10",
+    "zh": "玛瑙 设施 S1D10",
+    "key": "Stanton1d_ASD_Delving_Facility_010"
   },
   "Stanton2": {
     "en": "Crusader",
@@ -264,6 +1314,56 @@
     "zh": "赛琳",
     "key": "Stanton2a"
   },
+  "Stanton2a_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S2A1",
+    "zh": "玛瑙 设施 S2A1",
+    "key": "Stanton2a_ASD_Delving_Facility_001"
+  },
+  "Stanton2a_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S2A2",
+    "zh": "玛瑙 设施 S2A2",
+    "key": "Stanton2a_ASD_Delving_Facility_002"
+  },
+  "Stanton2a_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S2A3",
+    "zh": "玛瑙 设施 S2A3",
+    "key": "Stanton2a_ASD_Delving_Facility_003"
+  },
+  "Stanton2a_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S2A4",
+    "zh": "玛瑙 设施 S2A4",
+    "key": "Stanton2a_ASD_Delving_Facility_004"
+  },
+  "Stanton2a_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S2A5",
+    "zh": "玛瑙 设施 S2A5",
+    "key": "Stanton2a_ASD_Delving_Facility_005"
+  },
+  "Stanton2a_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S2A6",
+    "zh": "玛瑙 设施 S2A6",
+    "key": "Stanton2a_ASD_Delving_Facility_006"
+  },
+  "Stanton2a_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S2A7",
+    "zh": "玛瑙 设施 S2A7",
+    "key": "Stanton2a_ASD_Delving_Facility_007"
+  },
+  "Stanton2a_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S2A8",
+    "zh": "玛瑙 设施 S2A8",
+    "key": "Stanton2a_ASD_Delving_Facility_008"
+  },
+  "Stanton2a_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S2A9",
+    "zh": "玛瑙 设施 S2A9",
+    "key": "Stanton2a_ASD_Delving_Facility_009"
+  },
+  "Stanton2a_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S2A10",
+    "zh": "玛瑙 设施 S2A10",
+    "key": "Stanton2a_ASD_Delving_Facility_010"
+  },
   "Stanton2b": {
     "en": "Daymar",
     "zh": "代码尔",
@@ -274,10 +1374,105 @@
     "zh": "玛瑙 设施 S2B1",
     "key": "Stanton2b_ASD_Delving_Facility_001"
   },
+  "Stanton2b_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S2B2",
+    "zh": "玛瑙 设施 S2B2",
+    "key": "Stanton2b_ASD_Delving_Facility_002"
+  },
+  "Stanton2b_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S2B3",
+    "zh": "玛瑙 设施 S2B3",
+    "key": "Stanton2b_ASD_Delving_Facility_003"
+  },
+  "Stanton2b_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S2B4",
+    "zh": "玛瑙 设施 S2B4",
+    "key": "Stanton2b_ASD_Delving_Facility_004"
+  },
+  "Stanton2b_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S2B5",
+    "zh": "玛瑙 设施 S2B5",
+    "key": "Stanton2b_ASD_Delving_Facility_005"
+  },
+  "Stanton2b_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S2B6",
+    "zh": "玛瑙 设施 S2B6",
+    "key": "Stanton2b_ASD_Delving_Facility_006"
+  },
+  "Stanton2b_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S2B7",
+    "zh": "玛瑙 设施 S2B7",
+    "key": "Stanton2b_ASD_Delving_Facility_007"
+  },
+  "Stanton2b_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S2B8",
+    "zh": "玛瑙 设施 S2B8",
+    "key": "Stanton2b_ASD_Delving_Facility_008"
+  },
+  "Stanton2b_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S2B9",
+    "zh": "玛瑙 设施 S2B9",
+    "key": "Stanton2b_ASD_Delving_Facility_009"
+  },
+  "Stanton2b_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S2B10",
+    "zh": "玛瑙 设施 S2B10",
+    "key": "Stanton2b_ASD_Delving_Facility_010"
+  },
   "Stanton2c": {
     "en": "Yela",
     "zh": "耶拉",
     "key": "Stanton2c"
+  },
+  "Stanton2c_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S2C1",
+    "zh": "玛瑙 设施 S2C1",
+    "key": "Stanton2c_ASD_Delving_Facility_001"
+  },
+  "Stanton2c_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S2C2",
+    "zh": "玛瑙 设施 S2C2",
+    "key": "Stanton2c_ASD_Delving_Facility_002"
+  },
+  "Stanton2c_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S2C3",
+    "zh": "玛瑙 设施 S2C3",
+    "key": "Stanton2c_ASD_Delving_Facility_003"
+  },
+  "Stanton2c_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S2C4",
+    "zh": "玛瑙 设施 S2C4",
+    "key": "Stanton2c_ASD_Delving_Facility_004"
+  },
+  "Stanton2c_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S2C5",
+    "zh": "玛瑙 设施 S2C5",
+    "key": "Stanton2c_ASD_Delving_Facility_005"
+  },
+  "Stanton2c_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S2C6",
+    "zh": "玛瑙 设施 S2C6",
+    "key": "Stanton2c_ASD_Delving_Facility_006"
+  },
+  "Stanton2c_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S2C7",
+    "zh": "玛瑙 设施 S2C7",
+    "key": "Stanton2c_ASD_Delving_Facility_007"
+  },
+  "Stanton2c_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S2C8",
+    "zh": "玛瑙 设施 S2C8",
+    "key": "Stanton2c_ASD_Delving_Facility_008"
+  },
+  "Stanton2c_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S2C9",
+    "zh": "玛瑙 设施 S2C9",
+    "key": "Stanton2c_ASD_Delving_Facility_009"
+  },
+  "Stanton2c_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S2C10",
+    "zh": "玛瑙 设施 S2C10",
+    "key": "Stanton2c_ASD_Delving_Facility_010"
   },
   "Stanton3": {
     "en": "ArcCorp",
@@ -294,10 +1489,110 @@
     "zh": "莉瑞雅",
     "key": "Stanton3a"
   },
+  "Stanton3a_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S3A1",
+    "zh": "玛瑙 设施 S3A1",
+    "key": "Stanton3a_ASD_Delving_Facility_001"
+  },
+  "Stanton3a_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S3A2",
+    "zh": "玛瑙 设施 S3A2",
+    "key": "Stanton3a_ASD_Delving_Facility_002"
+  },
+  "Stanton3a_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S3A3",
+    "zh": "玛瑙 设施 S3A3",
+    "key": "Stanton3a_ASD_Delving_Facility_003"
+  },
+  "Stanton3a_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S3A4",
+    "zh": "玛瑙 设施 S3A4",
+    "key": "Stanton3a_ASD_Delving_Facility_004"
+  },
+  "Stanton3a_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S3A5",
+    "zh": "玛瑙 设施 S3A5",
+    "key": "Stanton3a_ASD_Delving_Facility_005"
+  },
+  "Stanton3a_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S3A6",
+    "zh": "玛瑙 设施 S3A6",
+    "key": "Stanton3a_ASD_Delving_Facility_006"
+  },
+  "Stanton3a_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S3A7",
+    "zh": "玛瑙 设施 S3A7",
+    "key": "Stanton3a_ASD_Delving_Facility_007"
+  },
+  "Stanton3a_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S3A8",
+    "zh": "玛瑙 设施 S3A8",
+    "key": "Stanton3a_ASD_Delving_Facility_008"
+  },
+  "Stanton3a_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S3A9",
+    "zh": "玛瑙 设施 S3A9",
+    "key": "Stanton3a_ASD_Delving_Facility_009"
+  },
+  "Stanton3a_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S3A10",
+    "zh": "玛瑙 设施 S3A10",
+    "key": "Stanton3a_ASD_Delving_Facility_010"
+  },
   "Stanton3b": {
     "en": "Wala",
     "zh": "瓦菈",
     "key": "Stanton3b"
+  },
+  "Stanton3b_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S3B1",
+    "zh": "玛瑙 设施 S3B1",
+    "key": "Stanton3b_ASD_Delving_Facility_001"
+  },
+  "Stanton3b_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S3B2",
+    "zh": "玛瑙 设施 S3B2",
+    "key": "Stanton3b_ASD_Delving_Facility_002"
+  },
+  "Stanton3b_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S3B3",
+    "zh": "玛瑙 设施 S3B3",
+    "key": "Stanton3b_ASD_Delving_Facility_003"
+  },
+  "Stanton3b_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S3B4",
+    "zh": "玛瑙 设施 S3B4",
+    "key": "Stanton3b_ASD_Delving_Facility_004"
+  },
+  "Stanton3b_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S3B5",
+    "zh": "玛瑙 设施 S3B5",
+    "key": "Stanton3b_ASD_Delving_Facility_005"
+  },
+  "Stanton3b_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S3B6",
+    "zh": "玛瑙 设施 S3B6",
+    "key": "Stanton3b_ASD_Delving_Facility_006"
+  },
+  "Stanton3b_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S3B7",
+    "zh": "玛瑙 设施 S3B7",
+    "key": "Stanton3b_ASD_Delving_Facility_007"
+  },
+  "Stanton3b_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S3B8",
+    "zh": "玛瑙 设施 S3B8",
+    "key": "Stanton3b_ASD_Delving_Facility_008"
+  },
+  "Stanton3b_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S3B9",
+    "zh": "玛瑙 设施 S3B9",
+    "key": "Stanton3b_ASD_Delving_Facility_009"
+  },
+  "Stanton3b_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S3B10",
+    "zh": "玛瑙 设施 S3B10",
+    "key": "Stanton3b_ASD_Delving_Facility_010"
   },
   "Stanton4": {
     "en": "microTech",
@@ -314,15 +1609,165 @@
     "zh": "卡利俄佩",
     "key": "Stanton4a"
   },
+  "Stanton4a_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S4A1",
+    "zh": "玛瑙 设施 S4A1",
+    "key": "Stanton4a_ASD_Delving_Facility_001"
+  },
+  "Stanton4a_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S4A2",
+    "zh": "玛瑙 设施 S4A2",
+    "key": "Stanton4a_ASD_Delving_Facility_002"
+  },
+  "Stanton4a_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S4A3",
+    "zh": "玛瑙 设施 S4A3",
+    "key": "Stanton4a_ASD_Delving_Facility_003"
+  },
+  "Stanton4a_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S4A4",
+    "zh": "玛瑙 设施 S4A4",
+    "key": "Stanton4a_ASD_Delving_Facility_004"
+  },
+  "Stanton4a_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S4A5",
+    "zh": "玛瑙 设施 S4A5",
+    "key": "Stanton4a_ASD_Delving_Facility_005"
+  },
+  "Stanton4a_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S4A6",
+    "zh": "玛瑙 设施 S4A6",
+    "key": "Stanton4a_ASD_Delving_Facility_006"
+  },
+  "Stanton4a_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S4A7",
+    "zh": "玛瑙 设施 S4A7",
+    "key": "Stanton4a_ASD_Delving_Facility_007"
+  },
+  "Stanton4a_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S4A8",
+    "zh": "玛瑙 设施 S4A8",
+    "key": "Stanton4a_ASD_Delving_Facility_008"
+  },
+  "Stanton4a_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S4A9",
+    "zh": "玛瑙 设施 S4A9",
+    "key": "Stanton4a_ASD_Delving_Facility_009"
+  },
+  "Stanton4a_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S4A10",
+    "zh": "玛瑙 设施 S4A10",
+    "key": "Stanton4a_ASD_Delving_Facility_010"
+  },
   "Stanton4b": {
     "en": "Clio",
     "zh": "克利俄",
     "key": "Stanton4b"
   },
+  "Stanton4b_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S4B1",
+    "zh": "玛瑙 设施 S4B1",
+    "key": "Stanton4b_ASD_Delving_Facility_001"
+  },
+  "Stanton4b_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S4B2",
+    "zh": "玛瑙 设施 S4B2",
+    "key": "Stanton4b_ASD_Delving_Facility_002"
+  },
+  "Stanton4b_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S4B3",
+    "zh": "玛瑙 设施 S4B3",
+    "key": "Stanton4b_ASD_Delving_Facility_003"
+  },
+  "Stanton4b_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S4B4",
+    "zh": "玛瑙 设施 S4B4",
+    "key": "Stanton4b_ASD_Delving_Facility_004"
+  },
+  "Stanton4b_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S4B5",
+    "zh": "玛瑙 设施 S4B5",
+    "key": "Stanton4b_ASD_Delving_Facility_005"
+  },
+  "Stanton4b_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S4B6",
+    "zh": "玛瑙 设施 S4B6",
+    "key": "Stanton4b_ASD_Delving_Facility_006"
+  },
+  "Stanton4b_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S4B7",
+    "zh": "玛瑙 设施 S4B7",
+    "key": "Stanton4b_ASD_Delving_Facility_007"
+  },
+  "Stanton4b_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S4B8",
+    "zh": "玛瑙 设施 S4B8",
+    "key": "Stanton4b_ASD_Delving_Facility_008"
+  },
+  "Stanton4b_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S4B9",
+    "zh": "玛瑙 设施 S4B9",
+    "key": "Stanton4b_ASD_Delving_Facility_009"
+  },
+  "Stanton4b_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S4B10",
+    "zh": "玛瑙 设施 S4B10",
+    "key": "Stanton4b_ASD_Delving_Facility_010"
+  },
   "Stanton4c": {
     "en": "Euterpe",
     "zh": "欧忒耳佩",
     "key": "Stanton4c"
+  },
+  "Stanton4c_ASD_Delve_Facility_001": {
+    "en": "Onyx Facility S4C1",
+    "zh": "玛瑙 设施 S4C1",
+    "key": "Stanton4c_ASD_Delving_Facility_001"
+  },
+  "Stanton4c_ASD_Delve_Facility_002": {
+    "en": "Onyx Facility S4C2",
+    "zh": "玛瑙 设施 S4C2",
+    "key": "Stanton4c_ASD_Delving_Facility_002"
+  },
+  "Stanton4c_ASD_Delve_Facility_003": {
+    "en": "Onyx Facility S4C3",
+    "zh": "玛瑙 设施 S4C3",
+    "key": "Stanton4c_ASD_Delving_Facility_003"
+  },
+  "Stanton4c_ASD_Delve_Facility_004": {
+    "en": "Onyx Facility S4C4",
+    "zh": "玛瑙 设施 S4C4",
+    "key": "Stanton4c_ASD_Delving_Facility_004"
+  },
+  "Stanton4c_ASD_Delve_Facility_005": {
+    "en": "Onyx Facility S4C5",
+    "zh": "玛瑙 设施 S4C5",
+    "key": "Stanton4c_ASD_Delving_Facility_005"
+  },
+  "Stanton4c_ASD_Delve_Facility_006": {
+    "en": "Onyx Facility S4C6",
+    "zh": "玛瑙 设施 S4C6",
+    "key": "Stanton4c_ASD_Delving_Facility_006"
+  },
+  "Stanton4c_ASD_Delve_Facility_007": {
+    "en": "Onyx Facility S4C7",
+    "zh": "玛瑙 设施 S4C7",
+    "key": "Stanton4c_ASD_Delving_Facility_007"
+  },
+  "Stanton4c_ASD_Delve_Facility_008": {
+    "en": "Onyx Facility S4C8",
+    "zh": "玛瑙 设施 S4C8",
+    "key": "Stanton4c_ASD_Delving_Facility_008"
+  },
+  "Stanton4c_ASD_Delve_Facility_009": {
+    "en": "Onyx Facility S4C9",
+    "zh": "玛瑙 设施 S4C9",
+    "key": "Stanton4c_ASD_Delving_Facility_009"
+  },
+  "Stanton4c_ASD_Delve_Facility_010": {
+    "en": "Onyx Facility S4C10",
+    "zh": "玛瑙 设施 S4C10",
+    "key": "Stanton4c_ASD_Delving_Facility_010"
   },
   "StantonSolarSystem": {
     "en": "Stanton System",
@@ -333,5 +1778,20 @@
     "en": "Stanton",
     "zh": "斯坦顿",
     "key": "StantonStar"
+  },
+  "TheCollectorAsteroid_Stanton1": {
+    "en": "Wikelo Emporium Dasi Station",
+    "zh": "维克洛百货 达西站",
+    "key": "Collector_Station_01_Name"
+  },
+  "TheCollectorAsteroid_Stanton2": {
+    "en": "Wikelo Emporium Selo Station",
+    "zh": "维克洛百货 赛洛站",
+    "key": "Collector_Station_02_Name"
+  },
+  "TheCollectorAsteroid_Stanton4": {
+    "en": "Wikelo Emporium Kinga Station",
+    "zh": "维克洛百货 金加站",
+    "key": "Collector_Station_03_Name"
   }
 }

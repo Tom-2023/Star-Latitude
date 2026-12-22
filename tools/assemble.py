@@ -35,12 +35,12 @@ def checked_apk():
 
 
 def assemble(name, android):
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,63}', name):
-        raise ValueError('Use a fresh folder name containing only letters, digits and hyphens.')
+    if not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]|\.(?=[A-Za-z0-9])){0,63}', name):
+        raise ValueError('Use a new name with letters, numbers, dots or hyphens.')
     dist = OUT/name
     if OUT.is_symlink() or not dist.resolve().is_relative_to(BASE) or dist.exists():
         raise FileExistsError('Select a fresh directory inside out/ with --name')
-    for f in (WIN/'Star Latitude.exe', WIN/'resources/app.asar',
+    for f in (WIN/'Star Latitude.exe', WIN/'resources/app.asar', WIN/'resources/StarLatitude.Update.exe',
               APP/'assets/icon.png', APP/'src/panel-session.cjs',
               APP/'node_modules/qrcode-terminal/package.json', APP/'node_modules/ws/package.json'):
         if not f.is_file():
@@ -49,8 +49,12 @@ def assemble(name, android):
     shutil.copytree(WIN, dist)
     target = dist/'Instruments/runtime/resources/app'
     target.mkdir(parents=True)
-    for name in ('package.json','package-lock.json'):
-        shutil.copy2(APP/name, target/name)
+    for manifest in ('package.json','package-lock.json'):
+        shutil.copy2(APP/manifest, target/manifest)
+    pkg = json.loads((target/'package.json').read_text(encoding='utf8'))
+    pkg.update(name='star-latitude-instruments', productName='Star Latitude Panels', description='Instrument displays based on MERIDIAN 1.2')
+    pkg.pop('scripts', None)
+    (target/'package.json').write_text(json.dumps(pkg,indent=2)+'\n',encoding='utf8')
     ignored = shutil.ignore_patterns('.git', '.env*', '.npmrc', '*.log', '*.key', '*.keystore',
                                     '*.p12', '*.jks', '*.keypass', '.cache', '.bin')
     for name in ('src', 'assets', 'licenses'):
@@ -69,13 +73,15 @@ def assemble(name, android):
             raise FileNotFoundError(src)
         shutil.copytree(src, target/name, ignore=shutil.ignore_patterns('node_modules','.npmrc','.git','*.log'))
     notes = dist/'Notices'
-    for filename in ('LICENSE', 'LICENSE-Star-Latitude', 'NOTICE', 'SOURCES.md', 'docs/MODIFICATIONS.md',
+    for filename in ('LICENSE', 'LICENSE-Star-Latitude', 'NOTICE', 'SOURCES.md', 'CHANGELOG.md', 'docs/MODIFICATIONS.md', 'docs/USAGE.md', 'docs/VEHICLES.md', 'docs/UPDATES.md', 'docs/TESTING.md',
+                     'star-big-title-0.3.0/sdk/LICENSE', 'star-big-title-0.3.0/sdk/NOTICE',
                      'star-big-title-0.3.0/LICENSE', 'star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt',
                      'star-big-title-0.3.0/src/settings/LICENSES.txt',
                      'MERIDIAN-1.2/LICENSE', 'MERIDIAN-1.2/NOTICE', 'MERIDIAN-1.2/TRADEMARK.md',
                      'MERIDIAN-1.2/THIRD_PARTY.md', 'tools/clock.py'):
         (notes/filename).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(BASE/filename, notes/filename)
+    shutil.copy2(BASE/'docs/READ-FIRST.txt', dist/'先读我 - Read me.txt')
     shutil.copytree(BASE/'reference/VerseTime', notes/'reference/VerseTime')
     if verified:
         shutil.copy2(OUT/APK, dist/APK)

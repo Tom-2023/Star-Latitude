@@ -1,11 +1,10 @@
-"""Convert the bundled VerseTime CSV data for both displays. GPLv3, see reference/VerseTime/LICENSE."""
 import csv
 import json
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent
-target = root / 'star-big-title-0.3.0/src/data'
-reference = root / 'reference/VerseTime/data'
+root = Path(__file__).resolve().parent.parent/'local-inputs'
+target = root.parent / 'star-big-title-0.3.0/src/data'
+reference = root.parent / 'reference/VerseTime/data'
 
 def csv_read(name):
     return list(csv.DictReader((reference / name).open(encoding='utf-8-sig')))
@@ -31,5 +30,5 @@ for row in csv_read('locations.csv'):
         continue
 (target/'verse-time-data.json').write_text(json.dumps(dict(bodies=bodies,places=places),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 
-sky = root/'MERIDIAN-1.2/app/src/telemetry'
-(sky/'clock-table.cjs').write_text('// Converted 2026-12-22 by Star Latitude from VerseTime. See VERSE-TIME-LICENSE.txt\nmodule.exports='+ (target/'verse-time-data.json').read_text(encoding='utf-8')+';\n',encoding='utf-8',newline='\n')
+sky = root.parent/'MERIDIAN-1.2/app/src/telemetry'
+(sky/'clock-table.cjs').write_text('// VerseTime. See VERSE-TIME-LICENSE.txt\nmodule.exports='+ (target/'verse-time-data.json').read_text(encoding='utf-8')+';\n',encoding='utf-8')

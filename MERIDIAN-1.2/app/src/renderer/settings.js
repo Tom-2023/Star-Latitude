@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const form=document.getElementById('form'),input=document.getElementById('key'),result=document.getElementById('result');
 async function change(automatic){

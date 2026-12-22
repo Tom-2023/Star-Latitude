@@ -24,20 +24,7 @@ if sha(zxing)!='8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82
 exe=lambda n:n+('.exe' if os.name=='nt' else '')
 java=jdk/exe('java')
 aapt=tools/exe('aapt2')
-def rel(p):
-    # Some Windows aapt2 versions cannot open absolute paths containing Chinese.
-    try:
-        name = os.path.relpath(p, work)
-        if name.isascii():
-            return name
-    except ValueError:
-        pass  # SDK on another drive
-    if str(p).isascii():
-        return str(p)
-    if p == api:
-        shutil.copyfile(api, work/'android.jar')
-        return 'android.jar'
-    raise ValueError('Expected a relative project resource path')
+def rel(p):return str(p.resolve())
 run(aapt,'compile','--dir',rel(here/'res'),'-o','res.zip')
 run(aapt,'link','-I',rel(api),'--manifest',rel(here/'AndroidManifest.xml'),'--java','gen','-A',rel(here/'assets'),'-o','base.apk','res.zip')
 run(jdk/exe('javac'),'-source','11','-target','11','-encoding','UTF-8','-g:none','-classpath',os.pathsep.join(map(str,[api,zxing])),'-d',classes,*list((here/'src').rglob('*.java')),*list(gen.rglob('*.java')))

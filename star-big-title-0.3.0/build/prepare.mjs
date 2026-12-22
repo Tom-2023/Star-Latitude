@@ -3,12 +3,9 @@ import { Resvg } from '@resvg/resvg-js'
 import pngToIco from 'png-to-ico'
 import fs from 'node:fs'
 
+if(process.platform==='win32')await import('./build-updater.cjs')
 const dir = 'src/settings/'
-const audio = fs.readFileSync('src/overlay.html','utf8')
-const original = audio.includes('src="arrival.wav"') && fs.existsSync('src/arrival.wav')
-const tactical = !audio.includes('data-local-tactical') && ['short','long'].every(k=>fs.existsSync('src/tactical-02-'+k+'.wav'))
 await build({entryPoints:[dir+'view.js'],bundle:true,format:'esm',outfile:dir+'bundle.js',
-  define:{ HAS_ARRIVAL_SOUND:String(original), HAS_TACTICAL_SOUND:String(tactical) },
   legalComments:'inline',minify:true,target:'chrome140'})
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
 <rect width="100" height="100" rx="20" fill="#081722"/>

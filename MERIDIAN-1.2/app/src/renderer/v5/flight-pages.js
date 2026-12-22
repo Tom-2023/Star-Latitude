@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const FlightPages=(()=>{
  const phases={sunrise:'日出 SUNRISE',sunset:'日落 SUNSET',morning:'上午 AM',noon:'正午 NOON',afternoon:'午后 PM',evening:'傍晚 EVE',night:'夜间 NIGHT',dawn:'黎明 DAWN',dusk:'暮光 DUSK',polarDay:'极昼 POLAR DAY',polarNight:'极夜 POLAR NIGHT'};
@@ -31,20 +31,22 @@ const FlightPages=(()=>{
   job.onclick=()=>{const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}};
   end.firstChild.onclick=()=>job.click();
   job.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();job.click()}};
+  const showTabs=visible=>{tabs.hidden=!visible;n.mode.setAttribute('aria-expanded',String(!!visible))};
   {
+   showTabs(false);
    n.mode.setAttribute('role','button');n.mode.tabIndex=0;n.mode.title='切换仪表页 / PAGES';
-   n.mode.onclick=()=>{tabs.hidden=!tabs.hidden;n.mode.setAttribute('aria-expanded',String(!tabs.hidden))};
+   n.mode.onclick=()=>showTabs(tabs.hidden);
    n.mode.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();n.mode.click()}};
-   host.addEventListener('click',e=>{if(!tabs.hidden&&!tabs.contains(e.target)&&!n.mode.contains(e.target))tabs.hidden=true});
-   document.addEventListener('keydown',e=>{if(e.key==='Escape')tabs.hidden=true})
+   host.addEventListener('click',e=>{if(!tabs.hidden&&!tabs.contains(e.target)&&!n.mode.contains(e.target))showTabs(false)});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')showTabs(false)})
   }
   const shortcuts=[...power.querySelectorAll('[data-circuit]')],indicators=[...power.querySelectorAll('[data-led]')];
-  for(const b of shortcuts)b.onclick=()=>FlightDeck.press(b.dataset.circuit);
+  for(const b of shortcuts){FlightDeck.guardGesture(b,b.dataset.circuit);b.onclick=()=>FlightDeck.press(b.dataset.circuit)}
   const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
   let page='home',side='nav',phase='',lastModel=null,drag=null,signature='';
   const view=(p,manual=true)=>{
    if(!pages.includes(p)&&p!=='work')return;
-   tabs.hidden=true;page=p;side=p==='combat'||p==='flight'?'power':'nav';
+   showTabs(false);page=p;side=p==='combat'||p==='flight'?'power':'nav';
    if(manual)render();
   };
   const ops=Operations.mount(host,()=>view('home'));
@@ -139,7 +141,8 @@ const FlightPages=(()=>{
      const key=b.dataset.circuit,prop=key==='power'?'main':key,lit=p[prop],s=FlightDeck.state(key,lit);
      b.dataset.state=s;
      const enabled=FlightDeck.enabled(m,key);
-     b.setAttribute('aria-disabled',String(!enabled));b.setAttribute('aria-pressed',String(lit===true));
+     b.disabled=s==='pending'||s==='sent';
+     b.setAttribute('aria-disabled',String(!enabled||b.disabled));b.setAttribute('aria-pressed',String(lit===true));
      write(b.querySelector('strong'),s==='pending'?'…':status(lit));
     }
     for(const el of indicators){

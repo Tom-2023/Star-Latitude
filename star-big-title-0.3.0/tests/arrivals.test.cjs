@@ -94,3 +94,45 @@ test('mission cards show body then site, never attribute an unrelated contract o
  assert.equal(data.nextCard.mission.title,title)
  assert.equal(missionCards(lev,{},'both',{}),null)
 })
+test('one Delta visit, five separate chances to announce, no cooldown re-announcement',()=>{
+ const delta=at('AsteroidClusterBase_Nyx_Social_Keeger_002')
+ const log=[],n=proximity((event,id)=>log.push([event,id])),d=new ArrivalDetector(60),g=groupArrival(),shown=[]
+ const read=(path,t)=>{
+  const f=sample(path,idle,{ship:null})
+  const hit=n.read(f,g(f,d.next(f,t),t),t)
+  if(hit)shown.push(hit.id)
+ }
+ // Reproduce the observed title intervals with a system-only trip in each lift.
+ for(const seconds of [0,127,202,270,463]){
+  const t=(seconds+20)*1000
+  for(const off of [-7000,-6400])read([base],t+off)
+  for(const off of [-600,0])read([base,delta],t+off)
+ }
+ assert.deepEqual(shown,[delta.id]);assert.equal(log.filter(z=>z[0]==='station-repeat').length,4)
+ assert.equal(n.replay(base,[base],600000).id,delta.id)
+ assert.equal(n.read(sample([base],idle,{ship:null}),{id:'level_Social',display_name:'People’s Service Station Delta'},600001),undefined)
+ const alpha=at('AsteroidClusterBase_Nyx_Social_Keeger_001')
+ assert.equal(n.read(sample([base,alpha]),alpha,600100).id,alpha.id)
+ assert.equal(n.read(sample([base,delta]),delta,601000).id,delta.id)
+})
+test('visits release for an actual departure, a new session, death, or a different system',()=>{
+ const site=at('AsteroidClusterBase_Nyx_Social_Keeger_002'),n=proximity()
+ const home=sample([base,site]),visit=t=>n.read(home,site,t)
+ assert.ok(visit(0));assert.equal(visit(65000),undefined)
+ n.read(sample([base],idle,{speed_m_s:60}),null,70000)
+ n.read(sample([base],idle,{speed_m_s:63}),null,90999)
+ assert.ok(visit(92000))
+ n.read(sample([base],travel),null,94000);assert.ok(visit(95700))
+ n.read(sample([base],idle,{game_events:['GAME_EVENT_ACTOR_DEAD']}),null,96000)
+ assert.ok(visit(97000))
+ n.read(sample([st]),null,99000);assert.ok(visit(100000))
+ n.clear();assert.ok(visit(105000))
+})
+test('station ID equivalence is limited to known corresponding places',()=>{
+ const pyl=at('PyroSolarSystem');
+ for(const [site,root,alias] of [['GrimHEX',st,'Green Imperial Housing Exchange'],['RR_CRU_LEO',st,'赤天使空间站'],['RR_P6_LEO',pyl,'Ruin Station'],['RR_P2_L4',pyl,'Checkmate Station']]){
+  const n=proximity(),p=at(site),f=sample([root,p])
+  assert.ok(n.read(f,p,0))
+  assert.equal(n.read(f,{id:'local_area',display_name:alias},67000),undefined,site)
+ }
+})

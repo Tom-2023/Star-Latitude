@@ -8,7 +8,18 @@
 .location-group[data-style=original] .title-clock b{font-size:1.23em}
 .location-group:is([data-style=military],[data-style=cinematic]){display:grid!important;align-items:center;grid-template-areas:"meta meta meta" "main badge badge" "sub sub time" "details details details";grid-template-columns:auto auto 1fr;width:max-content;text-align:left!important;isolation:isolate;text-shadow:0 .06em .34em #000b}
 .location-group:is([data-style=military],[data-style=cinematic])[hidden]{display:none!important}
-.location-group[data-style=cinematic]::before{position:absolute;content:"";inset:-2.5em -3em -2.5em -2em;background:linear-gradient(90deg,#060e18a1,transparent);mask-image:linear-gradient(0deg,transparent,#000 23%,#000 81%,transparent);z-index:-1}
+/* B uses the display's edge instead of a rectangle travelling with the text.
+   Both ends and the vertical falloff fade to zero without a hard seam. */
+.location-group[data-style=cinematic]::before{
+ position:absolute;content:"";pointer-events:none;z-index:-1;
+ inset:-7em 0 -7em calc(-2px - var(--edge-start,0px));
+ background:radial-gradient(ellipse 100% 50% at 0 50%,rgba(3,13,23,.22) 0%,rgba(3,13,23,.204) 17%,rgba(3,13,23,.149) 39%,rgba(3,13,23,.072) 66%,rgba(3,13,23,.016) 86%,rgba(3,13,23,0) 100%);
+}
+.location-group[data-style=cinematic] :is(.location-main,.location-sub,.task-label,.intel-label){translate:var(--ink-align,0px) 0}
+.location-group[data-style=cinematic] :is(.task-label,.intel-label){flex:none;inline-size:12.8em;white-space:nowrap}
+.location-group[data-style=cinematic] :is(.title-clock,.title-meta,.title-intel){text-shadow:0 1px 2px #010811b5,0 0 .45em #020d198c}
+.location-group[data-style=cinematic] .maker-logo{filter:brightness(0) invert(1) drop-shadow(0 .045em .19em #04132299)}
+
 .location-group .title-meta{grid-area:meta;display:flex;gap:1.15em;align-items:center;color:var(--pale);font:600 .92em/1 var(--mono);letter-spacing:.13em;padding-bottom:.95em;border-bottom:1px solid #ccefff88;margin-bottom:.55em;white-space:nowrap}
 .title-meta .title-notch{width:.86em;height:.86em;background:var(--wire);clip-path:polygon(0 0,100% 0,100% 70%,65% 100%,0 100%)}
 .title-meta .title-route{margin-left:auto;letter-spacing:.16em}

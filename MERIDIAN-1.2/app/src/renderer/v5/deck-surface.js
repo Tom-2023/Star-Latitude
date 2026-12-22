@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude. Original schematic vector drawings. Doors and fittings are authored separately
 // from the decorative hull, with starboard up and the bow to the left on the landscape plan.
@@ -38,7 +38,7 @@ const DeckSurface=(()=>{
  const t=(x,y,c,content,anchor='middle',attrs='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+c+'" '+attrs+'>'+esc(content)+'</text>';
  const shipTint=(key)=>colors[DeckIndex.keys[key]?.[2]]||'base';
  function sheet(){
-  const r={rooms:[],surface:'',furniture:'',doors:'',geometry:'',ann:[],sources:[],summary:[],bw:1200,bh:490};
+  const r={rooms:[],surface:'',furniture:'',doors:'',geometry:'',ann:[],sources:[],summary:[],bw:1200,bh:490,tags:{},masks:{},compact:[],vertical:{},tones:{},pinsOnly:[],unlabelled:[]};
   r.add=(k,d,x,y,zh,en,symbol,cls)=>{r.rooms.push({k,d,x,y,zh,en,symbol,cls:cls||shipTint(k)});return r};
   r.pin=(k,x,y,zh,en,side='middle',color)=>r.ann.push({k,x,y,zh,en,side,cls:color||shipTint(k)});
   return r
@@ -46,6 +46,7 @@ const DeckSurface=(()=>{
  function galaxy(view,i){
   const d=sheet(),low=i===1,med=view.kit==='medical',cargo=view.kit==='cargo';
   d.bw=1240;d.bh=498;
+  d.galaxy=true;
   // Hull silhouette is diagrammatic. Thin double walls represent adjacent decks and service space.
   d.outline='M32 232L96 200 200 160 390 101 479 91 543 74 722 35 762 34 783 19H866L895 40H947L984 68H1026L1000 23H1085L1149 96 1201 116V173L1160 190V308L1201 325V382L1149 402 1085 475H1000L1026 430H984L947 458H895L866 479H783L762 464 722 463 543 424 479 407 390 397 200 338 96 298 32 266Z';
   const wing=path('M181 173L389 114 600 85 767 43H882L943 61 1013 102H1130L1184 128V156L1150 175M390 114L475 147M466 101L521 132 692 95 718 62M806 43L873 83H929L973 105M998 73L1027 83 1053 113M1026 38H1075L1128 101H1062ZM79 231L158 199M624 100L852 62','ds-plate')+
@@ -57,18 +58,28 @@ const DeckSurface=(()=>{
   const main='M454 211H570V161H767L799 137H939V361H799L767 337H570V287H454Z';
   if(low){
    d.surface=path(main,'ds-ghost')+ready;
-   d.add('control',square(138,182,144,134,10),211,236,'炮控席','GUNNERY','control','amber');
+   d.add('controlS',square(143,186,138,61,7),212,212,'右炮控','STBD','control','amber');
+   d.add('controlP',square(143,251,138,61,7),212,279,'左炮控','PORT','control','amber');
+   d.compact.push('controlP','controlS');
    d.add('engineering',eng,392,217,'工程舱','ENGINEERING','engine');
    d.add('outer','M503 228H538L550 240V258L538 270H503Z',526,250,'出舱梯','ENTRY LIFT','lift','exit');
    d.add('readyS','M878 165V116H906L920 102H996L1023 118V165Z',952,131,'机库整备室','READY ROOM','arm');
    d.add('readyP','M878 333V382H906L920 396H996L1023 380V333Z',952,362,'机库整备室','READY ROOM','arm');
-   d.add('hangar',hangar,957,219,'机库','HANGAR','hangar','bay');
+   d.add('hangar',hangar,962,258,'机库','HANGAR','hangar','base');
+   d.add('gridS',square(876,172,170,27,4),960,185,'右舷货格','STBD GRID','cargo','bay');
+   d.add('gridP',square(876,299,170,27,4),960,312,'左舷货格','PORT GRID','cargo','bay');
+   d.unlabelled.push('gridS','gridP');
+   d.tags.grid='stores';d.tags.hangar='bay';
+   d.tags.readyS=d.tags.readyP='ready';
+   d.info={gridS:['机库右舷货格 32 SCU，中央保留停机区。','32 SCU along the starboard wall. Keep the centre clear.'],
+    gridP:['机库左舷货格 32 SCU，中央保留停机区。','32 SCU along the port wall. Keep the centre clear.'],
+    hangar:['中央为停机区。两侧货格合计 64 SCU，独立于可换模块。','Landing area in the centre. Two cargo strips provide 64 SCU apart from the centre module.']};
    d.add('baydoor','M1055 194H1080L1093 210V288L1080 304H1055Z',1072,249,'尾门','AFT DOOR','exit','exit');
    d.pin('baydoor',1118,244,'尾门','AFT DOOR','start','exit');
    d.pin('outer',424,391,'出舱电梯','ENTRY LIFT','middle','exit');
-   d.pin('grid',1089,386,'货格','CARGO GRID','start','bay');
-   d.furniture+=path('M525 274V346L424 374M1029 316L1065 352 1085 365','ds-call')+many(3,j=>pallet(890+j*52,301,42,23))+
-    path('M897 185H888V201M1031 185H1040V201M897 291H888V275M1031 291H1040V275','ds-parking')+
+   d.pin('grid',1089,386,'货格 64','64 SCU','start','bay');
+   d.furniture+=path('M525 274V346L424 374M1029 316L1065 352 1085 365','ds-call')+many(4,j=>pallet(880+j*41,302,37,21)+pallet(880+j*41,175,37,21))+
+    path('M902 207H888V221M1026 207H1040V221M902 291H888V277M1026 291H1040V277','ds-parking')+
     many(2,j=>'<g transform="translate(0 '+(j?498:0)+') scale(1 '+(j?-1:1)+')">'+
      panel(316,194)+panel(469,172)+path('M175 203H222M175 210H206M318 161L469 139M603 44H756','ds-stitch')+
      rect(883,134,10,19,'ds-rack',2)+rect(1005,134,9,19,'ds-rack',2)+'</g>')+
@@ -79,32 +90,42 @@ const DeckSurface=(()=>{
     // The isolated rooms are aft, between the wards and the hangar.
     const port=view.portTier,stbd=port?5-port:0;
     const tag=tier=>tier?' T'+tier:'';
-    d.add('lifeLift',square(693,205,158,88,9),772,245,'医疗升降台','LIFE LIFT','lift','exit');
+    d.add('lifeLift',square(587,193,267,112,9),720,245,'医疗升降台','LIFE LIFT','lift','exit');
     d.add('t1S',square(718,110,76,78,8),755,149,'T1','T1','med','med');
     d.add('t1P',square(718,310,76,78,8),755,349,'T1','T1','med','med');
     d.add('wardS',square(537,110,169,78,10),627,80,'右舷病房'+tag(stbd),'STBD WARD'+tag(stbd),'med','med');
     d.add('wardP',square(537,310,169,78,10),627,421,'左舷病房'+tag(port),'PORT WARD'+tag(port),'med','med');
     d.add('prep',square(803,310,57,78,6),833,350,'医疗整备室','MED PREP','chamber','mech');
-    d.pin('prep',819,429,'医疗整备室','MED PREP');
+    d.pin('prep',817,430,'医疗整备室','MED PREP');
+    d.add('wc',square(803,110,57,78,6),831,149,'卫生间','WC','chamber','base');
+    d.pin('wc',821,79,'卫生间','WC');
+    d.tags.prep='med stores';d.tags.lifeLift='exits med';
+    d.pinsOnly.push('wc');
+    d.furniture+=path('M831 110V101L821 97','ds-call')+rect(811,117,19,21,'ds-rack',3)+circle(841,161,10,'ds-wall')+rect(831,131,20,14,'ds-rack',3)+
+     pallet(809,362,20,20)+pallet(832,362,20,20)+bed(740,149)+bed(740,349,180);
     const bay=(x,y,side,num)=>'<g data-berth="'+side+num+'" transform="'+xy(x,y)+'">'+
       '<g transform="rotate('+(side==='P'?180:0)+')">'+path('M-17 24V-23L-11-28H11L17-23V24','ds-wall')+
       bed(0,-3)+(side==='P'?path('M-12-13V-19L-8-24H8L12-19V-13','ds-wall'):rect(-8,-26,16,4,'ds-head',1))+rect(-9,19,18,5,'ds-head',1)+'</g></g>';
     d.furniture+=path('M833 388V398L819 406','ds-call')+
      many(3,j=>bay(570+j*52,148,'S',j+1)+bay(674-j*52,350,'P',j+1))+
-     path('M555 196H852V302H555M565 224H662L678 215V283L662 274H565','ds-corridor')+
-     path('M704 235V216H721M840 235V216H824M704 263V282H721M840 263V282H824','ds-ticks')+
-     many(4,j=>path('M'+(704+j*37)+' 209h22M'+(704+j*37)+' 289h22','ds-warn'))+
-     path('M732 144h16m-8-8v16M732 347h16m-8-8v16','ds-hospital');
-    d.doors+=door(560,188,false,24)+door(560,310,false,24)+door(756,188,false,24)+door(756,310,false,24)+door(831,310,false,19);
-    d.summary=['从机库面向舰艏，左侧有一间医疗整备室。两间 T1 分列走廊两侧。点病房查看再生范围。','Face the bow from the hangar. Medical prep is on the left. The two T1 rooms face each other. Tap a ward for range.'];
+     path('M560 198V300','ds-corridor')+
+     path('M602 231V208H631M838 231V208H810M602 267V290H631M838 267V290H810','ds-ticks')+
+     many(6,j=>path('M'+(603+j*40)+' 199h32M'+(603+j*40)+' 298h32','ds-warn'))+
+     path('M734 150h12m-6-6v12M734 349h12m-6-6v12','ds-hospital');
+    d.doors+=door(560,188,false,24)+door(560,310,false,24)+door(756,188,false,24)+door(756,310,false,24)+door(831,310,false,19)+door(831,188,false,19);
+    d.summary=['从机库面向舰艏，左侧是医疗整备室，右侧是卫生间。点病房查看再生范围。','From the hangar, prep is on your left and the lavatory on your right. Tap a ward for range.'];
     const critical=['独立 T1 医疗室，靠近机库。','Private T1 room next to the hangar.'];
-    d.info={t1P:critical,t1S:critical,wardS:['右舷三床病房。床位等级请核对床端终端。','Three beds to starboard. Check the terminal for the tier.'],wardP:['左舷三床病房。可根据床端终端校准左右病房。','Three beds to port. Match the tier to the in-game terminal.'],lifeLift:['医疗升降台可进出医疗大熊。使用前请确认舱外环境。','An Ursa Medivac fits the central lift. Check the exterior before lowering it.'],prep:['面向舰艏，在左舷。此处与机库两侧的整备室分开。','On the port side. This is separate from the two hangar ready rooms.']};
+    d.info={...d.info,prep:['医疗整备室在左舷，医疗补给货格 4 SCU。','Port-side medical prep with a 4 SCU supply grid.'],wc:['医疗整备室对面，靠近机库。','Across from prep, next to the hangar.'],t1P:critical,t1S:critical,wardS:['右舷三床病房。床位等级请核对床端终端。','Three beds to starboard. Check the terminal for the tier.'],wardP:['左舷三床病房。可根据床端终端校准左右病房。','Three beds to port. Match the tier to the in-game terminal.'],lifeLift:['医疗升降台可进出医疗大熊。使用前请确认舱外环境。','An Ursa Medivac fits the central lift. Check the exterior before lowering it.'],prep:['面向舰艏，在左舷。此处与机库两侧的整备室分开。','On the port side. This is separate from the two hangar ready rooms.']};
    }else if(cargo){
-    d.add('loadlift',square(585,171,216,156,15),693,242,'中央货梯','FREIGHT LIFT','lift','exit');
-    d.add('hold',square(547,111,283,49),688,137,'货仓','CARGO HOLD','cargo');
-    d.add('holdA',square(547,338,283,49),688,364,'货格','CARGO GRID','cargo','bay');
-    d.furniture+=many(6,j=>pallet(594+j*33,181,29,21)+pallet(594+j*33,292,29,21));
-    d.summary=['货运模块 656 SCU，尾部机库独立货格 64 SCU。升降台位于模块中央。','656 SCU cargo module plus a separate 64 SCU hangar grid. Lift in the centre.'];
+    d.tags.loadlift='stores exits';
+    d.add('loadlift',square(564,173,248,152,12),688,245,'中央货梯','LIFT · 144 SCU','lift','exit');
+    d.add('hold',square(547,111,283,49),688,137,'货仓','256 SCU','cargo','bay');
+    d.add('holdA',square(547,338,283,49),688,364,'货仓','256 SCU','cargo','bay');
+    d.furniture+=many(6,j=>pallet(572+j*39,181,36,21)+pallet(572+j*39,296,36,21))+
+     many(2,j=>many(2,l=>pallet(554+j*196+l*35,116,32,39)+pallet(554+j*196+l*35,343,32,39)));
+    d.info={...d.info,hold:['右舷固定货格 256 SCU。','Starboard grid · 256 SCU.'],holdA:['左舷固定货格 256 SCU。','Port grid · 256 SCU.'],
+     loadlift:['中央货梯可固定 144 SCU，包含在模块 656 SCU 内。','144 SCU on the lift, included in the 656 SCU module.']};
+    d.summary=['两舷各 256，中央货梯 144，机库两侧共 64，合计 720 SCU。','256 per side, 144 on the lift and 64 in the hangar. Total 720 SCU.'];
    }else if(view.kit==='refinery'){
     d.add('refinery',square(551,126,282,110,12),726,172,'反应堆 A','REACTOR A','engine','mech');
     d.add('refineryB',square(551,262,282,110,12),726,311,'反应堆 B','REACTOR B','engine','mech');
@@ -118,31 +139,58 @@ const DeckSurface=(()=>{
     d.summary=['先在上方选择已装模块。中央舱室随配置切换。','Choose the fitted module above to map the central bay.'];
    }
   }else{
+   // D2. Align the foyer and crew lift over D1. The port collar is forward
+   // of the lounge. Crew cabins flank the passage aft of the common rooms.
    d.surface=path(eng,'ds-ghost')+path(hangar,'ds-ghost')+ready+path(square(557,164,274,170,12),'ds-ghost');
-   d.add('bridge','M297 219L342 194H453V304H342L297 279Z',374,242,'舰桥','BRIDGE','helm');
-   d.add('outer',square(425,133,84,60,5),467,164,'电梯','LIFT','lift','exit');
-   d.add('dock','M468 295H537V366L521 382H484L468 366Z',502,335,'对接','DOCK','dock','exit');
-   d.add('lounge','M541 221H624L635 233V351H541Z',588,286,'休息区','LOUNGE','hab');
-   d.add('mess','M527 113H664V117H695V191H570L557 207H509V143Z',601,158,'餐厅','MESS','mess');
-   d.add('crew','M647 223H705L712 231V276L703 284H647Z M648 298H709V367H648Z M775 259H839V326H775Z',682,251,'船员舱','CREW','hab');
-   d.add('captain',square(735,99,118,102,6),794,144,'船长室','CAPTAIN','hab');
-   d.pin('outer',485,85,'出舱梯','ENTRY LIFT','middle','exit');
-   d.add('lift','M876 108H1062V165H943V333H1062V390H876L860 374V124Z',903,244,'通道','PASSAGE','stairs','base');
-   d.furniture+=path('M449 245H511V220H629L656 207H748V355H854V227H765M819 231H882','ds-corridor')+
-    path('M456 244V288H533V248M809 201V239M385 307V353H450L478 343M1083 145H1111V356H1083','ds-call')+
-    bed(694,331,180,'mech')+bed(666,331,180,'mech')+bed(822,292,0,'mech')+bed(791,292,0,'mech')+
-    path('M492 371H515M498 364H509 M352 216L328 230V268L352 280','ds-stitch')+many(2,j=>rect(1001,120+j*226,32,32,'ds-rack',3)+icon('ladder',1017,136+j*226));
-   d.pin('dock',383,388,'左舷对接口','DOCKING PORT','middle','exit');d.pin('control',258,158,'炮控席','TURRET CONTROL','middle','amber');
-   d.furniture+=path('M259 185V209L335 261','ds-call');
-   d.pin('ladder',1110,243,'机库梯','TO BAY','middle','lift');
-   d.doors=door(453,249)+door(502,295,false)+door(466,192,false)+door(535,206,false)+door(595,221,false)+door(748,239)+door(806,201,false)+door(859,225);
-   d.summary=['对接口在左舷，船尾两侧的梯道通往下层机库。','Bridge forward. The docking collar is on the port side. Aft ladders lead to the hangar.'];
+   d.add('bridge','M305 221L356 199H457V299H356L305 277Z',382,255,'舰桥','BRIDGE','helm');
+   d.add('control',square(415,207,33,27,4),322,145,'炮控席','GUNNERY','control','amber');
+   d.add('foyer',square(468,206,71,86),503,248,'门厅','FOYER','chamber','base');
+   d.add('outer',square(542,222,45,54),564,249,'出舱梯','CREW LIFT','lift','exit');
+   d.pin('outer',476,95,'出舱电梯','CREW LIFT','middle','exit');
+   d.add('dock','M469 303H539V356H523V382H486V356H469Z',504,334,'气闸','AIRLOCK','dock','exit');
+   d.pin('dock',390,380,'左舷对接','PORT DOCK','middle','exit');
+   d.add('mess','M466 156L492 120H632L659 147V195H499L488 184H466Z',556,154,'餐厅','MESS','mess');
+   d.add('lounge','M548 290H576V216H641V365H548Z',593,319,'休息区','LOUNGE','hab');
+   d.add('captain','M753 137H816L840 158V237H753Z',796,181,'船长室','CAPTAIN','hab');
+   d.add('lift', 'M863 108H1053V151H909V347H1053V390H863Z',885,248,'后廊','AFT','stairs','base');
+   d.add('crew','M660 138H722V196H660Z M660 211H722V268H660Z M660 302H722V370H660Z M731 266H779V318H731Z M786 320H843V379H786Z',687,88,'船员舱','CREW CABINS','hab');
+   d.add('ladderS',square(1013,109,36,40),1030,131,'右舷梯','STBD LADDER','ladder','lift');
+   d.add('ladderP',square(1013,349,36,40),1030,370,'左舷梯','PORT LADDER','ladder','lift');
+   d.tags.crew=d.tags.captain='bunks';d.tags.lift='corridor';d.tags.ladder='exits';
+   d.compact.push('foyer','lift','dock','captain');
+   d.unlabelled.push('ladderS','ladderP');
+   d.furniture+=path('M446 248H468M541 249H551 M504 206V190 M503 292V302 M526 198H648V284H729V166H752 M648 284H588 M730 249H850V132H870 M851 245V370H869 M734 250V263 M763 249V237 M728 346H791','ds-corridor')+
+    path('M321 171V181L432 219 M381 350L401 335H467 M483 113H441V156H454V208L543 229 M686 113V134 M1049 131H1098V357H1049','ds-call')+
+    path('M345 217L322 227V271L345 281M433 220h7m-4-4v8','ds-stitch')+circle(431,220,9,'ds-parking')+
+    many(3,j=>rect(361+24*j,277,15,12,'ds-rack',3)+rect(481+17*j,308,11,11,'ds-rack',1))+
+    many(3,j=>bed(681,[166,239,327][j],0,'mech')+rect(700,[143,216,345][j],17,19,'ds-rack',2))+
+    bed(755,295,-90,'mech')+bed(815,339,-90,'mech')+bed(779,221,90,'mech')+
+    rect(815,196,18,29,'ds-rack',3)+rect(599,225,31,44,'ds-parking',6)+rect(553,348,82,9,'ds-rack',3)+
+    rect(515,129,81,12,'ds-rack',3)+rect(517,184,88,6,'ds-rack',2)+
+    icon('ladder',1031,128)+icon('ladder',1031,370);
+   d.pin('ladder',1101,253,'机库梯','TO BAY','middle','lift');
+   d.doors=door(457,249)+door(504,303,false)+door(542,249)+door(616,195,false)+door(471,335)+door(504,358,false)+
+    door(660,163,true,19)+door(660,240,true,19)+door(660,323,true,19)+door(753,267,false,19)+door(786,359,true,19)+door(753,161)+door(863,245);
+   d.summary=['出舰桥到门厅，左转为对接气闸，右转通往餐厅。沿后廊两侧的梯道可下到机库。','From the bridge foyer, turn left to dock or right for the mess. Aft ladders lead to the hangar.'];
+   d.info={crew:['生活区由独立船员舱组成，船长室单列。','Individual crew rooms aft of the common areas. The captain has a separate cabin.'],
+    captain:['船长室位于上层生活区后段，靠右舷。','Captain’s quarters on the starboard side of the living area.'],
+    ladderS:['右舷梯通往下层机库整备室。','Starboard ladder to the hangar ready room.'],
+    ladderP:['左舷梯通往下层机库整备室。','Port ladder to the hangar ready room.']};
   }
+  d.hints={stores:med?['医疗补给货格 4 SCU，机库货格合计 64 SCU。','4 SCU medical supplies and 64 SCU in the hangar.']:cargo?d.summary:['机库两侧各 32 SCU。','32 SCU each side of the hangar.'],
+    bunks:['各船员独立舱位及船长室。','Individual crew cabins and captain’s quarters.']};
   d.info={...d.info,control:low?['舰艏设左右舷遥控炮塔的操作席。','Remote turret stations for port and starboard.']:['舰桥炮控席与下层炮控席分开。','Bridge station, separate from the lower stations.'],readyS:['右舷整备室，有机库门控制。','Starboard ready room with hangar controls.'],readyP:['左舷整备室，有机库门控制。','Port ready room with hangar controls.'],outer:['出舱电梯与医疗升降台为两套设备。','The crew lift is separate from the module lift.'],dock:['上层左舷对接气闸。','Upper deck, port airlock and docking collar.'],grid:['尾部机库的独立货格为 64 SCU。','The hangar has a separate 64 SCU cargo grid.']};
   return d
  }
  const options={};
  const matrices={galaxy};
+ const categories={exit:'exits',lift:'exits',bay:'stores',amber:'guns',med:'med',bed:'bunks'};
+ function tagged(d,k,topic){
+  const t=d.tags[k]??categories[(d.rooms.find(r=>r.k===k)||d.ann.find(r=>r.k===k))?.cls]??'';
+  return t.split(' ').includes(topic)
+ }
+ const allRooms=(d,topic)=>d.rooms.filter(q=>tagged(d,q.k,topic));
+ const count=(d,topic)=>d?allRooms(d,topic).length:0;
  function drawSheet(d,{en,portrait,topic,focus}){
   const local=(z,e)=>en?e:z;
   const w=d.bw,h=d.bh,flip=portrait;
@@ -151,43 +199,60 @@ const DeckSurface=(()=>{
   const frame=(x,y)=>{const [a,b]=at(x,y);return 'transform="'+xy(a,b)+'"'};
   const title=(n,x,y,active=false)=>{
    const {k,zh,en:e,symbol,cls}=n;
-   const small=['outer','dock','module','ladder','lift'].includes(k);
+   const ink=n.arm?' data-arm="'+n.arm+'" style="color:'+n.tint+'"':'';
+   if(n.kind){
+    const high=hot(k),tint=topic!=='all'&&!high&&!active;
+    const rank=active?500:high?150+n.rank:tint?-1:n.rank;
+    const [rw,rh]=n.size;
+    const zone=' data-rank="'+rank+'" data-role="'+n.kind+'" data-inside="'+Number(n.isZone)+'" data-zone-width="'+(flip?rh:rw)+'" data-zone-height="'+(flip?rw:rh)+'"';
+    const angle=flip?' rotate(-90)':'';
+    const src=en?t(0,4,'dr-main',e):t(0,-1,'dr-main',zh)+t(0,16,'dr-sub',e);
+    return '<g'+ink+' data-deck-label="'+k+'" '+zone+' class="ds-label dr-label '+cls+(high?' marked':'')+(active?' active':'')+'" transform="'+xy(x,y)+angle+'">'+src+'</g>'
+   }
+   if((d.unlabelled.includes(k)||d.pinsOnly.includes(k))&&!n.side)return '';
+   const small=d.compact.includes(k)||['outer','dock','module','ladder','lift'].includes(k);
    const angle=flip?' rotate(-90)':'';
+   if(k==='controlP'||k==='controlS'){
+    const tag=n.arm||e;
+    const src=flip?t(0,4,'ds-z',tag):t(0,-1,'ds-z',tag)+t(0,17,'ds-e',en?e:zh+' '+e);
+    return '<g'+ink+' data-deck-label="'+k+'" class="ds-label mini amber" transform="'+xy(x,y)+angle+'">'+src+'</g>'
+   }
    const glyph=['outer','baydoor'].includes(k)&&!n.side;
-   const stays={engineering:[396,232],wardP:[626,432],wardS:[626,66],readyP:[953,407],readyS:[953,86],grid:[1076,394],hold:[684,125],holdA:[684,366],crew:[676,256],refinery:[694,176],refineryB:[755,322],control:[x,y]};
-   const place=flip&&stays[k]?stays[k]:[x,y];
+   const stays={engineering:[396,232],wardP:[626,432],wardS:[626,66],readyP:[953,407],readyS:[953,86],grid:[1076,394],hold:[684,132],holdA:[684,366],crew:[688,84],refinery:[694,176],refineryB:[755,322],control:[x,y]};
+   const place=flip?(d.vertical[k]||(d.galaxy&&stays[k])||[x,y]):[x,y];
    if((k==='wardP'||k==='wardS')&&!n.side&&flip)place[1]=k==='wardP'?462:36;
    if(glyph)return icon(symbol,x,y,1.15);
    if(k==='prep'&&!n.side)return icon('med',x,y,1);
-   if(/^t1[SP]$/.test(k))return '<g class="ds-label med" transform="'+xy(x+14,y+5)+angle+'">'+t(0,0,'ds-z','T1')+'</g>';
+   if(/^t1[SP]$/.test(k))return '<g class="ds-label med'+(hot(k)?' marked':'')+'" data-deck-label="'+k+'" transform="'+xy(x+14,y+5)+angle+'">'+t(0,0,'ds-z','T1')+'</g>';
    let a='';
-   if(symbol&&k!=='module'&&k!=='lifeLift'&&k!=='dock'&&!small&&(!flip||k==='hangar')&&['engineering','bridge','control','hangar','lifeLift','medical'].includes(k)){
+   if(d.galaxy&&symbol&&k!=='module'&&k!=='lifeLift'&&k!=='dock'&&!small&&(!flip||k==='hangar')&&['engineering','bridge','control','hangar','lifeLift','medical'].includes(k)){
     a=icon(symbol,0,-31,0.94)
    }
    const anchor=flip?'middle':(n.side||'middle');
    const shortLift=flip&&k==='lifeLift';
+   if(n.arm&&k==='control')a=t(0,-27,'ds-z',n.arm);
    const src=en?t(0,5,'ds-z en',shortLift?'LIFT':e,anchor):t(0,0,'ds-z',shortLift?'升降台':zh,anchor)+t(0,20,'ds-e',shortLift?'LIFE LIFT':e,anchor);
-   return '<g class="ds-label '+cls+(active?' active':'')+(small?' mini':'')+(n.side?' pin':'')+(['wardP','wardS'].includes(k)?' ward':'')+'" transform="'+xy(...place)+angle+'">'+a+src+'</g>'
+   return '<g'+ink+' data-deck-label="'+k+'" class="ds-label '+cls+(hot(k)?' marked':'')+(active?' active':'')+(small?' mini':'')+(n.side?' pin':'')+(['wardP','wardS'].includes(k)?' ward':'')+'" transform="'+xy(...place)+angle+'">'+a+src+'</g>'
   };
-  const known=k=>d.rooms.find(r=>r.k===k)||d.ann.find(r=>r.k===k);
-  const hot=k=>{
-   const tone=known(k)?.cls;
-   return topic==='exits'&&['exit','lift'].includes(tone)||topic==='guns'&&tone==='amber'||topic==='stores'&&tone==='bay'||topic==='med'&&(tone==='med'||k==='lifeLift')
-  };
-  const press=(q,b)=>'<g class="ds-room '+q.cls+(hot(q.k)?' pinned':'')+(focus===q.k?' picked':'')+'" role="button" tabindex="0" data-room="'+q.k+'" data-sl="room:'+q.k+'" aria-label="'+esc(local(q.zh,q.en))+'"><title>'+esc(local(q.zh+' / '+q.en,q.en))+'</title>'+b+'</g>';
+  const hot=k=>tagged(d,k,topic);
+  const press=(q,b)=>'<g'+(q.arm?' data-arm="'+q.arm+'" style="color:'+q.tint+'"':'')+' class="ds-room '+q.cls+(q.kind&&!q.isZone?' ds-point':'')+(q.clutter?' dr-dot':'')+(hot(q.k)?' pinned':'')+(focus===q.k?' picked':'')+'" role="button" tabindex="0" data-kind="'+(q.kind||q.k)+'" data-room="'+q.k+'" data-sl="room:'+q.k+'" aria-pressed="'+(focus===q.k||hot(q.k))+'" aria-label="'+esc(local(q.zh,q.en))+'"><title>'+esc(local(q.zh+' / '+q.en,q.en))+'</title>'+b+'</g>';
   const outline=path(d.outline,'ds-shadow','transform="translate(0 9)"')+path(d.outline,'ds-body')+d.geometry;
-  const rooms=d.rooms.map(q=>press(q,path(q.d,'ds-space'))).join('');
+  const rooms=d.rooms.map(q=>press(q,path(q.d,'ds-space')+(hot(q.k)||focus===q.k?path(d.masks[q.k]||q.d,'ds-hilite','fill="url(#ds-grating)"'):''))).join('');
   const labels=d.rooms.map(q=>title(q,q.x,q.y,focus===q.k)).join('');
   const pins=d.ann.map(q=>press(q,rect(q.x+(q.side==='start'?0:q.side==='end'?-120:-60),q.y-22,120,49,'ds-hit')+title(q,q.x,q.y,focus===q.k))).join('');
   const side=(x,y,txt)=>t(x,y,'ds-side',txt);
-  const markers=flip?side(wt/2,21,local('△   舰艏  FORE','△  FORE'))+side(wt/2,ht-17,local('舰艉  AFT   ▽','AFT  ▽'))+side(59,160,local('左舷','PORT'))+side(wt-63,160,local('右舷','STBD')):
+  const marks=flip?side(wt/2,21,local('△   舰艏  FORE','△  FORE'))+side(wt/2,ht-17,local('舰艉  AFT   ▽','AFT  ▽'))+side(59,160,local('左舷','PORT'))+side(wt-63,160,local('右舷','STBD')):
   side(125,103,local('◁   舰艏   FORE','◁  FORE'))+side(w-94,68,local('舰艉  AFT ▷','AFT  ▷'))+
   side(w*.43,34,local('右舷   STARBOARD','STARBOARD'))+side(w*.39,h-19,local('左舷   PORT','PORT'));
-  const defs='<defs><linearGradient id="ds-body-gradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".20"/><stop offset=".46" stop-color="currentColor" stop-opacity=".055"/><stop offset="1" stop-color="currentColor" stop-opacity=".16"/></linearGradient><pattern id="ds-grating" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0V10" stroke="currentColor" stroke-opacity=".23" stroke-width="2"/></pattern></defs>';
+  const markers=d.surfaceVehicle?marks.replaceAll('艏','头').replaceAll('艉','尾').replaceAll('舰头','车头').replaceAll('舰尾','车尾').replaceAll('FORE','FRONT').replaceAll('AFT','BACK').replaceAll('左舷','左侧').replaceAll('右舷','右侧').replaceAll('PORT','LEFT').replaceAll('STARBOARD','RIGHT').replaceAll('STBD','RIGHT'):marks;
+  const defs='<defs><linearGradient id="ds-body-gradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".20"/><stop offset=".46" stop-color="currentColor" stop-opacity=".055"/><stop offset="1" stop-color="currentColor" stop-opacity=".16"/></linearGradient><pattern id="ds-grating" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0V10" stroke="currentColor" stroke-opacity=".51" stroke-width="2.6"/></pattern></defs>';
   const children='<g'+sign+'>'+outline+d.surface+rooms+'<g class="ds-ink">'+d.furniture+d.doors+labels+'</g>'+pins+'</g>'+markers;
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="ds-plan" viewBox="0 0 '+wt+' '+ht+'" role="group" aria-label="'+local('甲板平面','Deck plan')+'">'+defs+children+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="ds-plan'+(d.catalog?' dr-plan':'')+(topic==='all'?'':' focusing '+topic)+'" viewBox="0 0 '+wt+' '+ht+'" role="group" aria-label="'+local('甲板平面','Deck plan')+'">'+defs+children+'</svg>';
  }
- function sheetFor(m,i){return matrices[m.base]?.(m,i)}
+ function sheetFor(m,i){
+  const d=m.refPlan?SLDeckPlans.layout(m,i):matrices[m.base]?.(m,i);
+  return typeof SLArms==='undefined'?d:SLArms.decorate(m,i,d)
+ }
  function storage(m,i,d){
   const key=m.ship.id+':'+(m.kit||'')+':'+i+':'+m.decks[i].columns.flat().join('.');
   return options[key]??(options[key]={zoom:1,offset:[0,0],focus:'',topic:'all'})
@@ -196,21 +261,22 @@ const DeckSurface=(()=>{
   const d=sheetFor(m,i),o=storage(m,i,d);
   const local=(z,e)=>en?e:z;
   const mode=(a,z,e)=>act('dsfilter:'+a,local(z,e),o.topic===a?'on':'','aria-pressed="'+(o.topic===a)+'"');
-  const deckMenu=m.decks.map((l,j)=>act('deck:'+j,'<b>'+local(l.zh,l.en)+'</b><small>'+(en?'D'+(m.decks.length-j-1):l.en.toUpperCase())+'</small>',j===i?'on':'','aria-pressed="'+(j===i)+'"')).join('');
+  const dense=m.decks.length>4;
+  const deckMenu=dense?'<label class="dr-switch">'+local('甲板','Deck')+' <select data-level aria-label="'+local('切换甲板','Select deck')+'">'+m.decks.map((l,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+String(j+1).padStart(2,'0')+'　'+local(l.zh+' / '+l.en,l.en)+'</option>').join('')+'</select></label>':m.decks.map((l,j)=>act('deck:'+j,'<b>'+local(l.zh,l.en)+'</b><small>'+(en?'D'+(m.refPlan?j+1:m.decks.length-j):l.en.toUpperCase())+'</small>',j===i?'on':'','aria-pressed="'+(j===i)+'"')).join('');
   const has=t=>[...d.rooms,...d.ann].some(r=>t.includes(r.cls));
-  const filters=mode('all','全部','All')+(has(['exit','lift'])?mode('exits','出入口','Exits'):'')+(has(['amber'])?mode('guns','炮位','Gunnery'):'')+(has(['bay'])?mode('stores','货运','Cargo'):'')+(has(['med'])?mode('med','医疗','Medical'):'');
+  const filters=mode('all','全部','All')+[['exits','出入口','Exits'],['guns','炮位','Gunnery'],['stores','货运','Cargo'],['bunks','铺位','Bunks'],['med','医疗','Medical'],['bays',d.rooms.some(q=>q.kind==='garage')?'车库':'机库','Bays'],['systems','设备','Systems']].filter(([key])=>count(d,key)).map(args=>mode(...args)).join('');
   const meds=m.areas.map(b=>act('key:'+b.key,'<span>✚</span> T'+b.tier+' <small>× '+b.count+'</small>','ds-med','aria-label="T'+b.tier+' '+local('医疗床再生范围','regeneration range')+'"')).join('');
   const medDeck=m.base==='galaxy'&&m.kit==='medical'&&i===1;
   const wardSetup=medDeck&&o.focus==='wardSetup';
   const tune=medDeck?act('wardsetup',local('病房校准','Set tiers'),'ds-tune','aria-label="'+local('校准左右舷病房等级','Set port and starboard tiers')+'"'):'';
   const adjust=wardSetup?'<div class="ds-beds ds-calibrate"><b>'+local('校准左舷 / 右舷','SET PORT / STBD')+'</b>'+[2,3].map(val=>act('ward:'+val,'T'+val+' / T'+(5-val),m.portTier===val?'on':'')).join('')+act('ward:0',local('恢复','Reset'),'')+act('dsfilter:all',local('完成','Done'),'')+'</div>':'';
   const selected=[...d.rooms,...d.ann].find(x=>x.k===o.focus);
-  const msg=wardSetup?local('从机库面向舰艏。左舷参考 T3，右舷参考 T2。按床端界面核对，选择会保存在本机。','Facing forward, check port (T3) and starboard (T2) on the terminals. Saved on this device.'):(selected&&d.info?.[selected.k]||d.summary)[en?1:0];
-  const label=m.kit==='refinery'&&i===1?local('规划方案','CONCEPT'):selected?local(selected.zh,selected.en):local('楼层提示','DECK NOTES');
-  return '<div class="ds-bar"><nav class="ds-tabs">'+deckMenu+'</nav><nav class="ds-filters">'+filters+'</nav><div class="sl-config">'+profiles+'</div></div>'+
+  const msg=!selected&&o.topic!=='all'&&d.hints?.[o.topic]?d.hints[o.topic][en?1:0]:wardSetup?local('从机库面向舰艏。左舷参考 T3，右舷参考 T2。按床端界面核对，选择会保存在本机。','Facing forward, check port (T3) and starboard (T2) on the terminals. Saved on this device.'):(selected&&d.info?.[selected.k]||d.summary)[en?1:0];
+  const label=!selected&&o.topic!=='all'?local('已高亮 '+count(d,o.topic)+' 处',count(d,o.topic)+' highlighted'):m.kit==='refinery'&&i===1?local('规划方案','CONCEPT'):selected?local(selected.zh,selected.en):local('楼层提示','DECK NOTES');
+  return '<div class="ds-bar'+(d.catalog?' dr-bar':'')+'"><nav class="ds-tabs">'+deckMenu+'</nav><nav class="ds-filters">'+filters+'</nav><div class="sl-config">'+profiles+'</div></div>'+
    '<section class="ds-stage"><div class="ds-plot"></div>'+
-   '<div class="ds-corner"><b>'+local('甲板平面','DECK PLAN')+'</b><small>'+local('方向示意 · 非比例','SCHEMATIC')+'</small></div>'+
-   '<div class="ds-tools">'+act('mapzoom:in','＋','','aria-label="Zoom in"')+act('mapzoom:reset',Math.round(o.zoom*100)+'%','ds-reset','aria-label="Fit"')+act('mapzoom:out','−','','aria-label="Zoom out"')+'</div>'+
+   '<div class="ds-corner"><b>'+(d.surfaceVehicle?local('载具方位','VEHICLE'):d.overview==='seat'?local('座舱位置','COCKPIT'):d.overview?local('舱段方位','ORIENTATION'):local('甲板平面','DECK PLAN'))+'</b><small>'+(d.catalog&&!d.overview?'CSG　·　':'')+(d.overview?local('功能示意','SCHEMATIC'):local('方向示意 · 非比例','SCHEMATIC'))+'</small></div>'+
+   '<div class="ds-tools">'+[['ccw','↶','向左转 90°','Left 90°'],['north','↑','原图朝向','Original orientation'],['cw','↷','向右转 90°','Right 90°']].map(([opt,g,z,e])=>'<button data-opt="'+opt+'" title="'+local(z,e)+'" aria-label="'+local(z,e)+'">'+g+'</button>').join('')+act('mapzoom:in','＋','','aria-label="Zoom in"')+act('mapzoom:reset',Math.round(o.zoom*100)+'%','ds-reset','aria-label="Fit"')+act('mapzoom:out','−','','aria-label="Zoom out"')+'<button data-expand>⛶</button></div>'+
    '<div class="ds-key">'+(has(['exit'])?'<span>'+local('出入口','ACCESS')+'</span>':'')+(has(['amber'])?'<span>'+local('炮位','GUNS')+'</span>':'')+(has(['med'])?'<span>'+local('病房','WARD')+'</span>':'')+'</div></section>'+
    '<footer class="ds-bottom"><div class="ds-course"><b>'+esc(label)+'</b><span>'+esc(msg)+'</span></div>'+
    (adjust|| (meds?'<div class="ds-beds"><b>'+local('再生范围','RANGE')+'</b>'+tune+meds+'</div>':''))+'</footer>'
@@ -219,29 +285,44 @@ const DeckSurface=(()=>{
   const box=host.querySelector('.ds-plot');
   if(!box)return;
   const d=sheetFor(m,i),o=storage(m,i,d);
-  const place=()=>{
-   const svg=box.querySelector('svg');
-   const z=o.zoom;
-   const lim=[box.clientWidth*(z-1)*.5,box.clientHeight*(z-1)*.5];
-   o.offset=o.offset.map((n,j)=>cap(n,-lim[j],lim[j]));
-   svg.style.transform='translate('+o.offset[0]+'px,'+o.offset[1]+'px) scale('+z+')';
-   host.querySelector('.ds-reset').textContent=Math.round(z*100)+'%';
-  };
+  host.querySelector('.ds-tabs .on')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+  let lastSize='';
   const refresh=()=>{
+   const size=box.clientWidth+':'+box.clientHeight;
+   if(size===lastSize||box.clientWidth===0||box.clientHeight===0)return;
+   lastSize=size;
    const portrait=box.clientWidth<box.clientHeight*.93;
+   const mode=portrait?'vertical':'wide';
+   if(o.axis&&o.axis!==mode){o.labels={};o.offset=[0,0]}
+   o.axis=mode;
    box.innerHTML=drawSheet(d,{...o,en,portrait});
-   place()
+   if(d.catalog){
+     const svg=box.querySelector('.ds-plan'),unit=Math.min(box.clientWidth/svg.viewBox.baseVal.width,box.clientHeight/svg.viewBox.baseVal.height);
+     const z=cap(Math.min(box.clientWidth,box.clientHeight)*.036,12,22);
+     const override=svg.style;
+     override.setProperty('--dr-label',z/unit+'px');
+     override.setProperty('--dr-sub',Math.max(9,z*.7)/unit+'px');
+     svg.querySelectorAll('.dr-sub').forEach(n=>n.setAttribute('y',Math.max(11,z*.82)/unit));
+    }
+    window.SLMapLens.svgMap(box,o,{flow:d.catalog,onChange:k=>{
+    if(d.catalog)box.classList.toggle('dr-close',k.zoom>1.5);
+     host.querySelector('.ds-reset').textContent=Math.round(k.zoom*100)+'%';
+    const rotate=host.querySelector('[data-opt=north]');
+    if(rotate){
+     const deg=(k.turn+(portrait?0:270))%360;
+     rotate.textContent=['↑','→','↓','←'][deg/90]+(d.surfaceVehicle?(en?' FRONT':' 前'):(en?' FORE':' 艏'));
+    }
+   }});
   };
-  let xy0,dragged=false;
-  box.onpointerdown=e=>{if(o.zoom<=1)return;dragged=false;xy0=[e.clientX,e.clientY,...o.offset]};
-  box.onpointermove=e=>{if(!xy0)return;
-   const dx=e.clientX-xy0[0],dy=e.clientY-xy0[1];
-   if(!dragged&&Math.hypot(dx,dy)<5)return;
-   dragged=true;box.setPointerCapture?.(e.pointerId);
-   o.offset=[xy0[2]+dx,xy0[3]+dy];place()};
-  box.onpointerup=box.onpointercancel=()=>{xy0=null};
-  box.addEventListener('click',e=>{if(dragged){e.stopPropagation();dragged=false}},true);
-  box.onwheel=e=>{e.preventDefault();o.zoom=cap(o.zoom+(e.deltaY>0?-.2:.2),1,3.8);place()};
+  const full=host.querySelector('[data-expand]');
+  const toggle=()=>window.SLMapLens.expand(host,!host.hasAttribute('data-map-full'));
+  full.onclick=toggle;
+  window.SLMapLens.expand(host,host.hasAttribute('data-map-full'));
+  box.onclick=e=>{if(!e.target.closest('[data-sl],[data-float-label]'))toggle()};
+  host.querySelectorAll('[data-opt],[data-sl^="mapzoom:"]').forEach(n=>n.onclick=e=>{
+   e.stopPropagation();
+   box.slZoom?.(n.dataset.opt||n.dataset.sl.split(':')[1])
+  });
   box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('[data-sl]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
   if(host._sheetSize)host._sheetSize.disconnect();
   if(typeof ResizeObserver!=='undefined'){
@@ -253,11 +334,11 @@ const DeckSurface=(()=>{
  function interact(op,arg,m,i){
   const d=sheetFor(m,i);if(!d)return false;
   const o=storage(m,i,d);
-  if(op==='room'){o.focus=arg;o.topic='all'}
+  if(op==='room'){o.focus=o.focus===arg?'':arg;if(!tagged(d,arg,o.topic))o.topic='all'}
   else if(op==='wardsetup'&&m.kit==='medical'&&i===1){o.focus='wardSetup';o.topic='all'}
-  else if(op==='dsfilter'){o.topic=arg;o.focus=''}
+  else if(op==='dsfilter'){o.topic=arg===o.topic?'all':arg;o.focus=''}
   else if(op==='mapzoom'){
-   o.zoom=arg==='reset'?1:cap(o.zoom+(arg==='in'?.4:-.4),1,3.8);
+   if(arg==='reset')window.SLMapLens.reset(o);else window.SLMapLens.change(o,0,0,arg==='in'?1.25:.8,0);
   }else return false;
   return true
  }

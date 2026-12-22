@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE. */
+/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
 /* Navigation and industrial reference panels. Scales to the local display. */
 /* MIRAI Guardian MX. Staggered emissive panels and an outward shutter. */
 .ship-boot[data-mx=true]{background:transparent;animation:none;--speed:4.58s;--mx-w:min(48cqw,67cqh);overflow:hidden}

@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const Utility=(()=>{
  const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text)n.textContent=text;return n};
@@ -36,7 +36,38 @@ const Utility=(()=>{
   body.innerHTML='<div class="cash-sum"></div><div class="cash-hint"></div><div class="cash-list"></div><textarea aria-label="可复制账单" hidden readonly></textarea>';
   dialog.foot.innerHTML='<span role="status"></span><button class="copy-sum">复制汇总</button><button class="copy-full">复制明细</button>';
   const input=body.querySelector('textarea'),status=dialog.foot.querySelector('span'),list=body.querySelector('.cash-list');
-  let showing=false,data=null,record='',isDemo=false;
+  const picker=el('div','cash-picker'),history=el('button','cash-history','历史记录 / HISTORY'),period=el('select','cash-period');
+  period.setAttribute('aria-label','账单时段 / Statement period');period.disabled=true;
+  picker.append(history,period);body.prepend(picker);
+  const local=(a,b)=>window.StarDisplay?.en?b:a;
+  const date=t=>new Date(t).toLocaleDateString('sv-SE');
+  let showing=false,data=null,record='',isDemo=false,older=[],pending=0,historyHint='';
+  const selected=()=>older[Number(period.value)-1]||data;
+  function resetHistory(){
+   pending++;older=[];historyHint='';history.disabled=false;
+   period.replaceChildren(new Option(local('当前连接','Current session'),'0'));period.disabled=true;period.value='0'
+  }
+  history.onclick=async()=>{
+   if(!data||isDemo)return;
+   const work=++pending;
+   history.disabled=true;
+   const reply=await Promise.resolve().then(()=>window.monitor?.walletHistory?.()).catch(()=>null);
+   if(work!==pending)return;
+   history.disabled=false;
+   if(!reply||reply.state!=='ready'){
+    historyHint=reply?.state==='offline'?local('当前角色未确认，暂时不能读取历史','No confirmed character'):local('本机加密记录暂不可用，未覆盖旧文件。','Encrypted history is unavailable. Existing files are unchanged.')
+   }else{
+    older=reply.sessions||[];
+    period.replaceChildren(new Option(local('当前连接','Current session'),'0'));
+    older.forEach((s,i)=>period.add(new Option(date(s.start)+'  '+stamp(s.start)+' · '+s.rows.length+local(' 笔',' entries'),String(i+1))));
+    period.disabled=!older.length;
+    period.value=older.length?'1':'0';
+    historyHint=older.length?'':local('暂时没有往期记录。','No earlier sessions.')
+   }
+   record='';render()
+  };
+  period.onchange=()=>{record='';list.scrollTop=0;render()};
+  resetHistory();
   function render(){
    const show=showing&&!!data;
    inline.hidden=!show;
@@ -44,18 +75,19 @@ const Utility=(()=>{
    if(!show){dialog.close();return}
    put(inline.querySelector('b'),fmt(data.total));
    inline.classList.toggle('large',data.total.length>10);
-   if(dialog.panel.hidden||record===data.at)return;
-   record=data.at;
-   const {plus,minus,net}=sums(data),summary=body.querySelector('.cash-sum');summary.replaceChildren();
-   for(const [l,v] of [['余额 / BAL',fmt(data.total)],['增加 / IN',sign(plus)],['减少 / OUT',fmt(-minus)],['净变化 / NET',sign(net)]]){
+   const current=selected();
+   if(dialog.panel.hidden||record===current.at)return;
+   record=current.at;
+   const {plus,minus,net}=sums(current),summary=body.querySelector('.cash-sum');summary.replaceChildren();
+   for(const [l,v] of [['余额 / BAL',fmt(current.total)],['增加 / IN',sign(plus)],['减少 / OUT',fmt(-minus)],['净变化 / NET',sign(net)]]){
     const box=el('div');box.append(el('small','',l),el('b','',v));summary.append(box)
    }
-   put(body.querySelector('.cash-hint'),(isDemo?'演示　':'')+range(data)+'　·　连接期间的余额差额，未提供物品和交易用途。');
+   put(body.querySelector('.cash-hint'),historyHint||((isDemo?local('演示　','DEMO  '):'')+date(current.start)+'  '+range(current)+local('　·　仅记录连接期间余额差额，无物品信息。','  ·  Balance changes only. No item names.')));
    list.replaceChildren();
-   if(!data.rows.length)list.append(el('p','','本次连接尚无余额变动 / NO CHANGES'));
-   for(const [t,d,end] of data.rows){
+   if(!current.rows.length)list.append(el('p','','本次连接尚无余额变动 / NO CHANGES'));
+   for(const [t,d,end] of current.rows){
     const line=el('div',BigInt(d)>0n?'income':'expense');
-    line.append(el('time','',stamp(t)),el('span','',BigInt(d)>0n?'增加 / IN':'减少 / OUT'),el('b','',sign(d)),el('span','','余额 '+fmt(end)));
+    line.append(el('time','',stamp(t)),el('span','',BigInt(d)>0n?'增加 / IN':'减少 / OUT'),el('b','',sign(d)),el('span','',local('余额 ','Balance ')+fmt(end)));
     list.append(line);
    }
    input.hidden=true;input.value='';status.textContent='复制不含账号名和余额';
@@ -66,10 +98,10 @@ const Utility=(()=>{
    a.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();a.click()}};
   }
   inline.firstChild.onclick=()=>{showing=false;render()};
-  inline.lastChild.onclick=()=>{dialog.panel.hidden=false;record='';render()};
+  inline.lastChild.onclick=()=>{dialog.panel.hidden=false;record='';resetHistory();history.hidden=isDemo;render()};
   async function copy(detailed){
    if(!data)return;
-   const s=bill(data,detailed,isDemo);let ok=false;
+   const s=bill(selected(),detailed,isDemo);let ok=false;
    try{await navigator.clipboard.writeText(s);ok=true}catch{
     input.hidden=false;input.value=s;input.focus();input.select();input.setSelectionRange(0,s.length);
     try{ok=document.execCommand('copy')}catch{}
@@ -82,12 +114,21 @@ const Utility=(()=>{
   function update(m,blocked){
    const a=m?.wallet;
    if(blocked||!a){
-    if(data||showing){showing=false;data=null;record='';list.replaceChildren();body.querySelector('.cash-sum').replaceChildren();input.value='';render()}
+    if(data||showing){resetHistory();showing=false;data=null;record='';list.replaceChildren();body.querySelector('.cash-sum').replaceChildren();input.value='';render()}
     return;
    }
+   if(data&&data.start!==a.start){resetHistory();dialog.close();record=''}
    isDemo=m.source==='demo';data=a;render();
   }
   return {update};
+ }
+ function placeName(system,name,zh){
+  const ref=typeof SiteGuide5!=='undefined'&&name?SiteGuide5.find(system,name):null;
+  const hasCJK=s=>/[\u3400-\u9fff]/.test(s||'');
+  const left=hasCJK(zh)?zh:ref?.zh||zh;
+  const right=hasCJK(name)?ref?.name||name:name||ref?.name;
+  if(window.StarDisplay?.en)return right||left||'';
+  return [...new Set([left,right].filter(Boolean))].join(' / ');
  }
  function services(host,n){
   const tools=el('div','port-actions');n.service.append(tools);
@@ -184,7 +225,7 @@ const Utility=(()=>{
    tools.hidden=!here;n.service.classList.toggle('local-service',here);
    if(!here){guide.hidden=true;sheet.close();return}
    put(n['service-label'],'本站服务 / LOCAL');
-   const place=[map.zh,map.place].filter(Boolean).join(' / ');
+   const place=placeName(map.system,map.place||map.site,map.zh);
    put(n.facility,place);
    put(sheet.body.querySelector('h3'),place);
    for(const [k,b] of Object.entries(buttons)){
@@ -198,5 +239,5 @@ const Utility=(()=>{
   }
   return {update};
  }
- return {wallet,popup,services,bill};
+ return {wallet,popup,services,bill,placeName};
 })();

@@ -1,5 +1,6 @@
 import {tutorial} from './tutorial.js'
-let walkthrough
+import {updates} from './updates.js'
+let walkthrough,up
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {guide} from './guide.js'
 import {link,contributors,scope,refs} from './credits.js'
@@ -32,17 +33,62 @@ function navigate(next){
  $('workspace').scrollTop=0
  if(page==='titles')requestAnimationFrame(sizeEditor)
 }
+let libraryRequest
+function showLibrary(){
+ if(!api.siteLibrary)return
+ const element=document.createElement('section')
+ element.className='site-library'
+ const out=document.createElement('output'),message=document.createElement('p'),note=document.createElement('p'),bar=document.createElement('nav')
+ const request=document.createElement('button'),remove=document.createElement('button')
+ request.id='sync-sites';remove.id='clear-sites';request.type=remove.type='button'
+ note.textContent=z('可选。点击后从原项目读取地点表，从 StarMap.space 读取三大星系的公开地名。只下载参考资料，保存在本机。下次打开星图时两屏同步。','Optional. Download the original title dictionary and public place references from StarMap.space. Data stays on this PC and is shared with paired displays when their maps reopen.')
+ bar.append(request,remove);element.append(out,message,bar,note)
+ $('topic').querySelector('.condition')?.after(element)
+ const render=x=>{
+  if(!element.isConnected)return
+  request.disabled=remove.disabled=!!libraryRequest||x?.state==='syncing'
+  request.textContent=request.disabled?z('正在核对…','Checking…'):z('同步站点资料','Sync sites')
+  remove.hidden=!x?.at&&x?.state!=='invalid'
+  remove.textContent=z('恢复内置资料','Restore bundled data')
+  if(!x){out.textContent=z('暂时无法读取资料。','Reference unavailable.');return}
+  const date=x.at?new Date(x.at).toLocaleString(z('zh-CN','en-GB'),{hour12:false}):''
+  out.textContent=z('地点标识 '+x.ids+'　·　可检索地名 '+x.labels,x.ids+' location IDs  ·  '+x.labels+' searchable names')
+  const caption=({syncing:z('正在下载，成功后会自动保存。','Downloading. The new index will be saved automatically.'),
+   fresh:z('15 分钟内已同步，沿用现有资料。','Already synced in the last 15 minutes.'),
+   cached:z('已加载本机缓存。','Loaded from this PC.'),
+   synced:z('同步成功。下次打开星图时生效。','Saved. Reopen the map to see changes.'),
+   cleared:z('已恢复内置资料。','Bundled data restored.'),
+   'clear-failed':z('清除失败，资料未变。','Could not remove local data.'),
+   invalid:z('本机缓存未通过校验，正在使用内置资料。','Cache rejected. Using bundled data.'),
+   unverified:z('上游文件摘要不符，保留原资料。','Source check failed. Kept existing data.'),
+   failed:z('暂时无法核对完整数据，已保留上次资料。','Could not verify a complete index. Existing data retained.')})[x.state]
+  message.textContent=(caption||z('正在使用内置资料。','Using bundled data.'))+(date?'　'+date:'')
+ }
+ async function run(action){
+  if(libraryRequest||!action){const active=libraryRequest||api.siteLibrary();return render(await active.catch(()=>null))}
+  libraryRequest=api.siteLibrary(action)
+  request.disabled=remove.disabled=true
+  request.textContent=z('正在核对…','Checking…')
+  let result=await libraryRequest.catch(()=>null)
+  libraryRequest=null;render(result)
+ }
+ request.onclick=()=>run('sync')
+ remove.onclick=()=>run('clear')
+ run()
+}
 function showTopic(id){
  const item=guide.find(v=>v[0]===id);if(!item)return
  topic=id;const i=zh?1:2
  for(const b of $('topics').children)b.setAttribute('aria-current',String(b.dataset.topic===id))
  $('topic').innerHTML='<small>SL / '+String(guide.indexOf(item)+1).padStart(2,'0')+'</small><h2>'+item[i]+'</h2><div class="condition">'+item[i+2]+'</div>'+[z('如何触发与读取','Trigger and data'),z('如何使用','How to use'),z('使用限制','Limitations')].map((heading,j)=>'<div><h3>'+heading+'</h3><p>'+item[i+4+j*2]+'</p></div>').join('')
- $('topic').scrollTop=0
+ if(id==='geodb')showLibrary()
+ up?.topic(id);$('topic').scrollTop=0
 }
 function filter(){
  const q=$('filter').value.trim().toLowerCase()
  const list=guide.filter(row=>!q||row.join(' ').toLowerCase().includes(q))
  $('topics').innerHTML=list.map(r=>'<button data-topic="'+r[0]+'"><small>'+String(guide.indexOf(r)+1).padStart(2,'0')+'</small>'+r[zh?1:2]+'</button>').join('')
+ up?.marks()
  if(!list.length){$('topic').textContent=z('未找到条目。试试「护盾」或「采矿」。','No results. Try “shield” or “mining”.');return}
  showTopic((list.find(v=>v[0]===topic)||list[0])[0])
 }
@@ -256,8 +302,108 @@ async function refreshOutputs(){
   configure.dataset.warn=String(needs)
  }catch{}finally{checking=false}
 }
+function wireReports(){
+ const dlg=$('support'),status=$('report-state'),preview=$('report-text'),result=$('exportResult'),agree=$('agree-report')
+ let current=null,serial=0
+ const stateName=key=>({
+  excluded:z('未选游戏记录','Game log excluded'),missing:z('未找到 Game.log，可手选','Game.log not found. Choose a file.'),
+  unknown:z('没有可识别的游戏事件','No recognized game events'),unavailable:z('游戏日志暂不可读','Game log unavailable'),ready:z('游戏事件已提取','Game events ready')
+ })[key]||''
+ function sync(){
+  $('compose-report').disabled=!agree.checked||!current
+  $('export').disabled=!current
+  agree.disabled=!current
+ }
+ async function refresh(choose=false){
+  const ticket=++serial
+  if(choose)$('with-game').checked=true
+  current=null;agree.checked=false;sync();preview.textContent='';result.textContent=''
+  status.textContent=z('正在本机整理记录…','Preparing diagnostics locally…')
+  const msg=await api.reportPreview(choose?'choose':$('with-game').checked?'auto':'off').catch(()=>null)
+  if(ticket!==serial||!dlg.open)return
+  if(!msg){status.textContent=z('本机整理失败，请刷新或取消勾选游戏日志。','Could not prepare the report. Retry or exclude the game log.');return}
+  current=msg.id
+  status.textContent=[stateName(msg.game),msg.prior?z('来自更早的游戏会话','From an earlier game session'):'',msg.truncated?z('节选','Partial'):'',z('星纬 ','App ')+msg.entries,z('仪表 ','Display ')+msg.events].filter(Boolean).join('　·　')
+  preview.textContent=msg.title+'\n\n'+msg.body;preview.scrollTop=0;sync()
+ }
+ $('submit').onclick=()=>{dlg.showModal();refresh()}
+ $('closeSupport').onclick=()=>dlg.close()
+ dlg.onclose=()=>{serial++;current=null;preview.textContent='';agree.checked=false;void api.discardReport?.()}
+ agree.onchange=sync
+ $('choose-game').onclick=()=>refresh(true)
+ $('with-game').onchange=$('new-report').onclick=()=>refresh()
+ $('compose-report').onclick=async()=>{
+  if(!agree.checked||!current)return
+  $('compose-report').disabled=true
+  const ok=await api.composeIssue(current,agree.checked).catch(()=>false)
+  result.textContent=ok?z('已请求打开浏览器。草稿需在 GitHub 确认，未发送 ZIP。','Review and submit the draft in your browser. No ZIP is sent.'):z('未能打开草稿，请刷新后重试。','Could not open a draft. Refresh and retry.')
+  agree.checked=false;sync()
+ }
+ $('export').onclick=async()=>{
+  if(!current)return
+  $('export').disabled=true
+  const reply=await api.support(current).catch(()=>'error')
+  result.textContent=reply==='saved'?z('已在本机保存，没有发送。','Saved locally. Nothing was sent.'):reply==='error'?z('写入失败，请换一个文件夹。','Save failed. Try another folder.'):reply==='expired'?z('预览已过期，请刷新。','Refresh the expired preview.'):''
+  sync()
+ }
+}
+function wireAccount(){
+ const modal=$('account-sheet'),pick=$('account-period'),table=$('account-rows'),status=$('account-note');
+ let sessions=[],report='',armed=false
+ const fmt=(value,sign=false)=>(sign&&BigInt(value)>0n?'+':'')+BigInt(value).toLocaleString('en-US')
+ const day=t=>new Date(t).toLocaleDateString('sv-SE'),time=t=>new Date(t).toLocaleTimeString('en-GB',{hour12:false})
+ const brief=()=>z('按连接记录余额变化，无法识别具体物品。复制不含账号或余额。','Observed balance changes only. Copies omit the name and balance.')
+ function disarm(){armed=false;$('account-clear').textContent=z('清空本机历史','Clear local history')}
+ function draw(){
+  const s=sessions[pick.selectedIndex]
+  table.replaceChildren();$('account-summary').replaceChildren();disarm()
+  if(!s)return
+  const add=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e}
+  let gain=0n,loss=0n
+  for(const [t,change,balance] of s.rows){
+   const d=BigInt(change);if(d>0n)gain+=d;else loss+=d
+   const row=add(table,'div','');row.className=d<0n?'out':'in'
+   add(row,'span',day(t)+'  '+time(t));add(row,'strong',fmt(change,true));add(row,'span',fmt(balance))
+  }
+  if(!s.rows.length)add(table,'p',z('本次连接没有记录到余额变化。','No changes in this session.'))
+  for(const [name,n] of [[z('期末余额','Balance'),s.total],[z('增加','In'),gain],[z('减少','Out'),-loss],[z('净变化','Net'),gain+loss]]){
+   const box=add($('account-summary'),'div','');add(box,'span',name);add(box,'b',fmt(n))
+  }
+  status.textContent=(s.rows.length===100?z('仅显示最近 100 笔。','Last 100 entries. '):'')+brief()
+  report=['STAR LATITUDE  /  aUEC',day(s.start)+' '+time(s.start)+' → '+day(s.at)+' '+time(s.at),z('净变化 ','Net ')+fmt(gain+loss,true)+' aUEC',...s.rows.slice().reverse().map(([t,d])=>time(t)+'    '+fmt(d,true))].join('\n')
+  table.scrollTop=0
+ }
+ async function open(){
+  const data=await api.accountHistory().catch(()=>null)
+  sessions=data?.sessions||[];pick.replaceChildren();disarm()
+  for(const s of sessions)pick.add(new Option(day(s.start)+'  '+time(s.start)+'   ·   '+s.rows.length+z(' 笔',' entries')))
+  pick.disabled=$('account-copy').disabled=!sessions.length
+  $('account-clear').disabled=!sessions.length&&data?.state!=='unreadable'
+  draw()
+  if(data?.state!=='ready')status.textContent=z('本机加密记录无法访问，旧文件已保留。','Encrypted history is unavailable. Existing files were retained.')
+  else if(!sessions.length)status.textContent=z('还没有本地记录。连接游戏后开始记录，旧版未保存的明细无法恢复。','History starts with a connected session. Earlier unsaved changes cannot be restored.')
+  if(!modal.open)modal.showModal()
+ }
+ $('account-show').onclick=open
+ pick.onchange=draw
+ $('account-close').onclick=()=>modal.close()
+ modal.onclose=()=>{sessions=[];report='';table.replaceChildren();pick.replaceChildren();$('account-summary').replaceChildren();disarm()}
+ $('account-copy').onclick=async()=>{
+  if(!report)return
+  try{await navigator.clipboard.writeText(report);status.textContent=z('本期账单已复制，不含余额。','Statement copied without the balance.')}
+  catch{status.textContent=z('无法访问剪贴板，可选中列表复制。','Clipboard unavailable. Select and copy the list manually.')}
+ }
+ $('account-clear').onclick=async()=>{
+  if(!armed){armed=true;$('account-clear').textContent=z('再次点击永久清空','Confirm deletion');status.textContent=z('此操作清空本机所有角色的历史，不影响游戏余额。','Clears local history for all characters. In-game balances will not change.');return}
+  disarm()
+  if(await api.clearAccountHistory().catch(()=>false))await open()
+  else status.textContent=z('文件无法删除，历史已保留。','Could not remove the file. History retained.')
+ }
+}
 function init(){
- walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash})
+ up=updates({api,z,flash})
+ wireAccount()
+ walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false})
  setInterval(refreshOutputs,1200);window.addEventListener("focus",refreshOutputs)
  orbit();onNotice();editor()
  api.showConnect?.(()=>{navigate('connect');requestAnimationFrame(()=>$(state.phase==='idle'?'secret':'action')?.focus())})
@@ -265,7 +411,9 @@ function init(){
   const b=e.target.closest('button');if(!b)return
   const {page:id,topic:t,open,launch,boot}=b.dataset
   if(id==='setup'&&page==='setup')walkthrough.open();else if(id)navigate(id)
-  if(t){if(page!=='guide'){$('filter').value='';filter();navigate('guide')}showTopic(t)}
+  if(id==='guide'||t||b.id==='top-guide')up?.read('guide')
+  if(t)up?.read(t)
+  if(t){if(page!=='guide'||b.closest('#update-notes')){$('filter').value='';filter();navigate('guide')}showTopic(t)}
   if(open&&!(await api.external(open)))flash(z('链接不可用，请检查本机浏览器。','Unable to open link in browser.'))
   if(launch){
    if(launch==='configure'){navigate('connect');$(state.phase==='idle'?'secret':'action')?.focus();flash(z('首页连接一次，大字和两块仪表共用。','One connection for titles and both displays.'));return}
@@ -281,14 +429,7 @@ function init(){
  for(const id of ['lang','intro-lang'])$(id).onchange=e=>prefs.change('language',e.target.value)
  $('filter').oninput=filter
  $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',credits:'privacy'})[page]||'start';filter();navigate('guide')}
- $('submit').onclick=()=>{$('exportResult').textContent='';$('support').showModal()}
- $('closeSupport').onclick=()=>$('support').close()
- $('export').onclick=async()=>{
-  $('export').disabled=true
-  const reply=await api.support().catch(()=>'error')
-  $('exportResult').textContent=reply==='saved'?z('已在本机保存。没有自动发送。','Saved locally. Nothing was sent.'):reply==='error'?z('写入失败，请换一个文件夹。','Save failed. Try another folder.'):''
-  $('export').disabled=false
- }
+ wireReports()
  $('logs').onclick=async()=>{if(!(await api.logs()))flash(z('启动仪表后会创建本机日志目录。','Open the instruments once to create the log folder.'))}
  $('screenShift').addEventListener('change',()=>prefs.change('pixelShift',$('screenShift').selected))
  $('enableBoot').addEventListener('change',()=>{customBoot=false;prefs.change('boot',$('enableBoot').selected?previousBoot:0)})
@@ -310,11 +451,12 @@ export function present(next){
    document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=z(el.dataset.zh,el.dataset.en))
    $('filter').placeholder=z('搜索功能或数据','Search features and data')
    $('credit-list').innerHTML=scope(zh)+contributors(zh)+refs(zh)
-   navigate(page);filter()
+   navigate(page);filter();up?.draw()
  }
  $('lang').value=$('intro-lang').value=state.language
  if(first)showing=!state.accepted
  if(showing&&translate)notice()
  if(!drag)requestAnimationFrame(sizeEditor)
  bootControls()
+ if(first)requestAnimationFrame(()=>api.ready?.())
 }

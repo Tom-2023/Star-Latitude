@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const {shipProfile}=require('./ship-profile.cjs');
 const {solarReading}=require('./solar-time.cjs');

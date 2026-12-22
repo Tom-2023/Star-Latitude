@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE. */
+/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
 /* A single flight surface shared by the paired phone and the desktop. */
 [hidden]{display:none!important}
 #stage-caption{position:fixed;top:0;right:0;padding:.6vmin 1.4vmin;background:#091018e6;color:#cddfe2;font:600 2vmin B,'Microsoft YaHei UI',sans-serif;letter-spacing:.07em}
@@ -47,6 +47,7 @@
 .ship-ident strong{font-size:1.54em;font-weight:600;letter-spacing:.01em}
 #phone-ship-role{font-size:.87em;color:var(--soft);font-weight:500;white-space:pre}
 .mode-tag{background:var(--sub);color:var(--accent);font-size:.93em;font-weight:600;letter-spacing:.04em;border-left:.22em solid;padding:.47em .72em;white-space:nowrap}
+.flight-network{display:contents}
 .network{color:var(--soft);white-space:nowrap;line-height:1}
 .network span{display:block;font-size:.87em;margin-bottom:.28em}
 .network b{font:600 1.6em/1 var(--digits);color:var(--ink)}
@@ -165,8 +166,9 @@ body:has(.missile-warning:not([hidden]))::after{content:"";inset:0;position:fixe
  .flight-head{display:grid;grid-template-columns:3.4em 1fr auto;grid-template-rows:58% 42%;column-gap:.9em;row-gap:0}
  .brand-mark{width:3.4em;height:78%}.ship-ident strong{font-size:1.22em}#phone-ship-role{font-size:.75em}
  .mode-tag{grid-row:2;grid-column:1/3;justify-self:start;font-size:.78em}
- .network{grid-row:2;grid-column:2/4;display:flex;gap:.28em;align-items:baseline;font-size:.82em;justify-content:end}
- .network:nth-of-type(3){justify-self:center;margin-left:1.35em}.network b{font-size:1.32em}.network span{margin:0}
+ .flight-network{grid-area:2/2/3/4;display:flex;justify-self:end;gap:1em;align-items:center;max-width:100%}
+ .network{display:flex;gap:.28em;align-items:baseline;font-size:.82em;justify-content:end}
+ .network{padding:.45em 0}.network b{font-size:1.32em}.network span{margin:0}
  #phone-menu{grid-area:1/3/2/4}
  .main-instruments{display:grid;grid-template-columns:1fr;grid-template-rows:40fr 60fr;gap:0}
  #phone-flight{padding:.5em 0}.kinematics{gap:4em}
@@ -849,3 +851,24 @@ html[data-micro-shift] :is(.cockpit>.instrument,.ground-nav>.walk-frame,.departu
 .lev-plan:not(.lev-focus) .lev-stops button.from{background:color-mix(in srgb,var(--route) 14%,var(--base))}
 .lev-plan:not(.lev-focus) .lev-stops button.to{background:color-mix(in srgb,var(--end) 12%,var(--base))}
 @container (max-aspect-ratio: 6/5){.lev-plan:not(.lev-focus) .lev-stops[style="--cols:5"] button{font-size:.77em}}
+.cash-panel main{grid-template-rows:auto auto auto minmax(0,1fr)}
+.cash-picker{display:flex;align-items:center;gap:.5em;padding:0 0 .55em}
+.util-popup .cash-picker button,.util-popup .cash-picker select{width:auto;height:2.38em;min-width:0;max-width:100%;padding:.1em .65em;color:var(--ink);border:1px solid var(--line);background:var(--base);font:600 .93em var(--face)}
+.util-popup .cash-picker button{color:var(--accent);cursor:pointer;flex:none}
+.util-popup .cash-picker select{flex:1;text-overflow:ellipsis}
+.cash-picker button:focus-visible,.cash-picker select:focus-visible{outline:2px solid var(--accent)}
+.cash-panel .cash-sum b{font-variant-numeric:tabular-nums}
+.cash-panel .cash-hint{max-height:3.4em;overflow:auto}
+@container(max-aspect-ratio:6/5){
+ .cash-panel .cash-sum{grid-template-columns:1fr 1fr}
+ .cash-panel .cash-picker button,.cash-panel .cash-picker select{font-size:.87em;padding:0 .28em}
+ .cash-panel .cash-list div{row-gap:.1em}
+}
+.control-pad[data-bay=true] [data-key=lock]{order:1}
+.control-pad .gate-receipt{order:2;grid-column:span 2;display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:.6em;padding:.8em;background:linear-gradient(110deg,var(--sub),transparent);border-block:1px solid var(--line)}
+.control-pad .gate-receipt div{display:grid;gap:.55em;padding-left:.7em;border-left:2px solid var(--accent)}
+.control-pad .gate-receipt small{font-size:.84em;color:var(--soft);letter-spacing:.06em}
+.control-pad .gate-receipt b{font-size:1.15em;color:var(--ink)}
+.control-pad .gate-receipt:is([data-outcome=failed],[data-outcome=check]) div+div{border-color:#ed8b69}
+.control-pad .gate-receipt[hidden]{display:none}
+.control-pad nav button{padding-inline:.26em}

@@ -70,3 +70,8 @@ Thumbs.db
 star-big-title-0.3.0/src/settings/bundle.js
 star-big-title-0.3.0/src/settings/LICENSES.txt
 MERIDIAN-1.2/app/assets/
+star-big-title-0.3.0/build/generated/
+!star-big-title-0.3.0/src/update-public.pem
+!star-big-title-0.3.0/src/arrival.wav
+!star-big-title-0.3.0/src/tactical-02-long.wav
+!star-big-title-0.3.0/src/tactical-02-short.wav

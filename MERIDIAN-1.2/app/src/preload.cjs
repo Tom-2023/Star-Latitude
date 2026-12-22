@@ -1,8 +1,19 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Applies only to this desktop renderer, never to a paired mobile browser.
+let shield=false;
+ipcRenderer.on('panel-shield',(_event,value)=>{shield=value===true});
+for(const event of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','auxclick','contextmenu','wheel','dragstart','touchstart']){
+ window.addEventListener(event,e=>{
+  if(!shield||!e.isTrusted)return;
+  if(e.cancelable)e.preventDefault();
+  e.stopImmediatePropagation();
+ },{capture:true,passive:false});
+}
 contextBridge.exposeInMainWorld('monitor', {
+  openMapSource:key=>ipcRenderer.invoke('open-map-source',key),
   onControl(callback) {
     const handler = (_event, message) => callback(message);
     ipcRenderer.on('control', handler);
@@ -23,7 +34,9 @@ contextBridge.exposeInMainWorld('monitor', {
     ipcRenderer.on('telemetry-status', handler);
     return () => ipcRenderer.removeListener('telemetry-status', handler);
   },
+  walletHistory(){return ipcRenderer.invoke('panel-history')},
   mineLog(row){return ipcRenderer.invoke('mine-log',row)},
+  siteCatalog(stamp=''){return ipcRenderer.invoke('site-index',stamp)},
   miningData(refresh=false){return ipcRenderer.invoke('mining-data',refresh===true)},
   press(key,stamp){return ipcRenderer.invoke('manual-control',key,stamp)},
   report(status) {

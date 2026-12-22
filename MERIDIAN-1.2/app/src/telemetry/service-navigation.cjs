@@ -1,29 +1,100 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
-'use strict';
-const {stations,coords} = require('./service-catalog.cjs');
-const bilingual={"ARC-L1 Wide Forest Station":"广袤森林站","ARC-L2 Lively Pathway Station":"活力通道站","ARC-L3 Modern Express Station":"现代快线站","ARC-L4 Faint Glen Station":"幽谷站","ARC-L5 Yellow Core Station":"黄色核心站","Baijini Point":"百吉尼站","CRU-L1 Ambitious Dream Station":"雄心之梦站","CRU-L4 Shallow Fields Station":"浅野站","CRU-L5 Beautiful Glen Station":"美丽峡谷站","Everus Harbor":"埃弗勒斯港","Green Imperial Housing Exchange":"格林工业交易所","HUR-L1 Green Glade Station":"绿林空地站","HUR-L2 Faithful Dream Station":"忠诚信念站","HUR-L3 Thundering Express Station":"雷鸣快线站","HUR-L4 Melodic Fields Station":"旋律原野站","HUR-L5 High Course Station":"高程站","MIC-L1 Shallow Frontier Station":"浅境前沿站","MIC-L2 Long Forest Station":"长林站","MIC-L3 Endless Odyssey Station":"无尽奥德赛站","MIC-L4 Red Crossroads Station":"红色十字路口站","MIC-L5 Modern Icarus Station":"现代伊卡洛斯站","Port Tressler":"特雷斯勒港","Pyro Gateway (Stanton)":"派罗星门空间站","Nyx Gateway (Stanton)":"尼克斯星门空间站","Terra Gateway (Stanton)":"泰拉星门空间站","Seraphim Station":"炽天使空间站","Checkmate Station":"死局空间站","Orbituary":"轨道讣闻站","Starlight Service Station":"星光服务站","Patch City":"拼凑城","Rod's Fuel 'N Supplies":"罗德燃料补给站","Rat's Nest":"鼠巢","Endgame":"终局站","Dudley & Daughters":"达德利父女站","Megumi Refueling":"惠美加油站","Ruin Station":"废墟空间站","Gaslight":"煤气灯站","Stanton Gateway (Pyro)":"斯坦顿星门空间站","Wikelo Emporium Kinga Station":"维克洛·金加站","Wikelo Emporium Dasi Station":"维克洛·达西站","Wikelo Emporium Selo Station":"维克洛·塞洛站","Stanton Gateway (Nyx)":"斯坦顿星门空间站","Pyro Gateway (Nyx)":"派罗星门空间站","People's Service Station Delta":"人民服务站 δ","People's Service Station Alpha":"人民服务站 α","People's Service Station Theta":"人民服务站 θ","People's Service Station Lambda":"人民服务站 λ","Area 18":"十八区","Levski":"列夫斯基","Lorville":"洛维尔","New Babbage":"新巴贝奇","Orison":"奥里森"};
-function localized(ship,map,qt){const v=serviceNavigation(ship,map,qt);return v?{...v,nameZh:bilingual[v.name]||''}:v}
-const norm = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g,'');
-const ranks = ['','XS','S','M','L','XL'];
-const sizes = {Snub:'XS',Small:'S',Medium:'M',Large:'L',Capital:'XL'};
-function serviceNavigation(ship, map, quantum) {
-    const pad = ranks.includes(ship?.padType)&&ship.padType ? ship.padType : sizes[ship?.size];
-    if (!pad || !map?.system) return null;
-    const compatible = stations.filter(s => norm(s.system)===map.system && (s.pads.some(p => ranks.indexOf(p)>=ranks.indexOf(pad)) || pad==='XL'&&s.docking));
-    if (!compatible.length) return null;
-    const originName = quantum?.state==='TRAVELING' ? quantum.dest : map.place;
-    const origin = coords[norm(originName)];
-    const body = origin?.body || map.body;
-    const exactDestination = quantum?.state==='TRAVELING' && compatible.find(s=>norm(s.name)===norm(quantum.dest));
-    if (exactDestination) return {...exactDestination,distanceM:Number.isFinite(quantum.remainingM)?quantum.remainingM:null,quality:'quantum'};
-    const near = compatible.filter(s=>norm(s.body)===norm(body) || norm(s.coords?.body)===norm(body));
-    if (!near.length) return null;
-    const estimate = s => origin && s.coords && norm(origin.body)===norm(s.coords.body) ? Math.hypot(...origin.xyz.map((v,i)=>v-s.coords.xyz[i]))*1000 : null;
-    const same = near.find(s=>norm(s.name)===norm(originName));
-    const ranked = near.map(s=>({...s,distanceM:estimate(s)})).filter(s=>Number.isFinite(s.distanceM)).sort((a,b)=>a.distanceM-b.distanceM);
-    if(same) return {...same,distanceM:null,quality:'region'};
-    if(ranked.length) return {...ranked[0],quality:quantum?.state==='TRAVELING'?'destination-reference':'reference'};
-    // Region match only; no exact location or relative distance is available.
-    return {...near[0],distanceM:null,quality:'region'};
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+'use strict'
+const { stations, coords } = require('./service-catalog.cjs')
+const { records, fold } = require('../renderer/v5/station-guide.js')
+const { placeOf } = require('./star-map.cjs')
+
+const ranks = ['Tiny', 'XS', 'S', 'M', 'L', 'XL']
+const sizes = { Snub:'XS', Small:'S', Medium:'M', Large:'L', Capital:'XL' }
+const cities = {
+ area18:['十八区','18区','Riker Memorial Spaceport'],
+ orison:['奥里森','奥利森','August Dunlow Spaceport'],
+ newbabbage:['新巴贝奇','新巴贝基','New Babbage Interstellar Spaceport','NBIS'],
+ lorville:['洛维尔','罗威尔','Teasa Spaceport'],
+ levski:['列夫斯基','利夫斯基','利物斯基','Levski Spaceport']
 }
-module.exports={serviceNavigation:localized};
+// Match a gateway within its host system. A jump point, the system name
+// and the station next to the jump point have different meanings.
+// Some records omit their hangar sizes. Use marked reference data only
+// for explicitly named facilities. Never infer sizes from a station class.
+// Reference pages: Staffel Tiger's Stanton notes and Star Docs, in SOURCES.md.
+const rest = new Set(('ARC-L1 ARC-L2 ARC-L3 ARC-L5 CRU-L4 CRU-L5 HUR-L2 HUR-L3 HUR-L4 HUR-L5 MIC-L1 MIC-L2 MIC-L3 MIC-L4 MIC-L5').toLowerCase().split(' '))
+const extraDock = new Set(('ARC-L1 ARC-L2 ARC-L3 ARC-L4 ARC-L5 HUR-L2 HUR-L4 MIC-L1 MIC-L2 MIC-L3 MIC-L4 MIC-L5').toLowerCase().split(' '))
+const index = new Map()
+const regional = new Map()
+const key = (sys,term)=>sys+'/'+fold(term)
+for (const row of stations) {
+ const sys = fold(row.system), name = fold(row.name)
+ const guide = records.find(r=>r.system===sys && r.match.includes(name))
+ const labels = cities[name] || []
+ const aliases = [row.name, ...(guide ? [guide.id,guide.key,...guide.terms] : labels)]
+ const short = row.name.replace(/^(?:HUR|MIC|CRU|ARC)-L\d\s+/,'')
+ const position = row.coords || [...aliases,short].map(alias=>coords[fold(alias)]).find(Boolean)
+ const code=row.name.split(' ')[0].toLowerCase()
+ const supplement=sys==='stanton'&&!row.pads.length
+ const pads=!supplement?row.pads:
+  guide?.id==='GrimHEX'?['XL']:rest.has(code)?code==='mic-l1'?['M','L']:['S','M','L']:row.pads
+ const docking=!!row.docking||sys==='stanton'&&(extraDock.has(code)||['RR_ARC_LEO','RR_CRU_LEO'].includes(guide?.id))
+ const station={...row,pads,docking,coords:position||null,nameZh:guide?.zh||labels[0]||'',
+  referredPads:pads!==row.pads,referredDock:docking&&!row.docking}
+ if (!regional.has(sys)) regional.set(sys,[])
+ regional.get(sys).push(station)
+ for (const alias of aliases) {
+  const id=key(sys,alias)
+  if (id!==sys+'/') index.set(id,index.has(id) && index.get(id)!==station ? null : station)
+ }
+}
+function reference(name) {
+ const location = coords[fold(name)]
+ return location?.body && location.xyz?.length===3 && location.xyz.every(Number.isFinite) ? location : null
+}
+function serviceNavigation(ship, map, quantum) {
+ const sys=fold(map?.system)
+ const candidates=regional.get(sys)
+ const pad=ranks.includes(ship?.padType)?ship.padType:sizes[ship?.size]
+ if (!pad || !candidates) return null
+ const hull=fold(ship.nameEn||ship.className||ship.name)
+ // An XL requirement alone does not imply compatibility with a docking arm.
+ const canDock=/^(?:rsi|aegs|orig|misc)?(?:idris[mp]|polaris|890jump|hammerhead|perseus|hullc)/.test(hull)
+ const berth=s=>s.pads.find(p=>ranks.indexOf(p)>=ranks.indexOf(pad))
+ const fits=s=>!!berth(s)||canDock&&s.docking
+ function identify(s) {
+  const dock=canDock&&s.docking&&(pad==='XL'||!berth(s))
+  return {...s,berth:dock?'dock':berth(s)||'',checkPad:!fits(s),
+   referenceOnly:dock?s.referredDock:s.referredPads}
+ }
+ const traveling=quantum?.state==='TRAVELING'
+ const dest=traveling ? String(quantum.dest||map.destName||'').trim() : ''
+ if (traveling&&!dest) return null
+ const terms=traveling?[dest]:[map.stationId,map.city,map.site,map.place]
+ const exact=terms.filter(Boolean).map(t=>index.get(key(sys,t))).find(Boolean)
+ if (exact && (fits(exact)||!exact.pads.length)) {
+  // An empty pad list means no size evidence. A service exists at the
+  // named location, but the UI must not promise an available berth.
+  const distanceM=traveling&&Number.isFinite(quantum.remainingM)&&quantum.remainingM>=0?quantum.remainingM:null
+  return {...identify(exact),distanceM,quality:traveling?'quantum':'onsite'}
+ }
+ const goal=traveling&&!exact?placeOf({displayName:dest},sys):null
+ const origin=exact?.coords || terms.map(reference).find(Boolean) || reference(goal?.name)
+ const body=fold(origin?.body||exact?.body||(traveling?goal?.body:map.body))
+ // A missing body is not a region. Never treat two empty body names as a match.
+ if (!body) return null
+ const near=candidates.filter(s=>fits(s)&&(fold(s.body)===body||fold(s.coords?.body)===body))
+ if (!near.length) return null
+ // VerseTime coordinates are offsets in a specific body's frame. Do not
+ // measure from one moon to another or from a star to a planet in this frame.
+ near.sort((a,b)=>Number(identify(a).referenceOnly)-Number(identify(b).referenceOnly))
+ const estimates=[]
+ if (origin) for(const s of near) {
+  if (!s.coords||fold(s.coords.body)!==fold(origin.body)) continue
+  const distanceM=Math.hypot(...origin.xyz.map((x,i)=>x-s.coords.xyz[i]))*1000
+  if (Number.isFinite(distanceM)) estimates.push({...s,distanceM})
+ }
+ if (estimates.length) {
+  estimates.sort((a,b)=>a.distanceM-b.distanceM)
+  return {...identify(estimates[0]),quality:traveling?'destination-reference':'reference'}
+ }
+ // Only identify a service in the region. Do not label it as nearest.
+ return {...identify(near[0]),distanceM:null,quality:traveling?'destination-region':'region'}
+}
+module.exports={serviceNavigation}

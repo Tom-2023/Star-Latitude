@@ -1,7 +1,11 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude integration, adapted from MERIDIAN under Apache-2.0.
 // In the suite the host owns the app, all authentication and the sole game subscription.
+function account(){
+ const {app,safeStorage}=require('electron');
+ return require('./telemetry/ledger.cjs').create(require('node:path').join(app.getPath('appData'),'Star Latitude Instruments'),safeStorage)
+}
 function start(host=null){
 const launchArgs=host?.args||process.argv;
 const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
@@ -32,7 +36,9 @@ function mineLog(row){
  const hull=String(latest.ship?.nameEn||latest.ship?.name||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
  const reply=mineJournal.log(row,hull,miningReference.read()||require('./renderer/v5/mining-data.js'));if(reply.rows)reply.rows=reply.rows.slice(0,100);return reply
 }
-const diagnostics=require('./diagnostics.cjs').diagnostics(profile);
+const diagnostics=require('./diagnostics.cjs').diagnostics(profile,Date.now,true);
+const walletHistory=()=>!demo&&latest?.wallet&&Date.now()-latest.timestamp<2600?link?.ledger.history()||{state:'offline',sessions:[]}:{state:'offline',sessions:[]};
+app.once('before-quit',()=>{if(!host)link?.ledger?.close();void diagnostics.close()});
 const logFile=path.join(profile,'monitor.log'),cfgFile=path.join(profile,'display.json'),secretFile=path.join(profile,'telemetry-auth.bin');
 function log(text){
  try{
@@ -41,14 +47,41 @@ function log(text){
  }catch{}
 }
 const arg=(argv,k)=>argv.includes('--'+k);
+// Keep clicks on the secondary surface, never pass them through to the desktop.
+let protect=true,guarded=null,focusTimer;
+function gameFront(){
+ if(!protect||!host?.gameFront)return false;
+ try{return !!host.gameFront()}catch{return false}
+}
+function fitted(w){
+ if(!target||!host?.clipPanel)return true;
+ try{if(host.clipPanel(w))return true}catch{}
+ if(w.isVisible())w.hide();
+ return false;
+}
+function syncFocus(force=false){
+ if(!alive(win)||closing||!desktop||hidden||minimized)return;
+ const now=gameFront();
+ if(!force&&now===guarded)return;
+ guarded=now;
+ if(typeof win.setFocusable==='function'&&win.isFocusable?.()===now)win.setFocusable(!now);
+ if(loaded&&!win.webContents.isDestroyed()){
+  win.webContents.send('panel-shield',now);
+  if(target)fitted(win)
+ }
+}
+function revealPair(w){
+ if(gameFront())w.showInactive();
+ else {w.show();w.focus()}
+}
 let preferred='auto',steady=false,desktop=true,mobile=false;
 let adapter='',pairWindow,minimized=false,flipped=false;
 let tour=arg(launchArgs,'tour');
 const mode=()=>({demo,highlights,tour,steady,kind:linkKind,displayPrefs});
-function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady,desktop,mobile,adapter,flipped}))}catch{log('Display settings could not be saved')}}
+function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady,desktop,mobile,adapter,flipped,protect}))}catch{log('Display settings could not be saved')}}
 
 try{const cfg=JSON.parse(fs.readFileSync(cfgFile,'utf8')),v=cfg.target;steady=cfg.steady===true;
-flipped=cfg.flipped===true;desktop=cfg.desktop!==false;mobile=cfg.mobile===true;adapter=typeof cfg.adapter==='string'?cfg.adapter:'';if(typeof v==='string')preferred=v}catch{}
+protect=cfg.protect!==false;flipped=cfg.flipped===true;desktop=cfg.desktop!==false;mobile=cfg.mobile===true;adapter=typeof cfg.adapter==='string'?cfg.adapter:'';if(typeof v==='string')preferred=v}catch{}
 function selectOutputs(argv){
  if(arg(argv,'add-right')){preferred='right';desktop=true;mobile=false;return}
  if(arg(argv,'add-phone')){mobile=true;desktop=false;return}
@@ -210,7 +243,7 @@ async function bindPhone(value,force=false){
  choices=networks();
  const current=choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
- if(!bridge)bridge=new MobileHost({mineLog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
+ if(!bridge)bridge=new MobileHost({mineLog,walletHistory,siteCatalog:host?.siteCatalog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
  if(!current){bridge.stop();lanError=tr('没有可用的局域网地址，请连接 Wi-Fi 或有线网络。','Connect to Wi-Fi or Ethernet.');sync();pushPair();return}
  if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
   const promise=bridge.open(current,index===0?42880:42883);sync();
@@ -282,7 +315,7 @@ function pair(){
  if(closing||!mobile)return;
  if(alive(pairWindow)){
   if(pairWindow.isMinimized())pairWindow.restore();
-  pairWindow.show();pairWindow.focus();
+  revealPair(pairWindow);
   if(!currentSlot().host?.ticket()&&!currentSlot().host?.session)currentSlot().open();
   else pushPair();
   return
@@ -299,7 +332,7 @@ function pair(){
  });
  w.loadFile(path.join(ui,'pair.html'),{query:{lang:displayPrefs.language}}).then(()=>{
   if(w!==pairWindow||!alive(w))return;
-  pushPair();w.show();w.focus();currentSlot().open()
+  pushPair();revealPair(w);currentSlot().open()
  }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,tr('无法打开配对页，请完整解压运行包。','Unpack the entire folder before pairing.'))}})
 }
 function setPhone(value){
@@ -315,8 +348,9 @@ function restartLink(){
  const {LiveService}=require('./telemetry/live-service.cjs');
  link=new LiveService({
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:host?'':secret(),attach:host?.attach,
+   cashBook:host?.cashBook,makeStore:host?null:()=>require('./telemetry/ledger.cjs').historyStore(profile,safeStorage),
    onCapabilities:diagnostics.capabilities,
-   onFrame:model=>{latest=model;diagnostics.frame(model);send('telemetry',model);eachPhone(b=>b.frame(model))},
+   onFrame:(model,debug)=>{latest=model;diagnostics.frame(model,debug);send('telemetry',model);eachPhone(b=>b.frame(model))},
    onStatus:s=>publish(s.kind),
    log:{error:msg=>{if(String(msg).startsWith('Telemetry model mapping'))diagnostics.error();const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
@@ -334,7 +368,7 @@ function show(){
  }
  hidden=minimized=false;
  if(!alive(win)){place(true);sync();return}
- if(target){win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
+ syncFocus(true);if(target||guarded){if(fitted(win))win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
  visibility()
 }
 function chooseMode(isDemo,asWindow,short=false,quick=false){
@@ -379,6 +413,7 @@ function updateTray(){;
   {label:'STAR LATITUDE   /   '+mode+'   ·   '+where,enabled:false},
   {label:subtitle,enabled:false},
   {type:'separator'},
+  {label:tr('游戏在前台时防止副屏抢鼠标','Lock panel clicks while playing'),type:'checkbox',checked:protect,enabled:!!host?.gameFront,click:()=>{protect=!protect;persist();syncFocus(true);updateTray()}},
   {label:tr('桌面副屏','Desktop display'),type:'checkbox',checked:desktop,click:()=>{desktopVisible(!desktop);persist()}},
   {label:tr('手机与平板','Phone and tablet')+(connected()?tr(' · 已连接',' · connected'):''),type:'checkbox',checked:mobile,click:()=>{setPhone(!mobile);persist()}},
   ...slots.filter(s=>s.host?.active||s.touch.exists()).map((s)=>({
@@ -426,18 +461,18 @@ function place(force=false){
  const primary=screen.getPrimaryDisplay();
  const next=pick(screen.getAllDisplays(),primary,windowOnly?'window':preferred);
  const bounds=layout(next,primary);
- const signature=JSON.stringify([demo,next?.id,primary.id,bounds,next?.scaleFactor]);
- if(!force&&layoutSig===signature&&alive(win)){if(!hidden&&!minimized&&!win.isVisible())win.showInactive();updateTray();return}
+ const signature=JSON.stringify([demo,next?.id,primary.id,bounds,next?.scaleFactor,next?.rotation,primary.scaleFactor,primary.bounds]);
+ if(!force&&layoutSig===signature&&alive(win)){if(!hidden&&!minimized&&!win.isVisible()&&fitted(win))win.showInactive();updateTray();return}
  layoutSig=signature;target=next;loaded=false;
  const old=win;win=null;if(alive(old))old.destroy();
  const normal=!target;
  scene='clock';monitorHardware();
- const w=new BrowserWindow({...bounds,useContentSize:true,show:false,backgroundColor:'#090B0D',
-   frame:normal,focusable:true,skipTaskbar:!normal,fullscreenable:false,autoHideMenuBar:true,
-   maximizable:normal,minimizable:normal,resizable:normal,
+ const w=new BrowserWindow({...bounds,useContentSize:normal,thickFrame:normal,hasShadow:normal,show:false,backgroundColor:'#090B0D',
+   frame:normal,focusable:!gameFront(),skipTaskbar:!normal,fullscreenable:false,autoHideMenuBar:true,
+   maximizable:normal,minimizable:normal,resizable:normal,movable:normal,
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:webPreferences('preload.cjs')});
- win=w;minimized=false;secureWindow(w);
+ win=w;minimized=false;guarded=null;secureWindow(w);
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
  w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile||host){desktopVisible(false);persist()}else app.quit()}}});
@@ -449,13 +484,15 @@ function place(force=false){
  });
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),{query:{lang:displayPrefs.language,boot:String(displayPrefs.boot),shift:displayPrefs.pixelShift?'on':'off'},hash:demo&&tour?'tour':demo&&highlights?'highlights':''}).then(()=>{
    if(w!==win||!alive(w))return;
-   loaded=true;
+   loaded=true;syncFocus(true);
    send('telemetry-status',{kind:linkKind});
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
    if(target){
-     w.setBounds(bounds);w.setAlwaysOnTop(true,'pop-up-menu');w.setIgnoreMouseEvents(false);
-     if(!hidden)w.showInactive()
+     w.setBounds(bounds);w.setAlwaysOnTop(true,'pop-up-menu');
+     if(!hidden&&fitted(w))w.showInactive();
+     const clamp=()=>{if(w===win&&alive(w)&&target&&!closing&&!w.isMinimized())fitted(w)};
+     w.on('resized',clamp);w.on('moved',clamp);
    }else if(!hidden)w.showInactive();
    send('control',{visible:localVisible(),steady});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
@@ -486,7 +523,7 @@ function handleSecond(args){
 if(!host&&(!app.requestSingleInstanceLock()||stopTargets(launchArgs)))app.quit();
 else{
  if(!host)app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
- app.on('before-quit',()=>{closing=true;;clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
+ app.on('before-quit',()=>{closing=true;clearInterval(focusTimer);clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
@@ -520,9 +557,25 @@ else{
    }
    currentSlot().act(action,value);
   });
+  ipcMain.handle('open-map-source',async(e,key)=>{
+   if(!alive(win)||!localVisible()||gameFront()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return false;
+   const sources=require('./renderer/v5/field-index.js').links;
+   if(typeof key!=='string'||!Object.hasOwn(sources,key))return false;
+   const url=sources[key][1];
+   if(!url.startsWith('https://'))return false;
+   try{await shell.openExternal(url);return true}catch{return false}
+  });
+  ipcMain.handle('panel-history',e=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {state:'offline',sessions:[]};
+   return walletHistory()
+  });
   ipcMain.handle('mine-log',(e,row)=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
    return mineLog(row)
+  });
+  ipcMain.handle('site-index',(e,stamp)=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
+   return typeof stamp==='string'&&/^\d{0,16}$/.test(stamp)?host?.siteCatalog?.(stamp)||null:null
   });
   ipcMain.handle('mining-data',(e,refresh)=>{
     if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
@@ -530,6 +583,7 @@ else{
   });
   ipcMain.handle('manual-control',(event,key,token)=>{
     if(!alive(win)||!localVisible()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return 'DENIED';
+    if(gameFront())return 'DENIED';
     return manual(key,token);
   });
   ipcMain.on('renderer-status',(e,s)=>{
@@ -558,10 +612,11 @@ else{
   const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
   tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
   tray.on('click',show);
+  if(host?.gameFront){focusTimer=setInterval(syncFocus,100);focusTimer.unref?.()}
   for(const ev of ['display-added','display-removed','display-metrics-changed']){
    screen.on(ev,()=>{
      if(!desktop)return;
-     if(target&&(screen.getPrimaryDisplay().id===target.id||!screen.getAllDisplays().some(d=>d.id===target.id)))win?.hide();
+     if(target&&alive(win))win.hide();
      clearTimeout(screenTimer);screenTimer=setTimeout(()=>place(),380);
    })
   }
@@ -575,4 +630,4 @@ else{
  }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,tr('启动失败，请完整解压文件夹并查看本地日志。\n','Startup failed. Check the extracted folder and local logs.\n')+String(err.message).slice(0,200));if(host)throw err;app.exit(1)})
 }
 }
-module.exports={start,download:dir=>require('./companion-download.cjs').createDownload(dir)};
+module.exports={start,account,download:dir=>require('./companion-download.cjs').createDownload(dir)};

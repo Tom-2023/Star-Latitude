@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const places5=require('../renderer/v5/sites-5.js');
 const {info,names}=require('./chart-index.cjs');
@@ -9,6 +9,7 @@ for(const [id,[en,zh]] of Object.entries(names)){
  for(const k of [id,en,zh])if(k)lookup.set(norm(k),[en,zh]);
 }
 for(const [k,en,zh] of [['十八区','Area18','18区'],['赤天使空间站','Seraphim Station','炽天使空间站'],['奥利森','Orison','奥里森'],['Riker Memorial Spaceport','Riker Memorial Spaceport','莱克纪念太空港'],['Stanton3_Area18_Central','Area18 Central','18区中心']])lookup.set(norm(k),[en,zh]);
+const StationGuide=require('../renderer/v5/station-guide.js');
 const points={};
 for(const [sys,list] of Object.entries(info)){
  points[sys]=new Map(Object.values(list).filter(Boolean).map(r=>[norm(r.name),r]));
@@ -36,7 +37,8 @@ function starMap(hierarchy){
  const city=system==='nyx'&&hierarchy.some(it=>/levski|列[夫弗]斯基|利[夫物]斯基/i.test([it?.id,it?.displayName,it?.display_name].join(' ')))?'Levski':'';
  const site=area18?'Area18':places.slice().reverse().find(p=>p.name!==body&&p.name!==region&&p.name)?.name;
  const level=site?'site':region?'moon':body?'body':'system';
- return {system,body,place,zh,level,...(city?{city}:{}),region:region||'',site:String(site||'').slice(0,120)};
+ const station=StationGuide.detect(hierarchy.slice(1).flatMap(p=>[p?.id,p?.displayName,p?.display_name]),system);
+ return {system,body,place,zh,level,...(station?{stationId:station.id}:{}),...(city?{city}:{}),region:region||'',site:String(site||'').slice(0,120)};
 }
 function trackRoute(){
  let leg=null,last=null,previous=null;

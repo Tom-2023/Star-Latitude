@@ -7,14 +7,6 @@ const key=s=>clean(s).toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 // cannot manufacture an actor, position or location id in the telemetry.
 const catalog=require('./data/sites-5.json')
 const safeLabels=new Map()
-for(const [en,zh,system,body,area,type] of catalog.names){
- const record={en,zh,system,body,area,type}
- for(const label of [en,zh]){
-  const k=key(label);if(!k)continue
-  const prior=safeLabels.get(k)
-  safeLabels.set(k,prior===null||prior&&prior.en!==en?null:record)
- }
-}
 const extra=[
  ['Ruin Station','废墟空间站'],['Ruptura OLP','鲁普图拉轨道激光平台'],
  ...['I','II','III'].map(i=>['Ruptura PAF-'+i,'鲁普图拉校准站 '+i]),
@@ -23,27 +15,53 @@ const extra=[
  ['Green Imperial Housing Exchange','格里姆黑克斯'],['Checkmate Station','死局空间站']
 ]
 const byLabel=new Map(),known=new Map()
-for(const [id,v] of Object.entries(names)){
- const row={id,...v,zh:catalog.overrides[id]||v.zh};known.set(id.toLowerCase(),row)
- for(const label of [v.en,v.zh,row.zh]){
-  const k=key(label);if(!k)continue
-  if(!byLabel.has(k))byLabel.set(k,row)
-  else if(byLabel.get(k)?.id!==id)byLabel.set(k,null)
+const approvedLabels=new Map()
+function index(dictionary={},additional=[]){
+ safeLabels.clear();byLabel.clear();known.clear();approvedLabels.clear()
+ for(const [en,zh,system,body,area,type] of [...catalog.names,...additional]){
+  const record={en,zh,system,body,area,type}
+  for(const label of [en,zh]){
+   const k=key(label);if(!k)continue
+   const prior=safeLabels.get(k)
+   safeLabels.set(k,prior===null||prior&&prior.en!==en?null:record)
+  }
+ }
+ for(const [id,v] of Object.entries({RR_P6_LEO:{en:'Ruin Station',zh:'废墟空间站'},...dictionary,...names})){
+  const row={id,...v,zh:catalog.overrides[id]||facility(v.en)||v.zh};known.set(id.toLowerCase(),row)
+  for(const label of [v.en,v.zh,row.zh]){
+   const k=key(label);if(!k)continue
+   if(!byLabel.has(k))byLabel.set(k,row)
+   else if(byLabel.get(k)?.id!==id)byLabel.set(k,null)
+  }
+ }
+ for(const [en,zh] of extra)for(const label of [en,zh]){
+  const n=key(label)
+  approvedLabels.set(n,{en,zh})
+  if(!byLabel.has(n))byLabel.set(n,{en,zh})
  }
 }
-const approvedLabels=new Map()
-for(const [en,zh] of extra)for(const label of [en,zh]){
- const n=key(label)
- approvedLabels.set(n,{en,zh})
- if(!byLabel.has(n))byLabel.set(n,{en,zh})
+function facility(name){
+ if(name==='QV Extraction Station')return 'QV 提取站'
+ if(name==='QV Logistics Station')return 'QV 物流站'
+ if(name==='QV Breaker Station')return 'QV 破碎站'
+ return ''
 }
-const aliases=new Map([['利夫斯基','Nyx_Levski'],['利物斯基','Nyx_Levski'],['列夫斯基','Nyx_Levski'],['levski','Nyx_Levski'],['戴玛尔','Stanton2b'],['代码尔','Stanton2b'],['戴玛','Stanton2b'],['daymar','Stanton2b'],['赤天使空间站','RR_CRU_LEO']])
+index()
+const aliases=new Map([['利夫斯基','Nyx_Levski'],['利物斯基','Nyx_Levski'],['列夫斯基','Nyx_Levski'],['levski','Nyx_Levski'],['戴玛尔','Stanton2b'],['代码尔','Stanton2b'],['戴玛','Stanton2b'],['daymar','Stanton2b'],['赤天使空间站','RR_CRU_LEO'],['炽天使空间站','RR_CRU_LEO'],['greenimperialhousingexchange','GrimHEX'],['格里姆黑克斯','GrimHEX'],['checkmatestation','RR_P2_L4'],['ruinstation','RR_P6_LEO'],['废墟空间站','RR_P6_LEO']])
 function entry(p){
  if(!p)return
  const id=String(p.id||'').trim().toLowerCase(),n=key(p.display_name||p.displayName)
  // Never assign an unrelated stable key just because the display names coincide.
  if(known.has(id))return known.get(id)
- if(id&&!id.startsWith('label_'))return approvedLabels.get(n)||safeLabels.get(n)||undefined
+ if(id&&!id.startsWith('label_')){
+  // Known station families can have hundreds of separate instances.
+  // Keep the actual reported ID instead of borrowing the first match by name.
+  const en=/^Nyx_TSG_QVExtractionStation_\d+$/i.test(id)?'QV Extraction Station':
+   /^Nyx_Kaboos(?:_\d+)?$/i.test(id)?'QV Logistics Station':
+   /^AsteroidClusterBase_Nyx_Rockcracker(?:_\d+)?$/i.test(id)?'QV Breaker Station':''
+  if(en)return {id:p.id,en,zh:facility(en)}
+  return approvedLabels.get(n)||safeLabels.get(n)||undefined
+ }
  return known.get(aliases.get(n)?.toLowerCase())||byLabel.get(n)||approvedLabels.get(n)||safeLabels.get(n)||undefined
 }
 function expanded(p){
@@ -61,7 +79,7 @@ function signature(p){
  return aliases.get(n)?.toLowerCase()||key(p?.id)||n
 }
 function traceId(p){return entry(p)?.id||(!p?'empty':entry(p)?.en?'known-label':'other')}
-const nyxStops=/^(?:Levski|People['’]s Service Station (?:Alpha|Delta|Theta|Lambda)|QV (?:Extraction Station|Breaker Station(?: BRK-\d{3})?)|(?:Stanton|Pyro) Gateway(?: \(Nyx\))?)$/i
+const nyxStops=/^(?:Levski|People['’]s Service Station (?:Alpha|Delta|Theta|Lambda)|QV (?:Extraction Station|Logistics Station|Breaker Station(?: BRK-\d{3})?)|(?:Stanton|Pyro) Gateway(?: \(Nyx\))?)$/i
 function kind(p,system){
  const en=label(p),id=p?.id||''
  const local=safeLabels.get(key(en))
@@ -70,7 +88,7 @@ function kind(p,system){
   if(local.area==='surface')return 'surface'
   if(actual==='nyx'&&local.area==='orbital'&&/(?:station|reststop|platform)/i.test(local.type+' '+local.en))return 'nyx'
  }
- if(/^Nyx(?:SolarSystem| System)?$/i.test(system)&&(nyxStops.test(en)||/^(?:Nyx_Levski|AsteroidClusterBase_Nyx_(?:Social_Keeger|Rockcracker)(?:_\w+)?|Nyx_TSG_QVExtractionStation_\d+|RR_JP_Nyx\w+)$/i.test(id)||aliases.get(key(en))==='Nyx_Levski'))return 'nyx'
+ if(/^Nyx(?:SolarSystem| System)?$/i.test(system)&&(nyxStops.test(en)||/^(?:Nyx_Levski|AsteroidClusterBase_Nyx_(?:Social_Keeger|Rockcracker)(?:_\w+)?|Nyx_TSG_QVExtractionStation_\d+|Nyx_Kaboos(?:_\d+)?|RR_JP_Nyx\w+)$/i.test(id)||aliases.get(key(en))==='Nyx_Levski'))return 'nyx'
  if(/^Stanton(?:SolarSystem| System)?$/i.test(system)&&/^RR_(?:(?:ARC|MIC|HUR|CRU)_(?:LEO|L[1-5])|JP_Stanton\w+)$/i.test(id))return 'station'
  if(/^Pyro(?:SolarSystem| System)?$/i.test(system)&&(/^(?:Checkmate(?: Station)?|Ruin Station|Orbituary|Patch City|Gaslight|Rat's Nest|Rod's Fuel 'N Supplies|Endgame|Dudley & Daughters|Starlight Service Station|Megumi Refueling)$/i.test(en)||/^RR_(?:JP_Pyro\w+|P[1-6]_(?:L[1-5]|LEO))$/i.test(id)))return 'station'
  if(/^(?:Stanton\w+_ASD_Delve_Facility_|Outpost_PAF_|UGF_|Outpost_(?!OLP_)|SecurityPost_|FOB_)|^.*_UGF_/i.test(id)||
@@ -154,6 +172,48 @@ function proximity(mark=()=>{}){
   covered={sig:pending.sig,system:pending.system,site:target,until:now+180000};pending=null
   return target
  }
- return {read,clear,replay}
+ // A lobby or a lift can temporarily drop the location hierarchy to just
+ // its star system. A cooldown is not evidence that a pilot has departed.
+ let visit=null
+ // A service station may be reported first by its English name and then by
+ // a container ID. This equivalence only applies to de-duplication.
+ function visitKey(p){
+  const n=key(label(p)),canonical=byLabel.get(n),alias=aliases.get(n);
+  if(alias)return alias.toLowerCase()
+  if(canonical?.id&&/^(?:RR_|AsteroidClusterBase_Nyx_Social_Keeger_|GrimHEX$|TheCollectorAsteroid_|Nyx_Levski)/i.test(canonical.id))return canonical.id.toLowerCase()
+  return signature(p)
+ }
+ function station(p,root){
+  if(!p)return false
+  const id=visitKey(p)
+  return /^(?:GrimHEX|TheCollectorAsteroid_Stanton[124]|RR_(?:ARC|HUR|CRU|MIC|P[1-6])_(?:LEO|L[1-5])|RR_JP_\w+|AsteroidClusterBase_Nyx_Social_Keeger_00[1-4]|Nyx_Levski)$/i.test(id)||
+   /^(?:People['’]s Service Station (?:Alpha|Delta|Theta|Lambda)|Levski)$/i.test(label(p))||kind(p,root)==='station'
+ }
+ function check(f,hit,now){
+  const h=f?.hierarchy||[],root=h[0]?.id||''
+  if(visit){
+   if(!f||f.game!=='GAME_STATE_IN_GAME'||f.quantum===TRAVEL||root&&root!==visit.root||
+      f.game_events?.some(x=>/_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(x)))visit=null
+   else if(h.some(p=>visitKey(p)===visit.sig)||!f.ship||!(f.speed_m_s>35))visit.flying=null
+   else if(f.availability!=='NO_ACTOR'&&root){
+    visit.flying??=now
+    if(now-visit.flying>=20000)visit=null
+   }
+  }
+  const result=read(f,hit,now)
+  if(!result||!root||f.game!=='GAME_STATE_IN_GAME')return result
+  const sig=visitKey(result)
+  if(visit&&visit.sig===sig){
+   mark('station-repeat',traceId(result))
+   return
+  }
+  if(station(result,root))visit={root,site:result,sig,flying:null}
+  else if(kind(result,root)==='surface'||f.ship&&f.speed_m_s>35&&/^(?:Stanton[1-4]|Pyro[1-6]|Nyx[1-3])(?:[a-z])?$/i.test(result.id))visit=null
+  return result
+ }
+ return {read:check,clear(){clear();visit=null},replay(ordinary,path,now){
+  if(visit&&path?.[0]?.id===visit.root&&(path.length===1||!path.slice(1).some(p=>!!label(p))))return visit.site
+  return replay(ordinary,path,now)
+ }}
 }
-module.exports={entry,expanded,label,extra,traceId,signature,kind,ruleFor,proximity}
+module.exports={index,entry,expanded,label,extra,traceId,signature,kind,ruleFor,proximity}

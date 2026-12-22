@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04b · adapted for the integrated build, 2026-12-22. See NOTICE.
+// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),net=require('node:net'),os=require('node:os'),path=require('node:path');
 const {randomBytes,randomInt,timingSafeEqual}=require('node:crypto');
@@ -10,6 +10,7 @@ const dir=path.join(__dirname,'renderer');
 const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/mobile.css','mobile.css'],['/emergency.css','emergency.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
 allowed.set('/flight-status.css','flight-status.css');
 allowed.set('/ship-atlas.css','ship-atlas.css');
+allowed.set('/field-atlas.css','field-atlas.css');
 allowed.set('/workbench.css','workbench.css');
 allowed.set('/apple-touch-icon.png','../../assets/icon.png');
 const scripts=mode=>[...fs.readFileSync(path.join(dir,mode+'.html'),'utf8').matchAll(/<script src="(v5\/[A-Za-z0-9_-]+\.js)"/g)].map(m=>m[1]);
@@ -39,8 +40,8 @@ function match(a,b){
 }
 const PAIR_MS=120000,IDLE_MS=12*60*60*1000;
 class MobileHost{
- constructor({press=null,mineLog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
-  this.mineLog=mineLog;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
+ constructor({press=null,mineLog=null,walletHistory=null,siteCatalog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
+  this.siteCatalog=siteCatalog;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
   this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
  }
  get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
@@ -189,7 +190,7 @@ class MobileHost{
    this.peer=ws;this.idle=true;
    this.session.verified='';
    let proof=auth?.nativeTouch===true?challenge(this.origin,this.clock):null;
-   let pong=true,stamp=0,lastNote=-Infinity;
+   let pong=true,stamp=0,lastNote=-Infinity,lastHistory=-Infinity,lastSites=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
@@ -202,6 +203,17 @@ class MobileHost{
     }
     if(value==='leave'){
      this.session=null;this.kick(4003);this.change('leave');return
+    }
+    if(value.startsWith('site-index:')){
+     const seen=value.slice(11)
+     if(!/^\d{0,16}$/.test(seen)||!this.siteCatalog||this.clock()-lastSites<1000){this.send('sites',null);return}
+     lastSites=this.clock()
+     this.send('sites',this.siteCatalog(seen));return
+    }
+    if(value==='ledger-history'){
+     if(this.state().demo||!this.walletHistory||this.clock()-lastHistory<900){this.send('ledger',{state:'offline',sessions:[]});return}
+     lastHistory=this.clock();
+     this.send('ledger',this.walletHistory());return
     }
     if(value==='refresh-mine'&&!this.state().demo&&this.mineLog){
      const ref=require('./mining-reference.cjs');
@@ -245,8 +257,17 @@ class MobileHost{
  send(type,value){
   const p=this.peer;
   if(!p||p.readyState!==WebSocket.OPEN)return;
-  if(p.bufferedAmount>65536){p.terminate();return}
-  p.send(JSON.stringify([type,value]))
+  // An on-demand history or map response can exceed the normal telemetry backlog.
+  // Drop transient frames only while this one requested snapshot drains.
+  if(p.bufferedAmount>65536){
+   if(this.historyWrite===p&&type==='telemetry'&&p.bufferedAmount<524288)return;
+   p.terminate();return
+  }
+  const payload=JSON.stringify([type,value]);
+  if(type==='ledger'||type==='sites'){
+   this.historyWrite=p;
+   p.send(payload,()=>{if(this.historyWrite===p)this.historyWrite=null});
+  }else p.send(payload)
  }
  frame(m){
   if(!this.active||this.state().demo)return;

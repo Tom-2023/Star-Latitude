@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04b · added for the integrated build, 2026-12-22. See NOTICE. */
+/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
 .emergency-warning{position:fixed;inset:0;z-index:9;display:grid;place-items:center;isolation:isolate;background:#100e10;color:#f0d435;overflow:hidden;container-type:size;font-family:B,'Microsoft YaHei UI',sans-serif;pointer-events:none}
 .emergency-warning[hidden]{display:none!important}
 .emergency-warning::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 0 0,#d12b3c85,transparent 38%),radial-gradient(ellipse at 100% 0,#d12b3c85,transparent 38%),radial-gradient(ellipse at 0 100%,#d12b3c85,transparent 38%),radial-gradient(ellipse at 100% 100%,#d12b3c85,transparent 38%);animation:emergency-pulse 1.8s ease-in-out infinite}
