@@ -9,10 +9,30 @@ const SectorChart=(()=>{
   nyx:{zh:'尼克斯',en:'Nyx',view:[267,91,3.4,1]}
  };
  const ink='var(--ink)',accent='var(--accent)',soft='var(--soft)',base='var(--base)';
- const typ={Hurston:[9,'#d7a479',24,-2],Crusader:[13,'#88c4e9',-29,-4],ArcCorp:[9,'#d48861',22,-2],microTech:[10,'#c2e4fb',23,1],
- 'Pyro I':[5,'#e5886c',22,18],Monox:[7,'#d3ad89',20,-10],Bloom:[9,'#81b794',-22,4],Terminus:[9,'#ceaa90',20,-7],
- 'Pyro IV':[3,'#ebb375',28,-41],'Pyro V':[10,'#f1b47e',24,35],
- 'Nyx I':[8,'#ae8f80',24,-9],'Nyx II':[7,'#e4cd9f',-20,0],'Nyx III':[9,'#749ba9',-24,2],Delamar:[7,'#88796b',-23,7]};
+ // Survey imagery sources and build notes are in docs/chart-observations.md.
+ // A palette belongs to the body, never to the current ship or to a random index.
+ const palettes={
+  Hurston:['#eee3c0','#9d9981','#493d35'],Crusader:['#f2eee3','#c89ca8','#58475e'],
+  ArcCorp:['#ccd1bd','#748782','#303e42'],microTech:['#f4ede8','#b1c5df','#425978'],
+  'Pyro I':['#bde9ff','#209ae9','#123170'],Monox:['#dfcbd9','#ac8ea9','#48475b'],
+  Bloom:['#f0e6d9','#578cc5','#254675'],'Pyro IV':['#ecd1b9','#4eabb3','#864c48'],
+  'Pyro V':['#faf4b5','#ced978','#608258'],Terminus:['#decdbd','#927d70','#453837'],
+  // Nyx II has concept images only in the reference set. Use a neutral grid until verified.
+  'Nyx I':['#e1effe','#3c85b7','#142f59','#6f986f'],'Nyx II':['#d0dce1','#738796','#32424e'],
+  'Nyx III':['#c5eafa','#78afca','#254574'],Delamar:['#9aa8ae','#586678','#212c40'],
+  Adir:['#f2c796','#bf8567','#473d46'],Ignis:['#f9da9c','#d69752','#653f36'],
+  Vatra:['#d9d7ba','#97a491','#4f5150'],Vuur:['#eaefe5','#c4cbc1','#636a63'],
+  Fairo:['#fc9e67','#c54a42','#662e45'],Fuego:['#eac27c','#af9f84','#504d48'],
+  Arial:['#ffdb78','#e68c29','#763e14'],Aberdeen:['#f2d58a','#b8944c','#65502e'],
+  Ita:['#ccd3c9','#869a8a','#474747'],Magda:['#f5d6c7','#cf9182','#5b5361'],
+  Wala:['#dfe7eb','#758194','#394358'],Lyria:['#eff5ff','#95b8d8','#3b5979'],
+  Calliope:['#e9f7fc','#aecae1','#556179'],Euterpe:['#fcfbff','#c9cde2','#6d7787'],
+  Clio:['#efe0dd','#9db4b1','#596766'],Yela:['#e0ecf5','#92aec4','#37495d'],
+  Daymar:['#eac6b2','#b88570','#65433a'],Cellin:['#d8e4ec','#8a9ba8','#425160']
+ };
+ const diameters={Hurston:9,Crusader:13,ArcCorp:9,microTech:10,'Pyro I':5,Monox:7,Bloom:9,
+  Terminus:9,'Pyro IV':3,'Pyro V':10,'Nyx I':8,'Nyx II':7,'Nyx III':9,Delamar:7};
+ const typ=Object.fromEntries(Object.entries(diameters).map(([n,r])=>[n,[r,palettes[n][1]]]));
  for(const [key,sys] of Object.entries(systems))sys.planets=ChartPoints.filter(p=>p.system===key);
  const station=name=>/station|harbor|harbour|port tressler|baijini|orb[i]tuary|checkmate|人民服务站|雄心伟梦|死局|gateway|grim hex|grimhex|空间站|太空站/i.test(name||'');
  function get(loc){
@@ -37,6 +57,7 @@ const SectorChart=(()=>{
   const s=String(name||'');
   if(/people['’]?s service station|人民服务(?:空间)?站|social_keeger/i.test(s))return 'people';
   if(/checkmate|死局/i.test(s))return 'checkmate';
+  if(/^(levski|列夫斯基|利夫斯基)$/i.test(s))return 'levski';
   if(/seraphim|[炽赤]天使/i.test(s))return 'seraphim';
   if(/CRU[\s_-]*L1\b|ambitious dream|雄心伟梦/i.test(s))return 'ambitious';
   if(/orbituary|轨道讣闻/i.test(s))return 'orbituary';
@@ -62,7 +83,14 @@ const SectorChart=(()=>{
    }
    lamp(u,v)
   };
-  if(type==='people'){
+  if(type==='levski'){
+   // Levski is an excavation in Delamar. Amber access ways meet the rim of the shaft.
+   hull('M-53 -13L-37 -30 -22 -25 -10 -33 16 -28 31 -33 45 -20 41 -5 55 5 47 23 28 29 8 25 -8 35 -29 30 -44 15 -38 4Z','rock','ridge');
+   hull('M-48 -11L-32 -27 -26 -16 -34 -6ZM25 -22L40 -17 32 -8 21 -10ZM28 20L39 8 48 13 32 25Z','ridge','ridge');
+   oval(0,0,23,17,'shadow',7);oval(0,0,24,18,'rim',1.5);oval(0,0,18,13,'alloy',1.9);
+   hull('M-15 0A15 11 0 1 0 15 0A15 11 0 1 0 -15 0','shadow','ridge',.8);
+   beam('M-51 23L-17 8M16 -10L41 -25M9 12L16 34','hot',2.1);lamp(-18,8);lamp(17,-11);lamp(10,14)
+  }else if(type==='people'){
    hull('M-41 -6L-36 -17 -27 -19 -20 -27 -7 -25 2 -31 15 -27 18 -21 30 -22 35 -16 43 -15 46 -6 41 1 44 10 35 14 28 23 17 22 6 29 -6 26 -13 28 -24 23 -26 18 -35 15 -41 6Z','rock');
    hull('M-41 -6L-27 -19 -14 -18 -7 -25 2 -31 15 -27 7 -18 11 -14 -6 -10 -28 -9Z','ridge','',0);
    hull('M-20 -27L-7 -25 -15 -16 -27 -19Z M-34 -8L-23 -15 -8 -12 -17 -5Z M18 -21L30 -22 31 -14 19 -9 10 -13Z M36 -15L46 -6 41 1 30 -5Z','lit','',0,.64);
@@ -120,7 +148,7 @@ const SectorChart=(()=>{
    else{arm(0,0,-49,-19);arm(0,0,-48,15);arm(0,0,48,15)}
    hull('M-5 -8H6V6H-5Z')
   }else return null;
-  const tilt={people:-.061,checkmate:.13,seraphim:.39,ambitious:-.11,orbituary:.09,ruin:.12}[type]||-.18;
+  const tilt={levski:0,people:-.061,checkmate:.13,seraphim:.39,ambitious:-.11,orbituary:.09,ruin:.12}[type]||-.18;
   return {type,paths,lights,tilt}
  }
  const portPaint={rock:'#405972',ridge:'#7494ad',lit:'#afc8df',alloy:'#668295',rim:'#d3edff',rust:'#873e22',hot:'#ffa065',signal:'#d1f591',well:'#020b15',shadow:'#132435'};
@@ -206,7 +234,7 @@ const SectorChart=(()=>{
    const col=mono?accent:tint;
    if(p.name!=='Pyro IV')paths+=group(cx,cy,ring(radius,radius,hot?.44:.18,hot?1.3:.88,mono?'4 6':'none'));
    if(!mono)defs+='<radialGradient id="planet'+i+'" cx=".28" cy=".24" r=".78"><stop stop-color="#fff"/><stop offset=".35" stop-color="'+col+'"/><stop offset="1" stop-color="#08111b"/></radialGradient>';
-   const planet=mono?circle(size,base,col,'stroke-width="1.8"')+ring(size*.48,size,.64,1)+ring(size,size*.38,.6):circle(size,'url(#planet'+i+')',col,'stroke-width=".7"');
+   const planet=mono||unsurveyed(p.name)?circle(size,base,col,'stroke-width="1.8"')+ring(size*.48,size,.64,1)+ring(size,size*.38,.6):circle(size,'url(#planet'+i+')',col,'stroke-width=".7"');
    const id=code('p',i);
    if(p.name==='Pyro IV'){
     paths+=line('M'+x+' '+y+'l17 -20h20',accent,1);
@@ -342,22 +370,13 @@ const SectorChart=(()=>{
  // Navigation insets are illustrative. Only the atlas fixes chart positions.
  // A bounded, intrinsic time phase keeps the orbit moving without a jump cut.
  const scenes=new WeakMap();
- const palettes={
-  Crusader:['#ffe5cb','#ac8796','#302d51'],Hurston:['#ffe4af','#a4684b','#492b29'],
-  ArcCorp:['#ffcf9d','#9c6656','#332539'],microTech:['#e0faff','#8fcadf','#173857'],
-  'Pyro I':['#ffb283','#ad5035','#361c29'],Monox:['#f1d3a3','#a08459','#302c35'],
-  Bloom:['#def6bc','#68aaa4','#19334b'],'Pyro IV':['#ffe0bd','#bc845b','#532f26'],
-  'Pyro V':['#f3eaa3','#91a867','#2f4140'],Terminus:['#ffd4ab','#ae856a','#343044'],
-  'Nyx I':['#ffdab4','#ad7264','#422b43'],'Nyx II':['#ffe7be','#b5a46d','#3a3741'],
-  'Nyx III':['#cdf9ff','#669ed4','#123369'],Delamar:['#bdaf9e','#736868','#352736'],
-  Daymar:['#ffedc4','#bea375','#614431'],Cellin:['#f5d1a7','#b7835a','#443b47'],Yela:['#ebfbff','#b6c9dc','#3c567b']
- };
+ const unsurveyed=name=>name==='Nyx II';
  function orbital(box,s,focus,style,still){
   const art=document.createElement('canvas'),g=art.getContext('2d');if(!g)return false;
   art.className='sl-local-orbit';art.dataset.focus=focus.kind;art.dataset.subject=focus.name;
   art.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   art.setAttribute('aria-hidden','true');
-  const mono=style==='drak',en=!!window.StarDisplay?.en;
+  const mono=style==='drak'||unsurveyed(focus.kind==='moon'?focus.name:focus.body),en=!!window.StarDisplay?.en;
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const css=getComputedStyle(box),tint=css.getPropertyValue('--accent').trim()||'#9ce3fc';
   const white=mono?tint:'#edf8ff',gold=mono?tint:'#ffd099';
@@ -441,6 +460,10 @@ const SectorChart=(()=>{
      }
      g.restore()
     }
+    if(typeof SystemSpace!=='undefined'&&palettes[subject]&&!gaseous){
+     const tile=SystemSpace.skin(subject,palettes[subject]);
+     if(tile){g.globalAlpha=rocky?.52:.92;g.drawImage(tile,-r,-r,r*2,r*2);g.globalAlpha=1}
+    }
     const shade=g.createRadialGradient(-r*.56,-r*.46,r*.06,-r*.65,-r*.34,r*1.59);
     shade.addColorStop(0,'#fff8e87a');shade.addColorStop(.36,'#00000000');shade.addColorStop(.61,'#03112533');shade.addColorStop(.83,'#071022ea');shade.addColorStop(1,'#030916fa');
     dot(0,0,r,shade)
@@ -510,7 +533,7 @@ const SectorChart=(()=>{
     const a=j*2.39+t,rx=65+j*12,ry=25+j*7;
     const dx=rx*Math.cos(a),dy=ry*Math.sin(a);
     const xx=x+.932*dx+.362*dy,yy=y-.362*dx+.932*dy;
-    const shade=mono?tint:palettes[moons[j].name]?.[1]||['#d3dcee','#d39968','#b7bdac'][j%3];
+    const shade=mono?tint:palettes[moons[j].name]?.[1]||tint;
     dot(xx,yy,5.3,shade);dot(xx-1.2,yy-1.4,2.7,white,.65);
     const row=100+(j-(moons.length-1)/2)*(moons.length===7?28:moons.length>4?32:43);
     dot(266,row+1,3.7,shade);title(278,row,moons[j].zh,moons[j].name,false,moons.length===7?10:moons.length>4?12:16,157+extra);
@@ -700,11 +723,11 @@ const SectorChart=(()=>{
   }
   paint()
  }
- function buildView(){return AtlasPanel.mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass})}
+ function buildView(){return AtlasPanel.mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass,palettes,unsurveyed})}
  function move(root,fraction){
   const pin=root.querySelector('.flight-cursor');if(!pin||!Number.isFinite(fraction))return;
   const a=pin.dataset.from.split(',').map(Number),b=pin.dataset.to.split(',').map(Number);
   pin.style.transform='translate('+a.map((n,i)=>(n+fraction*(b[i]-n)).toFixed(2)+'px').join(',')+')';
  }
- return {get,draw,move,station,buildView,remember,unfoldMini,orbital,focal,flightTrack};
+ return {get,draw,move,station,palettes,buildView,remember,unfoldMini,orbital,focal,flightTrack};
 })();

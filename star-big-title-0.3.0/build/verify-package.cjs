@@ -12,7 +12,7 @@ function check(dir){
  const expected=new Set(['build/generated/runner.json','src/update-public.pem','src/update-notes.json','src/links.json',
   'src/settings/index.html','src/settings/bundle.js','src/settings/style.css','src/settings/latitude.css','src/settings/mark.svg',
   'src/settings/app.ico','src/settings/LICENSES.txt','src/overlay.html','src/overlay.js','src/overlay.css','src/layout.js',
-  'src/title-motion.js','src/title-face.js','src/title-themes.css','src/arrival.wav','src/tactical-02-long.wav','src/tactical-02-short.wav',
+  'src/title-motion.js','src/title-face.js','src/title-themes.css','src/arrival.wav','src/cinematic-03-short.wav','src/cinematic-03-long.wav','src/tactical-03-short.wav','src/tactical-03-long.wav',
   'sdk/LICENSE','sdk/NOTICE'])
  for(const file of fs.readdirSync(path.join(home,'src')))if(file.endsWith('.cjs'))expected.add('src/'+file)
  for(const sub of ['src/data','sdk/sc']){

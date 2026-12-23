@@ -49,9 +49,22 @@ The original licenses of these components remain in force. Individual name adapt
 
 ## 音效 / Audio
 
-- A、B、D 沿用上游 Star Big Title 的合成提示音 `arrival.wav`，见其[第三方声明](star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt)。
-- 3C 的两个长短版本使用 [Anonimski · IBM M2](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg)（CC0）、[russiandoll · Computer keyboard](https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg)（公有领域）和 [Qvantor · Chisper](https://qvantor.itch.io/glitch-sfx-digital-glitches-stutters-errors-static)（CC0）。对录音做了截取、频率调整和分层混音。原始素材各自的[公有领域贡献条件](https://creativecommons.org/publicdomain/zero/1.0/)不因整合改变。
-- The tactical cue layers trimmed keyboard recordings and short digital effects with EQ and timing changes. The source recordings remain CC0 or public domain. No recorded in-game soundtrack or movie audio is included.
+- A、D 沿用上游 Star Big Title 的合成提示音 `arrival.wav`，见其[第三方声明](star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt)。
+- B 地点大字以纸张掠过、短促机械音衔接出场。C 战术简报的打字颗粒跟随字幕出现顺序。长短版使用 [Mildly Useless](https://mildlyuseless.com/) 的 [UI Typing Tick](https://mildlyuseless.com/res/ui-typing-tick)、[Paper Swipe](https://mildlyuseless.com/res/foley-paper-swipe) 等八条 CC0 音源。原页、直链与校验值见 [素材表](tools/title-cc0.json)。混制脚本见 [render-title-sounds.py](tools/render-title-sounds.py)。
+- 导弹来袭、弹射提示、近地、接近障碍物和系统故障采用本项目编写的 [合成音序](MERIDIAN-1.2/app/src/renderer/v5/alert-tone.js)。只参考了 [DCS F/A-18C 手册](https://www.digitalcombatsimulator.ru/upload/iblock/ea9/lxf69u2uk1fhqq7ndb55z9egzabe8hdg/DCS%20FA-18C%20Early%20Access%20Guide%20EN.pdf#page=70) 对不同警示节奏的区分。没有采录战机或游戏告警。
+- 旧版 3C 的两个长短版本（02，保留于版本库）使用 [Anonimski · IBM M2](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg)（CC0）、[russiandoll · Computer keyboard](https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg)（公有领域）和 [Qvantor · Chisper](https://qvantor.itch.io/glitch-sfx-digital-glitches-stutters-errors-static)（CC0）。对录音做了截取、频率调整和分层混音。原始素材各自的[公有领域贡献条件](https://creativecommons.org/publicdomain/zero/1.0/)不因整合改变。
+- The previous tactical cue layers trimmed keyboard recordings and short digital effects with EQ and timing changes. The source recordings remain CC0 or public domain. No recorded in-game soundtrack or movie audio is included.
+
+## 空港和星图 / Spaceports and system view
+
+- [奥里森实机图](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-01.jpg) 和 [十八区实机图](https://starcitizen.tools/File:Arccorp-area18-spaceport-aerial01-3.5.jpg) 均为 Jonrellim 在 Star Citizen Wiki 发布的作品。星纬用这两张图作为漫创 Nano Banana 3 的对应参考，生成白底插画，再进行透明化、调色、景深分层和矢量环境合成。衍生插画 [orison.png](MERIDIAN-1.2/app/src/renderer/landmarks/orison.png) 与 [area18.png](MERIDIAN-1.2/app/src/renderer/landmarks/area18.png) 以 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。原作及游戏相关权利归相应权利人。
+- Adapted from Jonrellim’s [Dunlow capture](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-01.jpg) and [Riker capture](https://starcitizen.tools/File:Arccorp-area18-spaceport-aerial01-3.5.jpg). The two adapted landmark images, including AI-assisted illustration, keying and colour changes, are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No endorsement is implied.
+- 其他四处空港及站点、轨道激光平台和玛瑙设施均为手工编写的结构示意。对照 [MERIDIAN 城市图层](https://github.com/NoctiluxM5/MERIDIAN/blob/a7707513475bc91d6f108e1c8e92964504e0cf63/app/src/renderer/v5/horizon-sky.js) 的分层方式和 [作者演示](https://www.bilibili.com/video/BV1ZfUXzpEz4/)，没有搬用抵达动画。控制台动效参考 [Andrew H](https://www.andrewh.tv/cod-infinite-warfare/) 与 [Alasdair Willson](https://www.alasdairwillson.com/motion/call-of-duty-infinite-war) 公开的界面动效项目。各层自行绘制，未提取这些作品的音画素材。
+- [逐个天体、地标和界面说明](docs/system-visual-audit.md) 列出使用的参考和待确认项。天体大小经过放大，纹理为程序生成。地标视差不用于判断航向、精确入口或降落位置。
+
+## 货运配载 / Freight planning
+
+- [SC Finder 铁甲](https://scblueprintfinder.duckdns.org/vehicles/drake-ironclad/)、[铁甲突袭](https://scblueprintfinder.duckdns.org/vehicles/drake-ironclad-assault/)、[SC Cargo](https://sc-cargo.space/)、[frosty024 货格手册](https://github.com/frosty024/Cargo_Grid_Reference_Guide)。本地使用独立货格的事实尺寸与相对位置。几何图、分区选择、排箱和余量算法由星纬实现。逐项来源、适用范围和冲突数据见 [货格核对表](docs/freight-grid-audit.md)。
 
 ## 公开版范围 / Distribution
 

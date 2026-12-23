@@ -19,7 +19,7 @@ const AtlasPanel=(()=>{
  const match=(p,q)=>[p.name,p.zh,p.dest,p.body,...(p.port||[]),p.gateway?gateLabel(p):''].some(n=>n&&code(n).includes(q));
  const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
  const ease='cubic-bezier(.17,.81,.24,1)';
- function mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass}){
+ function mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass,palettes,unsurveyed}){
   const el=item('section',document.body,'brand-surface map-detail atlas');el.hidden=true;
   el.setAttribute('role','dialog');el.setAttribute('aria-label','星系导航 / System map');
   const header=item('header',el),heading=item('b',header),crumb=item('small',header);
@@ -32,7 +32,7 @@ const AtlasPanel=(()=>{
   input.placeholder='搜地名、空港或星门 / Find a place';input.setAttribute('aria-label',input.placeholder);
   const choices=item('div',right,'nav-choices');
   const foot=item('footer',el),routeText=item('b',foot),note=item('span',foot);
-  let s=null,source=null,selection=null,local=false,signature='',mode='index',submode='',maker='',previous=null;
+  let plate=null,space=null,s=null,source=null,selection=null,local=false,signature='',mode='index',submode='',maker='',previous=null;
   let inspectMarket='',animated=null,underlay=null,closing=false,closeFrame=0;
   const children=[header,right,panel,foot];
   function homePose(r){
@@ -43,7 +43,7 @@ const AtlasPanel=(()=>{
    cancelAnimationFrame(closeFrame);closeFrame=0;
    underlay?.cancel();underlay=null;
    for(const n of [el,large,...children])for(const a of n.getAnimations())a.cancel();
-   el.hidden=true;closing=false;stopPass?.(large);selection=null;signature='';mode='index';submode='';
+   plate?.close(true);plate=null;space?.close();space=null;el.hidden=true;closing=false;stopPass?.(large);selection=null;signature='';mode='index';submode='';
    input.value='';el.removeAttribute('inert');
    const node=previous;previous=null;
    if(node?.isConnected&&node.getBoundingClientRect().width&&!node.hasAttribute('data-pointer-open'))node.focus?.({preventScroll:true});
@@ -114,7 +114,26 @@ const AtlasPanel=(()=>{
    const text=item('div',panel,'atlas-caption');
    item('strong',text,'',head);item('span',text,'',description);
   }
+  function plateFor(name){
+   return typeof PortScenes!=='undefined'&&PortScenes.site(name)
+  }
+  function portToggle(p){
+   if(p&&plateFor(p.name)&&!plate)button(panel,'atlas-action',bilingual('查看地标','Landmark'),()=>showPlate(p.name))
+  }
+  function showPlate(name){
+   if(!plateFor(name)||!space)return;
+   plate?.close(true);
+   plate=PortScenes.mount(large,name,maker,()=>{
+    plate?.close();plate=null;inspect()
+   });
+   inspect()
+  }
   function inspect(){
+   const place=mode==='localSite'&&db?.rows[Number(submode)];
+   if(place&&plateFor(place.name)){
+    labelInfo(bilingual(place.zh,place.name),bodyLabel(place)+' · '+siteKind(place));
+    portToggle(place);return
+   }
    const p=selection;
    if(p?.gateway){
     const d=Math.hypot(...p.jump.map((v,i)=>v-p.gateway[i]))/1000;
@@ -126,18 +145,22 @@ const AtlasPanel=(()=>{
     const here=s.map.place||s.body?.name||s.sys.en;
     const n=source||s.body;
     labelInfo(n?pname(n):bilingual(s.map.zh||s.sys.zh,here),bilingual('所在区域','Current area'),n&&/station|harbor|harbour|port tressler|baijini|checkmate|orbituary|grim hex/i.test(n.name)?stationArt(n.name):'');
+    if(n)portToggle(n);
     return
    }
    const isOrbital=!['Planet','Moon','LandingZone'].includes(p.type);
    const desc=[];
+   if(plateFor(p.name)&&p.body&&point(s.key,p.body))desc.push(pname(point(s.key,p.body)));
    if(p.port)desc.push(bilingual(...p.port));
+   else if(unsurveyed?.(p.name))desc.push(bilingual('实机颜色待核对','Colour unconfirmed'));
    else if(p.type==='Planet')desc.push(bilingual('卫星与站点','Moons and sites'));
    else if(p.type==='Moon')desc.push(bilingual('卫星','Moon'));
-   else if(p.body)desc.push(p.body);
+   else if(p.body&&!desc.length)desc.push(p.body);
    if(p.repair)desc.push(bilingual('维修','Repair'));
    if(p.dock)desc.push(bilingual('对接','Dock'));
    if(p.refuel)desc.push(bilingual('加油','Refuel'));
    labelInfo(pname(p),desc.join(' · ')||bilingual('站点','Site'),isOrbital?stationArt(p.name):'');
+   portToggle(p);
    if(p.type!=='Planet'&&p.body&&point(s.key,p.body)?.type==='Planet')button(panel,'atlas-action',bilingual('上一级','Parent'),()=>backToBody(p));
   }
   function listings(p){
@@ -274,13 +297,21 @@ const AtlasPanel=(()=>{
    if(dest&&near&&source&&source.name!==dest.name&&Math.hypot(chartpoint(s,source)[0]-chartpoint(s,dest)[0],chartpoint(s,source)[1]-chartpoint(s,dest)[1])<=4){
     plot.target=null;
    }
+   const plateName=mode==='localSite'?db?.rows[Number(submode)]?.name:dest?.name;
+   if(plate&&(plate.name!==plateName||plate.maker!==maker)){plate.close();plate=null}
    stopPass?.(large);
-   large.innerHTML=draw(s,maker==='drak',true,local&&s.map.site,plot,true);
-   move(large,s.map.progress);inspect();renderList();
+   if(!(local&&s.map.site)&&typeof SystemSpace!=='undefined'){
+    if(!space)space=SystemSpace.mount(large,{pick:p=>select(p),home:()=>select(null),point,palettes,unsurveyed});
+    space?.update(s,selection,source,maker,AtlasData.points.filter(p=>p.system===s.key),gates());
+   }else{space?.close();space=null}
+   if(!space)large.innerHTML=draw(s,maker==='drak',true,local&&s.map.site,plot,true);
+   move(large,s.map.progress);
+   if(plateName&&plateFor(plateName)&&!plate)showPlate(plateName);
+   inspect();renderList();
    const from=source?pname(source):bilingual(s.map.zh||s.sys.zh,s.map.place||s.sys.en);
-   routeText.textContent=dest?from+'  →  '+pname(dest):from;
-   note.textContent=mode==='localSite'?bilingual('天体范围','Body only'):dest?bilingual('参考航向','Reference only'):bilingual('星系示意','System view');
-   if(animate)animateMap();
+   routeText.textContent=dest&&dest.name!==source?.name?from+'  →  '+pname(dest):from;
+   note.textContent=mode==='localSite'?bilingual('天体范围','Body only'):dest?bilingual('参考航向','Reference only'):space?bilingual('天体放大显示','Bodies enlarged'):bilingual('星系示意','System view');
+   if(animate&&!space)animateMap();
   }
   input.addEventListener('input',()=>{choices.scrollTop=0;renderList()});
   input.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Enter')choices.querySelector('button')?.click()});
@@ -304,7 +335,7 @@ const AtlasPanel=(()=>{
    if(el.hidden)return;
    const key=[s.key,k,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
    if(key!==signature){signature=key;render(true)}
-   move(large,s.map.progress)
+   if(space)space.progress(s);else move(large,s.map.progress)
   }
   async function loadLocalSites(){
    if(!db?.update||!window.monitor?.siteCatalog)return
@@ -334,7 +365,7 @@ const AtlasPanel=(()=>{
     el.animate([{opacity:0},{opacity:1}],{duration:404,easing:'cubic-bezier(.25,.12,.24,1)'});
     animated=large.animate([{transform:pose},{transform:'none'}],{duration:576,easing:smooth});
     children.forEach((child,i)=>child.animate([{opacity:0,transform:'translateY('+(i===0?-7:7)+'px)'},{opacity:1,transform:'none'}],{delay:96+i*52,duration:322,fill:'backwards',easing:ease}));
-    if(maker!=='drak')unfold?.(large,s,80,1380,maker);
+    if(!space&&maker!=='drak')unfold?.(large,s,80,1380,maker);
    }
   }
   return {open,close,update};

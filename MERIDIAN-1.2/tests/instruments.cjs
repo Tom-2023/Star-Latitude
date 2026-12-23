@@ -1,0 +1,54 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const v5='../app/src/renderer/v5/'
+const fire=require(v5+'fire-control.js')
+const {gauges}=require('../app/src/mobile-model.cjs')
+const alerts=require(v5+'alert-tone.js')
+test('only explicit gunner/turret indicators identify the station, no pilot inference from weapon controls',()=>{
+ const seated=more=>fire.active({context:{motion:'SEATED',...more}})
+ assert.equal(seated({role:'PILOT',op:'GUNNERY',turret:true}),false)
+ assert.equal(seated({role:'CREW',op:'GUNNERY'}),false)
+ assert.equal(seated({role:'GUNNER'}),true)
+ assert.equal(seated({role:'CREW',turret:true}),true)
+ assert.equal(seated({role:'CREW',op:'TURRET'}),true)
+ for(const motion of ['ON_FOOT','EVA'])assert.equal(seated({motion,role:'GUNNER',op:'TURRET'}),false)
+ assert.equal(fire.active({context:{role:'GUNNER'},flags:{onFoot:true}}),false)
+})
+test('station name and actual weapon name cross the phone allowlist only in gunner mode',()=>{
+ const frame=gauges()
+ const m={context:{motion:'SEATED',role:'PILOT',seatName:'Upper'},weapons:{available:true,list:[{name:'a'.repeat(284),preset:true,powered:false,ready:false,privateValue:123}]}}
+ let p=frame(m)
+ assert.ok(!('seatName'in p.context));assert.ok(!('name'in p.weapons.list[0]))
+ m.context.role='GUNNER';p=frame(m)
+ assert.equal(p.context.seatName,'Upper');assert.equal(p.weapons.list[0].name.length,180)
+ assert.deepEqual(Object.keys(p.weapons.list[0]).sort(),['name','powered','preset','ready'])
+ m.context.motion='ON_FOOT';assert.ok(!('seatName'in frame(m).context))
+})
+test('catalogue lookup is exact and ambiguous labels or unknown weapons do not return a spec',()=>{
+ const a={name:'CF-227 Badger Repeater'},b={name:'CF 227 Badger Laser Repeater'}
+ const find=fire.lookup({'badger-a':a})
+ assert.equal(find('CF-227 Badger Laser Repeater'),a)
+ assert.equal(find('Badger'),null);assert.equal(find(''),null)
+ assert.equal(fire.lookup({a,b})('CF-227 Badger Repeater'),null)
+})
+test('warning motifs stay bounded, finite, distinct and silent at their ends',()=>{
+ const lengths=new Set()
+ for(const k of alerts.keys){
+  const a=alerts.audio(k);assert.ok(a instanceof Float32Array)
+  assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<.6))
+  assert.ok(Math.abs(a[0])<.001);assert.ok(Math.abs(a.at(-1))<.001)
+  assert.ok(a.some(v=>v>.05));lengths.add(a.length)
+ }
+ assert.equal(lengths.size,5);assert.equal(alerts.audio('unknown'),null)
+})
+test('camera varies depth, projected scale and azimuth together',()=>{
+ const code=require('node:fs').readFileSync(require.resolve(v5+'system-space.js'),'utf8')
+ const {project}=require('node:vm').runInNewContext(code+';SystemSpace')
+ const cam={cos:1,sin:0,sp:.6,cp:.8,scale:1,x:500,y:240,eye:400}
+ const near=project([70,-100,0],cam),far=project([70,100,0],cam)
+ assert.ok(near.k>far.k&&near.x>far.x&&near.depth<far.depth)
+ assert.notEqual(project([70,100,-20],cam).y,far.y)
+ const turned=project([70,100,0],{...cam,cos:0,sin:1})
+ assert.ok(turned.x<500);assert.notEqual(turned.depth,far.depth)
+})

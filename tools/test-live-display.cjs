@@ -78,6 +78,14 @@ async function check(browser,phone){
   }
   await visible('.cockpit').waitFor()
   await wait(450)
+  if(process.env.SL_CHECK_INSTRUMENTS==='1'){
+   await require('./check-instruments.cjs')({page,phone,host,flight,set,wait,tap,visible,snap})
+   assert.deepEqual(errors,[])
+   assert.deepEqual(events,[])
+   assert.deepEqual(await page.evaluate(()=>act),[])
+   console.log('PASS',phone?'phone':'desktop','3D orbit, landmarks, freight, turret, routing')
+   return
+  }
   if(phone){
    assert.equal(await page.locator('.cockpit').getAttribute('data-pin'),'auto')
    if(out)await wait(2000)
@@ -110,6 +118,10 @@ async function check(browser,phone){
    await tap('.sl-cabin');await visible('.sl-atlas[data-from-helm=true]').waitFor()
    assert.ok((await get('.sl-picker')).includes('北极星'))
    await snap('phone-plan')
+   assert.equal(await page.locator('.sl-arm-go:visible').count(),1)
+   await tap('.fr-go');await visible('.fr-root').waitFor()
+   assert.equal(await page.locator('.sa-root:visible').count(),0)
+   await tap('.sl-back');await visible('.sl-arm-go').waitFor()
    await tap('.sl-arm-go');await visible('.sa-root').waitFor();await snap('phone-guns')
    await tap('.sl-back');await tap('.sl-back')
    await page.waitForSelector('.sl-atlas',{state:'hidden'})
@@ -224,7 +236,7 @@ async function check(browser,phone){
  }catch(e){await snap(phone?'phone-error':'screen-error');throw e}finally{clearInterval(timer);host?.stop();await page.close()}
 }
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--allow-file-access-from-files']})
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--allow-file-access-from-files','--mute-audio']})
  let failures=0
  try{for(const phone of [true,false]){
   if(process.argv[2]&&process.argv[2]!== (phone?'phone':'desktop'))continue

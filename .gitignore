@@ -75,6 +75,11 @@ star-big-title-0.3.0/build/generated/
 !star-big-title-0.3.0/src/arrival.wav
 !star-big-title-0.3.0/src/tactical-02-long.wav
 !star-big-title-0.3.0/src/tactical-02-short.wav
+!star-big-title-0.3.0/src/cinematic-03-short.wav
+!star-big-title-0.3.0/src/cinematic-03-long.wav
+!star-big-title-0.3.0/src/tactical-03-short.wav
+!star-big-title-0.3.0/src/tactical-03-long.wav
+!MERIDIAN-1.2/app/src/renderer/landmarks/*.png
 
 # Compiled by build:ui
 MERIDIAN-1.2/app/src/renderer/v5/browser-proof.js

@@ -300,11 +300,43 @@ const Cockpit=(()=>{
    reveal(q('.ship-condition'),style,2);
    for(const el of root.querySelectorAll('.repair,#phone-strip,.system-line'))reveal(el,style,3)
   }
-  function page(el,group=0){reveal(el,root?.dataset.maker||'default',group,true)}
+  // Reveal live panels by information priority. On every branch the header,
+  // safety annunciators, map gesture plane and buttons stay in place.
+  const pageUnits=[
+   ['#phone-flight','.kinematics>div,.flight-tape,.fuel-pair>.meter'],
+   ['#phone-quantum','.qt-top,.qt-copy,.qt-fig,.qt-course'],
+   ['.battle-data','.battle-top,.shield-scan,.battle-ammo,.battle-low'],
+   ['.cargo-data','.cargo-stats>div,.cargo-progress,.cargo-job>*,.cargo-end>div'],
+   ['.power-board','.power-grid>button>span,.power-grid>button>strong,.feed-bus,.circuit-leds'],
+   ['#phone-map','#phone-orbits,.map-area']
+  ];
+  function page(el,group=0){
+   if(!el||el.hidden||!allowed())return;
+   const key=root?.dataset.maker||'default';
+   const spec=pageUnits.find(([s])=>el.matches(s));
+   if(!spec){reveal(el,key,group,true);return}
+   const [x,y,kind,gap,ms]=profiles[key]||profiles.default;
+   const units=el.querySelectorAll(spec[1]);
+   const grid=el.classList.contains('power-board');
+   let index=0;
+   for(const part of units){
+    if(part.hidden)continue;
+    const beat=grid?Math.floor(index/2):index;
+    const delay=group*17+Math.min(4,beat)*Math.round(gap*.59);
+    const move=part.id!=='phone-orbits'&&!part.matches('.shield-scan,.feed-bus,.circuit-leds');
+    const origin={opacity:move ? .55 : .77},target={opacity:1};
+    if(move){
+     const dir=(kind==='split'||kind==='wing')&&beat%2?-1:1;
+     origin.translate=(x*.8*dir)+'px '+(y||(!x?4:0))+'px';
+     target.translate='0px 0px'
+    }
+    play(part,[origin,target],{id:'sl-page-'+key+'-'+index++,duration:Math.min(ms,172),delay,easing:ease,fill:'backwards'})
+   }
+  }
   function press(e){
    if(!allowed()||e.isPrimary===false||e.button>0||e.repeat)return;
-   const el=e.target?.closest?.('button,[role=button],summary,[data-sa],[data-sl],[data-page],.network,.nav-row');
-   if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;
+   const el=e.target?.closest?.('button,[role=button],summary,[data-sa],[data-sl],.flight-pages [data-page],.network,.nav-row');
+   if(!el||el===root||el.disabled||el.matches('.nav-map,.nav-large,.sl-space-camera,.cockpit,.brand-surface')||el.getAttribute('aria-disabled')==='true')return;
    // Inset feedback keeps the hit box fixed, including at panel edges and on long presses.
    play(el,[{filter:'brightness(1.04)',boxShadow:'inset 0 0 0 90vmax #d4faff0a'},
     {filter:'brightness(1.20)',boxShadow:'inset 0 0 0 90vmax #d4faff25',offset:.3},
@@ -453,6 +485,7 @@ const Cockpit=(()=>{
   }
   hide('menu',desktop&&!window.latitudeUnit);
   const feet=GroundNav.mount(desktop);
+  const fire=typeof FireControl==='undefined'?null:FireControl.mount(host,{demo});
   const cash=Utility.wallet(host,[...host.querySelectorAll('.network')],nodes.menu);
   const ports=Utility.services(host,nodes);
   nodes.strip.append(FlightStatus.strip);
@@ -630,7 +663,8 @@ const Cockpit=(()=>{
   }
   function update(input,stale=false,still=false){
    steadyFrame=still;motion.steady(still);last=stale?null:input;
-   feet.update(input,stale);
+   const gunner=!!fire?.update(last,code(last?.ship),still);
+   feet.update(gunner?null:input,stale||gunner);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
    const height=altitudeReading(f,ship?.nameEn||ship?.name||ship?.className);
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
@@ -728,7 +762,7 @@ const Cockpit=(()=>{
    host.classList.toggle('qt',showQt);
    if(showQt){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
    const pin=host.dataset.pin;
-   expanded.update(s,k,!ship||urgent,pin==='map'?nodes.map:null,pages.unpinMap);
+   expanded.update(s,k,!ship||urgent||gunner,pin==='map'?nodes.map:null,pages.unpinMap);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
@@ -738,7 +772,7 @@ const Cockpit=(()=>{
    damageFeedback(m,ship,faces,still,travel);
    service(m?.location?.service,ship);
    ports.update(m,travel,combat);
-   cash.update(m,combat||!ship||urgent);
+   cash.update(m,combat||!ship||urgent||gunner);
    if(!['home','work'].includes(host.dataset.page))set('mode',({flight:'飞行 / FLT',combat:'战斗 / SCM',cargo:'货运 / CARGO',work:'作业 / OPS'})[host.dataset.page]||mode);
    const stats=Number.isFinite(m?.telemetry?.serverFps)&&Number.isFinite(m?.telemetry?.ping);
    const z=m?.context?.armistice;

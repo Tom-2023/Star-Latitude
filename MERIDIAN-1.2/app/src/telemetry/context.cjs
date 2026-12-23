@@ -58,6 +58,7 @@ function withContext(model,raw){
     role:shorten(actor?.crewRole,'ACTOR_CREW_ROLE_'),
     op:shorten(actor?.operatorMode,'ACTOR_OPERATOR_MODE_'),
     turret:!!raw.turret,
+    seatName:typeof actor?.seatName==='string'?actor.seatName.trim().slice(0,80):undefined,
     kind:shorten(state?.type,'VEHICLE_TYPE_'),
     gear:shorten(state?.flight?.state?.gear,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),
     door:shorten(state?.doors?.openState,'DOOR_OPEN_STATE_'),doorLock:shorten(state?.doors?.lockState,'DOOR_LOCK_STATE_'),

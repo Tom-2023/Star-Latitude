@@ -2,6 +2,8 @@ import Statements from '../../../MERIDIAN-1.2/app/src/renderer/v5/statement.js'
 import {tutorial} from './tutorial.js'
 import {deviceFields} from './device-fields.js'
 import {updates} from './updates.js'
+import {warnings} from './warnings.js'
+let renderWarnings
 let walkthrough,up,apkTip
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {guide} from './guide.js'
@@ -11,6 +13,7 @@ const nav=[
  ['connect','连接与启动','Connect','CONTROL','M3 12h5l3-8 3 16 3-8h4'],
  ['titles','地点大字','Location titles','ARRIVALS','M3 7V4h18v3M12 4v16m-4 0h8'],
  ['displays','副屏与动画','Displays','INSTRUMENTS','M3 5h18v12H3zM8 21h8m-4 0v-4M6 13h3l2-5 2 6 2-3h3'],
+ ['alerts','告警音效','Alert sounds','AUDIO','M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'],
  ['guide','功能介绍','Field guide','FIELD GUIDE','M12 6c-3-2-6-2-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'],
  ['setup','使用教程','Tutorial','FIRST STEPS','M3 4h18v16H3zM7 9h3m-3 5h3m3-5h4m-4 5h4'],
  ['credits','来源与署名','Credits','SOURCES','M5 8V4h14v16H5V8m4 0h6m-6 4h6m-6 4h3']
@@ -20,6 +23,40 @@ const z=(a,b)=>zh?a:b
 function flash(msg){
  const target=$('feedback');target.textContent=msg;target.hidden=false;clearTimeout(flashTimer)
  flashTimer=setTimeout(()=>{target.hidden=true},4200)
+}
+// Stage only navigation events. Live edits, host state updates and tab reselects
+// must leave the preview coordinates and the user's focus where they are.
+let lastScene,beats=[]
+function stageScene(next){
+ if(lastScene===next)return
+ const forward=nav.findIndex(n=>n[0]===next)>nav.findIndex(n=>n[0]===lastScene)
+ lastScene=next
+ for(const a of beats)a.cancel()
+ beats=[]
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ const head=$('headline').closest('.page-head')
+ head.dataset.reveal=head.dataset.reveal==='a'?'b':'a'
+ const bring=(el,delay,x=0,y=0)=>{
+  if(!el||el.hidden||!el.animate)return
+  beats.push(el.animate([{opacity:.54,transform:'translate('+x+'px,'+y+'px)'},{opacity:1,transform:'translate(0,0)'}],
+   {id:'sl-console-'+next,duration:174,easing:'cubic-bezier(.18,.78,.22,1)',delay,fill:'backwards'}))
+ }
+ bring($('edition'),0,-4)
+ bring($('headline'),14,-7)
+ const groups={
+  connect:'#hero,.home-grid>*,.footnote',
+  titles:'.title-edit> :not(.canvas-column)',
+  displays:'.display-grid>section',
+  alerts:'.aw-desc,[data-cue],.aw-footer',
+  setup:'.walk-track,.walk-stage',
+  guide:'.guide-grid>*',
+  credits:'#credit-list>*,.footnote'
+ }
+ let i=0
+ for(const el of $(next).querySelectorAll(groups[next])){
+  if(i>8)break
+  if(!el.hidden)bring(el,32+Math.min(i++,5)*15,0,forward?5:-5)
+ }
 }
 function navigate(next){
  if(!nav.some(n=>n[0]===next))return
@@ -39,6 +76,7 @@ function navigate(next){
  $('top-guide').hidden=page==='guide'
  $('workspace').scrollTop=0
  if(page==='titles')showSample()
+ stageScene(page)
 }
 let clockInfo,clockBusy=false,paintClocks=()=>{}
 api.onClocks?.(s=>{clockInfo=s;paintClocks()})
@@ -556,6 +594,7 @@ function wireAccount(){
  }
 }
 function init(){
+ renderWarnings=warnings($('alerts'),prefs,z,flash)
  up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
  wireAccount()
  const closeTip=()=>{apkTip=null;$('apk-release').hidden=true}
@@ -609,6 +648,7 @@ export function present(next){
  if(redraw)previewStop(false)
  if(state?.mode!==next.mode)selectedCard=null
  state=next;zh=state.ui==='zh'
+ renderWarnings?.(state)
  $('title-side').hidden=state.titleStyle==='original';
  for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))
  if(redraw&&!translate)showSample()

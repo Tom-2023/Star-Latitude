@@ -50,3 +50,4 @@ body[data-device=mobile] #link #hint{font-variant-numeric:tabular-nums}
 #profile-prompt small{display:block;color:#bad2dc;font-size:14px}
 #profile-prompt button{display:inline-block;width:47%;margin:18px 3% 0 0;padding:9px 0;min-height:44px;border:1px solid #80cbc5;background:none;border-radius:6px;color:inherit;font-size:15px}
 #profile-prompt button:last-child{background:#8de8d9;color:#041826;margin-right:0}
+#sl-enable-alerts:not([hidden]){position:fixed;z-index:31;top:max(2vh,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:600 clamp(12px,2.6vmin,21px) B,'Microsoft YaHei UI',sans-serif;border:1px solid #8edbd2;background:#0b212ff5;color:#adffed;border-radius:.35em;min-height:36px;padding:.65em 1.1em}

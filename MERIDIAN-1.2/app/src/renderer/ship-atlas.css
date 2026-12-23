@@ -291,7 +291,7 @@
  .sl-atlas .ds-bar .sl-config:has([data-bay=medPort]) label{gap:.3em}
 }
 /* Armament and mount inspection */
-.sl-atlas .sl-arm-go{display:flex;align-items:center;gap:.44em;font-weight:650;color:var(--sl);font-size:.99em;padding:.43em .7em;border-color:color-mix(in srgb,var(--sl) 52%,transparent);white-space:nowrap}
+.sl-atlas :is(.sl-arm-go,.fr-go){display:flex;align-items:center;gap:.44em;font-weight:650;color:var(--sl);font-size:.99em;padding:.43em .7em;border-color:color-mix(in srgb,var(--sl) 52%,transparent);white-space:nowrap}
 .sl-atlas .sl-arm-go span{font:bold 1.31em/1 Consolas,monospace}
 .sl-atlas .sl-arm-go small{color:var(--sl);font:.74em/1 Consolas,monospace;letter-spacing:.12em}
 .ds-plan [data-arm].ds-room .ds-space{stroke:currentColor;stroke-width:2.85;fill:currentColor;fill-opacity:.28}

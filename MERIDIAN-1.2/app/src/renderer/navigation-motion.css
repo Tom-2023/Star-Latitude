@@ -1,0 +1,26 @@
+/* Star Latitude. Touch highlights are confined to actual controls. */
+html, body, .cockpit, .atlas, .brand-surface, button, [role=button] {-webkit-tap-highlight-color:transparent}
+.nav-map:focus:not(:focus-visible),.sl-space-camera:focus:not(:focus-visible){outline:0}
+.atlas .nav-large:has(.sl-space-camera){isolation:isolate;overflow:hidden;container-type:size}
+.sl-space-camera{inset:0;position:absolute;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;outline:none}
+.sl-space-camera:active{cursor:grabbing}
+.sl-space-camera:focus-visible{outline:1px dashed var(--accent);outline-offset:-3px}
+.sl-space-controls{display:flex;position:absolute;bottom:0;right:0;gap:.3em;z-index:3}
+.atlas .sl-space-controls .space-key{display:grid;place-content:center;min-width:26px;min-height:26px;width:2.2em;height:2.1em;padding:0;font:600 max(12px,.98em) "Segoe UI Symbol",sans-serif;border-radius:3px;border:1px solid var(--line);color:var(--ink);background:color-mix(in srgb,var(--base) 82%,transparent);transition:background-color .14s,color .14s}
+.atlas .sl-space-controls .space-key:is(:active,[aria-pressed=true]){background:var(--accent);color:var(--base)}
+.sl-space-status{position:absolute;left:.15em;top:.15em;display:grid;gap:.2em;color:var(--accent);font:600 max(10px,.81em) B,"Microsoft YaHei UI",sans-serif;pointer-events:none;letter-spacing:.05em;text-shadow:0 1px 4px #06111d}
+.sl-space-status small{font:500 max(9px,.9em) B,"Microsoft YaHei UI",sans-serif;color:var(--soft);letter-spacing:.03em}
+@container (max-width:350px) or (max-height:190px){.sl-space-status small{display:none}.atlas .sl-space-controls .space-key{width:26px;height:26px}}
+@media(prefers-reduced-motion:reduce){.atlas .sl-space-controls .space-key{transition:none}}
+.sl-port-scene{position:absolute;inset:0;z-index:5;overflow:hidden;text-align:left;isolation:isolate;background:var(--base);touch-action:none}
+.sl-port-scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.sl-port-scene .sl-port-code,.sl-port-scene .sl-port-name,.sl-port-scene .sl-port-en,.sl-port-scene .sl-port-hint,.sl-port-scene .sl-port-return{position:absolute;left:3.8%;display:block;line-height:1.15;white-space:normal;letter-spacing:.018em;color:#edf8ff;font-weight:550}
+.sl-port-scene .sl-port-code{top:10%;font-size:clamp(10px,2cqw,18px);letter-spacing:.18em;color:var(--accent)}
+.sl-port-scene .sl-port-name{top:22%;max-width:42%;font-size:clamp(14px,3.65cqw,38px);line-height:1.21;text-wrap:balance}
+.sl-port-scene .sl-port-en{top:44%;max-width:32%;font-size:clamp(11px,2.2cqw,23px);text-wrap:balance;color:#bfd3df}
+.sl-port-scene .sl-port-hint{bottom:7%;font-size:clamp(10px,1.75cqw,18px);color:#acbfcd}
+.sl-port-scene .sl-port-return{left:auto;top:5%;right:2.2%;background:#08151fd9;color:var(--accent);font-size:clamp(12px,2.2cqw,20px);padding:.55em .86em}
+.atlas .nav-large:has(.sl-port-scene:not([inert])) :is(.sl-space-controls,.sl-space-status){visibility:hidden}
+.atlas .nav-large:has(.sl-port-scene:not([inert])) .sl-space-camera{pointer-events:none}
+.sl-port-scene[inert]{pointer-events:none}
+@container (max-width:420px) or (max-height:160px){.sl-port-scene .sl-port-name{max-width:54%}.sl-port-scene .sl-port-en{top:51%;max-width:47%}.sl-port-scene .sl-port-code{letter-spacing:.025em}.sl-port-scene .sl-port-return{padding:.35em .5em}}

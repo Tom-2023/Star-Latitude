@@ -85,3 +85,27 @@ node MERIDIAN-1.2/tests/maker-bleed.cjs
 - 站内图和舰船图是导视。请结合版本、任务、模块和现场路牌复核，尤其是银河两舷的病床等级。武器选择不会改变游戏中的实装。
 
 [提交问题与保护个人信息](USAGE.md#privacy)
+
+## 本地仪表审阅
+
+在仓库目录用 PowerShell 执行。需要 Chrome 和桌面项目的 Playwright 依赖。使用隔离的页面与模拟遥测，手机服务仅监听回环。浏览器静音，音效路由按播放事件计数。不会向游戏发送指令。
+
+```powershell
+npm.cmd --prefix star-big-title-0.3.0 run build:ui
+npm.cmd --prefix star-big-title-0.3.0 test
+npm.cmd --prefix MERIDIAN-1.2/app test
+node tools/test-onboarding.cjs
+node tools/test-live-display.cjs
+$env:SL_CHECK_INSTRUMENTS = '1'
+try {
+    node tools/test-live-display.cjs
+} finally {
+    Remove-Item Env:SL_CHECK_INSTRUMENTS -ErrorAction SilentlyContinue
+}
+node tools/test-map-input.cjs
+node tools/test-field-guides.cjs
+node tools/test-mission-maps.cjs
+node tools/test-station-index.cjs
+```
+
+增加的检查覆盖 MOLE 空白区域、轨道旋转、手机双指缩放、桌面滚轮、视角复位、六个地标的进入和退出、货轮轴架、铁甲两种配置、炮手和驾驶员切换、无遥测降级以及手机声音授权前后的分发。实际舰船的炮位字段、系统音频设备、安卓 WebView 和 iOS 主屏仍需实机复核。位置与参考来源见 [地标核对](system-visual-audit.md) 和 [配载核对](freight-grid-audit.md)。

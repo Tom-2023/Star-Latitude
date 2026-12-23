@@ -15,8 +15,8 @@ module.exports = {
   files:[
     'build/generated/runner.json','src/update-feed.cjs','src/update-manager.cjs','src/update-notes.json','src/update-public.pem',
     'LICENSE','THIRD_PARTY_NOTICES.txt','src/links.json',
-    'src/{release,release-preload,latitude,flight-session,gate-arrival,support,report-data,device-profile,title-preview,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,clock-library,companion-update,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
-    'src/{overlay.html,overlay.css,overlay.js,layout.js,title-motion.js,title-face.js,title-themes.css,arrival.wav,tactical-02-short.wav,tactical-02-long.wav,data/*.json,data/*.svg,data/VERSE-TIME-LICENSE.txt}',
+    'src/{release,release-preload,alert-policy,latitude,flight-session,gate-arrival,support,report-data,device-profile,title-preview,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,clock-library,companion-update,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
+    'src/{overlay.html,overlay.css,overlay.js,layout.js,title-motion.js,title-face.js,title-themes.css,arrival.wav,cinematic-03-short.wav,cinematic-03-long.wav,tactical-03-short.wav,tactical-03-long.wav,data/*.json,data/*.svg,data/VERSE-TIME-LICENSE.txt}',
     'src/settings/{app.ico,mark.svg,index.html,style.css,latitude.css,crusader.webp,bundle.js,LICENSES.txt}',
     'sdk/{LICENSE,NOTICE,sc/**/*.proto}',
     '!node_modules/koffi/{src/core,src/cnoke,doc,vendor}/**/*',

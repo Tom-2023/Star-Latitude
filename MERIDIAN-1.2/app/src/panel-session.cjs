@@ -24,7 +24,7 @@ const readDisplay=()=>{
  const en=settings.language==='en'||(settings.language!=='zh'&&!/^zh/i.test(native))
  const n=settings.boot
  const desktopPage=['quantum','cruise','combat','map'].includes(settings.desktopPage)?settings.desktopPage:'auto';
- return {desktopPage,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ return {desktopPage,phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
@@ -548,7 +548,7 @@ else{
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
   const checkPrefs=()=>{
-   const next=readDisplay();if(next.desktopPage===displayPrefs.desktopPage&&next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
+   const next=readDisplay();if(next.phoneSound===displayPrefs.phoneSound&&next.desktopPage===displayPrefs.desktopPage&&next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
    displayPrefs=next;updateTray()
    for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
    publishBoth('display-prefs',displayPrefs)
@@ -651,6 +651,12 @@ else{
   if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
   if(arg(launchArgs,'configure'))configure()
   return {handle:handleSecond,read:outputStatus,
+   alertPhone:cue=>{
+    if(closing||demo)return false;
+    const b=slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host;
+    if(!b)return false;
+    b.send('flight-alert',cue);return true
+   },
    deviceInfo:index=>!closing&&!demo&&(index===0||index===1)?slots[index].host?.requestDevice():null,
    cancelDevice:()=>{for(const s of slots)s.host?.cancelDevice()}}
  }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,tr('启动失败，请完整解压文件夹并查看本地日志。\n','Startup failed. Check the extracted folder and local logs.\n')+String(err.message).slice(0,200));if(host)throw err;app.exit(1)})

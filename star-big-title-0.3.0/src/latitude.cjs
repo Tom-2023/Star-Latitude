@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const layoutKeys=['titleWidth','detailScale','titleX','titleY'];
 const style=require('./style-options.cjs'),bounds=require('./title-options.cjs');
+const audio=require('./alert-policy.cjs');
 const links=Object.freeze(require('./links.json'));
 function settings(dir,locale,prefs){
  const file=path.join(dir,'latitude.json'),sys=/^zh\b/i.test(locale)?'zh':'en';
@@ -12,10 +13,12 @@ function settings(dir,locale,prefs){
  const layoutOk=l=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=b.max&&(n-b.min)%b.step===0});
  const layout=l=>Object.fromEntries(layoutKeys.map(k=>[k,l[k]]));
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
- let cfg={language:'system',desktopPage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
+ let cfg={alerts:audio.blank(),alertVolume:55,language:'system',desktopPage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
  try{
   const s=JSON.parse(fs.readFileSync(file,'utf8'));
   if(page(s.desktopPage))cfg.desktopPage=s.desktopPage;
+  cfg.alerts=audio.sanitize(s.alerts);
+  if(Number.isInteger(s.alertVolume)&&s.alertVolume>=0&&s.alertVolume<=100)cfg.alertVolume=s.alertVolume;
   if(lang(s.language))cfg.language=s.language;
   if(timing(s.boot))cfg.boot=s.boot;
   cfg.pixelShift=s.pixelShift!==false;
@@ -46,6 +49,8 @@ function settings(dir,locale,prefs){
    if(!lang(value)||!save({language:value}))return false;
    return prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:prefs.value.ui==='en'?{mode:'both'}:{})})
   }
+  if(key==='alerts')return !!audio.valid(value)&&save({alerts:audio.sanitize(value)});
+  if(key==='alertVolume')return Number.isInteger(value)&&value>=0&&value<=100&&save({alertVolume:value});
   if(key==='desktopPage')return page(value)&&save({desktopPage:value});
   if(key==='pixelShift')return typeof value==='boolean'&&save({pixelShift:value});
   if(key==='boot')return timing(value)&&save({boot:value});
@@ -74,7 +79,7 @@ function settings(dir,locale,prefs){
   const match=language()==='zh'?'本软件完全免费':'This software is free';
   return typeof value==='string'&&value.trim()===match&&save({first:1})
  }
- const read=()=>({language:cfg.language,desktopPage:cfg.desktopPage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
+ const read=()=>({alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,language:cfg.language,desktopPage:cfg.desktopPage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
  return {read,change,confirm};
 }

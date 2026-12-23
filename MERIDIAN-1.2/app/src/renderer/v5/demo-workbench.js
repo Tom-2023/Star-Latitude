@@ -314,7 +314,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
  }
  document.addEventListener('pointerdown',slTouch,true);
  document.addEventListener('keydown',e=>{
-  if(dlg.open||document.querySelector('dialog[open]')||e.target.closest?.('input,select,textarea,button,[contenteditable]'))return;
+  if(dlg.open||document.querySelector('dialog[open]')||e.target.closest?.('input,select,textarea,button,[contenteditable],.sl-space-camera'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}
   if(e.code==='Space'){e.preventDefault();play.click()}
  });

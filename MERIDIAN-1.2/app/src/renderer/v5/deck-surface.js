@@ -119,14 +119,14 @@ const DeckSurface=(()=>{
     d.info={...d.info,prep:['医疗整备室在左舷，医疗补给货格 4 SCU。','Port-side medical prep with a 4 SCU supply grid.'],wc:['医疗整备室对面，靠近机库。','Across from prep, next to the hangar.'],t1P:critical,t1S:critical,wardS:['右舷三床病房。床位等级请核对床端终端。','Three beds to starboard. Check the terminal for the tier.'],wardP:['左舷三床病房。可根据床端终端校准左右病房。','Three beds to port. Match the tier to the in-game terminal.'],lifeLift:['医疗升降台可进出医疗大熊。使用前请确认舱外环境。','An Ursa Medivac fits the central lift. Check the exterior before lowering it.'],prep:['面向舰艏，在左舷。此处与机库两侧的整备室分开。','On the port side. This is separate from the two hangar ready rooms.']};
    }else if(cargo){
     d.tags.loadlift='stores exits';
-    d.add('loadlift',square(564,173,248,152,12),688,245,'中央货梯','LIFT · 144 SCU','lift','exit');
+    d.add('loadlift',square(564,173,248,152,12),688,245,'中央货梯','LIFT · 216 SCU','lift','exit');
     d.add('hold',square(547,111,283,49),688,137,'货仓','256 SCU','cargo','bay');
     d.add('holdA',square(547,338,283,49),688,364,'货仓','256 SCU','cargo','bay');
     d.furniture+=many(6,j=>pallet(572+j*39,181,36,21)+pallet(572+j*39,296,36,21))+
      many(2,j=>many(2,l=>pallet(554+j*196+l*35,116,32,39)+pallet(554+j*196+l*35,343,32,39)));
     d.info={...d.info,hold:['右舷固定货格 256 SCU。','Starboard grid · 256 SCU.'],holdA:['左舷固定货格 256 SCU。','Port grid · 256 SCU.'],
-     loadlift:['中央货梯可固定 144 SCU，包含在模块 656 SCU 内。','144 SCU on the lift, included in the 656 SCU module.']};
-    d.summary=['两舷各 256，中央货梯 144，机库两侧共 64，合计 720 SCU。','256 per side, 144 on the lift and 64 in the hangar. Total 720 SCU.'];
+     loadlift:['5.0 三层货梯 216 SCU，已计入模块 728 SCU。配载页可切换旧两层规格。','5.0 lift holds 216 SCU within the 728 SCU module. Two-tier calculation in Cargo.']};
+    d.summary=['两舷各 256，三层货梯 216，机库两侧共 64，合计 792 SCU。','256 per side, 216 on the lift and 64 in the hangar. Total 792 SCU.'];
    }else if(view.kit==='refinery'){
     d.add('refinery',square(551,126,282,110,12),726,172,'反应堆 A','REACTOR A','engine','mech');
     d.add('refineryB',square(551,262,282,110,12),726,311,'反应堆 B','REACTOR B','engine','mech');

@@ -38,6 +38,7 @@ const ShipAtlas=(()=>{
   host.addEventListener('click',e=>{
    const b=e.target.closest('[data-sl]');if(!b)return;
    const [op,arg]=b.dataset.sl.split(':');
+   if(op==='cargo'&&view&&SLFreightPanel.get(view)){mode='cargo';draw();return}
    if(op==='arms'&&view&&SLArms.resolve(view)){anchor=arg||'';mode='arms';draw();return}
    if(op==='close'&&mode==='arms'&&arms?.back())return;
    if(op==='close'){if(mode==='plan'||!current){const walk=host.dataset.fromSeat==='true';close();if(walk&&typeof Cockpit!=='undefined')Cockpit.motion?.page(document.querySelector('.ground-nav:not([hidden]) .walk-frame'))}else{mode='plan';draw()}return}
@@ -170,10 +171,12 @@ const ShipAtlas=(()=>{
  function heading(){
   const showBack=mode!=='plan';
   const arm=mode==='plan'&&SLArms.resolve(view);
+  const freight=mode==='plan'&&typeof SLFreightPanel!=='undefined'&&SLFreightPanel.get(view);
   const word=current?(en()?current.name:current.zh||current.name):local('选择舰船','Select a ship');
-  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='arms'?local('武备配置','LOADOUT'):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
+  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='cargo'?local('货运配载','FREIGHT'):mode==='arms'?local('武备配置','LOADOUT'):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
    act('pick','<span>'+escape(word)+(en()||!current?'':'<i>'+escape(current.name)+'</i>')+'</span><b>⌕</b>','sl-picker')+
-   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
+   (freight?act('cargo',icon('cargo')+local('配载','Cargo'),'fr-go'):'')+
+   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'||mode==='cargo'||freight?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
    (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',host.dataset.fromSeat==='true'?local('步行导航','On foot'):local('返回 ×','Back ×'),'sl-back'))+'</header>'
  }
  const matches=(k,q=zone)=>{
@@ -317,7 +320,8 @@ const ShipAtlas=(()=>{
   host._sheetSize?.disconnect();
   host.querySelector('.ds-plot')?.__slDispose?.();
   host.dataset.sheet=String(drawn);
-  host.innerHTML='<div class="sl-deck-body">'+heading()+(mode==='arms'?'<div class="sa-root"></div>':drawn?DeckSurface.render(view,deckId,{en:en(),act,profiles:profiles()}):mode==='plan'?plan():mode==='pick'?selector():range())+'</div>';
+  host.innerHTML='<div class="sl-deck-body">'+heading()+(mode==='cargo'?'<div class="fr-root"></div>':mode==='arms'?'<div class="sa-root"></div>':drawn?DeckSurface.render(view,deckId,{en:en(),act,profiles:profiles()}):mode==='plan'?plan():mode==='pick'?selector():range())+'</div>';
+  if(mode==='cargo'){SLFreightPanel.mount(host,view,en());return}
   if(mode==='arms'){arms=SLArmory.mount(host,view,en(),anchor);return}
   if(drawn){DeckSurface.mount(host,view,deckId,en());return}
   if(mode==='pick')filterShips();

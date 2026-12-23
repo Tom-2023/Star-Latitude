@@ -6,13 +6,14 @@ let active, firstCard, cardTimer
 const originalWidth = 85
 let appearance = { titleStyle:'original', titleWidth:originalWidth, detailScale:100, titleX:50, titleY:50 }
 
-// Only tactical card C uses the reviewed keyboard cuts. Each timing has its own
-// pre-edited real-time cues so changes of cadence never alter the keyboard pitch.
+// B follows the flowing reveal. C follows the 22-step readout. A and D share the original impact.
 const cues = {}
-for (const speed of ['short','long']) {
-  const clip = new Audio('tactical-02-'+speed+'.wav')
-  clip.preload = 'auto'
-  cues[speed] = clip
+for (const [style, stem] of [['cinematic','cinematic'],['military','tactical']]) {
+  for (const speed of ['short','long']) {
+    const clip = new Audio(stem+'-03-'+speed+'.wav')
+    clip.preload = 'auto'
+    cues[style+'-'+speed] = clip
+  }
 }
 const voices = [arrival,...Object.values(cues)]
 for (const voice of voices) voice.volume = 0
@@ -24,7 +25,7 @@ window.titles.onVolume(volume => {
 })
 function playSound() {
   if (!arrival.volume) return
-  const voice = appearance.titleStyle==='military' ? cues[appearance.titleTiming==='long'?'long':'short'] : arrival
+  const voice = cues[appearance.titleStyle+'-'+(appearance.titleTiming==='long'?'long':'short')] || arrival
   for (const other of voices) if (other!==voice&&!other.paused) other.pause()
   voice.currentTime = 0
   voice.play().catch(error => {

@@ -1,0 +1,42 @@
+{
+  "ui-unlock-click.wav": [
+    "https://mildlyuseless.com/res/ui-unlock-click",
+    "https://mildlyuseless.com/res/sfx/ui/ui-unlock-click.wav",
+    "a2da29d4c22e36842a8e1dfeeff055daecf24af100c2dde2d2f2d2012133f80c"
+  ],
+  "game-impact-hit.wav": [
+    "https://mildlyuseless.com/res/game-impact-hit",
+    "https://mildlyuseless.com/res/sfx/game/game-impact-hit.wav",
+    "063f90c165daaa2e897a81d15c1904446d60c7b7ee51d362da1c38bc09c2e8b8"
+  ],
+  "ui-tab-switch.wav": [
+    "https://mildlyuseless.com/res/ui-tab-switch",
+    "https://mildlyuseless.com/res/sfx/ui/ui-tab-switch.wav",
+    "db69b6179012e30db0b54775f28ab2ea31baf2465a03aaa1b5766d95c2c845f6"
+  ],
+  "ui-send-swoosh.wav": [
+    "https://mildlyuseless.com/res/ui-send-swoosh",
+    "https://mildlyuseless.com/res/sfx/ui/ui-send-swoosh.wav",
+    "1dde04e09d98087a05ea9d0088cbb1bf3a85b840afc6588542af7ca8b61e7949"
+  ],
+  "ui-typing-tick.wav": [
+    "https://mildlyuseless.com/res/ui-typing-tick",
+    "https://mildlyuseless.com/res/sfx/ui/ui-typing-tick.wav",
+    "604be2b367a76042721001e8a98384cc8dab87e875b4666c40436880f2b0d4d2"
+  ],
+  "foley-paper-swipe.wav": [
+    "https://mildlyuseless.com/res/foley-paper-swipe",
+    "https://mildlyuseless.com/res/sfx/foley/foley-paper-swipe.wav",
+    "72ce8d21c9c629bbd045f7063403968d976ae8b87a939f5d848686263ba18752"
+  ],
+  "ui-toggle-on.wav": [
+    "https://mildlyuseless.com/res/ui-toggle-on",
+    "https://mildlyuseless.com/res/sfx/ui/ui-toggle-on.wav",
+    "356f930f4fe28d89a0523917e9fe201222f966855a6a4027b8fd6b4283c2114b"
+  ],
+  "ui-click-soft.wav": [
+    "https://mildlyuseless.com/res/ui-click-soft",
+    "https://mildlyuseless.com/res/sfx/ui/ui-click-soft.wav",
+    "8ccf85caf6b9819c5621b42505f47260fc2e937539cd21a8888af16f74f0260a"
+  ]
+}

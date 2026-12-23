@@ -9,4 +9,6 @@ This repository contains separately licensed components. No single grant or rest
 5. Only independently written Star Latitude Android client code, root review pages and icon generator, standalone build tools and original documentation are offered under LICENSE-Star-Latitude (MITNC-1.0). This does not extend to other contributors' material, data, third-party libraries, protocol definitions, adaptations covered by sections 1–4, or content for which the project does not hold rights. ZXing uses Apache-2.0. See Android-Star-Latitude/assets.
 6. Lookup identifiers and trademarks identify their respective products. No rights in game content or third-party branding are granted. Dependencies fetched by package managers have their own licenses.
 
+7. MERIDIAN-1.2/app/src/renderer/landmarks/orison.png and area18.png are licensed separately under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). See SOURCES.md for image credits to Jonrellim, links to both sources and details of the adaptations.
+
 These are source-available materials. MITNC-1.0 has restrictions and is not an OSI-approved open source license. The repository is free of charge. Preserve notices on redistribution and review each relevant component's conditions first.

@@ -24,9 +24,11 @@ for(const type of ['original','engineering'])test(type+' single impact across bo
  await hooks.show(gate);hooks.clear(true);advance();assert.equal(sounds.length,3);assert.equal(cards.at(-1),'Nyx');
  hooks.volume(0);await hooks.show(gate);advance();assert.equal(sounds.length,3);
 });
-test('tactical 02 stays specific to C',async()=>{
- for(const [style,audio] of [['cinematic','arrival.wav'],['military','tactical-02-short.wav']]){
+test('B and C each play their own timed cue',async()=>{
+ for(const timing of ['short','long'])for(const [style,stem] of [['cinematic','cinematic'],['military','tactical']]){
+  const audio=stem+'-03-'+timing+'.wav';
   const {hooks,sounds,advance}=render(style);
+  hooks.appearance({titleStyle:style,titleTiming:timing});
   await hooks.show(gate);advance();assert.deepEqual(sounds,[audio,audio]);
  }
 });

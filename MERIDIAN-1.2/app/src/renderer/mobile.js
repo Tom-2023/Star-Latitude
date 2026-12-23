@@ -121,7 +121,26 @@
    try{ws.send(['press',key,stamp,id].join(':'))}catch{finish('UNAVAILABLE')}
   });
  }
+ let speaker;
+ const unlock=document.createElement('button');unlock.type='button';unlock.id='sl-enable-alerts';unlock.hidden=true;
+ document.body.append(unlock);
+ function showSound(){
+  const expected=ready&&window.latitudeUnit==='phone'&&window.latitudePrefs?.phoneSound&&!window.mobileMode?.demo;
+  if(!expected){unlock.hidden=true;speaker?.stop();return}
+  if(!window.StarAlert)return;
+  speaker??=window.StarAlert.player(()=>{unlock.hidden=false});
+  unlock.textContent=cn('启用告警声音','Enable alert sounds');
+  unlock.hidden=speaker.ready()
+ }
+ async function unlockAudio(){
+  if(unlock.hidden||!speaker||!ready)return;
+  if(await speaker.enable())unlock.hidden=true;
+  else unlock.textContent=cn('点此重试声音','Tap to retry sound');
+ }
+ document.addEventListener('pointerup',unlockAudio,{capture:true,passive:true});
+ unlock.onclick=unlockAudio;
  function pause(){
+  unlock.hidden=true;speaker?.stop();
   if(devicePrompt)devicePrompt.cancel();
   if(refreshPending)refreshPending(false);
   if(minePending)minePending({error:"offline"});
@@ -195,7 +214,7 @@
    return
   }
   if(g!==generation||document.hidden)return;
-  ready=true;
+  ready=true;showSound();
   emit('control',{visible:true,steady:window.pendingSteady??v.steady});window.pendingSteady=undefined;scene(window.__monitorStats?.id||'clock')
  }
  function expired(taken,rejected=false){
@@ -284,7 +303,8 @@
    }else if(topic==='hello'){
     emit('status',{kind:msg.kind});hello(msg,g);timer(g,12500)
    }else if(topic==='disabled'){pause();expired(false)}
-   else if(topic==='display-prefs'){window.latitudePrefs=msg;window.StarDisplay?.apply(msg)}
+   else if(topic==='display-prefs'){window.latitudePrefs=msg;window.StarDisplay?.apply(msg);showSound()}
+   else if(topic==='flight-alert'&&ready&&!window.mobileMode?.demo&&window.latitudeUnit==='phone'&&window.latitudePrefs?.phoneSound){void speaker?.play(msg?.key,msg?.volume)}
    else if(topic==='device-request')deviceRequest(msg?.id,g)
    else if(topic==='device-cancel'){if(devicePrompt?.id===msg?.id)devicePrompt?.cancel()}
    else if(topic==='mode'){pause();location.reload()}

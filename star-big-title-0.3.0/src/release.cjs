@@ -8,6 +8,22 @@ const { QuantumZoom } = require('./quantum-zoom.cjs')
 const { createOverlay } = require('./overlay.cjs')
 const { watchReplayKey } = require('./replay-key.cjs')
 
+const alertPolicy=require('./alert-policy.cjs')
+const flightWarnings=alertPolicy.detector()
+let alarmSettings
+function soundEvent(packet){
+ if(!packet||!alarmSettings?.alertVolume||quitting||!approved)return false
+ const cue={key:packet.key,volume:alarmSettings.alertVolume}
+ if(packet.output==='phone')return !!instruments?.alertPhone?.(cue)
+ if(packet.output!=='computer'||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
+ win.webContents.send('flight-alert',cue)
+ return true
+}
+function watchWarnings(raw){
+ if(!alarmSettings?.alertVolume)return
+ try{soundEvent(flightWarnings.tick(raw,alarmSettings.alerts))}
+ catch{flightWarnings.clear();support.mark('warning-unavailable')}
+}
 const product = 'Star Latitude'
 const support=require('./support.cjs').session()
 const places=require('./site-rules.cjs')
@@ -99,6 +115,7 @@ function refresh() {
 
 function clearFlight() {
   cashBook?.reset()
+  flightWarnings.clear()
   queued=null
   stopKey?.()
   stopKey = lastPlace = detector = zoom = null
@@ -144,7 +161,7 @@ async function connect(input) {
   const near=places.proximity((...args)=>trace(...args))
   let authenticated = false
   unsubscribe = subscribe(secret, {
-    instrumentFrame:(raw,transport)=>{cashBook?.observe(raw,Date.now());flight.publish(raw,transport)},
+    instrumentFrame:(raw,transport)=>{cashBook?.observe(raw,Date.now());flight.publish(raw,transport);watchWarnings(raw)},
     onWaiting() {
       flight.status('waiting_game')
       clearFlight()
@@ -209,6 +226,7 @@ function create() {
   const dir = app.getPath('userData')
   prefs = preferences(dir, app.getPreferredSystemLanguages()[0] || app.getLocale())
   suite=latitude.settings(dir, app.getPreferredSystemLanguages()[0] || app.getLocale(),prefs)
+  alarmSettings=suite.read()
   let meta
   try{meta=latitude.panelModule(app.isPackaged).companion?.()}catch{support.mark('companion-meta-unavailable')}
   androidUpdate=require('./companion-update.cjs').companionUpdate({dir,folder:bundleRoot,meta,first:suite.read().first,log:code=>support.mark(code)})
@@ -374,12 +392,21 @@ function create() {
   screen.on('display-metrics-changed',()=>{if(!quitting)refresh()})
   handle('licenses',() => require('node:fs/promises').readFile(path.join(__dirname,'settings','LICENSES.txt'),'utf8'))
   handle('preview-sound',() => overlay.previewSound())
+  handle('try-alert',key=>{
+   if(!approved||!alertPolicy.order.includes(key))return false
+   const output=alarmSettings.alerts[key]==='phone'?'phone':'computer'
+   return soundEvent({key,output})
+  })
   handle('adjust-volume',volume => {
     if (Number.isInteger(volume) && volume >= 0 && volume <= 100) applySound(volume)
   })
   handle('preference',(key,value) => {
     if (!suite.change(key,value)){error = 'settings';support.mark('save-error')}
     else if (error === 'settings') error = ''
+    if(key==='alerts'||key==='alertVolume'){
+      alarmSettings=suite.read()
+      if(!alarmSettings.alertVolume||!Object.values(alarmSettings.alerts).includes('computer'))win.webContents.send('flight-alert',null)
+    }
     if (key === 'sound' || key === 'volume') applySound()
     if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui'].includes(key)) applyAppearance()
     if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
