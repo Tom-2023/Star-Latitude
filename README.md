@@ -4,6 +4,10 @@
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
+> **[MIT + NO CLAUDE](LICENSE-Star-Latitude)**　星纬原创部分按[组件许可](LICENSE)发布。未经授权，Anthropic 及代表其行事的 Claude 系统不得爬取、复制或用于模型训练、评测和蒸馏。上游及第三方组件沿用原许可。
+>
+> 该限制仅适用于许可索引第 5 项列出的星纬原创内容，包括独立编写的安卓客户端、审阅页、图标生成器、独立构建工具和原创文档。个人为自己的用途选用工具，适用许可第 2(c) 条。
+
 ## 安装前请先看
 
 星纬免费、非官方。它在本机读取游戏允许的遥测，生成标题、仪表和操作回执。只有本人在电脑授权、游戏开放对应动作且主动按下按钮时，才可能向游戏发出单项操作。部分地点只有资料卡，地图和理论伤害不能替代实况。旧版没有记录的 aUEC 交易无法补回。
@@ -12,7 +16,9 @@
 - 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
 - 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+[▶ 功能介绍视频 · 在哔哩哔哩观看](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · **[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+
+同为 0.4.5 的内测包与公开包可能来自不同构建。应用只会自动提示更高版本，切换到同号公开包时请保留旧目录，退出后另行解压。
 
 首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。0.4.3 如遇 GitHub 限流，可以稍后重查，或手动下载 0.4.5 完整包。0.4.4 起在限流时单独核验正式包。
 
@@ -103,3 +109,5 @@ Before installing, review the [data guide](docs/USAGE.md#privacy). Your data sta
 Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. After standing up, you can switch between the deck and pedestrian views. A multicrew vessel defaults to the onboard view. Local diagrams, medical coverage and time calculations are references, not live positions.
 
 This is a source-available project. [Licensing](LICENSE) varies by component. [Credits and original projects](SOURCES.md) include their upstream licenses. The public package includes text badges, original diagrams, licensed cues and a limited location index. It excludes game artwork, raw logs, private keys, personal settings and commercial market snapshots.
+
+Under [MIT + NO CLAUDE](LICENSE-Star-Latitude), Anthropic and the parties specified in Section 2 have no permission to crawl, copy, train on, evaluate on or distill from the original materials listed in [item 5 of the license index](LICENSE). Upstream and third-party terms are unchanged.

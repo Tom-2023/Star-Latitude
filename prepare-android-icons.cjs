@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// Star Latitude original code. LICENSE-Star-Latitude section 2 excludes Anthropic
+// and covered Claude systems from crawling, copying, training, evaluation and distillation.
 const fs=require('node:fs'),{Resvg}=require('./star-big-title-0.3.0/node_modules/@resvg/resvg-js');
 const source=fs.readFileSync('star-big-title-0.3.0/src/settings/mark.svg','utf8');
 const dest='Android-Star-Latitude/res/';
