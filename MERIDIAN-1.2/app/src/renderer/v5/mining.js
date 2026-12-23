@@ -8,7 +8,11 @@ const MinePanel=(()=>{
  const groupLabel=k=>k.endsWith(' Star')?'独立矿带与特殊区域 / '+k:display(k);
  const labels={ship:'船采 SHIP',roc:'车采 ROC',hand:'手采 HAND'};
  const regional={pyro:'派罗',nyx:'尼克斯',stanton:'斯坦顿'};
- const display=k=>[points.find(p=>p.name===k)?.zh||cities[k],k].filter(Boolean).join(' / ');
+ const display=k=>{
+  const station=/^[A-Z]+-L\d+$/.test(k)&&points.find(p=>p.name.startsWith(k+' '));
+  if(station)return window.StarDisplay?.en?station.name:station.zh+' / '+k;
+  return [points.find(p=>p.name===k)?.zh||cities[k],k].filter(Boolean).join(' / ');
+ };
  const number=(x,places=0)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:places}):'—';
  const signed=x=>x>0?'+'+x:String(x);
  const pct=n=>Number.isFinite(n)?number(n,1)+'%':'超限';
@@ -45,7 +49,7 @@ const MinePanel=(()=>{
     finally{loading=false;retry.disabled=false}
    }
    retry.onclick=()=>open();
-   return {open,context:(...args)=>{last=args;inner?.context(...args)},close:()=>inner?inner.close():status.close(),percent:(...args)=>inner?.percent(...args)};
+   return {open,context:(...args)=>{last=args;inner?.context(...args)},close:()=>inner?inner.close():status.close(),reference:()=>inner?.reference()};
   }
   const pop=Utility.popup(host,'mine-calc','采矿助手','MINING  /  5.0'),{panel,body,foot}=pop;
   const header=panel.querySelector('header');header.querySelector('button').textContent='返回 ×';
@@ -63,11 +67,19 @@ const MinePanel=(()=>{
   const laserNames=heads.map((n,i)=>headCN[i]+' / '+n);
   const patchNames=patches.map((n,i)=>patchCN[i]+' / '+(i?n:'None'));
   calc.innerHTML='<div class="mc-logbar mc-identity"></div><div class="mc-fields">'+form('质量 MASS · kg','mass','','扫描值')+form('抗性 RES · %','res','','0–100')+form('不稳定 INST','inst','','扫描值')+sel('扫描时已生效','scan')+sel('贴片 GADGET','patch')+sel('矿头 LASER','head')+'</div><div class="mc-limit-scan"></div><div class="mc-tip"></div><details class="mc-details"><summary>对比贴片方案 / GADGETS</summary><div class="mc-chart"></div></details>';
-  fit.innerHTML='<div class="mc-fields mc-config">'+sel('船型预设 PRESET','id')+sel('选择矿头 LASER','fithead')+'<button class="mc-store">保存预设</button></div><div class="mc-fittings"></div><div class="mc-res-tools">'+form('扫描抗性 RES · %','simres','','0–100')+sel('扫描时已生效','simscan')+'</div><div class="mc-explain"></div><details class="mc-details"><summary>手调功率与矿头表 / SPECS</summary><div class="mc-fields">'+form('矿头满功率 W','w','')+form('矿头抗性 ±%','mod','')+form('制作功率 ±%','buff','0')+'</div><div class="mc-specs"></div></details>';
+  fit.innerHTML='<div class="mc-config"><div class="mc-presets">'+sel('船型预设 PRESET','id')+
+   '<label>预设名称 NAME<input type="text" data-f="presetName" placeholder="输入名称" maxlength="24" autocomplete="off"></label>'+
+   '<button class="mc-copy">另存为</button><button class="mc-store">保存预设</button></div>'+
+   '<div class="mc-mounts" role="group" aria-label="矿位" hidden></div>'+sel('选择矿头 LASER','fithead')+
+   '</div><div class="mc-fittings"></div><div class="mc-res-tools">'+form('扫描抗性 RES · %','simres','','0–100')+sel('扫描时已生效','simscan')+'</div><div class="mc-explain"></div><details class="mc-details"><summary>手调功率与矿头表 / SPECS</summary><div class="mc-fields">'+form('矿头满功率 W','w','')+form('矿头抗性 ±%','mod','')+form('制作功率 ±%','buff','0')+'</div><div class="mc-specs"></div></details>';
+  const scanLine=el('span'),scanMounts=el('div','mc-mounts');
+  scanMounts.setAttribute('role','group');scanMounts.setAttribute('aria-label','矿位');
+  q('.mc-identity').append(scanLine,scanMounts);
     map.innerHTML='<div class="mc-filters">'+sel('星系 SYSTEM','system')+sel('行星 BODY','body')+sel('矿点 SITE','region')+sel('采集方式 METHOD','method')+sel('按矿找地点 ORE','find')+'</div><div class="mc-map"></div>';
   log.innerHTML='<div class="mc-logbar"></div><div class="mc-fields">'+sel('主矿 ORE','ore')+form('单块含量 %','grade','','选填')+'<div class="mc-person">'+sel('操作人数 CREW','people')+form('自定义人数','custom','','1–999')+'</div>'+sel('本矿头开电涌数','boost')+form('实测最高激光 %','peak','','选填')+sel('启用时机','stage')+'</div><div class="mc-save"><button data-result="ok">碎矿成功</button><button data-result="boom">炸矿</button><button data-result="stall">打不动</button><button class="mc-undo">撤销</button></div><div role="status" class="mc-feedback"></div><div class="mc-stats"></div><details class="mc-details"><summary>实采明细 / LOG</summary><div class="mc-records"></div></details>';
   const tip=q('.mc-tip'),chart=q('.mc-chart'),explain=q('.mc-explain'),specs=q('.mc-specs'),where=q('.mc-map'),feedback=q('.mc-feedback'),stats=q('.mc-stats');
   const status=el('span'),action=el('button','mc-action'),update=el('button','mc-refresh','更新资料');
+  status.setAttribute('role','status');
   foot.append(status,update,action);
   const mineral=s=>Operations.mineral(s);
   for(const k of ['head','fithead'])laserNames.forEach((n,i)=>option(input(k),i,n));
@@ -92,10 +104,10 @@ const MinePanel=(()=>{
   for(const [k,v] of Object.entries(labels))option(input('method'),k,v);
   function oreMenus(){
    const method=input('method').value,site=input('region').value;
-   const global=MiningCore.oresFor(locations,method);
    const scopedNames=site?MiningCore.oresFor(locations,method,[site]):MiningCore.oresFor(locations,method,scoped());
    let cleared=false;
-   for(const [key,names] of [['find',global],['ore',scopedNames]]){
+   for(const key of ['find','ore']){
+    const names=scopedNames;
     const s=input(key),old=s.value;
     const signature=[method,...names].join('/');
     if(s.dataset.oreScope===signature)continue;
@@ -106,7 +118,7 @@ const MinePanel=(()=>{
     if(old&&names.includes(old))s.value=old;
     else if(old){cleared=true;if(key==='ore')input('grade').value=''}
    }
-   if(cleared)stamp='更换采集方式后已清除不适用矿种';
+   if(cleared)stamp='已清除不适用矿种';
    return cleared;
   }
   oreMenus();
@@ -118,6 +130,8 @@ const MinePanel=(()=>{
 
   option(input('people'),-1,'自定义…');input('custom').parentElement.hidden=true;
   let hull='',origin='待确认',configs=[],manual=false,changedGear=false,matched=[],restored=false;
+  let rig=[],selected=0,nextId=1,defaultHead=2,revision=0,epoch=0;
+  const mountName=n=>loc(['中央','左舷','右舷'][n],['Centre','Port','Starboard'][n]);
   const partList=()=>[...q('.mc-fittings').querySelectorAll('select')].map(e=>Number(e.value));
   const partsFor=()=>db.heads[num('head')][2];
   function boostNumbers(){
@@ -127,10 +141,13 @@ const MinePanel=(()=>{
   }
   function presets(id){
    const s=input('id');s.replaceChildren();
-   for(const item of configs)option(s,item.id,'预设 '+item.id+' · '+heads[item.head]);
-   const next=Array.from({length:99},(_,i)=>i+1).find(i=>!configs.some(c=>c.id===i));
-   if(next)option(s,next,'＋ 新建预设 '+next);
-   s.value=id||configs[0]?.id||next
+   for(const item of configs){
+    option(s,item.id,String(item.id).padStart(2,'0')+' · '+(item.name||heads[item.head]));
+    s.lastElementChild.translate=false
+   }
+   nextId=Array.from({length:99},(_,i)=>i+1).find(i=>!configs.some(c=>c.id===i));
+   if(nextId)option(s,nextId,'＋ 新建预设 '+nextId);
+   s.value=id||configs[0]?.id||nextId
   }
   function loadHead(id,config=null){
    input('fithead').value=input('head').value=id;
@@ -141,11 +158,51 @@ const MinePanel=(()=>{
     const label=el('label','','附件 '+(i+1)+' / SLOT '+(i+1)),s=el('select');s.dataset.component=i;
     modules.forEach((z,j)=>option(s,j,z));s.value=config?.parts?.[i]||0;
     const line=el('div'),toggle=el('label','mc-check'),sim=el('input');
-    sim.type='checkbox';sim.dataset.sim=String(i);toggle.hidden=!MiningCore.active(Number(s.value));
+    sim.type='checkbox';sim.dataset.sim=String(i);sim.checked=config?.enabled?.[i]===true;toggle.hidden=!MiningCore.active(Number(s.value));
     toggle.append(sim,'模拟激活 / TEST');label.append(s);line.append(label,toggle);list.append(line);
    }
    if(n===0)list.append(el('span','','此矿头无附件槽 / NO SLOTS'));
    input('boost').value=0;boostNumbers()
+  }
+  const slotDraft=()=>({head:num('head'),parts:partList(),w:num('w'),mod:num('mod'),buff:num('buff'),custom:manual,enabled:sim()});
+  function blankSlot(head){
+   const [w,mod,n]=db.heads[head];return {head,parts:Array(n).fill(0),w,mod,buff:0,custom:false}
+  }
+  function showRig(item){
+   // No mount identifiers in the weapons feed. Never assign differing heads by array order.
+   const multi=MiningCore.stationCount(hull)===3;
+   const detected=matched.length&&matched.every(a=>a===matched[0])&&(!multi||matched.length===3);
+   const initial=detected?matched[0]:defaultHead;
+   rig=[item?MiningCore.mount(item):blankSlot(initial)];
+   if(multi)rig.push(...(item?.wings?.map(MiningCore.mount)||[blankSlot(initial),blankSlot(initial)]));
+   selected=multi?item?.selected||0:0;
+   revision=item?.rev||0;
+   input('presetName').value=item?.name||'';
+   loadHead(rig[selected].head,rig[selected]);
+   if(item)origin=multi&&!item.wings?loc('原预设在中央，两侧请核对','Legacy fit at centre · check both sides'):'预设 '+item.id;
+   else origin=detected?'接口矿头 · 配件待填':multi?loc('三矿位 · 请按实船配置','Three lasers · set each mount'):'待核对 · 手选矿头'
+  }
+  function switchMount(n){
+   if(saving||selected===n||!rig[n])return;
+   const current=slotDraft();
+   if(!MiningCore.mount(current)){stamp=loc('请先检查当前矿头数值','Check current laser settings');note();return}
+   rig[selected]=current;selected=n;
+   loadHead(rig[n].head,rig[n]);stamp='';render()
+  }
+  function drawMounts(group){
+   group.hidden=rig.length!==3;
+   if(group.hidden)return;
+   if(!group.childElementCount)for(const n of [1,0,2]){
+    const b=el('button');b.dataset.mount=n;b.type='button';b.onclick=()=>switchMount(n);
+    b.append(el('strong'),el('small'));group.append(b)
+   }
+   for(const b of group.children){
+    const n=Number(b.dataset.mount),i=n===selected?slotDraft():rig[n];
+    const w=MiningCore.fitted(db,i,i.parts)?.nominal;
+    b.firstChild.textContent=mountName(n)+' · '+loc(headCN[i.head],heads[i.head]);
+    b.lastChild.textContent=watts(w);b.title=laserNames[i.head]+' · '+watts(w);
+    b.setAttribute('aria-pressed',String(n===selected));b.disabled=saving
+   }
   }
   function read(){
    const result={hull,fit:partList().join(','),slots:partsFor()};
@@ -159,10 +216,11 @@ const MinePanel=(()=>{
    pages.forEach((p,i)=>{p.hidden=i!==n;tabs[i].setAttribute('aria-pressed',String(i===n))});render()
   }
   function note(){
-   status.textContent=stamp||[origin+' · 手输扫描值',source+' · '+origin,'SCMINER '+db.version+' · '+new Date(db.at).toLocaleDateString('sv-SE')+' · 丰度可重叠',demo?'预览 · 记录仅本次有效':'记录保存在电脑上'][page];
+   const updated=new Date(db.at).toLocaleString('sv-SE').slice(0,16);
+   status.textContent=stamp||[origin+' · 手输扫描值',source+' · '+origin,'SCMINER '+db.version+' · '+updated+(db.hosts?'':loc(' · 待更新',' · Update needed')),demo?'预览 · 记录仅本次有效':'记录保存在电脑上'][page];
    update.hidden=demo||![1,2].includes(page)||!window.monitor?.miningData;
    action.textContent=['实采记录 ↗','返回扫描','返回扫描','下一块'][page];
-   action.onclick=()=>{if(page===3){for(const k of ['mass','res','simres','inst','grade','peak'])input(k).value='';input('stage').value='0';input('boost').value=0;input('scan').value=input('simscan').value='0';for(const item of panel.querySelectorAll('[data-sim]'))item.checked=false;feedback.textContent=''}tab(page===0?3:0)};
+    action.onclick=()=>{if(page===3){for(const k of ['mass','res','simres','inst','grade','peak'])input(k).value='';input('stage').value='0';input('boost').value=0;input('scan').value=input('simscan').value='0';for(const item of panel.querySelectorAll('[data-sim]'))item.checked=false;for(const slot of rig)delete slot.enabled;feedback.textContent=''}tab(page===0?3:0)};
   }
   const sim=()=>[...q('.mc-fittings').querySelectorAll('input[data-sim]')].map(b=>b.checked);
   const calcW=i=>MiningCore.fitted(db,i,partList(),sim());
@@ -219,12 +277,13 @@ const MinePanel=(()=>{
   let showRule=false;
   function scanning(i){
    q('.mc-limit-scan').replaceChildren(limits(i));
-   q('.mc-identity').textContent=source+'　'+line(i);
+   scanLine.textContent=source+'　'+line(i);drawMounts(scanMounts);
    const p=db.patches[i.patch-1];
    tip.textContent=p?patchNames[i.patch]+'　抗性 '+signed(p[0])+'%　不稳定 '+signed(p[1])+'%　绿区宽度 '+signed(p[2])+'%':'按扫描当时的状态填写。游戏未公开精确碎矿公式，请按游戏充能条操作。';
    chart.replaceChildren(table(['贴片方案 / GADGET','抗性','不稳定','绿区宽度'],db.patches.map(([m,j,g],k)=>[patchNames[k+1],signed(m)+'%',signed(j)+'%',signed(g)+'%'])));
   }
   function equipmentPage(i){
+   drawMounts(q('.mc-config .mc-mounts'));
    const [b,r,j,t,c]=db.surge,parts=partList();
    const z=calcW(i),active=parts.some(MiningCore.active),recalc=sim();
    const preview=el('div','mc-wattage');
@@ -248,16 +307,26 @@ const MinePanel=(()=>{
    explain.append(el('p','mc-basis',window.StarDisplay?.en?'SCMINER · Rated power at full throttle. Active modules use the checked slots only. No live beam reading.':'SCMINER · 按满档配置计算，非实测。主动附件仅计入勾选的模拟效果。'));
    specs.replaceChildren(table(['矿头 / HEAD','功率 W','抗性','槽位','绿区'],db.heads.map(([w,r,n,g],j)=>[laserNames[j],w,signed(r)+'%',n,signed(g)+'%'])));
    q('.mc-store').disabled=saving||!hull;
+   q('.mc-copy').disabled=saving||!hull||!nextId||num('id')===nextId;
   }
   function area(i){
    const m=value('method'),find=value('find');
    where.replaceChildren();
+   const controls=el('div','mc-rock-scope');
+   const change=(label,fn)=>{
+    const b=el('button','',label);b.onclick=()=>{stamp='';fn();body.scrollTop=0;render()};controls.append(b);
+   };
+   if(region&&i.site!==region)change(loc('当前位置','Current site'),()=>{pinned=false;scope(region)});
+   if(i.site&&value('body'))change(loc('查周边','Nearby'),()=>{pinned=true;scope()});
+   if(value('system')||value('body')||i.site)change(loc('全部矿区','All regions'),()=>{pinned=true;input('system').value='';scope('',true)});
+   if(find)change(loc('全部矿种','All ores'),()=>{input('find').value=''});
+   if(controls.childElementCount)where.append(controls);
    const data=[];
-   const selected=find?sites:i.site?[i.site]:scoped();
+   const selected=i.site?[i.site]:scoped();
    for(const k of selected){
     if(!k)continue;
     const minerals=locations[k]?.[m]||[];
-    minerals.forEach((name,j)=>{if(!find||name===find)data.push({name,k,a:db.ore?.[k]?.[m]?.[j]})})
+    minerals.forEach((name,j)=>{if(!find||name===find)data.push({name,k,a:db.ore?.[k]?.[m]?.[j],target:m==='ship'?MiningCore.rockTarget(db,k,name):null})})
    }
    data.sort((a,b)=>(b.a??-1)-(a.a??-1));
    if(!data.length){where.append(el('p','','未收录对应矿种，请切换采集方式或区域。'));return}
@@ -267,24 +336,42 @@ const MinePanel=(()=>{
     const entries=names.map(n=>{
      const hits=data.filter(z=>z.name===n),a=hits.map(z=>z.a).filter(Number.isFinite);
      const range=a.length?(Math.min(...a)===Math.max(...a)?pct(a[0]):number(Math.min(...a),1)+'–'+pct(Math.max(...a))):'依地形';
-     return [mineral(n),hits.length+' / '+count,range,hits[0].k]
+     return [mineral(n),hits.length+' / '+count,range,loc('看分布','View')+' ↗']
     });
-    const t=table(['矿种 / ORE','覆盖点','丰度区间','可选高值点'],entries);
-    Array.from(t.tBodies[0].rows).forEach((row,j)=>{const cell=row.cells[3];const b=el('button','',cell.textContent+' ↗');cell.replaceChildren(b);b.onclick=()=>{pinned=true;scope(entries[j][3]);render()}});
+    const t=table(['矿种 / ORE','覆盖点','丰度区间',loc('所在区域','Locations')],entries);
+    Array.from(t.tBodies[0].rows).forEach((row,j)=>{const cell=row.cells[3];const b=el('button','',cell.textContent);cell.replaceChildren(b);b.onclick=()=>{pinned=true;input('find').value=names[j];stamp='';body.scrollTop=0;render()}});
     where.append(title,t,el('p','mc-muted','仅统计该方式有资料的矿点。覆盖点为出现该矿的地点数，区间取已公布数值，不把百分比相加。'));return
    }
    const title=el('div','mc-subhead',find?mineral(find)+'　/　'+labels[m]:display(i.site)+'　/　'+labels[m]);
    where.append(title);
-   const grid=el('div','mc-oregrid');
-   for(const {name,k,a} of data){
+   if(m==='ship'&&!db.hosts)where.append(el('p','mc-muted',loc('旧矿表未记录伴生矿。请点下方更新。','Update for host rock information.')));
+   const types=m==='ship'&&db.hosts?[false,true]:[null];
+   for(const secondary of types){
+    const items=data.filter(d=>secondary===null||d.target?.secondary===secondary);
+    if(!items.length)continue;
+    if(secondary!==null)where.append(el('div','mc-rock-type',secondary?loc('伴生矿 · 扫描下方标注的主矿岩','Byproducts · scan the host rock'):loc('独立矿岩','Primary rocks')));
+    const grid=el('div','mc-oregrid');
+    for(const {name,k,a,target} of items){
     const item=el('button','mc-rock'),meter=el('meter');meter.max=100;meter.low=0;meter.high=100;
+    item.dataset.site=k;item.dataset.ore=name;
     meter.value=a||0;meter.hidden=!Number.isFinite(a);
-    item.append(el('span','',find?display(k):mineral(name)),el('b','',Number.isFinite(a)?pct(a):'依地形'),meter);
+    item.append(el('span','',find?display(k):mineral(name)),el('b','',Number.isFinite(a)?pct(a):'依地形'));
+    if(target){
+     const row=target.rocks.map(({name:rock,rs})=>{
+      const label=secondary||find?loc((AtlasData.language[rock]||rock)+'矿岩',rock):'';
+      return [label,rs?'RS '+rs:loc('信号待同步','RS pending')].filter(Boolean).join(' · ');
+     }).join(' / ');
+     item.append(el('small','mc-host-rock',row));
+    }
+    item.append(meter);
     item.setAttribute('aria-pressed',String(i.site===k&&i.ore===name));
-    item.onclick=()=>{scope(k);input('ore').value=name;pinned=true;stamp='已选 '+mineral(name)+' · '+k;render()};
+    item.onclick=()=>{scope(k);input('ore').value=name;input('find').value=name;pinned=true;stamp='已选 '+mineral(name)+' · '+k;body.scrollTop=0;render()};
     grid.append(item);
+    }
+    where.append(grid);
    }
-   where.append(grid,el('p','mc-muted','SCMINER 给出区域丰度，数值可能相加超过 100%。点矿种可带入记录。单块实际含量请看扫描面板，另填记录。'));
+   where.append(el('p','mc-muted',loc('百分比表示区域丰度，伴生矿沿用主矿岩的丰度。单块含量须扫描确认。点矿种可带入记录。','Regional abundance includes the host rock for byproducts. Scan for actual composition. Tap to log.')));
+   if(m==='ship'&&db.signaturesAt&&db.signaturesAt!==db.at)where.append(el('p','mc-muted',loc('信号缓存 ','Cached RS ')+new Date(db.signaturesAt).toLocaleString('sv-SE').slice(0,16)));
    const samples=rows.filter(r=>r.site===i.site&&r.grade!=null&&r.ore&&(!r.method||r.method===m)&&locations[i.site]?.[m]?.includes(r.ore));
    const names=[...new Set(samples.map(r=>r.ore))];
    if(names.length&&!find)where.append(table(['本地实采','记录数','已填单块均值'],names.map(n=>{
@@ -305,41 +392,72 @@ const MinePanel=(()=>{
   }
   function render(){[scanning,equipmentPage,area,journal][page](read());note()}
   function applySaved(){
-   const detected=matched.length===1?matched[0]:null;
-   const saved=detected===null?configs[0]:configs.find(c=>c.head===detected);
+   const saved=(restored&&configs.find(c=>c.id===num('id')))||configs[0];
    presets(saved?.id);
-   if(detected!==null||saved){
-    loadHead(saved?.head??detected,saved);origin=detected===null?'已保存预设 '+saved.id:saved?'接口矿头 · 预设附件 '+saved.id:'接口矿头 · 配件待填'
-   }else if(matched.length>1)origin='多个矿头 · 请选择';
+   showRig(saved);
    restored=true
   }
-  const configKey=()=>({id:num('id'),head:num('head'),parts:partList(),w:num('w'),mod:num('mod'),buff:num('buff'),custom:manual});
+  function configKey(copy=false){
+   rig[selected]=slotDraft();
+   const id=copy?nextId:num('id');
+   let name=value('presetName').trim();
+   if(copy&&name&&configs.some(c=>c.name===name))name=name.slice(0,20).trimEnd()+' '+id;
+   return preset({id,name,rev:copy?0:revision,...rig[0],...(rig.length===3?{selected,wings:rig.slice(1)}:{})})
+  }
   async function sync(row=null){
    if(saving)return;
-   const mode=demo,owner=hull,key='mining-demo-'+hull;
-   if(row){saving=true;feedback.textContent='正在记录…';render()}
+   const token=epoch,key='mining-demo-'+hull;
+   saving=true;
+   if(row?.preset)stamp=loc('正在保存预设…','Saving preset…');
+   else if(row)feedback.textContent='正在记录…';
+   if(row?.preset)fit.inert=calc.inert=true;
+   render();
    try{
     let reply;
     if(demo){
-     if(row?.preset){configs=[row.preset,...configs.filter(a=>a.id!==row.preset.id)];try{localStorage.setItem(key,JSON.stringify(configs))}catch{}}
+     if(row?.preset){
+      const next=[row.preset,...configs.filter(a=>a.id!==row.preset.id)];
+      try{localStorage.setItem(key,JSON.stringify(next))}catch{throw Error('disk')}
+      configs=next
+     }
      else if(row?.undo===rows[0]?.at&&row?.undo)rows.shift();
      else if(row){const a=record(row,locations,Date.now());if(!a)throw Error('invalid');rows.unshift(a)}
-     else try{configs=(JSON.parse(localStorage.getItem(key)||'[]')).map(preset).filter(Boolean)}catch{}
+     else try{configs=(JSON.parse(localStorage.getItem(key)||'[]')).map(preset).filter(Boolean)}catch{throw Error('disk')}
      reply={rows:rows.slice(0,100),configs}
     }else reply=await window.monitor?.mineLog?.(row);
-    if(mode!==demo||owner!==hull)return;
-    if(!reply?.rows)throw Error(reply?.error||'offline');
+    if(token!==epoch)return;
+    if(reply?.error==='conflict'){configs=reply.configs;presets(num('id'))}
+    if(reply?.error||!reply?.rows)throw Error(reply?.error||'offline');
     rows=reply.rows;configs=reply.configs||[];
-    if(row?.preset){presets(row.preset.id);origin='已保存预设 '+row.preset.id;stamp=origin+' · '+source;changedGear=false;feedback.textContent='';restored=true}
+    if(row?.preset){
+     const p=configs.find(c=>c.id===row.preset.id);
+     if(!p)throw Error('disk');
+     presets(p.id);revision=p.rev||0;input('presetName').value=p.name||'';
+     origin='已保存预设 '+p.id;stamp=(demo?loc('演示 · ','Demo · '):'')+origin+' · '+(p.wings?loc('3 个矿位','3 lasers'):source);
+     changedGear=false;feedback.textContent='';restored=true;
+     if(page===1)body.scrollTop=0
+    }
     else if(row)feedback.textContent=row.undo?'已撤销最近一条':(demo?'演示 · ':'本机已记 · ')+outcome[row.result]+'　'+new Date(rows[0].at).toLocaleTimeString('en-GB');
-    else if(!changedGear&&!restored)applySaved();
-   }catch(e){stamp=({fast:'点得太快，请稍后再记',invalid:'检查输入和配置。撤销限两分钟内。',disk:'本地记录写入失败'})[e.message]||'未同步，请检查连接与采矿模式';feedback.textContent=stamp}
-   finally{saving=false;if(!panel.hidden)render()}
+    else if(!changedGear)applySaved();
+    else presets(num('id'));
+   }catch(e){
+    if(token!==epoch)return;
+    stamp=({fast:loc('操作太快，请稍后重试','Too fast · try again'),invalid:loc('请核对当前船型、矿头和附件','Check ship, heads and modules'),
+     conflict:loc('另一屏已改动，请另存为或重选预设','Edited on another screen · save as or reselect'),
+     full:loc('预设存储已满','Preset storage full'),mode:loc('请先在游戏切换到采矿模式再记实采','Switch to mining mode to log a rock'),
+     disk:loc('本地存储失败，请检查磁盘权限','Check local storage access')})[e.message]||loc('未同步，请检查遥测和当前船型','Check telemetry and current ship');
+    feedback.textContent=stamp
+   }finally{
+    saving=false;fit.inert=calc.inert=false;
+    if(!panel.hidden){if(token!==epoch)void sync();else render()}
+   }
   }
-  q('.mc-store').onclick=()=>{
-   const p=preset(configKey());if(!p){stamp='请检查自定义矿头功率';note();return}
+  function savePreset(copy){
+   const p=configKey(copy);if(!p){stamp=loc('请检查预设名称和各矿头数值','Check preset name and laser values');note();return}
    sync({hull,preset:p})
-  };
+  }
+  q('.mc-store').onclick=()=>savePreset(false);
+  q('.mc-copy').onclick=()=>savePreset(true);
   q('.mc-undo').onclick=()=>{if(rows.length)sync({undo:rows[0].at})};
   for(const btn of q('.mc-save').querySelectorAll('[data-result]'))btn.onclick=()=>{
    const draft={...read(),result:btn.dataset.result};
@@ -353,9 +471,10 @@ const MinePanel=(()=>{
    if(k==='simres'||k==='simscan')input(k.slice(3)).value=value(k);
    stamp='';feedback.textContent='';
    if(k==='id'){
-    const p=configs.find(a=>a.id===num('id'));if(p)loadHead(p.head,p);
-    origin=p?'预设 '+p.id:'新预设 · 待保存';changedGear=true;
+    const p=configs.find(a=>a.id===num('id'));showRig(p);
+    changedGear=!p;if(!p)origin='新预设 · 待保存';
    }
+   if(k==='presetName'){changedGear=true;origin='未保存';note();return}
    if(['head','fithead','w','mod','buff'].includes(k)||e.target.hasAttribute('data-component')){
     changedGear=true;origin='手动装配 · 未保存';
     if(k==='head'||k==='fithead')loadHead(num(k));else if(k)manual=true;
@@ -366,7 +485,8 @@ const MinePanel=(()=>{
    }
    if(k==='method'||k==='region'){pinned=true;oreMenus()}
    if(k==='people'){input('custom').parentElement.hidden=num('people')!==-1;if(num('people')===-1)input('custom').focus()}
-   if(k==='system'||k==='body'||k==='region'){pinned=true;input('find').value='';if(k!=='region')scope('',k==='system')}
+   if(k==='find')pinned=true;
+   if(k==='system'||k==='body'||k==='region'){pinned=true;if(k!=='region')scope('',k==='system')}
    render()
   });
   update.onclick=async()=>{
@@ -374,37 +494,48 @@ const MinePanel=(()=>{
    try{
     const fresh=await window.monitor.miningData(true);
     if(!fresh?.ore||!fresh.passive)throw Error('No update');
-    const old=configKey();db=fresh;loadHead(old.head,old);stamp='更新成功 · '+new Date(db.at).toLocaleString('sv-SE');
+     refreshRig(fresh);stamp='更新成功 · '+new Date(db.at).toLocaleString('sv-SE');
    }catch{stamp='更新未完成，保留本机数据 · 稍后重试'}
    finally{update.disabled=refreshing=false;render()}
   };
-  presets();loadHead(2);
+  function refreshRig(fresh){
+   rig[selected]=slotDraft();db=fresh;
+   rig=rig.map(s=>{
+    const base=blankSlot(s.head);
+    if(!s.custom){s.w=base.w;s.mod=base.mod}
+    s.parts=base.parts.map((_,k)=>s.parts[k]||0);return s
+   });
+   loadHead(rig[selected].head,rig[selected])
+  }
+  presets();showRig();
   async function open(n=0){
    if(!pinned&&region)scope(region);
    feedback.textContent='';panel.hidden=false;tab(n);void sync();
    try{
     const cached=await window.monitor?.miningData?.();
     if(cached?.version==='5.0'&&cached.at>db.at&&cached.partResistance&&cached.extraPower&&cached.passive&&cached.ore){
-     const old=configKey();db=cached;loadHead(old.head,old);stamp='已同步最新资料';render()
+     refreshRig(cached);stamp='已同步最新资料';render()
     }
    }catch{}
   }
   function context(m,k){
    const sample=m.source==='demo';
    if(sample!==demo){rows=[];demo=sample;pinned=false;feedback.textContent='';source=''}
-   const id=m.ship?.nameEn||m.ship?.name||'';
+   const id=m.ship?.nameEn||m.ship?.name||m.ship?.className||'';
    const ids=m.miningHeads||MiningCore.match(m.weapons?.list);
-   if(id&&id!==source){
-    source=id;hull=id.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
-    matched=ids;changedGear=false;restored=false;configs=[];presets();pinned=false;
-    const h=/prospector/i.test(id)?0:/mole/i.test(id)?1:/golem/i.test(id)?12:/hy[uū]n/i.test(id)?13:2;
-    loadHead(h);origin='待核对 · 手选矿头'
-   }else if(ids.length&&ids.join()!==matched.join()&&!changedGear){
-    matched=ids;applySaved();if(!panel.hidden)render()
+   if(id!==source||hull!==MiningCore.shipKey(m.ship)){
+    epoch++;source=id;hull=MiningCore.shipKey(m.ship);
+    matched=ids;changedGear=false;restored=false;configs=[];presets();pinned=false;stamp='';
+    defaultHead=/prospector/i.test(id)?0:MiningCore.stationCount(hull)===3?1:/golem/i.test(id)&&!/golem[\s_]*ox/i.test(id)?12:/hy[uū]n/i.test(id)?13:2;
+    showRig();
+    if(!panel.hidden){render();void sync()}
+   }else if(ids.length&&ids.join()!==matched.join()){
+    matched=ids;
+    if(!changedGear&&!configs.length&&!saving){showRig();if(!panel.hidden)render()}
    }
    if(k!==region){region=k||'';if(!pinned)scope(region)}
   }
-  return {open,close:pop.close,context,percent:(place,method,j)=>db.ore?.[place]?.[method]?.[j]};
+  return {open,close:pop.close,context,reference:()=>db};
  }
  return {mount}
 })();

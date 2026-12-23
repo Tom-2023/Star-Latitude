@@ -115,12 +115,14 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   }
   if(next.minetype){
    if(!lastTool){
+    // The game publishes a toggle but no laser subtype. Keep an explicit
+    // one-press switch, with calibration available as a separate opt-in.
     next.markfrac=next.markextr=next.minetype;
    }else{
     next[lastTool==='minfract'?'minextract':'minfract']=next.minetype;
     next.minclear=next.minetype;
+    delete next.minetype;
    }
-   delete next.minetype;
   }
   if(Object.keys(next).some(k=>next[k]!==binding[k])||Object.keys(binding).some(k=>!next[k]))mark++;
   binding=next;latest=now;

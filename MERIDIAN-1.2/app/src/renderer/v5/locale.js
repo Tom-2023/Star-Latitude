@@ -367,6 +367,7 @@
  "显示选项": "Display options",
  "速度": "Speed",
  "离地高度": "Radar altitude",
+ "海拔": "Altitude above sea level",
  "航向": "Heading",
  "点开星系全图": "Open system chart",
  "空间站和星门": "Stations and gates",
@@ -591,6 +592,10 @@
  "矿头": "Head",
  "对比贴片方案": "Compare gadgets",
  "船型预设": "Ship preset",
+ "预设名称": "Preset name",
+ "另存为": "Save as",
+ "输入名称": "Name your preset",
+ "矿位": "Laser station",
  "选择矿头": "Select head",
  "保存预设": "Save preset",
  "手调功率与矿头表": "Power and head table",
@@ -743,6 +748,12 @@
  "打捞模式": "Salvage",
  "已进入作业席": "Work seat",
  "校准": "Calibrate",
+ "清除标记": "Clear",
+ "标记当前": "Calibrate",
+ "当前为": "Currently",
+ "点击切换一次": "Tap once to switch",
+ "以游戏档位为准": "Check mode in game",
+ "只标记当前档位": "Mark current mode only",
  "先标记游戏内当前档位": "Mark current mode",
  "不触发切换": "without switching",
  "查看作业页": "View work page",
@@ -927,7 +938,7 @@
  }
  function text(node){
   const p=node.parentElement
-  if(!p||/SCRIPT|STYLE|TEXTAREA|NOSCRIPT/.test(p.tagName)||p.isContentEditable)return
+  if(!p||/SCRIPT|STYLE|TEXTAREA|NOSCRIPT/.test(p.tagName)||p.isContentEditable||p.getAttribute('translate')==='no')return
   let raw=node.data
   const old=texts.get(node)
   if(old&&old.translated===raw)raw=old.raw

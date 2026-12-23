@@ -33,9 +33,8 @@ if(!host)app.setPath('userData',profile);
 const miningReference=require('./mining-reference.cjs');miningReference.init(profile);
 const mineJournal=require('./mining-log.cjs').miningLog(profile);
 function mineLog(row){
- if(demo||!needed()||!latest||Date.now()-latest.timestamp>2600||latest.context?.op!=='MINING')return {error:'offline'};
- const hull=String(latest.ship?.nameEn||latest.ship?.name||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
- const reply=mineJournal.log(row,hull,miningReference.read()||require('./renderer/v5/mining-data.js'));if(reply.rows)reply.rows=reply.rows.slice(0,100);return reply
+ if(demo||!needed()||!latest)return {error:'offline'};
+ return mineJournal.forModel(row,latest,miningReference.read()||require('./renderer/v5/mining-data.js'))
 }
 const diagnostics=require('./diagnostics.cjs').diagnostics(profile,Date.now,true);
 const walletHistory=()=>!demo&&latest?.wallet&&Date.now()-latest.timestamp<2600?link?.ledger.history()||{state:'offline',sessions:[]}:{state:'offline',sessions:[]};
@@ -116,8 +115,8 @@ function send(topic,value){
  if(!desktop||((hidden||minimized)&&topic!=='control'))return;
  if(loaded&&alive(win)&&!win.webContents.isDestroyed())win.webContents.send(topic,value)
 }
-function publish(kind){
- if(!demo&&linkKind!==kind)diagnostics.link(kind);
+function publish(kind,label){
+ if(!demo&&linkKind!==kind)diagnostics.link(kind,label);
  linkKind=kind;
  if(kind!=='connected')latest=null;
  send('telemetry-status',{kind,paired:connected()});publishBoth('status',{kind});
@@ -369,7 +368,7 @@ function restartLink(){
    cashBook:host?.cashBook,makeStore:host?null:()=>require('./telemetry/ledger.cjs').historyStore(profile,safeStorage),
    onCapabilities:diagnostics.capabilities,
    onFrame:(model,debug)=>{latest=model;diagnostics.frame(model,debug);send('telemetry',model);eachPhone(b=>b.frame(model))},
-   onStatus:s=>publish(s.kind),
+   onStatus:s=>publish(s.kind,s.label),
    log:{error:msg=>{if(String(msg).startsWith('Telemetry model mapping'))diagnostics.error();const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
  link.start()

@@ -16,6 +16,11 @@ function setup(t){
  function events(){return fs.readFileSync(filename,'utf8').trim().split('\n').map(s=>JSON.parse(s)).map(clean).filter(Boolean)}
  return {d,step,events,clock:()=>now,out:()=>events().filter(e=>e.event==='power-check').map(e=>e.type)}
 }
+test('local disconnect log retains only allowlisted reasons',t=>{
+ const {d,events}=setup(t);
+ for(const reason of ['LINK TIMEOUT','STREAM ENDED','WAITING FOR GAME','runtime-specific'])d.link('waiting_game',reason);
+ assert.deepEqual(events().map(r=>r.type),['stream_timeout','stream_ended','unavailable',undefined]);
+});
 test('ready, main first, then engines, no second RPC',async t=>{
  const {d,step,clock,out,events}=setup(t),calls=[];
  const link={client:{listTriggerableActions(_r,_md,_opts,cb){cb(null,{actions:[{actionName:'v_flightready'}]})},triggerGameAction(r,md,o,cb){calls.push(r);cb(null,{status:'TRIGGER_GAME_ACTION_STATUS_OK'})}},stream:true,actionMetadata:{}};
@@ -86,6 +91,110 @@ function parked(engine=false){
  m.context.lamps={qdrv:'OFF'};m.quantum={state:'OFF'};return m;
 }
 const bindings=['v_power_set_on','v_power_set_off','v_power_set_thrusters_on','v_power_set_thrusters_off','v_flightready','v_power_toggle'];
+// 20:24 Galaxy. The weapon flag stayed high even before life support came up.
+function coldWithWeapons(engine=false){
+ const m=parked(engine);
+ Object.assign(m.context.power,{weapon:true,life:false});
+ Object.assign(m.context.lamps,{pwr:'NOMINAL',radr:'OFF',thr:engine?'NOMINAL':'OFF'});
+ m.quantum.state='IDLE';return m;
+}
+test('parked with weapons latched: start once, do not reverse on the thruster-only echo, follow a manual start',async t=>{
+ const {d,step,clock,out}=setup(t),calls=[];
+ const client={
+  listTriggerableActions(_r,_m,_o,cb){cb(null,{actions:bindings.map(actionName=>({actionName}))})},
+  triggerGameAction(r,_m,_o,cb){calls.push(r.actionName);cb(null,{status:'OK'})}
+ };
+ const link={client,stream:true,actionMetadata:{}},svc=commands(()=>link,clock);
+ function next(m,ms=500){step(m,ms);svc.frame(m);return m}
+ const m=coldWithWeapons();
+ svc.frame(m);await new Promise(setImmediate);next(m);
+ assert.equal(FlightPower.launch(m),'ready');
+ assert.equal(m.context.power.main,true);
+ assert.equal(m.context.power.weapon,true);
+ assert.equal(FlightPower.supply(m),false);
+ assert.deepEqual(commandMap(m,new Set(bindings)),{power:'v_power_set_on',ready:'v_flightready'});
+ assert.deepEqual(commandMap(m,new Set(['v_power_toggle','v_power_set_off','v_power_set_thrusters_on'])),{});
+ const token=m.control.token;
+ d.press('phone','ready',await svc.press('ready',token),m,calls[0]);
+ assert.equal(await svc.press('ready',token),'STALE');
+ for(let i=1;i<=10;i++){
+  const f=next(coldWithWeapons(i>=5));
+  assert.equal(FlightPower.launch(f),'ready');
+  assert.equal(FlightPower.running(f),false);
+  assert.equal(f.control.powerPending,'ready');
+  assert.equal(await svc.press('ready',f.control.token),'RATE_LIMITED');
+  assert.equal(await svc.press('engine',f.control.token),'UNAVAILABLE');
+  assert.deepEqual(out(),[]);
+ }
+ const stillCold=next(coldWithWeapons(true));
+ assert.equal(stillCold.control.powerPending,undefined);
+ assert.equal(FlightPower.launch(stillCold),'ready');
+ assert.deepEqual(out(),['unchanged']);
+ assert.deepEqual(calls,['v_flightready']);
+ // A lamp changed 155 ms before the actual system switches in the capture.
+ const lamp=coldWithWeapons(true);lamp.context.lamps.radr='NOMINAL';
+ next(lamp);assert.equal(FlightPower.launch(lamp),'ready');
+ const on=structuredClone(lamp);
+ Object.assign(on.context.power,{life:true,sensors:true,shield:true,shieldGen:true,emitters:true});
+ next(on,155);
+ assert.equal(FlightPower.launch(on),'power');
+ assert.equal(await svc.press('ready',stillCold.control.token),'UNAVAILABLE');
+ assert.equal(await svc.press('power',stillCold.control.token),'STALE');
+ d.press('desktop','power',await svc.press('power',on.control.token),on,calls.at(-1));
+ const off=next(model(false,false),532);
+ assert.equal(FlightPower.launch(off),'ready');
+ assert.equal(off.control.powerPending,undefined);
+ assert.deepEqual(out(),['unchanged','changed']);
+ assert.deepEqual(calls,['v_flightready','v_power_set_off']);
+});
+test('active, unknown or unparked buses are not inferred cold from a weapon flag',()=>{
+ for(const mutate of [m=>m.context.power.life=true,m=>delete m.context.power.life,m=>delete m.context.power.shield,m=>delete m.context.power.sensors,
+  m=>m.context.power.gravity=true,m=>m.context.power.shieldGen=true,m=>m.context.power.emitters=true,
+  m=>m.context.power.sensors=true,m=>delete m.context.lamps.qdrv,m=>m.flags.landed=false,
+  m=>m.context.landedKnown=false,m=>m.quantum.state='TRAVELING',m=>m.context.op='MINING',m=>m.context.op='SALVAGE']){
+  const m=coldWithWeapons();mutate(m);
+  assert.equal(FlightPower.standby(m),false);assert.equal(commandMap(m,new Set(bindings)).ready,undefined);
+ }
+ const powered=coldWithWeapons();Object.assign(powered.context.power,{life:true,sensors:true,shieldGen:true,emitters:true,shield:true});
+ assert.equal(FlightPower.launch(powered),'engine');
+ assert.equal(commandMap(powered,new Set(bindings)).engine,'v_power_set_thrusters_on');
+});
+test('MOLE Teach: a real staged startup remains a single request on both displays',async t=>{
+ const {d,step,clock,out,events}=setup(t),calls=[];
+ const link={stream:true,actionMetadata:{},client:{
+  listTriggerableActions(_r,_m,_o,cb){cb(null,{actions:bindings.map(actionName=>({actionName}))})},
+  triggerGameAction(r,_m,_o,cb){calls.push(r.actionName);cb(null,{status:'OK'})}
+ }};
+ const svc=commands(()=>link,clock);
+ const mobile=require(path.join(app,'src/mobile-model.cjs')).gauges();
+ const ship=parked();ship.ship.className='ARGO_MOLE_Teach';
+ Object.assign(ship.context.lamps,{pwr:'NOMINAL',thr:'OFF',radr:'OFF'});
+ svc.frame(ship);await new Promise(setImmediate);svc.frame(ship);
+ assert.equal(FlightPower.launch(mobile(ship)),'ready');
+ d.press('phone','ready',await svc.press('ready',ship.control.token),ship,calls[0]);
+ // Times relative to the click: 775, 878, 931, 1088 and 2763 ms.
+ for(const [ms,thr,sensors,systems,engine] of [
+  [775,'MAJOR_ON',false,false,false],[103,'MAJOR_ON',true,false,false],
+  [53,'NOMINAL',true,false,false],[157,'NOMINAL',true,true,false],
+  [800,'NOMINAL',true,true,false],[875,'NOMINAL',true,true,true]
+ ]){
+  const m=structuredClone(ship);
+  Object.assign(m.context.lamps,{radr:'NOMINAL',thr});
+  Object.assign(m.context.power,{sensors,weapon:systems,shield:systems,shieldGen:systems,emitters:systems,engine});
+  step(m,ms);svc.frame(m);
+  assert.equal(FlightPower.launch(mobile(m)),FlightPower.launch(m));
+  if(!engine){
+   assert.equal(m.control.powerPending,'ready');
+   assert.equal(await svc.press(FlightPower.launch(m),m.control.token),'RATE_LIMITED');
+  }else{
+   assert.equal(m.control.powerPending,undefined);
+   assert.equal(FlightPower.launch(m),'power');
+  }
+ }
+ assert.deepEqual(calls,['v_flightready']);
+ assert.deepEqual(out(),['main_only','changed']);
+ assert.deepEqual(events().filter(e=>e.event==='power-check').map(e=>e.elapsedMs),[878,2763]);
+});
 test('parked Galaxy: reactor and life support do not select engines or shutdown',async t=>{
  const {d,step,clock,out}=setup(t),calls=[];
  const link={client:{listTriggerableActions(_r,_m,_o,cb){cb(null,{actions:bindings.map(actionName=>({actionName}))})},triggerGameAction(r,md,o,cb){calls.push(r.actionName);cb(null,{status:'TRIGGER_GAME_ACTION_STATUS_OK'})}},stream:true,actionMetadata:{}};

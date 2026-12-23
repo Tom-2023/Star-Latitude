@@ -101,10 +101,10 @@ export const guide=[
     "startup","启动与关闭","Power and engines","驾驶席 · 飞行准备","Pilot seat · preflight",
     "主电源和引擎都关，或船只停放且飞行系统均待机时显示「一键启动」。两个都开且确认已着陆时显示「一键关闭」。按钮只调用游戏当前开放的单个动作。",
     "Select Start when power and engines are off or the ship is parked with flight systems on standby. With both on and landing confirmed, select Power Off. Each tap uses a single available game action.",
-    "如果只收到主电源开启，状态稳定约 1.45 秒后，可手动点「启动引擎」。如果引擎自行开启，无需再点。未确认状态时先看座舱。",
-    "If only main power comes on, wait about 1.45 seconds for Engine On. Tap once if needed. Check the cockpit if the state is unclear.",
-    "接口接收请求后，仍需核对遥测。约 5.5 秒未确认变化会提示检查座舱。不会自动重发。提交日志时可查看操作及后续电源状态。",
-    "Request acceptance and telemetry are logged separately. Check the cockpit if no change is confirmed after about 5.5 seconds. No automatic retry."
+    "停放时，即使武器开关亮着，飞行系统也可能还在待机。点一次「一键启动」，等待座舱回传。只有在船已通电且引擎仍关闭时，才需要点「启动引擎」。",
+    "A parked ship can remain on standby even with its weapon switch on. Tap Start once and wait for feedback. Use Engine On only if the ship is powered and the engines remain off.",
+    "等待期间请勿连点。通常等 5.5 秒，若只有主电回传则最多等 12 秒。超时先检查座舱，按钮恢复后可手动重试。星纬不会自动重发。",
+    "Wait for confirmation before tapping again. Allow 5.5 seconds, or up to 12 if only main power comes on. If the request times out, check the cockpit before retrying. There is no automatic retry."
   ],
   [
     "combat",
@@ -164,12 +164,12 @@ export const guide=[
     "Mining and deposits",
     "采矿操作模式或手动打开作业页",
     "Mining mode or manual industry page",
-    "操作模式为 MINING 时打开。首次需按游戏实际档位校准碎裂或提取，之后高亮显示最近确认的操作。用游戏内按键改档后请重新校准。",
-    "MINING opens the work panel. Calibrate to the in-game fracture or extraction setting first. Highlighting reflects the last confirmed request. Recalibrate after switching through in-game keys.",
-    "矿区按星系、天体和地点筛选。手填雷达信号看候选。能匹配的矿头会提示，附件和贴片请核对后保存。实采可记录人数、用量及成功或炸矿。",
-    "Filter by system, body or site. Enter a radar signature to see candidates. Verify any head match, modules and gadgets before saving a preset. Log crew, consumables and outcomes manually.",
-    "SC Miner 资料在实测程序运行时每 8 小时检查，也可手动更新，失败沿用缓存。矿区占比与信号是参考，不直接读取岩石成分，也不计算未经验证的功率或注入时机。",
-    "SC Miner is checked every 8 hours while live. Manual refresh is available and errors retain cached data. Deposit and signal tables cannot determine a rock’s contents, laser power or injection timing."
+    "进入采矿模式后，点一次「碎裂 ⇄ 提取」切换一次，以游戏中矿头仪表为准。也可点「标记当前」选择当前档位，标记只作提示。用键盘或摇杆改档后请清除旧标记。",
+    "In MINING, tap Switch Laser once to toggle fracture and extraction. Check the in-game laser display. Mark the current setting only if you want an estimate. Clear it after changing modes with a keyboard or stick.",
+    "矿头配置可以命名、保存和另存。鼹鼠的中、左、右三个矿位分别配置，保存时一并记住。请核对实际装配。采矿记录可填人数、用量和结果。",
+    "Name, save or duplicate a loadout. On a MOLE, set the centre, port and starboard lasers individually and save all three together. Check the actual fittings. Log crew, consumables and outcomes manually.",
+    "矿区丰度按地点和采集方式筛选。查伴生矿请扫标出的主矿岩，点「查周边」看附近卫星和矿带。信号仅供筛选，单块含量以扫描为准。SCMINER 资料每 8 小时检查，也可手动更新。失败时保留缓存。",
+    "Filter deposits by place and method. Scan the listed host rock for byproducts. Tap Nearby for moons and belts. Verify each candidate in game. SCMINER is checked every eight hours or on demand. A failed update keeps the previous data."
   ],
   [
     "salvage",

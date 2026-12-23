@@ -26,7 +26,8 @@ function withContext(model,raw){
  if(!inst?.boost)f.boost.output=0;
  // Some parked/uninitialized frames emit FLT_MAX (3.4028235e38) for radar altitude.
  // It is finite but not a distance; treating it as metres breaks the bottom readout.
- if(!Number.isFinite(inst?.radarAltitude)||inst.radarAltitude<0||inst.radarAltitude>1e9)f.radarAltitude=undefined;
+ if(!Number.isFinite(inst?.radarAltitude)||inst.radarAltitude<0||inst.radarAltitude>=1e9)f.radarAltitude=undefined;
+ if(!Number.isFinite(inst?.altitude)||Math.abs(inst.altitude)>=1e9)f.altitude=undefined;
  if(model.quantum.remainingM<0)model.quantum.remainingM=null;
  if(state?.quantumTravel?.etaSeconds<0)model.quantum.etaSeconds=null;
  if(!state?.quantumTravel)model.quantum.state=undefined;

@@ -95,7 +95,7 @@ const FlightPages=(()=>{
    },{passive:true});
    host.addEventListener('touchcancel',()=>{drag=null});
   }
-  function battle(m){
+  function battle(m,height){
    const pods=m?.weapons?.countermeasures||[],faces=m?.defense?.faces||[];
    const count=k=>{const p=pods.filter(z=>String(z.type).endsWith(k));return p.length&&p.every(z=>Number.isFinite(z.amount)&&z.amount>=0)?p.reduce((a,z)=>a+z.amount,0):null};
    const sig=JSON.stringify([faces,m?.defense?.shield]);
@@ -114,7 +114,7 @@ const FlightPages=(()=>{
    const ammo=combat.querySelectorAll('.battle-ammo b');
    write(ammo[0],num(count('DECOY')));write(ammo[1],num(count('NOISE')));
    write(combat.querySelector('.battle-mode'),m?.flight?.masterMode||'—');
-   write(combat.querySelector('.battle-low'),'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+(m?.weapons?.preset||'武器 / WEAPONS'));
+   write(combat.querySelector('.battle-low'),'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+height.compact+'　·　'+(m?.weapons?.preset||'武器 / WEAPONS'));
   }
   function freight(m){
    const state=FlightDeck.state('cargo');
@@ -135,7 +135,7 @@ const FlightPages=(()=>{
    write(cargo.querySelector('.cargo-job span'),c.objective||'目标未提供 / NO OBJECTIVE');
    write(cargo.querySelector('.cargo-stop'),m?.quantum?.dest?'量子 / QT   '+m.quantum.dest:'任务详情 / DETAILS  ↗');
   }
-  function update(m,travel,fight,pin='auto'){
+  function update(m,travel,fight,pin='auto',height){
    const working=['SALVAGE','MINING'].includes(m?.context?.op)&&!travel&&!FlightStatus.threat(m);
    const next=!m?.flags?.hasVehicle?'none':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':m?.context?.op==='QUANTUM_NAVIGATION'?'route':'cruise';
    const identity=[m?.ship?.name,m?.ship?.nameEn,m?.ship?.role,m?.ship?.nameZh].join(' ');
@@ -166,7 +166,7 @@ const FlightPages=(()=>{
    }
    if(m?.source==='demo'&&m.demoRun!==lastModel?.demoRun&&m.demoPage)view(m.demoPage,false);
    if(page!=='cargo'||lastModel?.contract?.title!==m?.contract?.title)detail.close();
-   lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native);host.dataset.page=page;host.dataset.view=side;
+   lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native,height);host.dataset.page=page;host.dataset.view=side;
    for(const b of tabs.children)b.setAttribute('aria-current',String(b.dataset.page===page));
    for(const b of bar.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===side));
    const inQ=(fixed==='quantum'||fixed==='auto'&&travel)&&page==='home';
@@ -183,7 +183,7 @@ const FlightPages=(()=>{
    shown=m?.flags?.hasVehicle?visible:'';instrument=right;
    write(bar.firstElementChild,side==='power'?(travel||m?.context?.op==='QUANTUM_NAVIGATION'?'量子 / QT':fight?'战斗 / SCM':'巡航 / NAV'):n.system.textContent);
    if(onDuty){n.mode.textContent=native==='MINING'?'采矿 / MINE':'打捞 / SALV';return false}
-   if(!combat.hidden)battle(m);if(!cargo.hidden)freight(m);
+   if(!combat.hidden)battle(m,height);if(!cargo.hidden)freight(m);
    const p=m?.context?.power||{};
    if(side==='power'){
     for(const b of shortcuts){

@@ -1,8 +1,8 @@
 # 下载、更新与回退 · Windows x64
 
-## 已安装 0.4.5
+## 已安装 0.4.5 或 0.4.6
 
-退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.6 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
+退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.7 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
 
 ## 第一次使用或从 04b 升级
 
@@ -12,12 +12,12 @@
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.6-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.7-win-x64.zip'
 ```
 
-## 0.4.6 热修
+## 0.4.7 热修
 
-- [国内下载](https://cnb.cool/star-latitude/app/-/releases) 提供同一版本的 Windows 完整包。核对下载文件名、发布标签和 SHA-256。若首选渠道不可达，可由更新器尝试镜像。签名不符时停止。
+- [国内下载](https://cnb.cool/star-latitude/app/-/releases) 提供 Windows 完整包。镜像稍晚同步时，可先在软件中指定 GitHub 检查更新。核对下载文件名、发布标签和 SHA-256。若首选渠道不可达，可由更新器尝试镜像。签名不符时停止。
 - 安卓继续使用 0.2.1-beta.7。已装这一版无需再次安装。新设备可在电脑教程中扫码安装。iPhone 和 iPad 继续用 Safari。安装码与配对码分开。
 
 ## 之后的版本
@@ -46,7 +46,7 @@ $check.ExitCode
 
 ## English
 
-If you already use 0.4.5, open the version button, check for updates and confirm Update and restart. In 0.4.6, Not this time defers the offer until you relaunch or reopen from the tray.
+If you use 0.4.5 or 0.4.6, open the version button, check for updates and confirm Update and restart. In 0.4.6, Not this time defers the offer until you relaunch or reopen from the tray.
 
 For a new install, download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. From 0.4.4 the stable release link also works during API rate limits. Retry the source check after the displayed time or on the next launch. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
 

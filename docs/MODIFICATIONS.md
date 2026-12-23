@@ -1,3 +1,10 @@
+# 0.4.7 · Pilot 04d · MERIDIAN hotfix
+
+- Updated standby detection and confirmation notices in FlightPower and FlightDeck. Label radar and sea-level readings separately in the cockpit and operations views.
+- Added three independent MOLE laser positions, named local presets and stale-edit protection. Separated optional mode marking from the mining toggle in the control panel.
+- Checked SCMINER host rocks, regional filters and signals on refresh. No third-party response snapshots ship with the public app.
+- Added fixed telemetry interruption codes to local diagnostics. Updated the desktop tutorial and release notes.
+
 # 0.4.6 · Pilot 04d · MERIDIAN hotfix
 
 - Device-specific permission selection and verification on Done in `panel-session.cjs`, `touch-consent.cjs` and the pairing view.

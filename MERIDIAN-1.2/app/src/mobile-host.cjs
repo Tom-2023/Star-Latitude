@@ -89,7 +89,8 @@ class MobileHost{
   this.net=row;
   const seq=this.generation;
   const server=this.server=http.createServer({maxHeaderSize:8192,headersTimeout:6000,requestTimeout:8000,keepAliveTimeout:4000},(req,res)=>this.serve(req,res));
-  const hub=this.hub=new WebSocketServer({noServer:true,clientTracking:true,perMessageDeflate:false,maxPayload:512});
+  // A named three-position fitting can exceed 512 bytes in UTF-8.
+  const hub=this.hub=new WebSocketServer({noServer:true,clientTracking:true,perMessageDeflate:false,maxPayload:1024});
   server.maxConnections=40;
   server.on('connection',socket=>{
    this.clients.add(socket);socket.once('close',()=>this.clients.delete(socket));
@@ -193,11 +194,12 @@ class MobileHost{
    this.session.verified='';
    const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
    let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
-   let pong=true,stamp=0,lastNote=-Infinity,lastHistory=-Infinity,lastSites=-Infinity;
+   let pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
     const value=msg.toString();
+    if(msg.length>512&&!value.startsWith('mine:')){ws.close(1009);return}
     if(value.startsWith('device:')){
      const pending=this.infoRequest;
      if(!pending||pending.ws!==ws)return;
@@ -238,10 +240,11 @@ class MobileHost{
      ref.update().then(fresh=>{if(this.peer===ws)this.send('mineref',{ok:!!fresh})});return
     }
     if(value.startsWith('mine:')&&this.mineLog&&!this.state().demo){
-     if(this.clock()-lastNote<350){this.send('mine',{error:'fast'});return}
-     lastNote=this.clock();
      try{
       const input=JSON.parse(value.slice(5));
+      const now=this.clock();
+      if(now-(input?lastNote:lastRead)<350){this.send('mine',{error:'fast'});return}
+      if(input)lastNote=now;else lastRead=now;
       this.send('mine',this.mineLog(input))
      }catch{this.send('mine',{error:'invalid'})}
      return;

@@ -2,6 +2,23 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.4.7 · 2026-12-23
+
+### 新增 · Added
+
+- **mine** 鼹鼠系列可分别配置中央、左舷和右舷矿头。支持命名、保存和另存预设。手动打开采矿助手也能保存。里格系列配件名称已更正。 Configure centre, port and starboard lasers on MOLE variants. Name, save and duplicate loadouts even when opening the assistant manually. Corrected Rieger labels.
+
+### 修复 · Fixed
+
+- **startup** 修正银河停放时主电和武器开关有读数、其余系统仍未启动的误判。按实际回传区分一键启动、启动引擎和一键关闭。未确认时提示，不自动重发。 Recognise a parked Galaxy with the reactor and weapon switch still reporting on. Check flight systems before offering start, engine start or shutdown. Never resend on timeout.
+- **mine** 采矿页新增「碎裂 ⇄ 提取」。未标记档位时，点一次发送一次切换请求。「标记当前」单独操作，不发指令。实际档位以游戏仪表为准。 Switch between fracture and extraction with one request per tap. Marking the current setting is optional and sends no command. Check the in-game laser display.
+- **mine** 修复按矿种查找时忽略所选矿区和雷达信号表为空的问题。区分独立矿岩与伴生矿，可查周边卫星和矿带。SCMINER 区域丰度仅供参考，单块含量请扫描确认。 Respect region filters and restore radar lookup. See host rocks for byproducts and compare nearby moons and belts. SCMINER regional abundance is not an individual rock grade.
+- **fly** 雷达高度暂时中断时保留高度计。有海拔数据时显示「海拔 ALT」，恢复后切回「离地高度 AGL」。两项都缺时显示横线。 Keep the altimeter visible. Label sea-level altitude as ALT while radar is unavailable and return to AGL on recovery. Show a dash without a valid reading.
+
+### 调整 · Changed
+
+- **feedback** 本机诊断区分遥测流结束、超时和连接不可用，便于排查短时断连。新版沿用安卓 beta.7，无需重装。 Local diagnostics distinguish stream end, timeout and unavailability. Keep the Android beta.7 companion installed.
+
 ## 0.4.6 · 2026-12-23
 
 ### 新增 · Added

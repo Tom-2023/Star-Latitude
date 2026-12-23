@@ -129,7 +129,7 @@ function diagnostics(profile,clock=Date.now,batched=false){
    standby:FlightPower.standby(m),pwr:safe(x.lamps?.pwr),thr:safe(x.lamps?.thr),radar:safe(x.lamps?.radr),qdrive:safe(x.lamps?.qdrv),missile:safe(x.lamps?.misl),buttons:(m.control?.keys||[]).map(safe).filter(Boolean).sort(),
    power:Object.fromEntries(['main','shield','weapon','engine','cooling','life','gravity','sensors','shieldGen','emitters'].filter(k=>typeof p[k]==='boolean').map(k=>[k,p[k]])),
    heads:(m.miningHeads||[]).filter(Number.isInteger),
-   fields:['flight.speedMps','flight.radarAltitude','defense.shield','defense.hull','telemetry.serverFps','telemetry.ping','resources.qf','resources.h2','quantum.etaSeconds','quantum.remainingM','vitals.health','vitals.thirst','vitals.hunger','vitals.oxygen'].filter(k=>{const [a,b]=k.split('.');return Number.isFinite(m[a]?.[b])}),
+   fields:['flight.speedMps','flight.radarAltitude','flight.altitude','defense.shield','defense.hull','telemetry.serverFps','telemetry.ping','resources.qf','resources.h2','quantum.etaSeconds','quantum.remainingM','vitals.health','vitals.thirst','vitals.hunger','vitals.oxygen'].filter(k=>{const [a,b]=k.split('.');return Number.isFinite(m[a]?.[b])}),
    walkingArea:safe(m.location?.walkingArea),portEvidence:safe(m.location?.port?.source),armistice:x.armistice===true,position:!!map?.place,wallet:!!m.wallet,tracked:!!m.contract?.objective};
   const key=JSON.stringify(gear);
   if(key!==finger||now-last>=15000){
@@ -139,7 +139,13 @@ function diagnostics(profile,clock=Date.now,batched=false){
    emit(key===finger?'heartbeat':'state',{hz,...gear});finger=key;
   }
  }
- return {frame,flush,close,fault(type){if(["renderer","boot","pairing","mining","settings","process"].includes(type))emit("failure",{type})},link(kind){emit('link',{kind:safe(kind)});if(kind!=='connected'){verdict('interrupted',null);reportGate('interrupted');perf.reset();finger='';last=count=hz=0}},
+ // Only fixed reason codes. Never log the raw SDK message, endpoint or account.
+ const linkTypes=new Map([['LINK TIMEOUT','stream_timeout'],['STREAM ENDED','stream_ended'],
+  ['GAME THROTTLING','throttled'],['WAITING FOR GAME','unavailable'],['LINK ERROR','stream_error']]);
+ return {frame,flush,close,fault(type){if(["renderer","boot","pairing","mining","settings","process"].includes(type))emit("failure",{type})},link(kind,label){
+  emit('link',{kind:safe(kind),type:linkTypes.get(label)});
+  if(kind!=='connected'){verdict('interrupted',null);reportGate('interrupted');perf.reset();finger='';last=count=hz=0}
+ },
   press,
   paired(kind){emit('phone',{kind:safe(kind)})},
   capabilities(names){emit('supported',{listed:names?.length??null,relevant:(names||[]).filter(a=>safe(a)&&/door|mining|salvag|cool|power|pip|qdrv|quantum|boost|shield|atc|allocat|capacit|mode|flightready|fuel|repair|restock|resupply|service|rearm|maintenan|munition|ammo|door|refill|replenish|reload/i.test(a))})},

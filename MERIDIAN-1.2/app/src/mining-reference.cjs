@@ -1,6 +1,6 @@
 // Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
-// Only three fixed, public HTML pages. No game state, credentials, redirects, cookies
+// Only four fixed, public HTML pages. No game state, credentials, redirects, cookies
 // or untrusted code. Keep the previously checked data on every kind of failure.
 const fs=require('node:fs'),path=require('node:path');
 const ore=require('./ore-reference.cjs');
@@ -14,12 +14,14 @@ function valid(x){
  const ranges=(a,ks)=>Array.isArray(a)&&a.length===ks.length&&ks.every(([lo,hi],i)=>Number.isFinite(a[i])&&a[i]>=lo&&a[i]<=hi);
  const check=(a,n,k)=>Array.isArray(a)&&a.length===n&&a.every(r=>ranges(r,k));
  return ore.valid(x?.ore)&&x?.version==='5.0'&&Number.isSafeInteger(x.at)&&x.at>0&&x.at<=Date.now()+86400000&&
+  (x.hosts===undefined||ore.validHosts(x.hosts))&&
+  (x.signatures===undefined?x.signaturesAt===undefined:ore.validSignals(x.signatures)&&Number.isSafeInteger(x.signaturesAt)&&x.signaturesAt>0&&x.signaturesAt<=x.at)&&
   check(x.heads,heads.length,[[50,25000],[-99,99],[0,4],[-99,200]])&&x.heads.every(h=>Number.isInteger(h[2]))&&
   (x.partResistance===undefined||ranges(x.partResistance,Array.from({length:30},()=>[-99,200])))&&
   (x.extraPower===undefined||ranges(x.extraPower,more.map(()=>[-99,200])))&&
   check(x.passive,passives.length,[[-99,200],[-99,300]])&&check(x.patches,patches.length,[[-99,99],[-99,200],[-99,300]])&&ranges(x.surge,[[1,200],[-99,0],[0,200],[1,180],[1,25]]);
 }
-function clean(x){if(!valid(x))return null;return {version:x.version,at:x.at,ore:x.ore,passive:x.passive,heads:x.heads,extraPower:x.extraPower,partResistance:x.partResistance,patches:x.patches,surge:x.surge}}
+function clean(x){if(!valid(x))return null;return {version:x.version,at:x.at,ore:x.ore,hosts:x.hosts,signatures:x.signatures,signaturesAt:x.signaturesAt,passive:x.passive,heads:x.heads,extraPower:x.extraPower,partResistance:x.partResistance,patches:x.patches,surge:x.surge}}
 function parse(headPage,modPage,orePage){
  function cards(src,kind,banner){
   const flat=t=>t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -35,7 +37,8 @@ function parse(headPage,modPage,orePage){
  const read=(line,re)=>{const hit=re.exec(line);if(!hit)throw Error('Missing stat');return Number(hit[1].replaceAll(',',''))};
  const field=(line,label,required=false)=>required||line.includes(label)?read(line,new RegExp(label+' ([+-]?[0-9.]+)\\s*%')):0;
  const stat=(l,stat)=>field(l,stat,true);
- const z={version:'5.0',at:Date.now(),ore:ore.parse(orePage),
+ const hosts={};
+ const z={version:'5.0',at:Date.now(),ore:ore.parse(orePage,hosts),hosts,
   heads:heads.map(id=>{const l=a[id];return [read(l,/MAX POWER ([0-9,]+) W/),stat(l,'RESISTANCE'),read(l,/MODULE SLOTS (\d+) Slot/),stat(l,'GREEN ZONE')]}),
   passive:passives.map(id=>{if(!b[id])throw Error('Missing module');return [field(b[id],'POWER BOOST'),field(b[id],'GREEN ZONE')]}),
   partResistance:[0,stat(b.surge,'RESISTANCE'),...[...passives,...more].map(id=>field(b[id],'RESISTANCE',['brandt','forel','lifeline','rime','deluge','overrun'].includes(id)))],
@@ -50,10 +53,12 @@ function parse(headPage,modPage,orePage){
 }
 function init(profile){
  file=path.join(profile,'mining-50.json');
+ current=null;next=0;
  try{if(fs.statSync(file).size<24576)current=clean(JSON.parse(fs.readFileSync(file,'utf8')))}catch{}
 }
 async function get(page){
- const r=await fetch('https://scminer.rocks/data/'+page,{redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(22000)});
+ const r=await fetch('https://scminer.rocks/data/'+page,{redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
+  headers:{'user-agent':'Star-Latitude (+https://github.com/Tom-2023/Star-Latitude)','accept':'text/html'},signal:AbortSignal.timeout(22000)});
  if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error('Reference offline');
  let bytes=0,parts=[];
  for await(const c of r.body){bytes+=c.length;if(bytes>1800000)throw Error('Response oversized');parts.push(c)}
@@ -65,14 +70,21 @@ async function update(){
  next=Date.now()+8500;
  pending=(async()=>{
   try{
-   const z=parse(...await Promise.all(['mining-heads','gadgets','ore-by-location'].map(get)));
+   const [pages,signals]=await Promise.all([
+    Promise.all(['mining-heads','gadgets','ore-by-location'].map(get)),
+    get('mineral-directory').then(ore.parseSignals).catch(()=>null)
+   ]);
+   const z=parse(...pages);
+   if(signals){z.signatures=signals;z.signaturesAt=z.at}
+   else if(current?.signatures){z.signatures=current.signatures;z.signaturesAt=current.signaturesAt}
+   if(!valid(z))throw Error('Invalid reference data');
    fs.writeFileSync(file+'.tmp',JSON.stringify(z));fs.renameSync(file+'.tmp',file);current=z;return z;
   }catch{return null}finally{pending=null}
  })();
  return pending;
 }
 function nextCheck(now=Date.now()){
- return current&&(!current.extraPower||!current.partResistance)?0:Math.max(0,(current?.at||0)+interval-now)
+ return current&&(!current.extraPower||!current.partResistance||!current.hosts)?0:Math.max(0,(current?.at||0)+interval-now)
 }
 function duringSession(report=()=>{}){
  let timer=null,done=false;

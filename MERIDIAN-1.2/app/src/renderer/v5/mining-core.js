@@ -12,10 +12,38 @@ const MiningCore=(()=>{
  }
  const headCN=['乔木 I','乔木 II','螺旋 I','螺旋 II','霍夫斯泰德 I','霍夫斯泰德 II','冲击 I','冲击 II','克莱因 I','克莱因 II','柳叶刀 I','柳叶刀 II','矿工','海云'];
  const patchCN=['无贴片','减抗扩窗','抑制波动','稳定矿石','稳定扩窗','减抗聚矿','扩展绿区'];
- const modules=['空槽 / Empty','电涌 / Surge','增功 / Rieger','增功 / Rieger C2','增功 / Rieger C3','聚焦 / Focus I','聚焦 / Focus II','聚焦 / Focus III','激流 / Torrent I','激流 / Torrent II','激流 / Torrent III','稳定 / Vaux C1','稳定 / Vaux C2','稳定 / Vaux C3','过滤 / FLTR','过滤 / FLTR-L','过滤 / FLTR-XL','提取 / XTR','提取 / XTR-L','提取 / XTR-XL','布兰特 / Brandt','清切 / Clearcut','福雷尔 / Forel','生命线 / Lifeline','优化 / Optimum','霜冻 / Rime','奔涌 / Stampede','迟滞 / Torpid','洪流 / Deluge','超限 / Overrun'];
+ const modules=['空槽 / Empty','电涌 / Surge','里格 / Rieger','里格 C2 / Rieger C2','里格 C3 / Rieger C3','聚焦 / Focus I','聚焦 / Focus II','聚焦 / Focus III','激流 / Torrent I','激流 / Torrent II','激流 / Torrent III','稳定 / Vaux C1','稳定 / Vaux C2','稳定 / Vaux C3','过滤 / FLTR','过滤 / FLTR-L','过滤 / FLTR-XL','提取 / XTR','提取 / XTR-L','提取 / XTR-XL','布兰特 / Brandt','清切 / Clearcut','福雷尔 / Forel','生命线 / Lifeline','优化 / Optimum','霜冻 / Rime','奔涌 / Stampede','迟滞 / Torpid','洪流 / Deluge','超限 / Overrun'];
+ // Retain the original per-variant storage key. Counts describe physical mounts,
+ // not the number of distinct laser names returned by the current seat.
+ function shipKey(ship){
+  const key=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
+  return key(ship?.nameEn)||key(ship?.name)||key(ship?.className)
+ }
+ const stationCount=hull=>/^(?:argo)?mole/.test(hull)?3:1;
+ function mount(item){
+  if(!item||!integer(item.head,0,heads.length-1)||!between(item.w,1,1e5)||!between(item.mod,-99,99)||!between(item.buff,-90,500)||!Array.isArray(item.parts)||item.parts.length>4||!Array.from(item.parts).every(n=>integer(n,0,modules.length-1)))return null;
+  return {head:item.head,w:item.w,mod:item.mod,buff:item.buff,parts:item.parts.slice(),custom:item.custom===true}
+ }
  function preset(item){
-  if(!item||!integer(item.id,1,99)||!integer(item.head,0,heads.length-1)||!between(item.w,1,1e5)||!between(item.mod,-99,99)||!between(item.buff,-90,500)||!Array.isArray(item.parts)||item.parts.length>4||!item.parts.every(n=>integer(n,0,modules.length-1)))return null;
-  return {id:item.id,head:item.head,w:item.w,mod:item.mod,buff:item.buff,parts:item.parts.slice(),custom:item.custom===true}
+  const primary=mount(item);
+  if(!primary||!integer(item.id,1,99))return null;
+  const clean={id:item.id,...primary};
+  if(item.name!==undefined){
+   if(typeof item.name!=='string'||item.name.length>24||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(item.name))return null;
+   if(item.name.trim())clean.name=item.name.trim()
+  }
+  if(item.rev!==undefined){
+   if(!integer(item.rev,0,Number.MAX_SAFE_INTEGER-1))return null;
+   clean.rev=item.rev
+  }
+  // The original flat fields are the centre laser, wings are port then starboard.
+  if(item.wings!==undefined||item.selected!==undefined){
+   if(!Array.isArray(item.wings)||item.wings.length!==2||!integer(item.selected,0,2))return null;
+   clean.wings=Array.from(item.wings,mount);
+   if(clean.wings.some(v=>!v))return null;
+   clean.selected=item.selected
+  }
+  return clean
  }
  // SCMINER 5.0 loadout arithmetic. No claim about throttle, beam contact
  // or rock fracture. Only explicitly checked active modules count.
@@ -87,12 +115,12 @@ const MiningCore=(()=>{
  }
  function match(list){
   const patterns=[/arbor (?:mh ?)?(?:1|i)\b/i,/arbor (?:mh ?)?(?:2|ii)\b/i,/helix (?:1|i)\b/i,/helix (?:2|ii)\b/i,/hofstede s?1\b/i,/hofstede s?2\b/i,/impact (?:1|i)\b/i,/impact (?:2|ii)\b/i,/klein s?1\b/i,/klein s?2\b/i,/lancet (?:mh ?)?1\b/i,/lancet (?:mh ?)?2\b/i,/\bpitman\b/i,/\bhy[uū]n (?:mining|laser)/i];
-  const all=new Set();
+  const all=[];
   for(const z of list||[]){
    const text=String(z?.name||'').replace(/[-_]/g,' ').replace(/\s+/g,' ').trim();
-   const id=patterns.findIndex(re=>re.test(text));if(id>=0)all.add(id)
+   const id=patterns.findIndex(re=>re.test(text));if(id>=0)all.push(id)
   }
-  return [...all]
+  return all
  }
  // Equivalent beams, with the same effective resistance throughout. Never
  // infer the player's seat count or apply more resistance bonuses per beam.
@@ -100,6 +128,11 @@ const MiningCore=(()=>{
   if(!between(mass,Number.MIN_VALUE,1e8)||!Number.isFinite(lim?.kg)||lim.kg<=0)return null;
   return Math.ceil(mass/lim.kg)
  }
- return {active,oresFor,fitted,fracture,stations,match,heads,headCN,patches,patchCN,modules,preset,valid,record,integer};
+ function rockTarget(db,place,ore){
+  const hosts=db?.hosts?.[place]?.[ore];
+  if(!Array.isArray(hosts))return null;
+  return {secondary:!!hosts.length,rocks:(hosts.length?hosts:[ore]).map(name=>({name,rs:db.signatures?.[name]??null}))};
+ }
+ return {active,oresFor,rockTarget,fitted,fracture,stations,match,heads,headCN,patches,patchCN,modules,shipKey,stationCount,mount,preset,valid,record,integer};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MiningCore;

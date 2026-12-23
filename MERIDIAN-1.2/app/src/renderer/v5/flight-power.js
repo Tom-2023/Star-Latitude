@@ -7,10 +7,13 @@ const FlightPower=(()=>{
   const x=m?.context,p=x?.power;
   if(!p||p.main!==true||typeof p.engine!=='boolean'||x.landedKnown!==true||m.flags?.landed!==true)return false;
   if(m.quantum?.state==='TRAVELING'||['MINING','SALVAGE'].includes(x.op))return false;
-  // A thruster switch alone can latch while all flight buses remain cold.
-  // Require the complete parked signature. Missing fields are not "off".
-  return p.sensors===false&&p.gravity===false&&p.weapon===false&&
-   p.shieldGen===false&&p.emitters===false&&p.shield!==true&&x.lamps?.qdrv==='OFF';
+  // Both parked signatures require positive evidence from the flight buses.
+  // A sensor lamp can lead the actual switch, so use the switch for confirmation.
+  if(p.sensors!==false||p.gravity!==false||p.shieldGen!==false||p.emitters!==false||
+     p.shield===true||x.lamps?.qdrv!=='OFF')return false;
+  // Some ships retain life support. The Galaxy can instead retain the weapon
+  // switch, even after a thruster-only action. Never interpret missing bits as off.
+  return p.weapon===false||(p.weapon===true&&p.life===false&&p.shield===false);
  }
  function supply(m){
   const main=m?.context?.power?.main;

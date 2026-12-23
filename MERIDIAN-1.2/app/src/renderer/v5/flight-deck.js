@@ -13,6 +13,7 @@ const FlightDeck=(()=>{
   noDoorEcho:['舱门回传未变，请目视确认','DOORS UNCONFIRMED · CHECK SHIP'],
   noLockEcho:['锁定回传未变，请目视确认','LOCK UNCONFIRMED · CHECK SHIP'],
   noPowerEcho:['电源状态未改变，请检查座舱','NO POWER CHANGE · CHECK COCKPIT'],noEngineEcho:['引擎状态未改变，请检查座舱','NO ENGINE CHANGE · CHECK COCKPIT'],
+  noReadyEcho:['整船启动未确认，请检查座舱','START UNCONFIRMED · CHECK COCKPIT'],
   seatOn:['已落座','SEAT OCCUPIED'],seatOff:['已离座','SEAT VACATED'],gearOn:['起落架已放下','GEAR DOWN'],gearOff:['起落架已收起','GEAR UP'],
   doorOn:['舱门回传为开','DOOR SIGNAL · OPEN'],doorOff:['舱门回传为关','DOOR SIGNAL · SHUT'],lockOn:['舱门已锁定','DOORS LOCKED'],lockOff:['舱门已解锁','DOORS UNLOCKED'],
   zoneOn:['已进入禁火区','ARMISTICE ZONE ENTERED'],zoneOff:['已离开禁火区','ARMISTICE ZONE EXITED'],landOn:['已着陆','TOUCHDOWN'],landOff:['已离地','LIFTOFF'],
@@ -102,9 +103,13 @@ const FlightDeck=(()=>{
    const item=make('shortcut');item.innerHTML='<span>'+name+'</span><b>'+sub+'  ↗</b>';if(k==='lock')strip.children[1].after(item);else strip.append(item);shortcut(item,k);
   }
  }
- function notice(code,maker,priority=false){
+ function dismissNotices(matches){
+  for(let i=pending.length-1;i>=0;i--)if(matches(pending[i]))pending.splice(i,1);
+  if(current&&matches(current)){popup.hidden=true;current=null;until=0}
+ }
+ function notice(code,maker,priority=false,powerCheck){
   if(!words[code])return;
-  const t=performance.now(),item={code,maker,when:t};
+  const t=performance.now(),item={code,maker,when:t,powerCheck};
   const family=code.replace(/(On|Off)$/,'');
   for(let i=pending.length-1;i>=0;i--)if(pending[i].code.replace(/(On|Off)$/,'')===family)pending.splice(i,1);
   if(priority||code.startsWith('warning')||code.startsWith('cmd')){
@@ -134,6 +139,14 @@ const FlightDeck=(()=>{
   const state={gear:({DEPLOYED:'已放下 DOWN',RETRACTED:'已收起 UP',DEPLOYING:'放下中 ↓',RETRACTING:'收起中 ↑'})[x.gear],door:({OPENED:'回传开 OPEN',CLOSED:'回传关 SHUT'})[x.door],lock:({LOCKED:'已锁定 LOCK',UNLOCKED:'已解锁 OPEN'})[x.doorLock],
    lights:x.lights,power:FlightPower.supply(m),engine:p.engine,weapon:p.weapon,shield:p.shield,vtol:({DEPLOYED:true,RETRACTED:false})[x.vtol],gsafe:m.flight?.ifcs?.gSafe,coupled:m.flight?.ifcs?.coupled,mode,nav:mode?mode==='NAV':null,scm:mode?mode==='SCM':null,hud:x.hud,assist:m.flight?.ifcs?.proximity,esp:m.flight?.ifcs?.esp,scan:x.op?x.op==='SCANNING':null};
   states={...state,ready:FlightPower.running(m),gear:({DEPLOYED:true,RETRACTED:false})[x.gear],door:({OPENED:true,CLOSED:false})[x.door],lock:({LOCKED:true,UNLOCKED:false})[x.doorLock]};
+  // A manual cockpit action or late telemetry can arrive after the timeout.
+  // Clear just the superseded receipt, including any still waiting behind an alert.
+  if(current||pending.length)dismissNotices(({code,powerCheck})=>{
+   if(code==='DENIED')return !a?.locked&&!!a?.token;
+   if(!powerCheck)return false;
+   const lit=states[powerCheck.observe];
+   return typeof lit==='boolean'&&lit!==powerCheck.old;
+  });
   function color(b,key){
    const lit=states[key],now=performance.now();
    const moving=['DEPLOYING','RETRACTING'].includes(x[key]);
@@ -152,7 +165,10 @@ const FlightDeck=(()=>{
    expected.delete(key);
    if(doors.has(key))gateStatus=settled?'updated':w.accepted?'check':'';
    if(!settled&&w.accepted&&doors.has(key))notice(key==='lock'?'noLockEcho':'noDoorEcho',prev,true);
-   if(!settled&&w.accepted&&w.power)notice(key==='engine'||key==='ready'&&FlightPower.supply(m)?'noEngineEcho':'noPowerEcho',prev,true);
+   if(!settled&&w.accepted&&w.power){
+    const engineOnly=key==='engine'||(key==='ready'&&FlightPower.supply(m)===true);
+    notice(engineOnly?'noEngineEcho':key==='ready'?'noReadyEcho':'noPowerEcho',prev,true,{observe:w.observe,old:w.old});
+   }
   }
   const ok=k=>enabled(m,k)&&(!doors.has(k)||!gatePending())&&!powerPending(k)&&!expected.has(k)&&(held.get(k)||0)<=performance.now();
   shortcuts.lock.lastElementChild.textContent=x.doorLock==='LOCKED'?'已锁 LOCK':x.doorLock==='UNLOCKED'?'未锁 FREE':'—';
@@ -213,6 +229,7 @@ const FlightDeck=(()=>{
   const observe=k.startsWith('door')?'door':k;
   const old=states[observe],target=k==='doorclose'?false:k==='dooropen'?true:undefined;
   const request={old,observe,target,power,accepted:false,until:performance.now()+(power||doors.has(k)?5500:2400)},unit=lastShip;
+  if(power)dismissNotices(n=>n.powerCheck);
   if(doors.has(k))gateStatus='';
   waiting=true;expected.set(k,request);render();
   try{

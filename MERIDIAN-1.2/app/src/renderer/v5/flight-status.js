@@ -91,5 +91,27 @@ const FlightStatus=(()=>{
   cells.decoy.cell.hidden=cells.noise.cell.hidden=!fight;
   if(fight){put('decoy',count(m,'DECOY'),'counter');put('noise',count(m,'NOISE'),'counter')}
  }
- return {update,strip,combat,threat,preflight,launchKey};
+ // Display only. Keep the raw radar field untouched for approach and landing logic.
+ function altimeter(){
+  let owner='',lost=false,recovered=null;
+  return (flight,ship,now=performance.now())=>{
+   if(owner!==ship||!ship){owner=ship;lost=false;recovered=null}
+   const agl=flight?.radarAltitude,sea=flight?.altitude;
+   const valid=Number.isFinite(agl)&&agl>=0&&agl<1e9;
+   const hasSea=Number.isFinite(sea)&&Math.abs(sea)<1e9;
+   if(!valid){lost=true;recovered=null}
+   else if(lost){
+    recovered??=now;
+    // Suppress brief radar blips while sea-level data is available. Close
+    // to the ground always prioritise a valid radar reading immediately.
+    if(!hasSea||agl<=250||now-recovered>=250)lost=false
+   }
+   const useSea=lost&&hasSea;
+   const n=useSea?sea:valid?agl:null,abs=Math.abs(n);
+   const value=n===null?'—':abs>=1000?(n/1000).toFixed(abs>=1e5?0:abs>=1e4?1:2):String(Math.round(n));
+   const unit=n===null?'':abs>=1000?'km':'m',key=useSea?'ALT':'AGL';
+   return {key,value,unit,compact:key+' '+value+(unit?' '+unit:'')}
+  }
+ }
+ return {update,strip,combat,threat,preflight,launchKey,altimeter};
 })();

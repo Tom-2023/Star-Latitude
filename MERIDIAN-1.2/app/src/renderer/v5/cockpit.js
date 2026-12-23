@@ -408,7 +408,7 @@ const Cockpit=(()=>{
      <section id="phone-flight">
       <div class="kinematics">
        <div class="spd-block"><div class="metric-label">速度 <small>VELOCITY</small></div><div class="readout"><b id="phone-speed"></b><span>m/s</span></div></div>
-       <div id="phone-altitude-panel"><div class="metric-label">离地高度 <small>AGL</small></div><div class="readout"><b id="phone-altitude"></b><span id="phone-altitude-unit"></span></div></div>
+       <div id="phone-altitude-panel"><div class="metric-label"><span id="phone-altitude-label"></span> <small id="phone-altitude-key">AGL</small></div><div class="readout"><b id="phone-altitude"></b><span id="phone-altitude-unit"></span></div></div>
       </div>
       <div class="flight-tape"><div class="ticks"></div><span id="phone-heading"></span></div>
       <div class="fuel-pair">`+meter('h2','氢燃料','H₂')+meter('qf','量子燃料','QF')+`</div>
@@ -519,6 +519,7 @@ const Cockpit=(()=>{
   new ResizeObserver(()=>{cancelAnimationFrame(fitTick);fitTick=requestAnimationFrame(fitName)}).observe(ident);
   document.fonts?.ready?.then?.(()=>{roleSignature='';fitName()});
   const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame));
+  const altitudeReading=FlightStatus.altimeter();
   let mapMode='auto';
   const chartJourney=SectorChart.flightTrack();
   const expanded=SectorChart.buildView();
@@ -631,6 +632,7 @@ const Cockpit=(()=>{
    steadyFrame=still;motion.steady(still);last=stale?null:input;
    feet.update(input,stale);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
+   const height=altitudeReading(f,ship?.nameEn||ship?.name||ship?.className);
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
    const mx=String(k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([m?.ship?.name,m?.ship?.nameEn,m?.ship?.className].join(' ')));
    const tube=industrial(k)&&!still&&!matchesMotion?.matches&&!FlightStatus.threat(m)&&!(Number.isFinite(m?.defense?.hull)&&m.defense.hull<15)?'on':'off';
@@ -662,9 +664,9 @@ const Cockpit=(()=>{
    {
     set('speed',num(f?.speedMps));
     nodes.speed.classList.toggle('long',nodes.speed.textContent.length>3);
-    const agl=f?.radarAltitude,valid=Number.isFinite(agl)&&agl>=0&&agl<1e9;
-    hide('altitude-panel',!valid);
-    if(valid){set('altitude',agl>=1000?num(agl/1000,agl>=1e5?0:2):num(agl));set('altitude-unit',agl>=1000?'km':'m')}
+    hide('altitude-panel',!ship);
+    set('altitude-label',english()?'':height.key==='ALT'?'海拔':'离地高度');
+    set('altitude-key',height.key);set('altitude',height.value);set('altitude-unit',height.unit);
     const heading=Number.isFinite(f?.heading)?String((Math.round(f.heading)%360+360)%360).padStart(3,'0')+'°':'—';
     set('heading','航向  HDG   '+heading);
     measure('h2',ship?m.resources?.h2:null);measure('qf',ship?m.resources?.qf:null);
@@ -722,7 +724,7 @@ const Cockpit=(()=>{
    const task=!!objective&&!travel&&!!(local||m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||!ship);
    hide('objective',!task);
    if(task)set('objective','◇  任务 / OBJ   '+String(objective).slice(0,140));
-   const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto');
+   const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto',height);
    host.classList.toggle('qt',showQt);
    if(showQt){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
    const pin=host.dataset.pin;

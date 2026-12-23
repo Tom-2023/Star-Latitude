@@ -152,9 +152,17 @@ async function check(browser,unit,en,width,height,full){
    }
    await tool('minemode','mining')
    c.op='MINING';await wait(320)
+   assert.equal(await $('.ops-modes [data-key=salvmode]').isVisible(),false)
+   await press('.ops-keys [data-key=minetype]','minetype','v_toggle_mining_laser_type')
+   await tap('.laser-mark')
    await laser('fract',false);await laser('extract',true)
    await press('.laser-reset','minclear',null)
+   await tap('.laser-mark')
    await laser('extract',false);await laser('fract',true)
+   await tool('flymode','flight')
+   c.op='FLIGHT'
+   model.ship={name:'Drake Vulture',makerKey:'drak',manufacturer:'Drake',nameEn:'Vulture',nameZh:'秃鹫',role:'Salvage',cargoScu:12}
+   await wait(620);await switchPage('work')
    await tool('salvmode','salvage')
    c.op='SALVAGE';await wait(350)
    for(const [k,v] of Object.entries(tooling.SALVAGE)){
