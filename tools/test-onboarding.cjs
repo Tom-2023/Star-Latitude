@@ -25,6 +25,8 @@ async function inspect(browser){
   window.latitude={accountHistory:async()=>({state:'ready',sessions:rows}),clearAccountHistory:async()=>{rows=[];return true},outputs:async()=>({devices:2,paired:true,phone:true,live:false,link:'off'}),panels:async which=>{window.launch=which;return true},download:async(k)=>{if(k==='stop'){window.stopped=true;return true}return {network:'127.0.0.1',versionName:'0.2.1-beta.7',modules:Array(33).fill(0).map((_,i)=>Array.from({length:33},(_,j)=>((i*43+j*59+i*j)%7)>3)),choices:[{address:'127.0.0.1',name:'Loopback'}],expires:Date.now()+600000}},showConnect(){},proceed:async k=>{if(k!=='本软件完全免费')return false;data.first=false;data.accepted=true;next({...data});return true}};
   const msg={version:'0.4.5',history:[{version:'0.4.5',date:'2026-12-23',changes:[['fix','balance','查看账单','Bill sharing']]}],head:'0000000',current:'1111111',source:'same',read:[],events:[],state:'no-release',enabled:true}
   window.events=[]
+  window.compareBuild=(state,extra={})=>sendState({...msg,state,latest:'v0.4.5',checked:Date.now(),
+    current:'1111111',releaseCommit:state==='matched'?'1111111':'2222222',source:'different',...extra})
   Object.assign(window.latitude,{onUpdate:f=>window.sendState=f,updateState:async()=>msg,ready:async()=>true,
    updateSeen:async k=>true,external:async k=>{events.push(k);return true},updateInstall:async(...x)=>events.push(x),
    updatePolicy:async allowMirror=>({...msg,allowMirror}),updateCheck:async()=>msg})
@@ -69,6 +71,23 @@ async function inspect(browser){
  await page.click('#pages [data-page=connect]')
  await page.evaluate(()=>{offer('v0.4.6','invalid');offer('v0.4.6','unsigned');offer('v0.4.6','no-release')})
  assert.ok(!await page.locator('#update-sheet').isVisible())
+ await page.evaluate(()=>compareBuild('different-build'))
+ assert.ok(!await page.locator('#update-sheet').isVisible())
+ await page.click('#revision')
+ assert.match(await text('#update-summary'),/同版本，构建不同/)
+ assert.match(await text('#up-remote'),/1111111.*2222222/)
+ assert.match(await text('#up-msg'),/不会自动覆盖/)
+ assert.equal(await page.locator('#update-sheet .sl-intro-video svg').evaluate(el=>getComputedStyle(el).fill),'none')
+ assert.ok(!await page.locator('#up-install').isVisible())
+ await page.evaluate(()=>compareBuild('matched'))
+ assert.match(await text('#up-msg'),/主分支有变化/)
+ assert.match(await text('#revision-label'),/与发布版一致/)
+ for(const state of ['build-unknown','local-newer','stale','offline']){
+  await page.evaluate(s=>compareBuild(s),state)
+  assert.doesNotMatch(await text('#update-summary'),/一致|最新/)
+  assert.ok(!await page.locator('#up-install').isVisible())
+ }
+ await page.click('#up-close')
  await page.click('#bulletin');await page.evaluate(()=>offer())
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.keyboard.press('Escape');await page.waitForSelector('#update-sheet[open]')
@@ -95,6 +114,14 @@ async function inspect(browser){
   await page.setViewportSize({width,height})
   for(const lang of ['en','zh']){
    await page.selectOption('#lang',lang)
+   await page.evaluate(()=>compareBuild('different-build',{viaRelay:true,mirror:'CNB',source:'unknown',resumeAt:Date.now()+300000}))
+   await page.click('#revision')
+   assert.match(await text('#update-summary'),lang==='zh'?/构建不同/:/Different build/)
+   assert.match(await text('#up-checked'),/CNB/)
+   assert.match(await text('#up-remote'),lang==='zh'?/限流/:/rate limit/)
+   assert.ok(!await page.locator('#up-install').isVisible())
+   assert.equal(await page.locator('#update-sheet').evaluate(e=>e.scrollWidth>e.clientWidth+2),false)
+   await page.click('#up-close')
    await page.click('#pages [data-page=setup]')
    for(const key of ['-1','4','5']){
     await tap(key);await wait(75)
@@ -104,7 +131,7 @@ async function inspect(browser){
    }
   }
  }
- console.log('PASS first launch, Android, iOS, PC only, details and summary, pins, signed-offer UI, 3 sizes x 2 languages')
+ console.log('PASS first launch, Android, iOS, PC only, statements, pins, verified same-version comparison, signed offers and CNB, 3 sizes x 2 languages')
  await page.setViewportSize({width:1028,height:632})
  await open('MERIDIAN-1.2/app/src/renderer/pair.html')
  const pair=more=>page.evaluate(x=>refreshPair({active:true,current:'192.168.1.8',choices:[{name:'局域网（示例）',address:'192.168.1.8'}],known:true,verified:true,selected:0,sequence:43,canTouch:true,slots:[{active:true,unit:'phone'},{active:true,unit:'desktop'}],...x}),more)

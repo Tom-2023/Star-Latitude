@@ -190,9 +190,14 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
  function choose(data,manifest,viaRelay=false){
   if(viaRelay&&newer(highest(),manifest.version))return {...data,viaRelay,state:'stale'}
   if(newer(manifest.version,highest()))cache.confirmedRelease=manifest.version
-  const details={...data,latest:manifest.tag,viaRelay}
-  if(!newer(manifest.version,version))return {...details,state:data.source==='unknown'?'partial':'current'}
-  return {...details,state:'available',manifest}
+  // main may have moved since the release (e.g. a README edit). Only a
+  // verified manifest identifies the build shipped under a version number.
+  const details={...data,latest:manifest.tag,viaRelay,releaseCommit:manifest.commit}
+  if(newer(manifest.version,version))return {...details,state:'available',manifest}
+  // Never hand the installer a same-version or older manifest.
+  if(newer(version,manifest.version))return {...details,state:'local-newer'}
+  if(!sha(revision))return {...details,state:'build-unknown'}
+  return {...details,state:revision===manifest.commit?'matched':'different-build'}
  }
  async function retry(data,reason,tag=''){
   const fallback=reason==='rate'?'rate':'offline'
@@ -268,16 +273,17 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
   }
   // Serial requests let us stop immediately on a rate limit.
   const head=await field('main','/commits/main',true)
-  const current=sha(revision)?{value:revision}:await field('v'+version,'/commits/v'+version,true)
+  // A remote tag is never a substitute for a missing local build ID.
+  const current=sha(revision)?revision:''
   const latest=await field('tag','/releases/latest',false)
-  const data={checked:Date.now(),head:head.value||'',current:current.value||'',latest:latest.value||'',resumeAt:resumeAt(),
-   source:!head.value||!current.value?'unknown':head.value===current.value?'same':'different'}
+  const data={checked:Date.now(),head:head.value||'',current,latest:latest.value||'',resumeAt:resumeAt(),
+   source:!head.value||!current?'unknown':head.value===current?'same':'different'}
   if(!latest.value){
    if(latest.reason==='rate'||latest.reason==='offline')return releaseLink(data,latest.reason)
    return {...data,state:latest.reason==='absent'&&head.value?'no-release':latest.reason==='invalid'?'invalid':'offline'}
   }
   const tag=latest.value
-  if(!newer(tag.slice(1),version))return {...data,state:data.source==='unknown'?'partial':'current'}
+  if(newer(version,tag.slice(1)))return {...data,state:'local-newer'}
   try{
    const signed=await small(await get(assetUrl(tag,signedName),{fetcher,signal:AbortSignal.timeout(11000)}),65536)
    const m=verify(signed,tag,publicKey)

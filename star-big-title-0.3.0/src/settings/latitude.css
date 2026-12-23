@@ -311,6 +311,8 @@ html[data-micro-shift] :is(#rail>*,#workspace>.page-head,#workspace>.scene:not(#
 #screenPage button:hover{border-color:var(--teal)}
 .sl-intro-video{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;padding:11px 14px;margin:0 0 12px;border:1px solid #315966;border-radius:5px;background:linear-gradient(110deg,#12333d,#10212e);color:var(--teal);font-size:16px;font-weight:600}
 .sl-intro-video:hover{border-color:var(--teal);background:#173946}
+.sl-intro-video svg{fill:none}
+.sl-intro-video svg path{fill:currentColor;stroke:none}
 .sl-intro-video small{margin-left:auto;font:12px Consolas,monospace;letter-spacing:.09em;color:#aed4d9}
 #up-highlights:empty{display:none}
 #up-highlights section{margin:14px 0 18px}

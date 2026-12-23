@@ -73,7 +73,7 @@ test('Block untrusted redirects, broken signatures and package mismatches on bot
 })
 const {cnb}=require('../src/update-feed.cjs')
 function domestic({alt='https://asset.cnb.cool/assets/t/unit_fixture',body=signed(),pkg=file,allow=true,cache={},doc={},
-  primary=null,miss=false}={}){
+  primary=null,miss=false,installed=version,revision=local}={}){
  const calls=[]
  const fetcher=async(url,o)=>{
   calls.push(url)
@@ -91,7 +91,7 @@ function domestic({alt='https://asset.cnb.cool/assets/t/unit_fixture',body=signe
   if(primary&&url===assetUrl(tag,payload.asset))return primary()
   throw Error('offline')
  }
- return {calls,e:feed({version,revision:local,cache,fetcher,publicKey:pair.publicKey,allowMirror:allow})}
+ return {calls,e:feed({version:installed,revision,cache,fetcher,publicKey:pair.publicKey,allowMirror:allow})}
 }
 test('CNB latest only selects signed app assets. Download uses the same verified origin when GitHub is offline',async t=>{
  const {e,calls}=domestic(),r=await e.check(),d=path.join(temp(t),'ok.zip')
@@ -103,6 +103,14 @@ test('CNB latest only selects signed app assets. Download uses the same verified
  const no=domestic({allow:false});assert.equal((await no.e.check()).state,'offline');assert.ok(!no.calls.some(x=>x.startsWith(cnb)))
  const old=domestic({cache:{confirmedRelease:'2.1.0'}});assert.equal((await old.e.check()).state,'stale')
  const miss=domestic({miss:true});assert.equal((await miss.e.check()).mirror,'GH-Proxy')
+})
+test('CNB only: compare local ID with the signed same-version release even when main is unavailable',async()=>{
+ for(const [revision,state] of [[local,'different-build'],[sha,'matched'],['','build-unknown']]){
+  const {e,calls}=domestic({installed:incoming,revision}),r=await e.check()
+  assert.equal(r.state,state);assert.equal(r.mirror,'CNB')
+  assert.equal(r.source,'unknown');assert.equal(r.releaseCommit,sha)
+  assert.equal(r.manifest,undefined);assert.ok(!calls.some(u=>u.endsWith('.zip')))
+ }
 })
 test('Reject invalid CNB hosts, stale/bad metadata, wrong signed manifests or corrupt packages without retrying another mirror',async t=>{
  for(const alt of ['https://example.com/assets/t/test0000','http://asset.cnb.cool/assets/t/mockmock','https://user@asset.cnb.cool/assets/t/mockmock','https://asset.cnb.cool/files/redirect','https://asset.cnb.cool.evil.invalid/assets/t/mockmock']){

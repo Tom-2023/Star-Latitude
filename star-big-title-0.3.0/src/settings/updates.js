@@ -29,7 +29,10 @@ export function updates({api,z,flash,ready=()=>true}){
   'policy-error':['本次设置未能保存','Preference not saved'],'auto-channel':['自动选择更新通道','Automatic fallback enabled'],
   'direct-channel':['仅走 GitHub','Use GitHub only'],stale:['备用清单较旧，未更新','Stale fallback manifest'],
   'idle':['等待检查','Not checked'],checking:['正在核对 GitHub','Checking GitHub'],
-  'current':['已是最新发布版','Latest release'],partial:['已核对发布版','Release checked'],
+  // Older history entries compared version numbers only.
+  current:['未发现更高版本','No higher version found'],partial:['已核对发布版本号','Release number checked'],
+  matched:['与发布版一致','Release matches'],'different-build':['同版本，构建不同','Different build'],
+  'build-unknown':['本机构建待核对','Build unknown'],'local-newer':['本机版本较高','Local version is newer'],
   'no-release':['尚无正式发布包','No stable release yet'],offline:['检查失败，请检查网络','Offline · retry'],
   invalid:['校验失败，已阻止安装','Verification failed · blocked'],unsigned:['发布文件不完整','Incomplete release'],
   available:['新版可用','Update available'],rate:['GitHub 请求受限，稍后再试','GitHub rate limit · retry later'],
@@ -91,29 +94,48 @@ export function updates({api,z,flash,ready=()=>true}){
   marks()
   const progress=data.progress,available=data.state==='available',head=data.head?.slice(0,7)||'—'
   const isNew=data.source==='different',restored=data.boot==='restored'
-  const same=data.source==='same'
+  const same=data.source==='same',diff=data.state==='different-build'
   const header=progress?label(progress.step)+' '+progress.percent+'%':data.problem?label(data.problem):
-      restored?label('restored'):['invalid','unsigned','rate','offline','stale'].includes(data.state)?label(data.state):available?label('available')+'  '+data.manifest.version:isNew?z('源码已变更','Source changed'):label(data.state)
+      restored?label('restored'):available?label('available')+'  '+data.manifest.version:label(data.state)
   $('revision-label').textContent=header
-  $('revision').classList.toggle('update-alert',available||isNew||restored||!!data.problem)
+  $('revision').classList.toggle('update-alert',available||diff||restored||!!data.problem)
   $('revision').classList.toggle('update-failed',!!data.problem||['invalid','offline','rate','stale'].includes(data.state))
   $('revision').title=header
   $('update-summary').textContent=header
-  $('up-remote').textContent=(same?z('源码一致','Source matches'):isNew?z('源码有变化','Source changed'):z('源码未核对','Source unknown'))+'  ·  main '+head+'   /   '+z('本机 ','Local ')+(data.current?.slice(0,7)||'—')
-  $('up-checked').textContent=(data.latest||label(data.state))+(data.checked?'    ·    '+new Date(data.checked).toLocaleString(z('zh-CN','en-GB'),{hour12:false}):'')
-  $('up-msg').textContent=available?(data.enabled?z('已验证更新清单签名。重启前会核对下载包和全部文件，并在同一目录旁保留旧版本。','Manifest verified. The package and its files are checked before restart. The preceding build is kept alongside the application.'):z('当前为源码运行或非完整安装目录，请在发布页下载完整包。','Install the complete release to enable in-app updates.')):z('每次启动对照 GitHub 主分支和正式发布版。只有通过验证的 Windows 版本才能在这里安装。','Startup checks main and stable releases. Only verified Windows releases can be installed here.')
-  if(data.viaRelease&&!available){
-   $('up-msg').textContent=z('已通过 GitHub 正式发布页核验签名，目前没有更高版本。','The stable release signature was verified through GitHub. No newer build is available.')
-  }
+  // Compare local and signed release IDs independently from the moving main branch.
+  const main=same?z('主分支一致','Main matches'):isNew?z('主分支有改动','Main differs'):z('主分支未核对','Main not checked')
+  const short=id=>id?.slice(0,7)||'—'
+  const build=diff||data.state==='matched'
+  const refs=build?[z('本机 ','Local ')+short(data.current),z('发布版 ','Release ')+short(data.releaseCommit)]:
+   [z('本机 ','Local ')+short(data.current)]
   if(data.resumeAt>Date.now()){
    const retry=new Date(data.resumeAt).toLocaleString(z('zh-CN','en-GB'),{hour12:false})
-   $('up-remote').textContent=z('GitHub 限流 · ','GitHub rate limit · ')+retry+z(' 后可重查源码',' · retry source check after this time')
+   refs.push(z('GitHub 限流，','GitHub rate limit, ')+retry+z(' 后可重查源码',' · retry source after this time'))
+  }else refs.push(main+(data.head?' '+head:''))
+  $('up-remote').textContent=refs.join('  ·  ')
+  $('up-remote').title=[data.current,data.releaseCommit,data.head].filter(Boolean).join(' / ')
+  const checked=[data.latest||label(data.state)]
+  if(data.checked)checked.push(new Date(data.checked).toLocaleString(z('zh-CN','en-GB'),{hour12:false}))
+  if(data.viaRelay)checked.push(data.mirror==='CNB'?'CNB':'GH-Proxy')
+  else if(data.releaseCommit)checked.push('GitHub')
+  if(data.relayFailed)checked.push(label('relay-failed'))
+  $('up-checked').textContent=checked.join('  ·  ')
+  let note=z('每次启动对照 GitHub 主分支和正式发布版。只有通过验证的 Windows 版本才能在这里安装。','Startup checks main and stable releases. Only verified Windows releases can be installed here.')
+  if(available){
+   note=data.enabled?z('已验证更新清单签名。重启前会核对下载包和全部文件，并在同一目录旁保留旧版本。','Manifest verified. The package and its files are checked before restart. The preceding build is kept alongside the application.'):z('当前为源码运行或非完整安装目录，请在发布页下载完整包。','Install the complete release to enable in-app updates.')
+  }else if(diff){
+   note=z('版本号相同，程序不会自动覆盖。要切换到公开版，请保留原目录，从下方发布页下载完整包，退出旧版后解压到新目录。','Same version number, different builds. To switch, keep the original folder, download the public ZIP below, exit the app and extract into a new folder.')
+  }else if(data.state==='matched'){
+   note=isNew?z('签名清单与本机构建一致。主分支有变化，暂未发布更高版本的安装包。','Your build matches the signed release. Main has changed, but no newer installer has been published.'):
+    z('已核对签名清单，本机与公开版的构建编号一致。','The local build ID matches the signed release manifest.')
+  }else if(data.state==='build-unknown'){
+   note=z('已核验发布清单，但本机缺少构建编号，无法确认两个版本是否一致。','The release is verified, but the local build ID is unavailable for comparison.')
+  }else if(data.state==='local-newer'){
+   note=z('当前发布版本号较低，已保留本机版本。','The published version is older. Your current version has been kept.')
+  }else if(data.state==='stale'){
+   note=z('备用站返回的版本早于已核验版本，已阻止安装。','The fallback returned an older release. Installation blocked.')
   }
-  if(data.viaRelay){
-   $('up-checked').textContent+='   ·   '+(data.mirror==='CNB'?'CNB':'GH-Proxy')
-   if(!available)$('up-msg').textContent=data.state==='stale'?z('加速站的版本早于已核验版本，已阻止安装。','The relay returned an older release. Installation blocked.'):z('通过备用线路核验了签名清单，未发现更高版本。','Verified the signed release via fallback. No newer release found.')
-  }
-  if(data.relayFailed)$('up-checked').textContent+='   ·   '+label('relay-failed')
+  $('up-msg').textContent=note
   $('up-relay').checked=data.allowMirror!==false
   $('up-relay').disabled=!!data.busy
   $('up-check').disabled=!!data.busy

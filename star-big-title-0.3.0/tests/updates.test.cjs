@@ -15,7 +15,7 @@ function signed(o=payload){
  const b=Buffer.from(JSON.stringify(o))
  return JSON.stringify({payload:b.toString('base64'),signature:crypto.sign(null,b,pair.privateKey).toString('base64')})
 }
-function harness({wrong=false,build=tag,manifest=signed(),offline=false,partial=false,tagless=false,packageData=file}={}){
+function harness({wrong=false,build=tag,manifest=signed(),offline=false,partial=false,tagless=false,packageData=file,revision=local}={}){
  const calls=[],cache={}
  async function fetcher(url,options){
   calls.push([url,options])
@@ -31,7 +31,7 @@ function harness({wrong=false,build=tag,manifest=signed(),offline=false,partial=
   if(url==='https://release-assets.githubusercontent.com/test')return new Response(packageData)
   throw Error('Unexpected URL')
  }
- const client=feed({version,revision:local,cache,publicKey:pair.publicKey,fetcher})
+ const client=feed({version,revision,cache,publicKey:pair.publicKey,fetcher})
  return {client,calls}
 }
 function temp(t){
@@ -48,18 +48,46 @@ test('stable versions only, no downgrade or arbitrary remote locations',()=>{
  const box=JSON.parse(signed());box.payload=Buffer.from(JSON.stringify({...payload,bytes:20})).toString('base64')
  assert.throws(()=>verify(JSON.stringify(box),tag,pair.publicKey))
 })
+function sameVersion(commit){
+ return signed({...payload,version,tag:'v'+version,commit,asset:'Star-Latitude-'+version+'-win-x64.zip'})
+}
 test('a new commit alone cannot install anything. ETag still checks main at each launch',async()=>{
- const {client,calls}=harness({build:'v'+version})
+ const {client,calls}=harness({build:'v'+version,manifest:sameVersion(local)})
  for(let i=0;i<2;i++){
   const r=await client.check()
-  assert.equal(r.source,'different');assert.equal(r.state,'current');assert.equal(r.manifest,undefined)
+  assert.equal(r.source,'different');assert.equal(r.state,'matched');assert.equal(r.manifest,undefined)
+  assert.equal(r.releaseCommit,local)
  }
- assert.equal(calls.length,4);assert.equal(calls[2][1].headers['if-none-match'],'"abc"')
- assert.equal((await harness({build:'v0.1.2'}).client.check()).state,'current')
+ assert.equal(calls.length,6);assert.equal(calls[3][1].headers['if-none-match'],'"abc"')
+ assert.equal((await harness({build:'v0.1.2'}).client.check()).state,'local-newer')
  assert.equal((await harness({tagless:true}).client.check()).state,'no-release')
  assert.equal((await harness({offline:true}).client.check()).state,'offline')
- assert.equal((await harness({partial:true,build:'v'+version}).client.check()).state,'partial')
+ assert.equal((await harness({partial:true,build:'v'+version,manifest:sameVersion(local)}).client.check()).state,'matched')
  assert.equal((await harness({manifest:'{}'}).client.check()).state,'invalid')
+})
+test('same version with another signed revision is explained, never offered or downloaded',async()=>{
+ for(const partial of [false,true]){
+  const {client,calls}=harness({build:'v'+version,partial,manifest:sameVersion(sha)})
+  const v=await client.check()
+  assert.equal(v.current,local);assert.equal(v.releaseCommit,sha)
+  assert.equal(v.state,'different-build');assert.equal(v.manifest,undefined)
+  assert.equal(v.source,partial?'unknown':'different')
+  assert.ok(!calls.some(([url])=>url.endsWith('.zip')))
+ }
+ // Even when main matches this PC, the tag may contain a different build.
+ const fromMain=await harness({build:'v'+version,revision:sha,manifest:sameVersion(local)}).client.check()
+ assert.equal(fromMain.source,'same');assert.equal(fromMain.state,'different-build')
+})
+test('no local ID or invalid same-version signature cannot imply a match',async()=>{
+ const {client,calls}=harness({revision:'',build:'v'+version,manifest:sameVersion(sha)})
+ const result=await client.check()
+ assert.equal(result.state,'build-unknown');assert.equal(result.source,'unknown')
+ assert.equal(result.current,'');assert.equal(result.manifest,undefined)
+ assert.ok(!calls.some(([u])=>u===api+'/commits/v'+version))
+ for(const manifest of ['{}',signed(),sameVersion('not-a-commit')]){
+  const invalid=await harness({build:'v'+version,manifest}).client.check()
+  assert.equal(invalid.state,'invalid');assert.equal(invalid.manifest,undefined)
+ }
 })
 test('download verified bytes only. A modified, truncated or oversized file is removed',async t=>{
  const folder=temp(t),dest=path.join(folder,'candidate.zip')
@@ -124,15 +152,17 @@ test('respect the REST reset across launches and check the stable signature sepa
  assert.deepEqual(h.calls,[api+'/commits/main',h.start,h.dest])
  a.log(r.state)
  const cache=stateStore(dir).cache
- const next=limited({cache,status:200,installed:incoming})
+ const next=limited({cache,status:200,installed:incoming,manifest:signed({...payload,commit:local})})
  const same=await next.client.check()
- assert.equal(same.state,'partial');assert.equal(same.latest,tag)
+ assert.equal(same.state,'matched');assert.equal(same.latest,tag);assert.equal(same.source,'unknown')
  assert.equal(same.manifest,undefined);assert.deepEqual(next.calls,[h.start,h.dest])
  cache.apiResume=Date.now()-1000
  const ok=await next.client.check()
- assert.equal(ok.state,'current');assert.equal(ok.source,'same')
+ assert.equal(ok.state,'matched');assert.equal(ok.source,'same')
  assert.equal(ok.resumeAt,0);assert.equal(cache.apiResume,undefined)
- assert.deepEqual(next.calls.slice(2),[api+'/commits/main',api+'/releases/latest'])
+ assert.deepEqual(next.calls.slice(2),[api+'/commits/main',api+'/releases/latest',next.dest])
+ const alt=await limited({installed:incoming}).client.check()
+ assert.equal(alt.state,'different-build');assert.equal(alt.releaseCommit,sha);assert.equal(alt.manifest,undefined)
 })
 test('429 retry-after, unavailable API and failure of the public release link',async()=>{
  for(const [value,minimum] of [['90',90000],[new Date(Date.now()+125000).toUTCString(),123000],['invalid',60000]]){
@@ -158,7 +188,7 @@ test('require a stable tag, same project and authentic signature on the release 
   assert.equal(r.state,'invalid');assert.equal(r.manifest,undefined)
  }
  const older=await limited({installed:'9.0.0'}).client.check()
- assert.equal(older.state,'partial');assert.equal(older.manifest,undefined)
+ assert.equal(older.state,'local-newer');assert.equal(older.manifest,undefined)
 })
 test('unread markers survive an upgrade until the specific topic changes',t=>{
  const dir=temp(t),f=path.join(dir,'updates.json')
