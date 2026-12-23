@@ -195,7 +195,7 @@ class Motion {
      key=v.dial==='park'?'park':v.dial==='approach'?'landing':
        v.dial==='calibration'&&(now-this.armTime<5200)?'align':'flight';
 
-     if(this.overlay?.kind==='welcome'&&(model.flight.boost.engaged||key==='align'||key==='landing'))this.overlay=null
+     if(this.overlay?.kind==='welcome'&&(model.flight?.boost?.engaged||key==='align'||key==='landing'))this.overlay=null
    }
    const base=key;
    if(v.home!=='quantum'&&v.home!=='standby'&&!v.stale){
@@ -227,7 +227,7 @@ class Motion {
       g:this.g,boost:this.thrust.sample(now),overlay:this.overlay&&now<this.overlay.end&&!v.stale?this.overlay:null};
    const extra=this.cues.sample(now,v,current.boost);
    current.extra=extra;current.boost=extra.boost;
-   if(v.model&&!valid(v.model.flight.heading)&&valid(extra.lastHeading))
+   if(v.model&&!valid(v.model.flight?.heading)&&valid(extra.lastHeading))
      current.v={...v,model:{...v.model,flight:{...v.model.flight,heading:extra.lastHeading}}};
    return {current,old:this.previous,p:this.previous?Math.min(1,Math.max(0,(now-this.started)/this.dur)):1}
  }

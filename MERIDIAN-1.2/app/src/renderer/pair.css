@@ -37,8 +37,11 @@ body[data-state=online] #sub{min-height:58px}
 #trust{margin-top:10px}
 .consent-head{display:flex;align-items:baseline;justify-content:space-between;min-height:24px;margin-bottom:6px;color:var(--soft);font-size:14px}
 #forget{color:#ffc292;font-size:14px;background:none;border:0;min-height:23px;padding:0}
-#periods{display:grid;grid-template-columns:1fr .8fr 1.8fr;gap:6px}
+#periods{display:grid;grid-template-columns:1fr 1fr 1fr 1.34fr;gap:6px}
 #periods button{padding:0 4px;min-width:0;line-height:1.18;font-size:14px}
+#periods button{transition:background-color .13s ease,color .13s ease,border-color .13s ease}
+#periods [aria-checked=true] span:before{content:'✓';font-weight:700;margin-right:.27em}
+@media(prefers-reduced-motion:reduce){#periods button{transition:none}}
 #periods [aria-checked=true]{background:var(--a);border-color:var(--a);color:#081f26}
 #periods button:disabled{opacity:.43;pointer-events:none}
 #trust:has([aria-checked=true]) #trustState{color:var(--a)}

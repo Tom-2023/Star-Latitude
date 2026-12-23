@@ -1,20 +1,25 @@
-星纬 · STAR LATITUDE   |   Pilot 04c   |   0.4.4   |   Windows x64
+星纬 · STAR LATITUDE   |   Windows x64   |   版本与更新记录见控制台首页
 
 完整解压到独立文件夹。退出旧版托盘入口后，打开 Star Latitude.exe。
 请勿移动单个 EXE 或直接覆盖旧目录。压缩包和个人文件请放在程序目录外。
 
 初次使用在首页阅读来源和说明。无需游戏账号或密码。
-在游戏中开启 Local Only 与 Game Telemetry，在星纬电脑端填写遥测口令。
+Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP, VR & Head Tracking）。
+「本地服务访问 / Local Services Access」选「仅本地 / Local Only」，「游戏遥测 / Game Telemetry」选「是 / Yes」。
+点「游戏遥测访问口令 / Game Telemetry Passphrase」复制，回星纬粘贴后点「连接」。端口自动识别。
 手机与电脑需在可信局域网内。点击左侧使用教程，按手机类型扫码。
-本次 Windows 发布不含 APK。安卓用浏览器或已有星纬应用，苹果用 Safari。
-默认只读。触控需要在电脑单独授权并开启游戏的 Game Telemetry Actions。
+安卓如需安装，先在「使用教程 → 安卓」扫描 APK 下载码，装好后再扫配对码。无安装包时可用浏览器。苹果用 Safari。
+需要手机操控时开启「游戏遥测操作 / Game Telemetry Actions」。新设备验证通过后预选「始终允许」，在电脑点「完成」生效。可改只读，授权可撤销。
 配对地址、口令与日志请仅留本机。局域网通信未加密，切勿做端口转发。
-正式更新会先检查签名，等你确认后才下载并重启。更新前请先退出游戏。
+更新可选自动、GitHub 或国内 CNB。先核验签名，等你确认后才下载并重启。更新前请先退出游戏。
+手机与副屏点「服务器 FPS」或「延迟 PING」看余额，再点「明细」。复制后去聊天框粘贴，检查后自己发送。
+离座后自动换图。右上角可切换「舱图」和「步行导航」，副屏常驻页只在驾驶时生效。
+功能介绍 https://www.bilibili.com/video/BV1Z9UUzgEtw/
 
 本工具免费、非官方，与 RSI 和 Cloud Imperium Games 无隶属关系。
 地图为参考示意，未提供实时舱内定位。武备只保存在当前设备，不改游戏配装。
 公开版采用文字厂标、精简资料。在「功能介绍 → 本地站点资料」可选联网同步。
-检查版本和参考资料会访问 GitHub、SC Miner 或 StarMap.space。详情见 Notices/docs/USAGE.md。
+检查版本和参考资料会访问 GitHub、CNB、GH-Proxy、SC Miner 或 StarMap.space。详情见 Notices/docs/USAGE.md。
 请查阅 Notices 中的来源、许可、使用与更新说明。
 项目 https://github.com/Tom-2023/Star-Latitude
 反馈 https://github.com/Tom-2023/Star-Latitude/issues
@@ -22,8 +27,11 @@
 
 Extract all files to a new folder. Exit previous tray instances and launch Star Latitude.exe.
 Open Tutorial to pair on a trusted LAN. The local link is unencrypted. Keep pairing codes private.
-Android can use a browser or an existing companion. Use Safari on iOS. No APK is included in the public Windows download.
-Enable Local Only and Game Telemetry. Optional controls also require Game Telemetry Actions and device approval on the PC.
+On Android, scan the tutorial download QR if an APK is included. Install, then scan the pairing QR. Web access also works. Use Safari on iOS.
+Esc → Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes.
+Click Game Telemetry Passphrase to copy it. Paste it in the PC app and click Connect. Keep the passphrase private.
+For controls, enable Game Telemetry Actions. New verified devices preselect Always. Click Done on the PC to apply, or choose read-only. Access can be revoked.
+Tap FPS or ping for your balance, then Details. Copy and paste into chat to share. The deck and local maps switch automatically on foot.
 Exit the game before updating. Keep unrelated files outside the installation directory.
 Free, independent community tool. Neither endorsed nor supported by RSI or Cloud Imperium Games.
 See Notices for credits, licenses, guide, limitations and rollback instructions.

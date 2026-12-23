@@ -12,6 +12,8 @@
 - 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
 - 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
 
+[▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
+
 **[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
 首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。0.4.3 如遇 GitHub 限流，可以稍后重查，或手动下载 0.4.5 完整包。0.4.4 起在限流时单独核验正式包。

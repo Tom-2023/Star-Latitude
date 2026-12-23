@@ -236,7 +236,7 @@ const GroundNav=(()=>{
  }
  function mount(desktop){
   const host=el('section','brand-surface ground-nav');host.hidden=true;host.dataset.screen=desktop?'right':'phone';
-  host.innerHTML='<div class="walk-frame"><header class="walk-title"><button class="route-city"><span>步行导航 / ON FOOT</span><b></b></button><div class="walk-net"><span>服务器 FPS</span><b></b></div><div class="walk-net"><span>延迟 PING</span><b></b></div><button class="sl-crew-show">舰内 <small>DECK</small></button><button class="day-mode"></button><button class="gesture-show">表情动作 <small>EMOTES</small></button></header><div class="walk-main"><section class="walk-chart"><header><span class="walk-mode"></span><button class="route-from"></button><button class="route-to">目的地 / FIND　⌕</button></header><div class="foot-plan"></div><div class="walk-legend"><span>◉ 起点 / FROM</span><span>◇ 目的地 / TO</span><span class="walk-sky"></span></div></section><aside class="walk-side"><div class="walk-next"><small></small><b></b><span></span><p></p></div><div class="walk-go"><button class="back-step">上一步</button><button class="go-step"></button></div><button class="walk-quest"><small></small><b></b><span></span></button></aside></div><div class="walk-vitals"></div></div>';
+  host.innerHTML='<div class="walk-frame"><header class="walk-title"><button class="route-city"><span>步行导航 / ON FOOT</span><b></b></button><div class="walk-net"><span>服务器 FPS</span><b></b></div><div class="walk-net"><span>延迟 PING</span><b></b></div><button class="sl-crew-show">舱图 <small>DECK</small></button><button class="day-mode"></button><button class="gesture-show">表情动作 <small>EMOTES</small></button></header><div class="walk-main"><section class="walk-chart"><header><span class="walk-mode"></span><button class="route-from"></button><button class="route-to">目的地 / FIND　⌕</button></header><div class="foot-plan"></div><div class="walk-legend"><span>◉ 起点 / FROM</span><span>◇ 目的地 / TO</span><span class="walk-sky"></span></div></section><aside class="walk-side"><div class="walk-next"><small></small><b></b><span></span><p></p></div><div class="walk-go"><button class="back-step">上一步</button><button class="go-step"></button></div><button class="walk-quest"><small></small><b></b><span></span></button></aside></div><div class="walk-vitals"></div></div>';
   document.body.append(host);
   const q=s=>host.querySelector(s);
   const missions=el('button','sf-launch','任务图 / MAPS');
@@ -247,29 +247,43 @@ const GroundNav=(()=>{
    const sys=fresh?.location?.map?.system||'';
    window.FieldAtlas?.open(hit||(/pyro/i.test(sys)?'check':/nyx/i.test(sys)?'qv':'onyx'));
   };
-  // An empty vehicle feed often precedes ON_FOOT. Don't reopen the atlas on
-  // each update. Returning to the foot map stays effective until reseating.
-  let recentShip=null,confirmedWalk=false,outsideSince=null,seatArea='';
+  // Only a confirmed on-foot sample enters this path. An empty vehicle
+  // frame, the landing gear and the station name alone are not enough.
+  let recentShip=null,confirmedWalk=false,outsideSince=null,outside=false;
   const decks=()=>window.ShipAtlas;
-  q('.sl-crew-show').onclick=()=>decks()?.open(recentShip,{map:fresh?.location?.map,fromSeat:!!recentShip});
+  const crew=q('.sl-crew-show');
+  crew.title='切换到舰船舱图与武备 / Decks & weapons';
+  crew.onclick=()=>{
+   // A deliberate choice in a confirmed public area is not undone on the next frame.
+   if(fresh?.location?.walkingArea==='public')outside=true;
+   decks()?.open(recentShip,{map:fresh?.location?.map,fromSeat:true,manual:true});
+  };
   function forgetSeat(){
    if(decks()?.fromSeat)decks().close();
-   recentShip=null;confirmedWalk=false;outsideSince=null;seatArea='';
+   recentShip=null;confirmedWalk=false;outsideSince=null;outside=false;
   }
   function areaGuide(m){
    const area=m.location?.walkingArea;
    if(!confirmedWalk){
     confirmedWalk=true;
-    if(decks()?.hasInterior(recentShip)&&!decks()?.visible)
+    if(decks()?.fromHelm)decks().close();
+    // Enter directly on the correct map, without a chooser or a one-frame
+    // reveal of the ship when the first sample already identifies a lobby.
+    if(area==='public')outside=true;
+    if(!outside&&decks()?.hasInterior(recentShip)&&!decks()?.visible)
      decks().open(recentShip,{map:m.location?.map,fromSeat:true});
    }
-   if(area==='hangar')seatArea='hangar';
-   if(area!=='public'||seatArea==='public'){outsideSince=null;return}
-   const now=performance.now();
-   outsideSince??=now;
-   if(now-outsideSince>=650){
-    seatArea='public';
-    if(decks()?.fromSeat)decks().close()
+   if(area==='hangar')outside=false;
+   if(area!=='public'||outside){outsideSince=null;return}
+   // Animating a cached frame for 650 ms is not proof of a second sample.
+   const now=performance.now(),sample=m.frameSeq??m.timestamp??m;
+   outsideSince??={at:now,sample};
+   if(now-outsideSince.at>=650&&sample!==outsideSince.sample){
+    outside=true;outsideSince=null;
+    if(decks()?.fromSeat){
+     decks().close();
+     if(typeof Cockpit!=='undefined')Cockpit.motion?.page(q('.walk-frame'));
+    }
    }
   }
   const wallet=Utility.wallet(host,[...host.querySelectorAll('.walk-net')],q('.day-mode'),true);
@@ -371,18 +385,38 @@ const GroundNav=(()=>{
    txt(q('.route-to'),pureEN?(to?'To '+to.en:'Find')+' ⌕':to?'去 '+to.zh+'  ⌕':'目的地 / FIND　⌕');
    q('.foot-plan').innerHTML=net?diagram(net,origin,target,list,aboard,focus):'';
    if(!net){
-    const b=el('button','pick-city','选择已收录的路线图 / SELECT MAP');b.onclick=()=>search('city');q('.foot-plan').append(b);
+    // Without an indoor plan there is still a useful regional chart.
+    // Only the compact map switch opens a picker, never an automatic transition.
+    const scene=typeof SectorChart!=='undefined'&&SectorChart.get(fresh?.location);
+    if(scene?.sys){
+     q('.foot-plan').innerHTML=SectorChart.draw(scene,false,false,false);
+     txt(q('.walk-mode'),onlyEn?'REGION':'区域星图 / REGION');
+    }else{
+     const wait=el('div','walk-locating');
+     wait.append(el('b','',onlyEn?'Locating…':'正在确认位置'),el('small','',onlyEn?'Waiting for a location from the game':'正在等待游戏返回所在区域'));
+     q('.foot-plan').append(wait);
+    }
    }
    walkLens();
    const guide=step?.guide,en=!!window.StarDisplay?.en;
    const direction=guide?guide[en?1:0]:ride(step)?(en?'To '+stop.en:'往'+stop.zh):'';
    const badge=direction?(en?line[1]+'   /   '+direction:line[0]+'　·　'+direction):'';
-   txt(q('.walk-next small'),!net?'区域待确认 / LOCATION':!here?'起点待选 / START':step?aboard?'下一站 / NEXT STOP':badge||line[0]+' / '+line[1]:origin===target?'已到达 / ARRIVED':'未收录路线 / NO ROUTE');
+   txt(q('.walk-next small'),!net?(fresh?.location?.map?.system?'当前区域 / REGION':'区域待确认 / LOCATION'):!here?'起点待选 / START':step?aboard?'下一站 / NEXT STOP':badge||line[0]+' / '+line[1]:origin===target?'已到达 / ARRIVED':'未收录路线 / NO ROUTE');
    const stopAt=net?.id==='orison'&&step?.a===3&&step.b===2?net.nodes[1]:stop;
+   const loc=fresh?.location?.map;
+   const place=loc?.zh&&!en?loc.zh:loc?.place||loc?.region||loc?.body||loc?.system||'';
+   if(!net){
+    txt(q('.walk-next b'),place||(en?'On foot':'步行中'));
+    txt(q('.walk-next span'),loc?.place&&loc.place!==place?loc.place:'ON FOOT');
+    txt(q('.walk-next p'),place?(en?'No local route available. Showing the region.':'这里暂无步行路线，先显示所在区域。'):(en?'Navigation will switch when location data arrives.':'定位后自动显示当地导航。'));
+   }else{
    txt(q('.walk-next b'),en?(stopAt?.en||here?.en||'Select origin'):stopAt?stopAt.zh:!here?'选择所在站点':here.zh);
    txt(q('.walk-next span'),en?(net?.station?'STATION GUIDE':'ON FOOT'):stopAt?stopAt.en.toUpperCase():here?.en?.toUpperCase()||'SELECT ORIGIN');
-   txt(q('.walk-next p'),!net?'当前地点没有收录路线，可手动切换地图。':!here?net?.station?(en?'Pick your starting sign. The map shows connections, not measured distances.':'点选你看到的路牌作为起点。导视图表示换乘关系，不代表实测距离。'):'点地图上的站点设为起点。':step?aboard?(en?'Check the next stop before getting off.':'请核对车内的下一站，站名一致再下车。'):guide?guide[en?3:2]:step.hint:origin===target?'可点地图上的下一处目的地。':'单向通道无法反向规划。');
-   txt(q('.go-step'),!here?'选起点 / SET':!step?'换目的地 / FIND':aboard?'已下车 / EXIT':ride(step)?'已上车 / BOARD':'下一步 / NEXT');
+   txt(q('.walk-next p'),!here?net?.station?(en?'Pick your starting sign. The map shows connections, not measured distances.':'点选你看到的路牌作为起点。导视图表示换乘关系，不代表实测距离。'):'点地图上的站点设为起点。':step?aboard?(en?'Check the next stop before getting off.':'请核对车内的下一站，站名一致再下车。'):guide?guide[en?3:2]:step.hint:origin===target?'可点地图上的下一处目的地。':'单向通道无法反向规划。');
+   }
+   q('.route-from').hidden=q('.route-to').hidden=!net;
+   q('.back-step').hidden=!net;
+   txt(q('.go-step'),!net?(en?'Maps':'切换地图 / MAPS'):!here?'选起点 / SET':!step?'换目的地 / FIND':aboard?'已下车 / EXIT':ride(step)?'已上车 / BOARD':'下一步 / NEXT');
    q('.back-step').disabled=!stack.length&&!aboard;
    host.dataset.riding=String(aboard);
   }
@@ -444,20 +478,25 @@ const GroundNav=(()=>{
    }
   };
   function update(m,stale){
-   if(stale||!m||m.context?.game!=='IN_GAME'||m.context?.motion==='EVA'||m.source==='demo'&&m.demoStop)forgetSeat();
+   // Short desktop holds carry a stale frame. Keep only the previous map
+   // decision, hide live readings and discard any unfinished outside timer.
+   if(stale&&m)outsideSince=null;
+   else if(!m||m.context?.game!=='IN_GAME'||m.context?.motion==='EVA'||m.source==='demo'&&m.demoStop)forgetSeat();
    else if(m.flags?.hasVehicle&&m.ship){
     if(decks()?.fromSeat)decks().close();
-    recentShip=m.ship;confirmedWalk=false;outsideSince=null;seatArea=m.location?.walkingArea||'';
+    recentShip=m.ship;confirmedWalk=false;outsideSince=null;outside=false;
    }
    const walk=!!(!stale&&m&&!m.flags?.hasVehicle&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk)));
    if(!walk){
+    outsideSince=null;
     if(!host.hidden){
-     window.FieldAtlas?.close();host.removeAttribute('data-map-full');host.hidden=true;actions.close();find.close();contract.close();wallet.update(null,true);lastPlace='';fresh=null;manualCity=false;net=null;origin=null;target=null;
+     window.FieldAtlas?.close();host.removeAttribute('data-map-full');host.hidden=true;actions.close();find.close();contract.close();wallet.update(null,true);source='';nodeBefore=null;lastPlace='';fresh=null;manualCity=false;net=null;origin=null;target=null;
     }
     return false;
    }
    host.hidden=false;fresh=m;
-   if(recentShip&&m.flags?.onFoot&&m.context?.motion!=='SEATED'&&!m.context?.turret)areaGuide(m);
+   if(m.flags?.onFoot&&m.context?.motion!=='SEATED'&&!m.context?.turret)areaGuide(m);
+   else outsideSince=null;
    const loc=m.location?.map||{},c=m.contract||{},v=m.vitals||{};
    const h=[loc.stationId,loc.id,loc.city,...(m.location?.hierarchy||[]),loc.site,loc.place,loc.zh].filter(Boolean);
    const place=h.join(' / '),signature=loc.system+'|'+place+'|'+c.title+'|'+c.objective;
@@ -469,7 +508,7 @@ const GroundNav=(()=>{
     const now=detected||(shelter?net:null);
     const live=now?h.slice().reverse().map(z=>locate(now,z)).find(x=>x!=null):undefined;
     const switched=place!==source;
-    if(switched){manualCity=false;nodeBefore=null;source=place}
+    if(switched&&place){manualCity=false;nodeBefore=null;source=place}
     if(!manualCity&&(!lastPlace||now!==net&&now||!now&&switched&&place))set(now||null,live??null,live!=null?'定位':'');
     if(!manualCity&&now&&now===net&&live!=null&&live!==nodeBefore){next(live,'定位');nodeBefore=live}
     if(!forceGoal&&net&&c.objective){

@@ -6,14 +6,16 @@ const links=Object.freeze(require('./links.json'));
 function settings(dir,locale,prefs){
  const file=path.join(dir,'latitude.json'),sys=/^zh\b/i.test(locale)?'zh':'en';
  const lang=v=>['system','zh','en'].includes(v);
+ const page=v=>['auto','quantum','cruise','combat','map'].includes(v);
  const timing=n=>Number.isInteger(n)&&(n===0||n===-1||(n>=3&&n<=30));
  const valid=k=>Object.hasOwn(style,k);
  const layoutOk=l=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=b.max&&(n-b.min)%b.step===0});
  const layout=l=>Object.fromEntries(layoutKeys.map(k=>[k,l[k]]));
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
- let cfg={language:'system',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
+ let cfg={language:'system',desktopPage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
  try{
   const s=JSON.parse(fs.readFileSync(file,'utf8'));
+  if(page(s.desktopPage))cfg.desktopPage=s.desktopPage;
   if(lang(s.language))cfg.language=s.language;
   if(timing(s.boot))cfg.boot=s.boot;
   cfg.pixelShift=s.pixelShift!==false;
@@ -44,6 +46,7 @@ function settings(dir,locale,prefs){
    if(!lang(value)||!save({language:value}))return false;
    return prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:prefs.value.ui==='en'?{mode:'both'}:{})})
   }
+  if(key==='desktopPage')return page(value)&&save({desktopPage:value});
   if(key==='pixelShift')return typeof value==='boolean'&&save({pixelShift:value});
   if(key==='boot')return timing(value)&&save({boot:value});
   if(key==='titleStyle')return valid(value)&&restore(value);
@@ -71,7 +74,7 @@ function settings(dir,locale,prefs){
   const match=language()==='zh'?'本软件完全免费':'This software is free';
   return typeof value==='string'&&value.trim()===match&&save({first:1})
  }
- const read=()=>({language:cfg.language,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
+ const read=()=>({language:cfg.language,desktopPage:cfg.desktopPage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
  return {read,change,confirm};
 }

@@ -173,3 +173,24 @@ test('unread markers survive an upgrade until the specific topic changes',t=>{
  assert.ok(!again.read.has('updates'));assert.ok(again.seen('updates'))
  assert.ok(stateStore(dir).read.has('updates'))
 })
+
+test('A running client checks on schedule or resume only when idle and permitted and stops on close',()=>{
+ const {watchReleases}=require('../src/update-manager.cjs'),power=new (require('node:events').EventEmitter)()
+ const period=30*60*1000
+ let now=period*10,callback,cleared=false,enabled=false,calls=0,busy=false,checked=0
+ const updates={read:()=>({busy,checked}),check:()=>{calls++;checked=now}}
+ const stop=watchReleases({updates,canCheck:()=>enabled,clock:()=>now,power,
+  set:(f,delay)=>{assert.equal(delay,60000);callback=f;return 13},clear:id=>{assert.equal(id,13);cleared=true}})
+ now+=period;callback();assert.equal(calls,0)
+ enabled=true;busy=true;power.emit('resume');assert.equal(calls,0)
+ busy=false;power.emit('resume');callback();assert.equal(calls,1)
+ now+=period-1;callback();assert.equal(calls,1)
+ now+=1;callback();assert.equal(calls,2)
+ now+=period*5;power.emit('resume');callback();assert.equal(calls,3)
+ // A manual check also postpones polling.
+ now+=period-1;checked=now;now+=10;callback();assert.equal(calls,3)
+ now+=period;callback();assert.equal(calls,4)
+ now-=period*3;callback();callback();assert.equal(calls,5)
+ stop();assert.ok(cleared);assert.equal(power.listenerCount('resume'),0)
+ now+=period;power.emit('resume');callback();assert.equal(calls,5)
+})

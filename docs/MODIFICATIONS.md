@@ -1,3 +1,11 @@
+# Local hotfix · MERIDIAN changes since 0.4.5
+
+- Device-specific permission selection and verification on Done in `panel-session.cjs`, `touch-consent.cjs` and the pairing view.
+- Report the verified APK version through `companion-download.cjs`.
+- Classify public walking areas in `telemetry/flight-model.cjs`. Switch between decks and walking directions in `renderer/v5/ground.js` and `ship-atlas.js`.
+- Add a mobile deck shortcut, desktop display preference and transitions in `renderer/v5/{cockpit,flight-pages,flight-deck,atlas-ui,player,motion}.js` and `renderer/flight-status.css`. Keep overlay canvases transparent in `renderer/mobile.css`.
+- Clarify clipboard status in `renderer/v5/utility.js`. Add offline permission, location and browser checks.
+
 # 0.4.5 · Pilot 04d · MERIDIAN changes
 
 New or modified for this build. Previous notices follow.

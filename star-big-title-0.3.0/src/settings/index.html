@@ -58,6 +58,8 @@
         <md-filled-button id="action"></md-filled-button>
       </div>
       <p id="hint" aria-live="polite"></p>
+      <div class="sl-connect-help"><button class="ref" id="access-help" data-page="setup" data-zh="去哪里复制口令？ ↗" data-en="Find your passphrase ↗"></button>
+      <button class="ref" id="access-devices" data-zh="继续配对手机 →" data-en="Pair a phone →"></button></div>
     </section>
             <section class="row sound">
       <h2><svg data-icon="sound"></svg><label for="sound" data-text="sound"></label></h2>
@@ -155,6 +157,17 @@
          </section>
          <section class="duration"><small>02　/　FACTORY PRESET</small><h2 data-zh="预设时长" data-en="Preset ranges"></h2><div id="ranges"></div></section>
        </div>
+       <section class="sl-page-lock" aria-labelledby="screenPageLabel">
+        <div><h2 id="screenPageLabel" data-zh="电脑副屏" data-en="Desktop display"></h2><small id="screenPageState"></small></div>
+        <div id="screenPage" role="group" aria-labelledby="screenPageLabel">
+         <button type="button" data-pin="auto" data-zh="自动切页" data-en="Auto"></button>
+         <button type="button" data-pin="quantum" data-zh="量子导航" data-en="Quantum"></button>
+         <button type="button" data-pin="cruise" data-zh="巡航" data-en="Cruise"></button>
+         <button type="button" data-pin="combat" data-zh="战斗" data-en="Combat"></button>
+         <button type="button" data-pin="map" data-zh="星图" data-en="Star map"></button>
+        </div>
+        <p data-zh="只固定驾驶时的副屏画面，不改变飞船模式。离座后恢复导航，危险警报始终优先。" data-en="Pins the desktop view while seated. It never changes flight mode. Alerts take priority. Leaving the seat restores navigation."></p>
+       </section>
        <section class="sl-oled"><div><h2 data-zh="OLED 像素微移" data-en="OLED pixel shift"></h2><p data-zh="每 80 秒轻移 1 像素，双屏同步设置" data-en="One pixel every 80 s · Applies to both displays"></p></div><button data-topic="oled" class="ref" data-zh="查看说明 ↗" data-en="How it works ↗"></button><md-switch id="screenShift"></md-switch></section>
        <section class="pair-help"><div><h2 data-zh="配对与触控权限" data-en="Pairing and control"></h2><p id="pairHelp"></p></div><div><button class="hot" data-launch="dual" data-zh="双屏实测" data-en="Start both"></button><button class="secondary" data-launch="demoPair" data-zh="双屏演示" data-en="Demo both"></button></div></section>
      </div>
@@ -173,13 +186,24 @@
   <dialog id="update-sheet" aria-labelledby="up-label">
    <div class="up-top"><div><small>SL   /   RELEASES</small><h2 id="up-label" data-zh="版本与更新" data-en="Releases"></h2></div><button class="quiet" id="up-close" data-zh="关闭" data-en="Close"></button></div>
    <div id="update-scroll">
+    <button class="sl-intro-video" data-open="featureVideo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="m10 9 6 3.5-6 3.5Z"/></svg><span data-zh="星纬功能介绍" data-en="Watch the feature tour"></span><small>02:21　/　BILIBILI ↗</small></button>
     <section class="up-status"><b id="update-summary"></b><span id="up-remote"></span><span id="up-checked"></span><p id="up-msg"></p><progress hidden id="up-progress" max="100"></progress></section>
+    <div id="up-highlights"></div>
     <label class="up-relay"><input type="checkbox" id="up-relay"><span data-zh="自动切换下载源　·　腾讯 CNB 优先备用" data-en="Automatic fallback · CNB first"></span></label>
     <p class="relay-disclosure" data-zh="GitHub 直连失败时依次尝试腾讯 CNB、GH-Proxy。只请求公开发布信息和更新包，服务方可见网络地址与文件名。关闭后仅用 GitHub。" data-en="If GitHub is unavailable, try CNB and then GH-Proxy for public releases only. Providers see the IP and file name. Turn off for GitHub only."></p>
     <div id="update-notes"></div>
     <details><summary data-zh="本机更新记录" data-en="Local update history"></summary><div id="update-events"></div></details>
    </div>
-   <footer><button class="ref" data-open="releases" data-zh="查看 GitHub 发布页  ↗" data-en="Releases on GitHub  ↗"></button><button class="secondary" id="up-check" data-zh="检查更新" data-en="Check now"></button><button class="hot" hidden id="up-install" data-zh="更新并重启" data-en="Update and restart"></button></footer>
+   <footer>
+    <button class="ref" data-open="releases" data-zh="GitHub ↗" data-en="GitHub ↗"></button>
+    <button class="ref" data-open="domestic" data-zh="国内站 ↗" data-en="CNB ↗"></button>
+    <button class="secondary" id="up-check" data-zh="检查更新" data-en="Check now"></button>
+    <label id="up-source-wrap" hidden><span data-zh="下载源" data-en="Source"></span>
+     <select id="up-source" aria-label="下载源 / Source"><option value="auto" data-zh="自动" data-en="Auto"></option><option value="GitHub">GitHub</option><option value="CNB" data-zh="国内 CNB" data-en="CNB"></option></select>
+    </label>
+    <button class="secondary" id="up-later" hidden data-zh="稍后" data-en="Later"></button>
+    <button class="hot" hidden id="up-install" data-zh="更新并重启" data-en="Update and restart"></button>
+   </footer>
   </dialog>
   <dialog id="account-sheet" aria-labelledby="account-title">
    <div class="page-head"><div><small>HISTORY　 /　 aUEC</small><h2 id="account-title" data-zh="本机账单" data-en="Local history"></h2></div><button id="account-close" class="quiet" data-zh="关闭　×" data-en="Close　×"></button></div>

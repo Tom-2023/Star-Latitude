@@ -67,7 +67,7 @@ const strings = {
     sound:'标题音效', volume:'音量', previewSound:'试听音效',
     tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
     idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
-    label:'游戏遥测口令', saved:'已保存口令', reuse:'留空使用已保存的口令',
+    label:'游戏遥测访问口令', saved:'已保存口令', reuse:'留空使用已保存的口令',
     connect:'连接', disconnect:'断开连接', cancel:'取消', forget:'清除口令',
     reveal:'显示口令', mask:'隐藏口令',
     hint:'在游戏设置中开启 Game Telemetry，点击 Game Telemetry Passphrase 复制口令。',

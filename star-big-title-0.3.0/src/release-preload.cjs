@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('latitude', {
   updateState: ()=>ipcRenderer.invoke('update-state'),
   updateCheck: ()=>ipcRenderer.invoke('update-check'),
   updatePolicy: allow=>ipcRenderer.invoke('update-policy',allow),
-  updateInstall: ()=>ipcRenderer.invoke('update-install'),
+  updateInstall: (channel,tag)=>ipcRenderer.invoke('update-install',channel,tag),
   updateSeen: k=>ipcRenderer.invoke('update-seen',k),
   onUpdate: cb=>ipcRenderer.on('update-changed',(_,info)=>cb(info)),
   ready: ()=>ipcRenderer.invoke('settings-ready'),

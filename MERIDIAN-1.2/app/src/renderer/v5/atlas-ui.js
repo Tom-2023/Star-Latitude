@@ -57,8 +57,12 @@ const AtlasPanel=(()=>{
    if(k!==s.key&&path)return select(path);
    select(null);
   }
+  let pinned=false,releasePin=null;
   function close(immediate=false){
    if(el.hidden)return;
+   if(pinned&&immediate!==true){
+    pinned=false;releasePin?.();
+   }
    if(immediate===true||!motion()||!previous?.offsetWidth){settle();return}
    if(closing)return;
    closing=true;el.setAttribute('inert','');
@@ -286,11 +290,18 @@ const AtlasPanel=(()=>{
    const p=id[0]==='g'?gates()[idx]:point(s.key,s.sys.planets[idx]?.name);
    if(p)select(p)
   });
-  function update(data,k,blocked){
-   if(!data?.sys||blocked){s=data;close(true);return}
+  function update(data,k,blocked,pinOrigin=null,onRelease=null){
+   if(!data?.sys||blocked){s=data;pinned=false;close(true);return}
+   if(pinned&&!pinOrigin){pinned=false;close(true)}
+   releasePin=onRelease;
    if(closing)return;
    if(s?.key!==data.key){selection=null;local=false;mode='index';submode='';input.value=''}
-   s=data;maker=k;if(el.hidden)return;
+   s=data;maker=k;
+   if(pinOrigin&&!pinOrigin.closest('[hidden]')&&pinOrigin.offsetWidth){
+    pinned=true;
+    if(el.hidden){pinOrigin.setAttribute('data-pointer-open','');open(pinOrigin)}
+   }
+   if(el.hidden)return;
    const key=[s.key,k,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
    if(key!==signature){signature=key;render(true)}
    move(large,s.map.progress)

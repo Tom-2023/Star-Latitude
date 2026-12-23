@@ -1,8 +1,26 @@
 // The renderer receives validated display data. It cannot specify a URL, an archive or an executable.
-export function updates({api,z,flash}){
+export function updates({api,z,flash,ready=()=>true}){
  const $=id=>document.getElementById(id), sheet=$('update-sheet')
  const add=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  let data,seen=new Set(),knows=new Set(),snapshot='',active=''
+ const offered=new Set()
+ // document.activeElement is the Material host while typing in its shadow input.
+ const field='input,textarea,select,[contenteditable]:not([contenteditable="false"]),md-outlined-text-field,md-filled-text-field,md-outlined-select,md-filled-select'
+ function offer(){
+  return data?.state==='available'&&data.enabled&&data.manifest?.tag&&data.manifest.changes?.length?data.manifest:null
+ }
+ function consider(){
+  const release=offer()
+  if(!release||offered.has(release.tag)||!ready()||data.busy||data.problem)return
+  if(sheet.open){offered.add(release.tag);return}
+  // Never interrupt the first-run screens, another dialog, typing or a game on the other monitor.
+  if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]')||
+    document.activeElement?.matches(field))return
+  sheet.showModal()
+  $('update-scroll').scrollTop=0
+  offered.add(release.tag)
+  $('up-later').focus({preventScroll:true})
+ }
  const messages={
   'cnb-download':['从腾讯 CNB 下载','Downloading from CNB'],'cnb-zip':['从腾讯 CNB 取回安装包','Package via CNB'],
   'cnb-feed':['腾讯 CNB 的清单已验签','CNB manifest verified'],
@@ -54,9 +72,9 @@ export function updates({api,z,flash}){
   const host=$('update-notes'),latest=data.manifest
   const sign=[data.version,latest?.version,z('中','en')].join('-')
   if(snapshot===sign)return
-  snapshot=sign;host.replaceChildren()
+  snapshot=sign;host.replaceChildren();$('up-highlights').replaceChildren()
   for(const entry of [...(latest?[latest]:[]),...data.history]){
-   const sec=add(host,'section',''),header=add(sec,'header','')
+   const sec=add(entry===latest?$('up-highlights'):host,'section',''),header=add(sec,'header','')
    add(header,'b','v'+entry.version+'   '+(latest===entry?z('可更新','Available'):entry===data.history[0]?z('本机版本','Installed'):z('历史记录','Earlier')))
    add(header,'time',entry.date)
    for(const [kind,key,zh,en] of entry.changes){
@@ -99,7 +117,15 @@ export function updates({api,z,flash}){
   $('up-relay').checked=data.allowMirror!==false
   $('up-relay').disabled=!!data.busy
   $('up-check').disabled=!!data.busy
-  $('up-install').hidden=!available||!data.enabled
+  const notice=!!offer()
+  sheet.dataset.offer=String(notice)
+  $('up-later').hidden=!notice
+  $('up-source-wrap').hidden=!notice
+  $('up-source').disabled=!!data.busy
+  $('up-source').querySelector('option[value=auto]').disabled=data.allowMirror===false
+  if(data.allowMirror===false&&$('up-source').value==='auto')$('up-source').value='GitHub'
+  $('up-label').textContent=notice?z('发现新版本 ','New release ')+data.manifest.tag:z('版本与更新','Releases')
+  $('up-install').hidden=!notice
   $('up-install').disabled=!!data.busy
   $('up-progress').hidden=!progress
   if(progress)$('up-progress').value=progress.percent
@@ -113,17 +139,27 @@ export function updates({api,z,flash}){
   data=next
   for(const entry of next.read||[])seen.add(entry)
   knows=new Set(['guide',...next.history.flatMap(h=>h.changes.filter(v=>v[0]!=='baseline').map(v=>v[1]))])
-  draw()
+  draw();consider()
  }
- $('revision').onclick=()=>{sheet.showModal();$('update-scroll').scrollTop=0;draw()}
+ const reconsider=()=>requestAnimationFrame(consider)
+ window.addEventListener('focus',reconsider)
+ document.addEventListener('visibilitychange',reconsider)
+ document.addEventListener('close',reconsider,true)
+ document.addEventListener('focusout',e=>{if(e.target.matches?.(field))reconsider()})
+ $('revision').onclick=()=>{
+  if(!sheet.open)sheet.showModal()
+  if(offer())offered.add(data.manifest.tag)
+  $('update-scroll').scrollTop=0;draw()
+ }
  $('up-relay').onchange=async()=>{
   try{receive(await api.updatePolicy($('up-relay').checked))}
   catch{draw();flash(label('policy-error'))}
  }
  $('up-check').onclick=async()=>receive(await api.updateCheck())
- $('up-install').onclick=async()=>{await api.updateInstall()}
+ $('up-later').onclick=()=>sheet.close()
+ $('up-install').onclick=async()=>{if(offer()&&!data.busy)await api.updateInstall($('up-source').value,data.manifest.tag)}
  $('up-close').onclick=()=>sheet.close()
  api.onUpdate?.(receive)
  api.updateState?.().then(receive)
- return {marks,topic,read,draw}
+ return {marks,topic,read,draw,consider}
 }

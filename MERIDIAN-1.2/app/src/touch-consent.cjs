@@ -36,7 +36,7 @@ function challenge(origin,clock=Date.now,web=false){
 }
 function consent(dir,clock=Date.now,index=0){
  const file=path.join(dir,index===1?'trusted-touch-panel.json':'trusted-touch.json');
- let saved,manual=null,auto=null,blocked=null,onceKey=null;
+ let saved,manual=null,auto=null,blocked=null,onceKey=null,revokePending=false;
  try{
   const t=JSON.parse(fs.readFileSync(file,'utf8'));
   if(valid(t?.fingerprint)&&((Number.isSafeInteger(t.until)&&t.until>clock()&&t.until<=clock()+LIFE)||
@@ -57,6 +57,7 @@ function consent(dir,clock=Date.now,index=0){
  const permanent=()=>saved?.version===2&&saved.permanent===true&&saved.until===null;
  const exists=()=>!!saved&&(permanent()||saved.until>clock());
  const matches=s=>!!s&&exists()&&saved.fingerprint===s.verified;
+ const declined=s=>!!s&&s===blocked;
  function reset(){manual=null;auto=null;blocked=null;onceKey=null}
  function grant(s,on){
   if(!s)return false;
@@ -66,14 +67,14 @@ function consent(dir,clock=Date.now,index=0){
   return true;
  }
  function forget(){
-  saved=null;auto=null;return persist(null);
+  saved=null;auto=null;revokePending=!persist(null);return !revokePending;
  }
  function remember(s,on,always=false){
   if(!s||!valid(s.verified))return false;
   if(!on){if(!matches(s))return false;manual=null;blocked=s;return forget()}
   const next=always===true?{version:2,fingerprint:s.verified,permanent:true,until:null}:{fingerprint:s.verified,until:clock()+LIFE};
   if(!persist(next))return false;
-  saved=next;blocked=manual=onceKey=null;auto=s;return true;
+  saved=next;revokePending=false;blocked=manual=onceKey=null;auto=s;return true;
  }
  function reconnect(s){
   // A remembered grant needs fresh device proof on every socket.
@@ -81,12 +82,32 @@ function consent(dir,clock=Date.now,index=0){
   if(s!==manual||onceKey)manual=null;
  }
  function verified(s){
-  if(!s||s===blocked)return;
-  if(s===manual&&!onceKey)onceKey=s.verified;
+  if(!s)return;
+  // A decision made before the proof arrived must take priority over a
+  // previously saved grant for this same device, including on next launch.
+  if(s===blocked){if(matches(s))forget();return}
+  if(s===manual&&!onceKey){
+   if(matches(s))forget();
+   onceKey=s.verified;
+  }
   if(onceKey&&s.verified===onceKey)manual=s;
   if(matches(s)){manual=null;onceKey=null;auto=s}
  }
  function enabled(s){return !!s&&s!==blocked&&(manual===s||auto===s&&matches(s))}
- return {reset,grant,remember,forget,exists,permanent,matches,enabled,reconnect,verified};
+ // Only call from the local Done action, after validating the active slot
+ // and connection sequence. A failed save is not an outstanding revocation.
+ function confirm(s,period){
+  if(!s||!['always','remember','touch','readOnly'].includes(period))return false;
+  if((period==='readOnly'||period==='touch')&&revokePending&&!forget())return false;
+  if(period==='readOnly')return grant(s,false);
+  if(period==='touch'){
+   if(matches(s)&&!remember(s,false))return false;
+   return grant(s,true);
+  }
+  const always=period==='always';
+  if(enabled(s)&&matches(s)&&permanent()===always)return true;
+  return remember(s,true,always);
+ }
+ return {reset,declined,grant,remember,forget,exists,permanent,matches,enabled,reconnect,verified,confirm,get revokePending(){return revokePending}};
 }
 module.exports={consent,challenge};

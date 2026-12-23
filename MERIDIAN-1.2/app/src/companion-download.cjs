@@ -7,6 +7,7 @@ const QRCode=require('qrcode-terminal/vendor/QRCode');
 const {networks}=require('./mobile-host.cjs');
 const fileName='星纬-安卓测试版-0.2.1-07.apk';
 const apkHash='52802d5b9921b3b06b13c917c649c74a6470e11d20757a2f0ac8fa51592d29d1';
+const versionCode=27,versionName='0.2.1-beta.7';
 const num=s=>s.split('.').reduce((x,v)=>(x<<8)|Number(v),0);
 function createDownload(folder,interfaces=networks,ttl=600000){
  let server,timer,serial=0;
@@ -49,9 +50,9 @@ function createDownload(folder,interfaces=networks,ttl=600000){
    const url='http://'+item.address+':'+h.address().port+suffix;
    const qr=new QRCode(-1,0);qr.addData(url);qr.make();
    timer=setTimeout(stop,ttl);timer.unref();
-   return {modules:qr.modules,expires,network:item.address,choices:choices.map(({address,name})=>({address,name})),url};
+   return {versionName,modules:qr.modules,expires,network:item.address,choices:choices.map(({address,name})=>({address,name})),url};
   }catch{if(h===server)stop();return {error:'network'}}
  }
  return {open,stop}
 }
-module.exports={createDownload,fileName,apkHash,versionCode:27,versionName:'0.2.1-beta.7'};
+module.exports={createDownload,fileName,apkHash,versionCode,versionName};

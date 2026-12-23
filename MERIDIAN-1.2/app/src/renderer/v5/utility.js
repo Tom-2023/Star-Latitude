@@ -127,7 +127,7 @@ const Utility=(()=>{
     try{ok=document.execCommand('copy')}catch{}
     if(ok)input.hidden=true
    }
-   if(v===view)put(status,ok?local('已复制','Copied'):local('请长按复制所选文字','Long press to copy'))
+   if(v===view)put(status,ok?local('已复制到剪贴板，去聊天框粘贴','Copied. Paste into chat'):local('请长按复制所选文字','Long press to copy'))
   }
   dialog.foot.querySelector('.copy-sum').onclick=()=>copy(false)
   dialog.foot.querySelector('.copy-full').onclick=()=>copy(true)

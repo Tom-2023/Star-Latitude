@@ -287,7 +287,8 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
    return {...data,state:e.reason==='absent'?'unsigned':'invalid'}
   }
  }
- async function download(m,destination,progress=()=>{},signal=AbortSignal.timeout(20*60*1000)){
+ async function download(m,destination,progress=()=>{},signal=AbortSignal.timeout(20*60*1000),choice='auto'){
+  if(!['auto','GitHub','CNB'].includes(choice))reject()
   if(!m||!newer(m.version,version)||m.bytes>maxBytes)reject()
   const src=assetUrl(m.tag,m.asset)
   async function attempt(channel){
@@ -321,12 +322,13 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
     throw e
    }finally{clearTimeout(timeout)}
   }
-  const sources=['GitHub','CNB','GH-Proxy']
+  // An explicit choice applies to this download only. No silent cross-site retry.
+  const sources=choice==='auto'?['GitHub','CNB','GH-Proxy']:[choice]
   const first=preferred.get(m)
-  if(first&&backup())sources.unshift(...sources.splice(sources.indexOf(first),1))
+  if(choice==='auto'&&first&&backup())sources.unshift(...sources.splice(sources.indexOf(first),1))
   let error
   for(const channel of sources){
-   if(channel!=='GitHub'&&!backup())continue
+   if(choice==='auto'&&channel!=='GitHub'&&!backup())continue
    if(signal.aborted)reject('cancelled')
    if(error)progress(0,channel!=='GitHub',channel)
    try{await attempt(channel);return}

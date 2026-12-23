@@ -946,3 +946,23 @@ body>canvas.sl-facets,body>canvas.sl-scan{display:block!important}
  .ship-boot[data-cabin=wall] .boot-face{width:75%;text-align:left;font-size:clamp(10px,2.6cqw,2.29cqh)}
  .ship-boot[data-cabin=wall] .boot-rails{width:100%}
 }
+/* The cabin shortcut shares NAV/SYS colors, hit feedback and maker entrances.
+   A second anchor is used only when a landscape jump hides the navigation rail. */
+.cockpit .switch-nav .section-name{min-width:0}
+.cockpit .sl-cabin{display:inline-flex;align-items:center;justify-content:center;gap:.26em;flex:0 0 auto;white-space:nowrap;min-width:max(2.3em,28px);padding:.2em .52em;line-height:1;touch-action:manipulation;color:var(--soft)}
+.cockpit .sl-cabin svg{width:1.16em;height:1.16em;flex-shrink:0}
+.cockpit .sl-cabin:is(:active,:focus-visible){background:var(--sub);border-color:var(--accent);color:var(--accent)}
+.cockpit .sl-cabin:disabled{opacity:.4}
+.cockpit .qt-controls .sl-cabin{min-height:2.15em}
+.cockpit .qt-controls:has(.sl-cabin:not([hidden])){gap:.45em}
+.cockpit #phone-qsecondary{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cockpit #phone-qswitch{flex-shrink:0}
+.cockpit .flight-pages .resume-page{color:var(--accent);border:1px solid var(--accent)}
+@container(max-width:780px) and (min-aspect-ratio:6/5){
+ .cockpit .switch-nav:has(.sl-cabin) button{padding-inline:.45em}
+ .cockpit .sl-cabin span{display:none}
+}
+@container(max-width:360px){.cockpit .sl-cabin span{display:none}}
+.walk-locating{display:grid;gap:.6em;justify-items:center;color:var(--soft);font-size:1em}
+.walk-locating b{font-size:1.3em;color:var(--accent)}
+.walk-locating:before{content:"";width:2.7em;height:2.7em;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle,var(--accent) 9%,transparent 11% 44%,var(--line) 46% 47%,transparent 48%)}

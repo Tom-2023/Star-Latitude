@@ -13,10 +13,11 @@
  <p id="sub" role="status"></p>
  <div id="trust" hidden>
   <div class="consent-head"><b id="trustState"></b><button type="button" id="forget" hidden></button></div>
-  <div id="periods" role="group" aria-label="触控授权 / Touch access">
-   <button id="touch" type="button" role="switch" aria-checked="false"><span></span></button>
-   <button id="remember" type="button" role="switch" aria-checked="false"><span></span></button>
-   <button id="always" type="button" role="switch" aria-checked="false"><span></span></button>
+  <div id="periods" role="radiogroup" aria-label="触控授权 / Touch access">
+   <button id="readOnly" type="button" role="radio" aria-checked="false"><span></span></button>
+   <button id="touch" type="button" role="radio" aria-checked="false"><span></span></button>
+   <button id="remember" type="button" role="radio" aria-checked="false"><span></span></button>
+   <button id="always" type="button" role="radio" aria-checked="false"><span></span></button>
   </div>
  </div>
  <div id="picker"><label for="network" id="net-title">电脑网络</label><select id="network"></select></div>

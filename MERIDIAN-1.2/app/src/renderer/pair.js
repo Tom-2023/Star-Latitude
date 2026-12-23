@@ -3,6 +3,20 @@
 (()=>{
  const $=id=>document.getElementById(id),t=(zh,en)=>window.StarDisplay?.en?en:zh;
  let last={},interval,scale=1;
+ // A selection is only a proposal. Never grant access on render, on scan,
+ // on a late identity event, on X/Escape or on opening the other slot.
+ const picks=new Map();
+ const slot=v=>v.selected??0;
+ const access=v=>v.touch?(v.permanent?'always':v.remembered?'remember':'touch'):'readOnly';
+ function choice(v){
+  const draft=picks.get(slot(v));
+  if(draft&&draft.sequence===v.sequence){
+   if(!v.verified&&['always','remember'].includes(draft.key))return 'readOnly';
+   return draft.key;
+  }
+  return v.touch||!v.verified||v.declined||v.touchIssue?access(v):'always';
+ }
+ function pick(key){picks.set(slot(last),{key,sequence:last.sequence});render(last)}
  function stamp(data){
   const qr=$('dial'),g=qr.getContext('2d');
   const size=data.length,ratio=devicePixelRatio*scale,unit=Math.max(1,Math.floor(255*ratio/(size+8)));
@@ -38,32 +52,41 @@
   $('brand').hidden=window.StarDisplay?.en;$('mode').textContent=v.demo?'MOBILE   /   DEMO':'MOBILE   /   LIVE';
   $('headline').textContent=title;$('eyebrow').textContent=type;$('sub').textContent=detail;
   const can=on&&v.canTouch&&!v.demo,known=can&&v.verified;
-  $('trust').hidden=!can&&!(v.savedTouch&&!v.demo&&!valid);
+  $('trust').hidden=!can&&!((v.savedTouch||v.revokePending)&&!v.demo&&!valid);
   $('periods').hidden=!can;
-  $('trustState').textContent=can&&v.touch?t('触控已开启','Control enabled'):t('触控 · 只读','Controls · Read only');
-  $('forget').hidden=!v.savedTouch&&!v.touch;
-  $('forget').textContent=v.savedTouch&&!v.remembered?t('撤销已存授权','Forget saved device'):t('撤销授权','Revoke access');
-  for(const [key,active,text] of [
-   ['touch',v.touch&&!v.remembered,t('仅本次','This pairing')],
-   ['remember',v.remembered&&!v.permanent,t('30 天','30 days')],
-   ['always',v.permanent,t('始终允许这台设备','Always allow this device')]
+  const period=choice(v),pending=can&&period!==access(v);
+  $('trustState').textContent=pending?t('触控授权 · 点完成后生效','Control · Apply with Done'):can&&v.touch?t('触控已开启','Control enabled'):t('触控 · 只读','Controls · Read only');
+  $('forget').hidden=!v.savedTouch&&!v.touch&&!v.revokePending;
+  $('forget').textContent=v.revokePending?t('重试撤销','Retry revoke'):v.savedTouch&&!v.remembered?t('撤销已存授权','Forget saved device'):t('撤销授权','Revoke access');
+  for(const [key,text] of [
+   ['readOnly',t('只读','Read only')],['touch',t('仅本次','Once')],
+   ['remember',t('30 天','30 days')],['always',t('始终允许','Always')]
   ]){
-   $(key).disabled=key!=='touch'&&!known;
-   $(key).setAttribute('aria-checked',String(!!active));
+   $(key).disabled=!can||(['remember','always'].includes(key)&&!known);
+   $(key).setAttribute('aria-checked',String(key===period));
+   $(key).tabIndex=key===period?0:-1;
    $(key).querySelector('span').textContent=text;
   }
   if(known)$('sub').textContent=v.permanent?t('身份验证通过后自动允许。可在这里撤销。','Verified reconnects are allowed until revoked.'):v.remembered?t('30 天内重新验证通过即可触控。','Verified reconnects are allowed for 30 days.'):v.savedTouch?t('记住这台设备会替换此位置的旧授权。','Remembering this device replaces the old grant.'):t('选择触控有效期。两台设备分别授权。','Choose touch access for this device only.');
   if(can&&!known)$('sub').textContent=t('验证设备后可记住授权。当前可选「仅本次」。','Only this pairing is available until device verification.');
+  if(pending)$('sub').textContent=({
+   always:v.savedTouch&&!v.remembered?t('点「完成」替换此位置的旧授权。此设备验证通过后可一直触控，直到撤销。','Done replaces the old device. Verified reconnects can control until revoked.'):t('点「完成」后始终允许这台设备触控。重连时验证身份，可随时撤销。','Done allows this device to control after each identity check until revoked.'),
+   remember:t('点「完成」后授权这台设备 30 天。可随时撤销。','Done allows verified reconnects for 30 days. Revoke at any time.'),
+   touch:t('仅本次允许触控。重新配对需再次授权。','Allow control this time. A new pairing requires approval.'),
+   readOnly:t('点「完成」后只显示仪表，撤销这台设备的触控。','Done revokes control for this device. Displays stay connected.')
+  })[period];
   const list=v.choices||[];
   $('network').replaceChildren(...(list.length?list:[{name:t('等待网络','Waiting for network'),address:''}]).map(n=>new Option(n.name+'   '+n.address,n.address)));
   $('network').value=v.current||'';$('network').disabled=list.length<2||!!v.known||!!check;
   $('net-title').textContent=t('电脑网络','Network');
-  $('detail').textContent=v.touchIssue?t('无法保存授权设置，请检查本机数据目录。','Unable to save. Check your local data folder.'):t('局域网传输未加密，仅限你信任的私人网络。','Unencrypted connection. Use a trusted private network.');
+  $('detail').textContent=v.revokePending?t('撤销未能写入磁盘，请点「重试撤销」。','Could not revoke on disk. Choose Retry revoke.'):v.touchIssue?t('无法保存授权设置，请检查本机数据目录。','Unable to save. Check your local data folder.'):t('局域网传输未加密，仅限你信任的私人网络。','Unencrypted connection. Use a trusted private network.');
   const btn=(id,show,zh,en)=>{$(id).hidden=!show;$(id).textContent=t(zh,en)};
   btn('reload',on,'刷新手机页面','Reload phone');
   btn('stop',true,'关闭此设备','Stop this device');
   btn('cancel',v.replacing&&!check,'取消更换','Cancel');
   btn('done',!check&&!valid,'完成','Done');
+  if(pending&&period==='always')$('done').textContent=t('完成 · 始终允许','Done · Always allow');
+  if(can&&!known&&period==='readOnly')$('done').textContent=t('完成 · 只读','Done · Read only');
   btn('refresh',!check,v.known&&!valid?'更换设备':'刷新配对码',v.known&&!valid?'Change device':'Refresh code');
   btn('reject',!!check,'拒绝','Reject');btn('approve',!!check,'确认连接','Approve');
   $('compare').hidden=!check;$('digits').textContent=check?v.compare:'';
@@ -81,15 +104,29 @@
  const act=(key,value)=>window.pairing.act(key,value,last.selected??0);
  for(const i of [0,1])$('role'+i).onclick=()=>act('slot',i);
  $('swap').onclick=()=>act('swap');
- for(const id of ['stop','cancel','reject','approve','done'])$(id).onclick=()=>act(id==='done'?'close':id,last.compare);
- for(const key of ['touch','remember','always'])$(key).onclick=()=>{
-  if(!last.canTouch||!last.active||last.demo||(key!=='touch'&&!last.verified))return;
-  act(key,{enable:$(key).getAttribute('aria-checked')!=='true',sequence:last.sequence});
+ for(const id of ['stop','cancel','reject','approve'])$(id).onclick=()=>act(id,last.compare);
+ $('done').onclick=()=>{
+  if(document.body.dataset.state!=='online'||!last.canTouch||last.demo)return act('close');
+  act('finish',{sequence:last.sequence,period:choice(last)});
+ };
+ for(const key of ['readOnly','touch','remember','always'])$(key).onclick=()=>{
+  if(!last.canTouch||!last.active||last.demo||$(key).disabled)return;
+  pick(key)
+ };
+ $('periods').onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  const options=[...$('periods').querySelectorAll('button:enabled')],i=options.indexOf(e.target);
+  if(i<0)return;
+  e.preventDefault();
+  const b=options[(i+options.length+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1))%options.length];
+  b.click();b.focus();
  };
  $('forget').onclick=()=>{
   if(last.demo)return;
+  // Revoke immediately. Done must not silently grant the just-revoked slot.
+  picks.set(slot(last),{key:'readOnly',sequence:last.sequence});
   if(last.touch)act('touch',{enable:false,sequence:last.sequence});
-  if(last.savedTouch&&!last.remembered)act('forget',last.sequence);
+  if(last.savedTouch&&!last.remembered||last.revokePending)act('forget',last.sequence);
  };
  $('reload').onclick=()=>{if(last.active)act('reload',last.sequence)};
  $('refresh').onclick=()=>act(last.known?'replace':'refresh');

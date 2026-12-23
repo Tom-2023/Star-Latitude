@@ -23,7 +23,8 @@ const readDisplay=()=>{
  const native=app.isReady()?(app.getPreferredSystemLanguages()[0]||app.getLocale()):'zh'
  const en=settings.language==='en'||(settings.language!=='zh'&&!/^zh/i.test(native))
  const n=settings.boot
- return {language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ const desktopPage=['quantum','cruise','combat','map'].includes(settings.desktopPage)?settings.desktopPage:'auto';
+ return {desktopPage,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
@@ -204,7 +205,13 @@ function changeTouch(enable,sequence,remember=false){
   touchIssue=true;emitTouch();return;
  }
  touchIssue=!(remember?touch.remember(session,enable===true,remember==='always'):touch.grant(session,enable===true));
- emitTouch()
+ emitTouch();return !touchIssue
+}
+function finish(value){
+ const s=bridge?.session;
+ if(!s||demo||!bridge.active||bridge.ticket()?.replacement||value?.sequence!==pairSequence)return false;
+ touchIssue=!touch.confirm(s,value.period);
+ emitTouch();return !touchIssue;
 }
 function forgetTouch(){
  touchIssue=!touch.forget();emitTouch()
@@ -285,7 +292,7 @@ async function bindPhone(value,force=false){
   choices:choices.map(({address,name})=>({address,name})),current:bridge?.net?.address,
   address:bridge?.origin||'',active:!!bridge?.active,known:!!bridge?.session,
   canTouch:!!bridge?.active&&!demo,touch:!!phoneEnabled()&&!demo,sequence:pairSequence,
-  verified:!!bridge?.session?.verified,remembered:touch.matches(bridge?.session),permanent:touch.matches(bridge?.session)&&touch.permanent(),savedTouch:touch.exists(),touchIssue,
+  declined:touch.declined(bridge?.session),verified:!!bridge?.session?.verified,remembered:touch.matches(bridge?.session),permanent:touch.matches(bridge?.session)&&touch.permanent(),savedTouch:touch.exists(),revokePending:touch.revokePending,touchIssue:touchIssue||touch.revokePending,
   compare:bridge?.approval?.code,compareUntil:bridge?.approval?.until,replacing:!!ticket?.replacement,expires:ticket?.until,modules:ticket?.modules,error:lanError,steady,demo
   }
  }
@@ -303,7 +310,7 @@ async function bindPhone(value,force=false){
     if(network){adapter=network.name;persist();bindPhone(value,true)}
    }
  }
- return {get host(){return bridge},get enabled(){return phoneEnabled()},unit,info,act,stop,touch,cancelInvite,
+ return {get host(){return bridge},get enabled(){return phoneEnabled()},unit,info,act,stop,touch,cancelInvite,finish,
    open:()=>bindPhone(bridge?.net?.address),reloadPhone,forgetTouch,grant:changeTouch};
 }
 const slots=[makeSlot(0),makeSlot(1)];
@@ -508,7 +515,7 @@ function place(force=false){
      const clamp=()=>{if(w===win&&alive(w)&&target&&!closing&&!w.isMinimized())fitted(w)};
      w.on('resized',clamp);w.on('moved',clamp);
    }else if(!hidden)w.showInactive();
-   send('control',{visible:localVisible(),steady});sync();
+   send('control',{visible:localVisible(),steady,displayPrefs});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
  }).catch(()=>{if(w===win){dialog.showErrorBox(name,tr('找不到仪表文件。请先完整解压，再运行启动脚本。','Panel files missing. Extract the complete package.'));if(host)switchDisplay('dual');else app.quit()}})
 }
@@ -542,7 +549,7 @@ else{
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
   const checkPrefs=()=>{
-   const next=readDisplay();if(next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
+   const next=readDisplay();if(next.desktopPage===displayPrefs.desktopPage&&next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
    displayPrefs=next;updateTray()
    for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
    publishBoth('display-prefs',displayPrefs)
@@ -554,6 +561,10 @@ else{
    if(!mobile||!alive(pairWindow)||e.sender!==pairWindow.webContents||!e.senderFrame||e.senderFrame.parent!==null)return;
    if(slot!==selected)return;
    if(action==='close'){pairWindow.close();return}
+   if(action==='finish'){
+    if(currentSlot().finish(value))pairWindow.close();else pushPair();
+    return;
+   }
    if(action==='slot'){
     if((value!==0&&value!==1)||value===selected)return;
     currentSlot().cancelInvite();selected=value;pushPair();currentSlot().open();return

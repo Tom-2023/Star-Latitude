@@ -77,7 +77,7 @@ const FlightDeck=(()=>{
  pad.querySelector('[data-close]').onclick=()=>show(false);
  pad.onclick=e=>{if(e.target===pad)show(false)};
  document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
- pad.querySelector('.sl-crew-show').onclick=()=>{show(false);window.ShipAtlas?.open(source?.ship,{map:source?.location?.map})};
+ pad.querySelector('.sl-crew-show').onclick=()=>{show(false);window.ShipAtlas?.open(source?.ship,{map:source?.location?.map,fromHelm:true})};
  const ground=pad.querySelector('.ground-help');
  ground.textContent='地勤指引　↗';ground.hidden=true;
  ground.onclick=()=>{show(false);document.dispatchEvent(new Event('sl-ground-guide'))};

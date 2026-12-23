@@ -471,7 +471,7 @@ const Cockpit=(()=>{
    if(window.ShipAtlas){
     const open=document.createElement('button');
     open.type='button';open.className='sl-from-helm';open.textContent=en?'Decks & weapons  ↗':'舰内导览与武备  ↗';
-    open.onclick=()=>{identity.close();window.ShipAtlas.open(s,{map:last?.location?.map})};
+    open.onclick=()=>{identity.close();window.ShipAtlas.open(s,{map:last?.location?.map,fromHelm:true})};
     identity.body.append(open)
    }
    identity.panel.hidden=false;identity.panel.querySelector('button').focus({preventScroll:true})
@@ -553,10 +553,20 @@ const Cockpit=(()=>{
     if(node.scrollWidth<=w+1)break;
    }
   }
-  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{lastRoute='';if(last?.quantum?.state==='TRAVELING')routeLabel(last.quantum)}).observe(nodes.destination.parentElement);
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{lastRoute='';if(!nodes.quantum.hidden)routeLabel(last?.quantum)}).observe(nodes.destination.parentElement);
   function setQuantum(q){
    const time=which==='time';
    routeLabel(q);
+   if(q?.state!=='TRAVELING'){
+    set('qtitle',english()?'Quantum navigation':'量子导航待命');
+    set('qenglish','QUANTUM NAVIGATION · STANDBY');
+    set('qvalue','—');set('qunit','');
+    set('qsecondary',english()?'Waiting for travel':'等待进入量子航行');
+    nodes.qvalue.classList.remove('long');
+    nodes.qswitch.disabled=true;set('qswitch','待命 / IDLE');
+    return;
+   }
+   nodes.qswitch.disabled=false;
    set('qtitle',time?'距量子结束还剩':'距目的地还剩');
    set('qenglish',time?'QUANTUM TRAVEL · TIME REMAINING':'QUANTUM TRAVEL · DISTANCE REMAINING');
    set('qvalue',time?eta(q.etaSeconds):gm(q.remainingM));
@@ -619,7 +629,7 @@ const Cockpit=(()=>{
   }
   function update(input,stale=false,still=false){
    steadyFrame=still;motion.steady(still);last=stale?null:input;
-   feet.update(last,stale);
+   feet.update(input,stale);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
    const mx=String(k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([m?.ship?.name,m?.ship?.nameEn,m?.ship?.className].join(' ')));
@@ -649,9 +659,6 @@ const Cockpit=(()=>{
    set('mode',mode);
    nodes.destination.onclick=()=>{nodes.map.setAttribute('data-pointer-open','');expanded.open(nodes.map)};
    if(host.dataset.phase!==mode)host.dataset.phase=mode;
-   hide('flight',travel);hide('quantum',!travel);hide('map',travel&&!desktop&&host.clientWidth>host.clientHeight);
-   host.classList.toggle('qt',travel);
-   if(travel){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
    {
     set('speed',num(f?.speedMps));
     nodes.speed.classList.toggle('long',nodes.speed.textContent.length>3);
@@ -676,7 +683,7 @@ const Cockpit=(()=>{
     hide('faces',!labels.length);
    }
    const s=SectorChart.get(m?.location),map=s.map;
-   expanded.update(s,k,!m||FlightStatus.threat(m)||m.defense?.hull<=10&&m.defense?.hull!=null||travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3);
+   const urgent=!!ship&&(FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10||travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3);
    const nearest=map.level==='site'||!!map.site;
    const surface=nearest&&(m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||m?.flags?.landed||map.site==='Area18'&&Number.isFinite(f?.altitude)&&f?.radarAltitude<=5000);
    const quiet=!!(still||matchesMotion?.matches||!m||!ship||FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10);
@@ -715,7 +722,13 @@ const Cockpit=(()=>{
    const task=!!objective&&!travel&&!!(local||m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||!ship);
    hide('objective',!task);
    if(task)set('objective','◇  任务 / OBJ   '+String(objective).slice(0,140));
-   pages.update(m,travel,combat);
+   const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto');
+   host.classList.toggle('qt',showQt);
+   if(showQt){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
+   const pin=host.dataset.pin;
+   expanded.update(s,k,!ship||urgent,pin==='map'?nodes.map:null,pages.unpinMap);
+   if(pin==='quantum')set('mode','量子导航 / QNAV');
+   if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
     if(k==='drak'&&!scene)nodes.orbits.firstElementChild?.animate?.([{clipPath:'inset(0 0 93% 0)',opacity:.66},{clipPath:'inset(0)',opacity:1}],{duration:470,easing:'cubic-bezier(.2,.7,.23,1)'});
     else SectorChart.unfoldMini(nodes.orbits,k,0,k==='drak'?520:k==='orig'?1700:k==='gama'?1550:1380);
@@ -723,7 +736,7 @@ const Cockpit=(()=>{
    damageFeedback(m,ship,faces,still,travel);
    service(m?.location?.service,ship);
    ports.update(m,travel,combat);
-   cash.update(m,combat||!ship||travel&&m.quantum.etaSeconds<=3);
+   cash.update(m,combat||!ship||urgent);
    if(!['home','work'].includes(host.dataset.page))set('mode',({flight:'飞行 / FLT',combat:'战斗 / SCM',cargo:'货运 / CARGO',work:'作业 / OPS'})[host.dataset.page]||mode);
    const stats=Number.isFinite(m?.telemetry?.serverFps)&&Number.isFinite(m?.telemetry?.ping);
    const z=m?.context?.armistice;

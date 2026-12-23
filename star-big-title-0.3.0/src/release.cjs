@@ -261,6 +261,12 @@ function create() {
     log:code=>support.mark(code),enabled:()=>approved||!suite.read().first,
     busy:()=>phase==='connected'||require('./game-window.cjs').gameRunning()
   })
+  if(!selfCheck){
+    const stopUpdates=require('./update-manager.cjs').watchReleases({
+      updates,canCheck:()=>approved&&!quitting,power:require('electron').powerMonitor
+    })
+    app.once('before-quit',stopUpdates)
+  }
   const {net,session}=require('electron')
   siteLibrary=require('./site-library.cjs').create({
     dir,apply:places.index,
@@ -288,7 +294,7 @@ function create() {
   handle('update-seen',key=>updates.seen(key))
   handle('update-check',()=>updates.check())
   handle('update-policy',allow=>approved?updates.policy(allow):updates.read())
-  handle('update-install',()=>approved?updates.install(prefs.value.ui==='zh'):false)
+  handle('update-install',(channel,tag)=>approved&&typeof tag==='string'?updates.install(prefs.value.ui==='zh',channel,tag):false)
   handle('settings-ready',()=>{
     if(cashBook)updates.shown()
     if(selfCheck){

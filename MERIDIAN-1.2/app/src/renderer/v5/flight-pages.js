@@ -13,6 +13,28 @@ const FlightPages=(()=>{
   const rail=document.createElement('div');rail.className='side-instrument';
   const bar=document.createElement('div');bar.className='switch-nav';
   bar.innerHTML='<b class="section-name"></b><button data-view="nav">导航 <small>NAV</small></button><button data-view="power">系统 <small>SYS</small></button>';
+  // Reuse the NAV/SYS rail so maker-specific stagger, scan and press feedback
+  // apply to this local-only action. It never reaches the game control IPC.
+  const cabinKeys=[];
+  function cabinButton(){
+   const b=document.createElement('button');
+   b.type='button';b.className='sl-cabin';b.dataset.cabin='';
+   b.setAttribute('aria-haspopup','dialog');
+   b.title=window.StarDisplay?.en?'Ship decks and loadout':'舰船舱图与武备';
+   b.setAttribute('aria-label',b.title);
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.65"><path d="M2 9 12 3l10 6-10 5.6zM2 13l10 5.5L22 13M2 17l10 5 10-5"/></svg><span>'+(window.StarDisplay?.en?'Deck':'舱图')+'</span>';
+   b.onclick=()=>{
+    if(b.disabled||!lastModel?.flags?.hasVehicle||!lastModel.ship)return;
+    showTabs(false);
+    window.ShipAtlas?.open(lastModel.ship,{map:lastModel.location?.map,demo:lastModel.source==='demo',fromHelm:true});
+   };
+   cabinKeys.push(b);
+   return b;
+  }
+  if(!desktop||host.id==='phone-dashboard'){
+   bar.insertBefore(cabinButton(),bar.querySelector('[data-view]'));
+   if(!desktop)n.qswitch.after(cabinButton());
+  }
   const forecast=document.createElement('div');forecast.className='solar-read';
   const power=document.createElement('div');power.className='power-board';
   power.innerHTML='<div class="power-grid">'+Object.entries(primary).map(([k,a])=>'<button data-circuit="'+k+'"><span>'+a[0]+' <small>'+a[1]+'</small></span><strong>—</strong><i></i></button>').join('')+'</div><div class="feed-bus"><i></i><small>系统状态　SYSTEMS</small><i></i></div><div class="circuit-leds">'+Object.entries(secondary).map(([k,a])=>'<div data-led="'+k+'"><i></i><span>'+a[0]+'</span><small>'+a[1]+'</small></div>').join('')+'</div>';
@@ -44,7 +66,9 @@ const FlightPages=(()=>{
   for(const b of shortcuts){FlightDeck.guardGesture(b,b.dataset.circuit);b.onclick=()=>FlightDeck.press(b.dataset.circuit)}
   const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
   let page='home',side='nav',phase='',lastModel=null,drag=null,signature='',shown='',instrument='';
+  let previousPin='auto',override=false;
   const view=(p,manual=true)=>{
+   if(manual&&previousPin!=='auto')override=true;
    if(!pages.includes(p)&&p!=='work')return;
    showTabs(false);page=p;side=p==='combat'||p==='flight'?'power':'nav';
    if(manual)render();
@@ -53,6 +77,10 @@ const FlightPages=(()=>{
   const work=document.createElement('button');work.dataset.page='work';work.hidden=true;tabs.append(work);
   const station=bar.appendChild(document.createElement('button'));station.className='ops-reopen';station.hidden=true;station.onclick=()=>view('work');
   for(const b of tabs.children)b.onclick=()=>view(b.dataset.page);
+  const resume=document.createElement('button');
+  resume.className='resume-page';resume.hidden=true;
+  resume.onclick=()=>{override=false;phase='';showTabs(false);render()};
+  if(desktop)tabs.append(resume);
   for(const b of bar.querySelectorAll('button[data-view]'))b.onclick=()=>{side=b.dataset.view;render()};
   if(!desktop){
    host.addEventListener('touchstart',e=>{
@@ -107,7 +135,7 @@ const FlightPages=(()=>{
    write(cargo.querySelector('.cargo-job span'),c.objective||'目标未提供 / NO OBJECTIVE');
    write(cargo.querySelector('.cargo-stop'),m?.quantum?.dest?'量子 / QT   '+m.quantum.dest:'任务详情 / DETAILS  ↗');
   }
-  function update(m,travel,fight){
+  function update(m,travel,fight,pin='auto'){
    const working=['SALVAGE','MINING'].includes(m?.context?.op)&&!travel&&!FlightStatus.threat(m);
    const next=!m?.flags?.hasVehicle?'none':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':m?.context?.op==='QUANTUM_NAVIGATION'?'route':'cruise';
    const identity=[m?.ship?.name,m?.ship?.nameEn,m?.ship?.role,m?.ship?.nameZh].join(' ');
@@ -117,19 +145,31 @@ const FlightPages=(()=>{
    if(capable)write(work,native==='MINING'?'采矿 MINING':'打捞 SALVAGE');
    if(working){write(work,next==='MINING'?'采矿 MINING':'打捞 SALVAGE');write(station,work.textContent)}
    if(!capable&&page==='work')view('home',false);
-   if(next!==phase){
-    if(working)view('work',false);
-    else if(next==='combat')view('combat',false);
-    else if(next==='qt'||next==='none'||phase==='combat'&&page==='combat')view('home',false);
-    else if(next==='cruise'||next==='route'||next==='preflight')view('home',false);
-    phase=next;
+   const requested=desktop&&m?.flags?.hasVehicle?pin:'auto';
+   const changed=next!==phase||requested!==previousPin;
+   if(changed)override=false;
+   const fixed=override?'auto':requested;
+   if(changed){
+    if(fixed!=='auto')view(fixed==='combat'?'combat':'home',false);
+    else if(working)view('work',false);
+    else view(next==='combat'?'combat':'home',false);
+    phase=next;previousPin=requested;
+   }
+   host.dataset.pin=fixed;
+   resume.hidden=requested==='auto';
+   if(!resume.hidden)write(resume,window.StarDisplay?.en?'Pinned view':'常驻页');
+   const urgent=!!m&&(FlightStatus.threat(m)||(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)||
+     (travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3));
+   for(const key of cabinKeys){
+    key.hidden=!m?.flags?.hasVehicle||!m.ship||!window.ShipAtlas||(key.parentElement!==bar&&host.clientWidth<=host.clientHeight);
+    key.disabled=urgent;
    }
    if(m?.source==='demo'&&m.demoRun!==lastModel?.demoRun&&m.demoPage)view(m.demoPage,false);
    if(page!=='cargo'||lastModel?.contract?.title!==m?.contract?.title)detail.close();
    lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native);host.dataset.page=page;host.dataset.view=side;
    for(const b of tabs.children)b.setAttribute('aria-current',String(b.dataset.page===page));
-   for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.view===side));
-   const inQ=travel&&page==='home';
+   for(const b of bar.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===side));
+   const inQ=(fixed==='quantum'||fixed==='auto'&&travel)&&page==='home';
    rail.hidden=onDuty||inQ&&!desktop&&host.clientWidth>host.clientHeight;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
    n.map.hidden=side!=='nav';power.hidden=side==='nav';combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
@@ -168,7 +208,7 @@ const FlightPages=(()=>{
    }
    return inQ;
   }
-  return {update};
+  return {update,unpinMap(){if(previousPin==='map')override=true}};
  }
  return {mount,phases};
 })();

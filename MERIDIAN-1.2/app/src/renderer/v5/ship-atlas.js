@@ -40,7 +40,7 @@ const ShipAtlas=(()=>{
    const [op,arg]=b.dataset.sl.split(':');
    if(op==='arms'&&view&&SLArms.resolve(view)){anchor=arg||'';mode='arms';draw();return}
    if(op==='close'&&mode==='arms'&&arms?.back())return;
-   if(op==='close'){if(mode==='plan'||!current)close();else{mode='plan';draw()}return}
+   if(op==='close'){if(mode==='plan'||!current){const walk=host.dataset.fromSeat==='true';close();if(walk&&typeof Cockpit!=='undefined')Cockpit.motion?.page(document.querySelector('.ground-nav:not([hidden]) .walk-frame'))}else{mode='plan';draw()}return}
    if(op==='pick'){mode='pick';draw();host.querySelector('.sl-query')?.focus({preventScroll:true});return}
    if(op==='ward'&&view?.kit==='medical'&&['0','2','3'].includes(arg)){
     const fitted={...load(current),portTier:Number(arg)};
@@ -125,10 +125,12 @@ const ShipAtlas=(()=>{
   if(host.hidden)restore=document.activeElement;
   host.hidden=false;
   host.dataset.fromSeat=String(!!opts.fromSeat);
+  host.dataset.fromHelm=String(!!opts.fromHelm);
   host.dataset.persistent=String(!!opts.persistent);host.dataset.demo=String(!!opts.demo);
   if(opts.map)liveMap=opts.map;
-  const s=use(ship)||use(last)||current;
-  if(s)choose(s,{...(s.id===last?.id?activeKit:{}),...D.configuration(ship)},opts.config);else{mode='pick';draw()}
+  const s=ship?use(ship):(use(last)||current);
+  if(s)choose(s,{...(s.id===last?.id?activeKit:{}),...D.configuration(ship)},opts.config);else{current=null;view=null;mode='pick';draw()}
+  if((opts.fromHelm||opts.manual)&&typeof Cockpit!=='undefined')Cockpit.motion?.page(host.firstElementChild);
   if(!opts.fromSeat)host.focus({preventScroll:true});
  }
  function close(){
@@ -138,9 +140,13 @@ const ShipAtlas=(()=>{
   host.querySelector('.ds-plot')?.__slDispose?.();
   host.hidden=true;host.replaceChildren();mode='plan';
   if(host.dataset.fromSeat!=='true'&&restore?.isConnected)restore.focus?.({preventScroll:true});
-  delete host.dataset.fromSeat
+  if(host.dataset.fromHelm==='true'&&typeof Cockpit!=='undefined')Cockpit.motion?.page(document.querySelector('.cockpit:not([hidden]) .main-instruments'));
+  delete host.dataset.fromSeat;delete host.dataset.fromHelm
  }
  function observe(m,stale){
+  // A brief link hold is not an exit. The deck sheet contains only static
+  // references. A disconnected session receives null and is cleared below.
+  if(stale&&m?.flags?.onFoot&&!m.flags.hasVehicle&&host?.dataset.fromSeat==='true')return;
   if(stale||!m){last=null;liveMap=null;activeKit={};if(host?.dataset.persistent!=='true')close();return}
   liveMap=m.location?.map;
   if(m.flags?.hasVehicle&&m.ship){
@@ -153,7 +159,13 @@ const ShipAtlas=(()=>{
     choose(found,kit);
    }
   }
-  if(host&&!host.hidden&&host.dataset.persistent!=='true'&&(m.quantum?.state==='TRAVELING'||m.context?.motion==='EVA'))close();
+  if(host&&!host.hidden&&host.dataset.persistent!=='true'){
+   const helm=host.dataset.fromHelm==='true',q=m.quantum;
+   const alert=(typeof FlightStatus!=='undefined'&&FlightStatus.threat(m))||
+    (Number.isFinite(m.defense?.hull)&&m.defense.hull<=10);
+   if(m.context?.motion==='EVA'||(q?.state==='TRAVELING'&&(!helm||Number.isFinite(q.etaSeconds)&&q.etaSeconds<=3))||
+      (helm&&(!m.flags?.hasVehicle||alert)))close();
+  }
  }
  function heading(){
   const showBack=mode!=='plan';
@@ -317,6 +329,7 @@ const ShipAtlas=(()=>{
  }
  return {open,close,observe,
   hasInterior(ship){const s=D.identify(ship);return !!(s&&s.kind==='ship'&&D.plans[s.base||s.id]&&!D.plans[s.base||s.id].cockpit)},
+  get fromHelm(){return !!host&&!host.hidden&&host.dataset.fromHelm==='true'},
   get fromSeat(){return !!host&&!host.hidden&&host.dataset.fromSeat==='true'},
   get visible(){return !!host&&!host.hidden}};
 })();

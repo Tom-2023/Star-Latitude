@@ -181,15 +181,23 @@ function classifyAlert(state, defense) {
     return { level: 0, text: '' };
 }
 
-// Only explicit room labels qualify. An orbital station or armistice zone
-// includes its hangars, so neither one alone means the pilot went outside.
+// Match specific public rooms or ground areas, innermost first. A whole
+// planet, station, atmosphere, armistice or "landed" flag is not a door event.
 function walkingArea(loc) {
     if (!Array.isArray(loc?.hierarchy)) return;
     for (let i=loc.hierarchy.length-1;i>=0;i--) {
         const p=loc.hierarchy[i];
-        const label=[p?.id,p?.displayName,p?.display_name].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
+        const labels=[p?.id,p?.displayName,p?.display_name,typeof p==='string'?p:null]
+            .filter(v=>typeof v==='string'&&v.trim())
+            .map(s=>s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim());
+        const label=labels.join(' ');
+        // A hangar lobby is the public side. The actual hangar and its lift
+        // alone do not confirm leaving, even with the hangar doors open.
+        if (/\bhangar lobby\b|机库大厅/i.test(label)) return 'public';
         if (/\b(?:hangars?|landing bays?|landing pads?)\b|机库|停机坪/i.test(label)) return 'hangar';
-        if (/\b(?:main (?:hall|lobby)|concourse|galleria|food court|commons|plaza|habitation lobby|tram (?:platform|station)|metro (?:station|platform)|asop lobby|spaceport lobby|shopping district|promenade|transit hub|arrivals hall|departures hall)\b|主大厅|中央大厅|车站站台|商业街|购物区|候机大厅|航站楼大厅/i.test(label)) return 'public';
+        if (/\b(?:main (?:hall|lobby|concourse)|concourse|galleria|food court|commons|plaza|habitation (?:lobby|area)|(?:tram|metro|train|shuttle|transit) (?:platform|station|stop)|asop (?:lobby|terminals?)|fleet manager|spaceport lobby|shopping (?:district|area)|promenade|transit hub|arrivals hall|departures hall|grand barter|refinery deck|cargo cent(?:er|re)|contested zone)\b|主大厅|中央大厅|主厅|车站站台|列车站台|穿梭艇站|商业街|购物区|候机大厅|航站楼大厅|大集市|取船终端|精炼甲板|货运中心|争夺区/i.test(label)) return 'public';
+        if (/\b(?:planet(?:ary)? surface|lunar surface|surface (?:entrance|access)|(?:outpost|bunker|facility|settlement) (?:interior|courtyard|entrance|lobby)|(?:cave|mine) entrance)\b|星球地表|行星表面|月球表面|地堡入口|地堡内部|前哨站内部|设施入口|矿洞入口/i.test(label)) return 'public';
+        if (labels.some(v=>/^(?:Lobby|Main Hall|ASOP|Arrival[s]?|Departure[s]?|Habs|Clinic|Hospital|Hospital Lobby|Admin Office|大厅|诊所|医院|行政中心|站台)$/i.test(v))) return 'public';
     }
 }
 function buildLiveModel(raw, nowMs = Date.now()) {

@@ -29,3 +29,20 @@ test('do not carry station history across travel, location, character or telemet
   const next=frame();ctx.update(next,6500);assert.equal(next.location.port,undefined)
  }
 });
+
+test('Walk cues distinguish public rooms and station exits from a cockpit, a hangar, an elevator or a station name',()=>{
+ const {walkingArea}=require(path.join(app,'src/telemetry/flight-model.cjs'))._internals;
+ const place=(...hierarchy)=>walkingArea({hierarchy});
+ for(const p of [null,station,'Nyx','Orison','Crusader','Elevator','人民服务站 阿尔法','Landing Gear','Engine Room','Bridge','主电梯','地下机房']){
+  assert.equal(place(p),undefined,String(p));
+ }
+ for(const p of ['Hangar_01','Hangar Elevator','Hangar Bay','Landing Pad','机库 02','停机坪']){
+  assert.equal(place({id:station},{displayName:p}),'hangar',p);
+ }
+ for(const p of ['MainLobby','Hangar_Lobby','Main Concourse','Food Court','星球地表','ASOP Terminal','Bunker_lobby','TramPlatform','公共区域_主大厅','行星表面','争夺区','机库大厅']){
+  assert.equal(place({id:station},{display_name:p}),'public',p);
+ }
+ assert.equal(place('Main Hall','Hangar 03'),'hangar');
+ assert.equal(place('Hangar 03',{displayName:'Main Hall'}),'public');
+ assert.equal(walkingArea({hierarchy:{}}),undefined);
+});

@@ -125,3 +125,24 @@ test('Network drop mid-ZIP discards partial GitHub bytes, but a local write fail
  await assert.rejects(e.download(r.manifest,d,()=>{},AbortSignal.abort()),{reason:'cancelled'})
  assert.ok(!calls.some(x=>x.startsWith(cnb)))
 })
+
+test('An explicit download route stays on that channel even after a failed transfer',async t=>{
+ const d=temp(t)
+ const {e,calls}=domestic({primary:()=>new Response(file)})
+ const m=(await e.check()).manifest
+ for(const channel of ['CNB','GitHub']){
+  calls.length=0
+  const out=path.join(d,channel+'.zip')
+  await e.download(m,out,undefined,undefined,channel)
+  assert.deepEqual(calls,[channel==='CNB'?cnb+'/download/'+tag+'/'+payload.asset:assetUrl(tag,payload.asset)])
+  assert.deepEqual(fs.readFileSync(out),file)
+ }
+ calls.length=0
+ await assert.rejects(e.download(m,path.join(d,'bad.zip'),undefined,undefined,'unknown'))
+ assert.deepEqual(calls,[])
+ const off=domestic(),via=(await off.e.check()).manifest
+ off.calls.length=0
+ await assert.rejects(off.e.download(via,path.join(d,'rejected.zip'),undefined,undefined,'GitHub'))
+ assert.ok(off.calls.length);assert.ok(off.calls.every(url=>url.startsWith('https://github.com/')))
+ assert.equal(fs.existsSync(path.join(d,'rejected.zip')),false)
+})

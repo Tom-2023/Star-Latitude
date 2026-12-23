@@ -23,7 +23,11 @@ function flash(msg){
 }
 function navigate(next){
  if(!nav.some(n=>n[0]===next))return
- if(page==='setup'&&next!=='setup')walkthrough?.leave()
+ if(page==='setup'&&next!=='setup'){
+  walkthrough?.leave()
+  // Let the connection shortcut focus the passphrase field before offering an update.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>up?.consider()))
+ }
  if(page==='titles'&&next!=='titles')previewStop(false)
  if(next==='setup')page==='setup'?walkthrough?.render():walkthrough?.open()
  page=next
@@ -142,9 +146,15 @@ function notice(){
  if(!showing)return
  const last=state.first?3:2, intro=$('intro')
  if(step===1){
-  intro.innerHTML='<small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
+  intro.innerHTML='<button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>02:21　/　BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
  }else if(step===2){
-  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。配对手机能看到相应数据，默认只读。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Your paired device receives display data and starts read-only. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需你启用动作并主动点击才会请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
+  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。验证设备后预选「始终允许」，点「完成」后才能触控。可选只读或随时撤销。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Verified devices preselect Always. Confirm with Done, select read-only, or revoke at any time. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需你启用动作并主动点击才会请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
+  if(state.first){
+   const note=document.createElement('div')
+   note.className='sl-first-game'
+   note.textContent=z('下一步会带你找到游戏里的「选项 → 通讯、面部捕捉、VR & 头瞄」，复制「游戏遥测访问口令」。无需填写端口。','Next, open Options → Comms, FOIP, VR & Head Tracking to copy Game Telemetry Passphrase. No port entry needed.')
+   intro.querySelector('.consent').before(note)
+  }
   $('decline').onclick=()=>api.quit()
  }else{
   const phrase=z('本软件完全免费','This software is free')
@@ -183,6 +193,9 @@ function onNotice(){
  }
 }
 function bootControls(){
+ const pinned=state.desktopPage||'auto'
+ for(const b of $('screenPage').querySelectorAll('[data-pin]'))b.setAttribute('aria-pressed',String(pinned===b.dataset.pin))
+ $('screenPageState').textContent=pinned==='auto'?z('跟随飞行状态','Follows flight mode'):z('锁定显示','Pinned')
  $('screenShift').selected=state.pixelShift!==false
  $('screenShift').ariaLabel=z('OLED 像素微移','OLED pixel shift')
  window.LatitudeShift.enable(state.pixelShift!==false)
@@ -201,7 +214,7 @@ function bootControls(){
  $('bootFine').hidden=!custom
  $('seconds').value=v>0?v:6;$('sec').textContent=$('seconds').value+' s'
  $('bootNote').textContent=v===-1?z('专属预设优先。其他舰船按机库级别与舰长取值，缺失时采用舰体尺寸。再次登上同型船时，相邻两次时长相差最多 2 秒。','Other ships use pad class and length, then hull size. Successive starts of the same model vary by at most 2 s.'):v===0?z('不播放动画，直接显示仪表。','Skip the animation and show instruments immediately.'):z('所有舰型固定为 '+v+' 秒。点画面或按 Esc 填满读条，保留收尾。','All ships use '+v+' s. Tap or press Esc to play the outro early.')
- $('pairHelp').textContent=z('手机默认只读。游戏开启 Game Telemetry Actions 后，在电脑配对页为每台设备单独选择「仅本次」「30 天」或「始终允许这台设备」。可随时撤销。','Phones start read-only. Enable Game Telemetry Actions in game. In Pairing choose access for this pairing, 30 days or always. Revoke at any time.')
+ $('pairHelp').textContent=z('在游戏中开启「游戏遥测操作」。新设备验证通过后预选「始终允许」，点「完成」生效。也可选只读、仅本次或 30 天，每台设备可单独撤销。','Enable Game Telemetry Actions in game. A verified new device preselects Always. Click Done to grant access, or choose read-only, Once or 30 days. Revoke per device.')
  $('ranges').innerHTML=[['极光','Aurora',3,4],['北极星 / 海盗船','Polaris / Corsair',4,5],['守护者 MX','Guardian MX',4.58,4.58],['起源 600i','Origin 600i',4.5,5.5],['伊德里斯 / 890','Idris / 890',6,8],['标枪','Javelin',8,10],['奥丁','Odin',10,15]].map(([a,b,l,h])=>'<div><span>'+z(a,b)+'</span><div><i style="width:'+h/15*100+'%;--low:'+l/h*100+'%"></i></div><b>'+l+(l===h?'':'–'+h)+' s</b></div>').join('')
 }
 let customBoot=false,previousBoot=-1
@@ -527,7 +540,7 @@ function wireAccount(){
   disarm()
   try{
    await navigator.clipboard.writeText(report)
-   if(v===current)status.textContent=(full?z('已复制明细','Copied details'):z('已复制变动汇总','Copied summary'))+z('，不含账号和余额。',' without the name or balance.')
+   if(v===current)status.textContent=(full?z('已复制明细','Copied details'):z('已复制变动汇总','Copied summary'))+z('到剪贴板，去群聊按 Ctrl + V 粘贴。不含账号和余额。',' to the clipboard. Paste with Ctrl + V. Name and balance omitted.')
   }catch{
    if(v!==current)return
    fallback.hidden=false;fallback.value=report;fallback.focus();fallback.select()
@@ -543,9 +556,10 @@ function wireAccount(){
  }
 }
 function init(){
- up=updates({api,z,flash})
+ up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
  wireAccount()
  const closeTip=()=>{apkTip=null;$('apk-release').hidden=true}
+ $('access-devices').onclick=()=>{navigate('setup');walkthrough.devices()}
  $('apk-later').onclick=closeTip
  $('apk-scan').onclick=()=>{closeTip();navigate('setup');void walkthrough.updateAndroid()}
  walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false})
@@ -576,6 +590,10 @@ function init(){
  $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',credits:'privacy'})[page]||'start';filter();navigate('guide')}
  wireReports()
  $('logs').onclick=async()=>{if(!(await api.logs()))flash(z('启动仪表后会创建本机日志目录。','Open the instruments once to create the log folder.'))}
+ $('screenPage').onclick=e=>{
+  const b=e.target.closest('button[data-pin]')
+  if(b&&b.dataset.pin!==state.desktopPage)prefs.change('desktopPage',b.dataset.pin)
+ }
  $('screenShift').addEventListener('change',()=>prefs.change('pixelShift',$('screenShift').selected))
  $('enableBoot').addEventListener('change',()=>{customBoot=false;prefs.change('boot',$('enableBoot').selected?previousBoot:0)})
  $('quickTiming').onchange=()=>{customBoot=$('quickTiming').value==='99';prefs.change('boot',customBoot?(state.boot>0?state.boot:6):Number($('quickTiming').value))}
@@ -608,5 +626,6 @@ export function present(next){
  if(showing&&translate)notice()
  if(!drag&&!activePreview)requestAnimationFrame(sizeEditor)
  bootControls()
+ up?.consider()
  if(first)requestAnimationFrame(()=>api.ready?.())
 }

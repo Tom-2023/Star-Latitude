@@ -1,18 +1,18 @@
 // Star Latitude. Topic, label, trigger, readings, use and limits in each locale.
 export const guide=[
   ["armory","炮位与武备预设","Guns and presets","舰内导览 → 武备，或点有编号的炮位","Deck guide → Guns, or a numbered gun station","在俯视图和纵剖图按颜色、编号找同一个挂点。M 是有人炮塔，R 是遥控炮塔，P 是机炮，D 是点防御。两张图的舰艏都朝左。可拖动、缩放和旋转，点空白处全屏。","Match colours and numbers between the top and side views. M identifies manned turrets, R remote turrets, P guns and D point defence. Both face left. Drag, zoom, rotate or tap the background to expand.","点每门炮看出厂型号、尺寸和峰值秒伤。按中文、英文、型号或中文拼音首字母搜索，点 A–Z 切换秒伤排序。默认改一门，勾选「同步本炮位同款」可一起更改。选择会保存在当前设备上。换第二艘同型号船前，先点「另存为」再改装。","Select a barrel to see its stock fit, calibre and peak DPS. Search by name, initials or model. Press A–Z to sort by DPS. Changes apply to one gun unless Match paired guns is checked. Save a copy before editing a second ship. Profiles are saved locally on this device.","按 5.0.0 版本资料筛选装件，专用挂点、套件与位置不明的组合单列。出厂配置与个人索赔后的实际装件可能不同。秒伤未扣除散热、供电、命中率和装甲。不会代替玩家购买、换装或操作武器。","Fit rules use the 5.0.0 reference build. Dedicated parts, kits and uncertain mount locations are qualified separately. A claimed ship can differ from stock. Peak damage excludes heat, power, accuracy and armour. This planner never buys, equips or fires a weapon."],
-  ["updates","版本与更新","Releases","连接页顶部 · 每次启动","Home · every launch","核对 GitHub 主分支的提交编号和正式发布版。源码有改动时可以查看更新记录，正式包通过校验后才可安装。GitHub 限流时先查正式发布页。直连失败时先查腾讯 CNB 的星纬发布页，无法获取时再尝试 GH-Proxy。可关闭自动切换。验证失败会停止安装。","The app checks the GitHub main commit and latest stable release. If rate limited, Releases are checked separately. Optional fallback tries the CNB mirror first, then GH-Proxy, for public releases only. Verification failure blocks installation.","点顶部版本号查看本版及历史公告。退出游戏后选择「更新并重启」。下载后依次核验发布清单签名、版本、长度、SHA-256 及解压文件。红点在点击相应条目后消失。","Select the version to see release history. After closing the game, select Update and restart. A signed manifest, version, length, SHA-256 and file inventory are required. Select each marked topic to clear its indicator.","请完整解压到独立、可写的目录。换版保留旧文件夹，若新程序未完成启动，自动恢复旧目录。手动回退时先退出托盘，再打开备份中的主程序。设置和账单共用本机用户目录。","Extract the full ZIP into a dedicated writable directory. Installation retains the previous folder and restores it if startup fails. For a manual rollback quit the tray app before starting the backup. Settings and history share the same local user profile."],
+  ["updates","版本与更新","Releases","连接页顶部 · 启动和运行中","Home · startup and while running","核对 GitHub 主分支的提交编号和正式发布版。源码有改动时可以查看更新记录，正式包通过校验后才可安装。GitHub 限流时先查正式发布页。直连失败时先查腾讯 CNB 的星纬发布页，无法获取时再尝试 GH-Proxy。可关闭自动切换。验证失败会停止安装。","The app checks the GitHub main commit and latest stable release. If rate limited, Releases are checked separately. Optional fallback tries the CNB mirror first, then GH-Proxy, for public releases only. Verification failure blocks installation.","点版本号查看功能视频及更新公告。每 30 分钟复查，有新版时显示变更。可稍后再装，或退出游戏后选自动、GitHub、国内 CNB，点「更新并重启」。下载后依次核验发布清单签名、版本、长度、SHA-256 及解压文件。红点在点击相应条目后消失。","Open the version to see the video and release history. The app checks every 30 minutes. Choose Later, or quit the game, select Auto, GitHub or CNB, then Update and restart. A signed manifest, version, length, SHA-256 and file inventory are required. Select each marked topic to clear its indicator.","请完整解压到独立、可写的目录。换版保留旧文件夹，若新程序未完成启动，自动恢复旧目录。手动回退时先退出托盘，再打开备份中的主程序。设置和账单共用本机用户目录。","Extract the full ZIP into a dedicated writable directory. Installation retains the previous folder and restores it if startup fails. For a manual rollback quit the tray app before starting the backup. Settings and history share the same local user profile."],
   ["clocks","天体时间表","Planetary time","地点大字 · 手机 · 电脑副屏","Arrivals · Phone · Side display","按天体自转周期、恒星方向和地表站点经纬度在本机计算当地时间。尼克斯一采用独立坐标基准，自转一周约 2 小时 29 分。","Local solar time uses rotation, the direction to the star and surface coordinates. Nyx I has its own reference frame and rotates in about 2 h 29 min.","程序运行时每 3 天检查 VerseTime 和 Quantum 的公开资料。关机错过时在下次启动补查。点上方「立即联网校对」可随时重查，成功后新标题和两块仪表共用新表。","Every three days while running, or on the next launch, check public VerseTime and Quantum references. Check online now updates arrivals and both displays without restarting.","只知道天体时显示参考时间。地表坐标明确时才计算日出、日落等时段。缺少可靠自转数据时，普通地点大字显示本机时间。地形阴影、天气和游戏版本变化会造成差异。","A body alone gives a reference time. Surface coordinates enable day phases. Without rotation data, regular location titles display PC TIME. Terrain, weather and patch changes can affect observations."],
-  ["balance","aUEC 历史与分享","aUEC history","电脑首页 · 步行与巡航","Home · walking and flight","每次连接期间记录本人余额变化，按角色隔离。全程不读取支付、商店或其他人的账户。","Balance changes are tracked per character while connected. No merchant, payment or party account access.","点服务器帧数或延迟切换余额，打开明细再查历史。主机退出游戏后仍可浏览本机记录，账单可按时段复制。","Tap FPS or ping for your balance, then Details and History. The PC can show past sessions offline. Copy summaries or individual changes by time range.","本机按角色加密保留最近 1000 笔。可选当日、最近 1、2、3、7 天或自选时间，分别复制明细与汇总。无法识别具体交易或离线收支，旧版未记录的流水无法补回。清空需在电脑二次确认。","The PC encrypts the latest 1,000 changes per character. Copy details or totals for today, the last 1, 2, 3 or 7 days, or a custom range. Purchases are not identified. Gaps and old unrecorded sessions cannot be reconstructed. Clearing history requires confirmation on the PC."],
+  ["balance","aUEC 历史与分享","aUEC history","电脑首页 · 步行与巡航","Home · walking and flight","每次连接期间记录本人余额变化，按角色隔离。全程不读取支付、商店或其他人的账户。","Balance changes are tracked per character while connected. No merchant, payment or party account access.","手机或副屏点服务器 FPS 或延迟 PING，再点余额旁的「明细」。点余额切回帧数。复制明细或变动汇总后到群聊粘贴，手机长按输入框，电脑按 Ctrl + V。可在「教程 → aUEC 账单」查看示例。","Tap server FPS or ping, then Details next to the balance. Tap the balance to restore network stats. Copy entries or totals to your clipboard, then paste in chat. See Tutorial → aUEC for examples.","本机按角色加密保留最近 1000 笔。可选当日、最近 1、2、3、7 天或自选时间，分别复制明细与汇总。无法识别具体交易或离线收支，旧版未记录的流水无法补回。清空需在电脑二次确认。","The PC encrypts the latest 1,000 changes per character. Copy details or totals for today, the last 1, 2, 3 or 7 days, or a custom range. Purchases are not identified. Gaps and old unrecorded sessions cannot be reconstructed. Clearing history requires confirmation on the PC."],
   ["feedback","问题反馈与性能采样","Diagnostics","电脑首页 · 提交日志","Home · Diagnostics","根据本次启动以来的星纬状态、回执和游戏日志中的已知事件生成摘要。仪表运行时记录帧率、延迟、遥测间隔及上下座时间点，缺少字段时留空。","Summarize this session’s app events, acknowledgements and recognized game log events. Active displays sample frame rate, ping, feed gaps and seat transitions when available.","点「提交日志」查看日志来源和时间，能重新查找或手选。展开「设备配置」可读取或手填，手机需本次同意。设备资料和采样明细只存于本机 ZIP。勾选确认后，浏览器才会打开 GitHub 摘要草稿，提交前可以再编辑。","Check the detected log and date, rescan or choose a file. Detect or edit optional hardware details. Mobile sharing needs approval each time. Devices and detailed samples stay in the local ZIP. Confirm the preview to open an editable GitHub issue draft.","帧率、延迟和遥测频率是不同的信号。数据缺失时无法仅凭卡顿判断原因。公开反馈不应附原始日志、配对码或口令。","Frame rate, ping and telemetry rate are different signals. Missing samples cannot diagnose a stall. Never post raw logs, pairing codes or passphrases publicly."],
   [
-   "interiors","舰内导览与离座","Deck guide and seat exit","离座后选图 · 可随时手动打开","Choose a guide after leaving a seat",
-   "进入控制面板或步行页，点「舰内」。银河支持医疗、货运与精炼示意。出现明确的型号标记时优先选对应模块，其余情况手选。医疗床区域可查看等级与复活范围资料。",
-   "Open Decks from the control panel or walking view. The Galaxy has medical, cargo and refinery references. Only an explicit variant can switch layouts automatically. Otherwise choose the module.",
+   "interiors","舰内导览与离座","Deck guide and seat exit","自动换图 · 右上角可切换","Automatic maps · switch at the top right",
+   "手机在导航旁点「舱图」，步行中点右上角的「舱图」。银河可看医疗、货运与精炼示意。只有收到明确的型号标记才自动选模块，否则可手选。点医疗床查看等级与复活范围资料。",
+   "Tap the deck icon beside NAV, or Decks at the top right on foot. Galaxy includes medical, cargo and refinery references. If the variant is unknown, select it manually. Tap a ward to inspect bed tiers and regeneration range.",
    "从尾部机库面向舰艏。银河医疗模块的两间 T1 靠近机库，医疗整备室在左侧，对面是卫生间。货运筛选同时标出两舷货格、中央货梯和机库货格。左舷三床暂按 T3、右舷三床暂按 T2 显示，依据是实拍床型，未读取实船等级。点击病房查看再生范围，点「病房校准」可调换左右等级。",
    "Face forward from the hangar. The T1 rooms are aft, with prep to port and the lavatory opposite. Cargo highlights both sides, the lift and the hangar grids. Bed design suggests T3 to port and T2 to starboard. Tap a ward for range or use Set tiers to change the reference on this device.",
-   "离座时请选择舰内或步行地图。游戏里可以看到舰船频道提示，当前官方接口没有提供可核对本人进出这艘船的对应事件。地图类型包括甲板、舱段、座舱与地面载具四类。未核实的舱壁和路线不作标注，部分特别版共用基础图。",
-   "A seat exit does not identify an airlock crossing. The feed does not give us a verified ship-channel boundary. Deck, cabin, cockpit and vehicle diagrams have different levels of detail. Editions can share a base arrangement. Interior walls and routes are not surveyed."
+   "离座后自动换图。多舱船先看舰内，确认已到大厅、站台或地表等区域再换步行图。单座战机在确认步行后直接看当地。可随时点「步行导航」或「舱图」。仅凭站名无法确认过门。部分特别版共用基础图，未核实的舱壁和路线不作标注。",
+   "On foot, walkable ships open their deck guide until a public area or the surface is confirmed. Cockpit-only craft go straight to the local map. Switch manually with On foot or Decks. A station name alone cannot confirm an exit. Some variants share a reference layout."
   ],
   [
    "geodb","本地站点资料","Local site index","点开星图搜索，或选天体后点地表站点","Search the map or select a body and open Surface sites",
@@ -29,8 +29,8 @@ export const guide=[
    "Choose your device in Tutorial. Use a browser or the Android app, or Safari on iOS. When the APK advances, Home offers a one-time update QR. Reopen it in Tutorial → Android. It expires in ten minutes or when leaving this step. Use a separate code for pairing.",
    "在配对窗口选 01 或 02，分别扫码。默认一台手机布局、一台副屏布局。互换布局只换画面，可单独断开。无需连接实体副屏。",
    "Select 01 or 02 and scan separately. One starts as a phone and one as a panel. Swap layouts without moving permissions. A physical second display is optional.",
-   "每台默认只读，需在电脑单独授权。验证后可选「仅本次」「30 天」或「始终允许这台设备」，在配对页撤销。iOS 从主屏幕打开再授权。重装或清除网站数据后需重新确认。局域网传输未加密，请勿分享二维码，也不要在公共网络配对。",
-   "Each device starts read-only. Grant control separately on the PC. Verified devices have session, 30-day or always access. Revoke it in Pairing. On iOS, authorize from the Home Screen. Re-authorize after reinstall or clearing site data. Local traffic is unencrypted. Keep codes private and use a trusted network."
+   "身份验证通过后默认勾选「始终允许」，在电脑点「完成」才会授权。也可选只读、仅本次或 30 天。两台设备独立设置，重连会重新核对身份。点「撤销授权」立即停止触控。iOS 请从主屏幕打开后再授权，清除网站数据后需重新确认。仅在可信的私人网络使用。",
+   "Always is preselected for a verified device. Press Done on the PC to allow control. You can choose read-only, Once or 30 days instead. Each slot checks identity on reconnect. Revoke in Pairing. Authorize iOS from the Home Screen. Use only on a trusted private LAN."
   ],
   [
   "oled",
@@ -51,12 +51,12 @@ export const guide=[
     "First connection",
     "打开实测或离线演示",
     "Start live or offline",
-    "在游戏设置将 Local Services Access 设为 Local Only，再开启 Game Telemetry。将 Game Telemetry Passphrase 粘贴到首页一次，标题与双屏共用。游戏需要保持前台才能显示地点标题。",
-    "Set Local Services Access to Local Only and enable Game Telemetry. Enter the Game Telemetry Passphrase once for all displays. Keep the game in the foreground to see arrival titles.",
-    "右侧屏和手机可分别开启，也能同时显示。手机连同一个可信 Wi-Fi，扫描电脑配对页，默认只读。点「演示」可以按功能、船厂和船型浏览，切换四种标题并拖动地图。演示里的按键只改变示例状态。",
-    "Start the right display and phone separately or together. Scan the pairing code on a trusted local Wi-Fi network. Paired phones start in view-only mode. In Demo, choose a chapter, manufacturer or ship, replay titles and move maps. Controls affect sample data only.",
-    "只用本机官方接口。要操作游戏，还需开启 Game Telemetry Actions，并在电脑配对页为对应设备选择触控时长。",
-    "The game connects locally. For controls, enable Game Telemetry Actions and choose touch access for each device in Pairing."
+    "游戏中按 Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP, VR & Head Tracking）。本地服务访问（Local Services Access）选仅本地（Local Only），游戏遥测（Game Telemetry）选是（Yes）。点游戏遥测访问口令（Game Telemetry Passphrase）复制，回星纬首页粘贴并点连接。127.0.0.1:2942 自动连接，无需填端口。重新生成会让旧口令失效。",
+    "Press Esc → Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only, Game Telemetry to Yes. Select Game Telemetry Passphrase to copy it, then paste it on Home and click Connect. The PC uses 127.0.0.1:2942 automatically. Regenerate invalidates the old passphrase.",
+    "右侧屏和手机可分别开启，也能同时显示。手机连同一个可信的局域网，扫码后在电脑核对设备。验证通过的新设备预选「始终允许」，点「完成」才授权。也可以选只读。演示里的按键只改变示例数据。",
+    "Run the secondary display and phone together or separately. Pair on a trusted LAN and check the device on the PC. New verified devices preselect Always. Press Done to grant access or choose read-only. Demo controls only change sample data.",
+    "游戏遥测操作（Game Telemetry Actions）只在需要操控时开启，并在电脑上点完成授权。游戏遥测调试信息（Game Telemetry Debug Info）用于显示帧率和延迟。",
+    "Enable Game Telemetry Actions for touch controls and click Done on the PC. Game Telemetry Debug Info provides server FPS and ping when available."
   ],
   [
     "title",
@@ -153,8 +153,8 @@ export const guide=[
     "Choose Cargo or tap network stats",
     "货运页列出能读到的追踪任务、目标和进度。船表写的是额定 SCU。当前已装货量无法确认时不做推算。申请装卸区与自动装卸货物是不同操作。",
     "Cargo shows available tracked contract, objective and progress. Rated SCU comes from the ship catalogue. Unknown loaded cargo stays unknown. A loading-area request does not arrange automatic loading.",
-    "在步行或非战斗页面点帧数或延迟，依次打开「明细」「历史记录」。退出游戏后可在电脑首页打开「aUEC 历史」。本机按角色加密保留最近 1000 笔，可按时间复制明细或汇总。按最近角色分开显示，可手动清空。",
-    "Tap FPS or ping outside combat, then Details and History. The desktop home page also offers aUEC history after leaving the game. The latest 1,000 changes per character are encrypted locally. Copy individual changes or totals by date. Only the current or most recent character is shown. You can clear the history.",
+    "手机或副屏点服务器 FPS 或延迟 PING，余额旁点「明细」。点余额切回网络读数。电脑首页可查最近 1000 笔历史。按日期复制明细或变动汇总后，去聊天框粘贴。教程里能预览两种格式。",
+    "Tap server FPS or ping, then Details next to the balance. Tap the balance to go back. The PC keeps the last 1,000 changes. Copy entries or totals by date, then paste into chat. Both formats are previewed in the tutorial.",
     "没有交易原因时只记录差额。断线前后不猜测消费项目，不会自动发送账单。调试统计需游戏开启并提供。",
     "When the reason is missing, only the delta is shown. Purchases are never inferred across reconnects. Reports are never sent automatically. Debug stats require game support."
   ],
@@ -190,8 +190,8 @@ export const guide=[
     "On foot and transit",
     "离座或确认步行",
     "Leaving a seat or walking",
-    "坐着时点船名 → 舰内导览与武备。多舱船离座后默认看舰内，点「步行导航」可主动切换。只有驾驶舱的船在确认步行后看当地地图。收到明确的公共大厅、站台等区域信号后才自动退出舰内图。只有站名或载具数据中断时不判定已经出机库。",
-    "Tap the ship name for decks and weapons. On standing, walkable ships open the deck guide. Use On foot to switch, or wait for a reported public area. Cockpit-only craft go straight to the local map. A station name or lost vehicle signal alone does not confirm leaving a hangar.",
+    "手机点导航栏的舱图图标，或点船名 → 舰内导览与武备。多舱船离座后默认看舰内，点「步行导航」可主动切换。只有驾驶舱的船在确认步行后看当地地图。收到明确的公共大厅、站台等区域信号后才自动退出舰内图。只有站名或载具数据中断时不判定已经出机库。",
+    "On a phone tap the deck icon beside NAV or open the guide from the ship name. On standing, walkable ships open the deck guide. Use On foot to switch, or wait for a reported public area. Cockpit-only craft go straight to the local map. A station name or lost vehicle signal alone does not confirm leaving a hangar.",
     "人物健康、口渴、饥饿和氧气按收到的字段显示。点表情动作后选择游戏提供的单项动作。日夜配色仅步行页生效，电脑时间 07:00–19:00 默认日间。",
     "Health, thirst, hunger and oxygen use received values. Choose single available emotes in the action menu. Only the on-foot page follows local day and night, with daylight from 07:00 to 19:00 on the PC.",
     "杰里科和九处焰联远程站只列站点资料。远程站 3-5 和红卡任务的主管站 3-5 分开查。已知站点间的路线属于示意指引。未提供室内坐标、列车秒数、肢体伤级或护甲阈值时不显示。",

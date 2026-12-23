@@ -107,3 +107,20 @@ test('engineering card uses the approved mirrored anchors and keeps manual edits
   assert.ok(ui.change('automatic'))
   assert.deepEqual(at(),[98,54,83,100])
 })
+
+test('Desktop pin persists across restarts and old, missing or invalid values start in automatic mode',t=>{
+ const {settings}=require('../src/latitude.cjs')
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'latitude-desktop-'))
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+ const open=()=>settings(dir,'zh-CN',preferences(dir,'zh-CN'))
+ assert.equal(open().read().desktopPage,'auto')
+ for(const page of ['quantum','cruise','combat','map','auto']){
+  assert.equal(open().change('desktopPage',page),true)
+  assert.equal(open().read().desktopPage,page)
+ }
+ assert.equal(open().change('desktopPage','preflight'),false)
+ const file=path.join(dir,'latitude.json')
+ for(const v of [{},{desktopPage:'landing'},{desktopPage:null}]){
+  fs.writeFileSync(file,JSON.stringify(v));assert.equal(open().read().desktopPage,'auto')
+ }
+})

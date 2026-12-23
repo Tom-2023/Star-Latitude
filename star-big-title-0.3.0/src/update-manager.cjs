@@ -68,7 +68,7 @@ function ready(boot){
   fs.writeFileSync(path.join(boot.dir,'healthy'),'1',{flag:'wx'});return true
  }catch{return false}
 }
-async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark}){
+async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,channel:requested}){
  // A separate, new sibling is required. Never rename an arbitrary directory,
  // a development checkout or the root of a drive.
  if(!source||identity(root)!==source||root===path.parse(root).root||!fs.lstatSync(root).isDirectory())flag('folder')
@@ -89,7 +89,7 @@ async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark}
    const cn=channel==='CNB'
    if(relay&&logged!==channel){mark(cn?'cnb-zip':'relay-zip');logged=channel}
    progress(cn?'cnb-download':relay?'relay-download':'downloading',p)
-  })
+  },undefined,requested)
   progress('verifying',100)
   if(busy())flag('game')
   fs.writeFileSync(worker,runner,{flag:'wx',mode:0o700})
@@ -152,21 +152,23 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
   .then(()=>{running=null;send();return frozen()})
   send();return running
  }
- async function install(zh){
+ async function install(zh,channel='auto',tag){
+  if(!['auto','GitHub','CNB'].includes(channel)||tag!==undefined&&tag!==info.manifest?.tag)return false
   if(!enabled()||!source||working||running||info.state!=='available'||!info.manifest)return false
   const manifest=info.manifest
   working=true;problem='';send()
   try{
    if(busy())flag('game')
    const v=manifest.version
+   const where=channel==='auto'?'':channel==='CNB'?(zh?'国内 CNB':'CNB'):'GitHub'
    const answer=await dialog.showMessageBox(window,{type:'question',defaultId:0,cancelId:0,
     buttons:zh?['稍后','更新并重启']:['Later','Update and restart'],
-    title:'Star Latitude',message:zh?'更新星纬至 '+v+'？':'Update Star Latitude to '+v+'?',
+    title:'Star Latitude',message:zh?(where?'从 '+where+' ':'')+'更新星纬至 '+v+'？':'Update Star Latitude to '+v+(where?' via '+where:'')+'?',
     detail:zh?'星纬会关闭并重启。已配对仪表将暂时断开。公开版使用文字厂标和可分发资料，旧版目录保留在旁边。':'Displays will disconnect during restart. Public builds include text badging and redistributable data. A backup remains alongside the app.'})
    if(answer.response!==1)return false
    if(busy())flag('game')
    mark('download')
-   await stageUpdate({root,source,engine,manifest,busy,mark,progress:(step,percent)=>{progress={step,percent};send()},exit:()=>app.quit()})
+   await stageUpdate({root,source,engine,manifest,busy,mark,channel,progress:(step,percent)=>{progress={step,percent};send()},exit:()=>app.quit()})
    return true
   }catch(e){
    problem=['game','folder','package','invalid','install','helper','rate'].includes(e.reason)?e.reason:'failed'
@@ -182,4 +184,23 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
  }
  return {shown,read:frozen,check,install,policy,seen:k=>saved.seen(k)}
 }
-module.exports={manager,stateStore,identity,bootState,ready}
+// Background checks never initiate installation. Resume after sleep if a check is due.
+function watchReleases({updates,canCheck,clock=Date.now,power,set=setInterval,clear=clearInterval}){
+ const period=30*60*1000
+ let next=clock()+period,stopped=false
+ function due(){
+  if(stopped||!canCheck())return
+  const now=clock(),state=updates.read()
+  if(state.busy)return
+  const last=Number(state.checked)
+  if(last>0&&last<=now&&last+period>now){next=last+period;return}
+  if(now<next&&next-now<=period)return
+  next=now+period
+  void updates.check()
+ }
+ const timer=set(due,60000)
+ timer.unref?.()
+ power?.on('resume',due)
+ return ()=>{stopped=true;clear(timer);power?.removeListener('resume',due)}
+}
+module.exports={manager,stateStore,identity,bootState,ready,watchReleases}
