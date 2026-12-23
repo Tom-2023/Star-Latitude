@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE. */
+/* Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE. */
 @font-face{font-family:B;font-weight:500;src:url(fonts/Barlow-Medium.ttf)}
 @font-face{font-family:B;font-weight:600;src:url(fonts/Barlow-SemiBold.ttf)}
 @font-face{font-family:M;font-weight:400;src:url(fonts/Manrope_400Regular.ttf)}
@@ -29,7 +29,7 @@ canvas{display:block;position:fixed;background:#090b0d;left:0;top:0}
 @media(max-height:320px){#link svg{width:52px}#word{font-size:16px}}
 
 
-body>canvas{display:none!important}
+body>canvas:not(.sl-facets):not(.sl-scan){display:none!important}
 body[data-device=mobile] #link{overflow-y:auto;justify-content:safe center;overscroll-behavior:contain}
 body[data-device=mobile] #link>*{flex:none}
 body[data-device=mobile] #link #recover{background:#8ce6d9;color:#062332;min-width:min(74vw,310px);margin-top:22px}
@@ -42,3 +42,10 @@ body[data-device=mobile] #link #hint{font-variant-numeric:tabular-nums}
  body[data-device=mobile] #link #info{max-width:min(34em,80vw);line-height:1.4}
 }
 @media(max-height:255px){#link #word,#link svg,#link:has(#pair-again:not([hidden])) #recover{display:none}}
+#profile-prompt{margin:auto;border:1px solid #59969a;border-radius:14px;width:min(392px,84vw);max-height:82dvh;overflow:auto;box-shadow:0 15px 90px #0007;padding:20px;background:#0e2634;color:#edf9ff;font:500 17px/1.35 B,"Microsoft Yahei UI",sans-serif;text-align:left;z-index:7000}
+#profile-prompt::backdrop{background:#020a1399}
+#profile-prompt strong{font-size:20px}
+#profile-prompt p{margin:9px 0;color:#9ff8e8}
+#profile-prompt small{display:block;color:#bad2dc;font-size:14px}
+#profile-prompt button{display:inline-block;width:47%;margin:18px 3% 0 0;padding:9px 0;min-height:44px;border:1px solid #80cbc5;background:none;border-radius:6px;color:inherit;font-size:15px}
+#profile-prompt button:last-child{background:#8de8d9;color:#041826;margin-right:0}

@@ -1,9 +1,9 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const FlightStatus=(()=>{
  const strip=document.createElement('div');strip.className='flight-status';strip.hidden=true;
  const cells={};
- for(const [id,zh,en] of [['gear','起落架','GEAR'],['door','全部舱门','DOOR'],['coupled','耦合','CPLD'],['vtol','垂直起降','VTOL'],['decoy','热诱弹','DECOY'],['noise','干扰场','NOISE']]){
+ for(const [id,zh,en] of [['gear','起落架','GEAR'],['door','舱门','DOORS'],['coupled','耦合','CPLD'],['vtol','垂直起降','VTOL'],['decoy','热诱弹','DECOY'],['noise','干扰场','NOISE']]){
   const cell=document.createElement('div'),value=document.createElement('b'),label=document.createElement('span'),hint=document.createElement('small');
   hint.textContent=en;label.append(zh,' ',hint);cell.append(label,value);strip.append(cell);cells[id]={cell,value};
  }
@@ -16,9 +16,9 @@ const FlightStatus=(()=>{
  // Preserve the live instruments behind the advisory. Only the game ends travel.
  let leaving=0,armed=false;
  const cruise=()=>{
-  document.querySelectorAll('.cockpit:not([hidden]) .main-instruments').forEach(panel=>{
-   panel.animate?.([{transform:'scale(.978)',opacity:.34},{transform:'scale(1)',opacity:1}],
-    {duration:730,easing:'cubic-bezier(.16,.8,.24,1)'});
+  document.querySelectorAll('.cockpit:not([hidden]) .main-instruments :is(.kinematics,.fuel-pair)').forEach((node,i)=>{
+   node.animate?.([{translate:'0 5px',opacity:.68},{translate:'0 0',opacity:1}],
+    {duration:405,delay:(i%2)*64,easing:'cubic-bezier(.16,.8,.24,1)'});
   });
  };
  function arrivalUpdate(m,active,steady){
@@ -58,14 +58,15 @@ const FlightStatus=(()=>{
  const threat=m=>/^(MINOR|MAJOR)_(ON|FLASHING)$/.test(m?.context?.lamps?.misl||'');
  const preflight=m=>!!m?.flags?.hasVehicle&&!threat(m)&&m?.quantum?.state!=='TRAVELING'&&
    (m.flags.landed===true||m.context?.landedKnown!==true&&m.context?.gear==='DEPLOYED'&&Number.isFinite(m.flight?.speedMps)&&Math.abs(m.flight.speedMps)<.7&&m.context?.power?.engine===false);
- const combat=m=>threat(m)||!preflight(m)&&(m?.flight?.masterMode==='SCM'||m?.context?.op==='COMBAT');
+ // SCM is the ship's master mode, not necessarily the occupied station's mode.
+ const combat=m=>threat(m)||!preflight(m)&&(
+  ['COMBAT','MISSILE'].includes(m?.context?.op)||
+  m?.flight?.masterMode==='SCM'&&(!m?.context?.op||m.context.op==='UNSPECIFIED')
+ );
  function launchKey(m){
   const x=m?.context,p=x?.power;
   if(!m?.flags?.hasVehicle||!p||x.role!=='PILOT'||x.menuOpen||threat(m)||m.quantum?.state==='TRAVELING'||['MINING','SALVAGE'].includes(x.op))return '';
-  if(p.main===false&&p.engine===false)return 'ready';
-  if(p.main===true&&p.engine===false)return 'engine';
-  if(p.main===true&&p.engine===true&&m.flags.landed===true&&x.landedKnown===true)return 'power';
-  return '';
+  return FlightPower.launch(m);
  }
  function count(m,type){
   const list=(m.weapons?.countermeasures||[]).filter(p=>String(p.type).endsWith(type));
@@ -80,11 +81,13 @@ const FlightStatus=(()=>{
   if(!active)return;
   const x=m.context||{};
   put('gear',gear[x.gear]||'—',x.gear==='DEPLOYED'?'caution':'');
-  put('door',x.door==='OPENED'?'开启 OPEN':x.door==='CLOSED'?'关闭 SHUT':'—',x.door==='OPENED'?'critical':'');
+  const signal=({OPENED:['回传开','OPEN'],CLOSED:['回传关','SHUT']})[x.door]||['未知','—'];
+  put('door',signal[window.StarDisplay?.en?1:0],x.door==='OPENED'?'caution':'');
+  cells.door.cell.dataset.report=x.door||'UNKNOWN';
   const c=m.flight?.ifcs?.coupled;
   put('coupled',c===true?'开启 ON':c===false?'关闭 OFF':'—');
   put('vtol',({DEPLOYED:'开启 ON',RETRACTED:'关闭 OFF',DEPLOYING:'展开中 ↓',RETRACTING:'收起中 ↑'})[x.vtol]||'—');
-  const fight=combat(m)&&!['MINING','SALVAGE'].includes(m?.context?.op);
+  const fight=combat(m);
   cells.decoy.cell.hidden=cells.noise.cell.hidden=!fight;
   if(fight){put('decoy',count(m,'DECOY'),'counter');put('noise',count(m,'NOISE'),'counter')}
  }

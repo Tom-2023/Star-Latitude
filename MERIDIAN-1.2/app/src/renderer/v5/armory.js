@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const SLArmory=(()=>{
  const A=SLArms;
@@ -12,7 +12,7 @@ const SLArmory=(()=>{
   const btn=(action,label,cn='',extra='')=>'<button type="button" data-sa="'+action+'" class="'+cn+'" '+extra+'>'+label+'</button>';
   const opt=(value,label,current)=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>';
   const title=(v)=>'aria-label="'+esc(v)+'" title="'+esc(v)+'"';
-  const slotName=g=>g?esc(en?g.name:g.zh):l('标配待核实','Unverified stock');
+  const slotName=g=>g?esc((g.pool==='idrisNose'?((g.type==='beam'?'K':'M')+l(' 炮 · ',' · ')):'')+(en?g.name:g.zh)):l('标配待核实','Unverified stock');
   const typed=g=>g&&A.desc(g,en);
   const isAlt=!A.data.ships[model.ship.id];
   const state={places:library.ref.places,view:'pair',en,filter:'',zoom:v=>{q('[data-sa="zoom:reset"]').textContent=Math.round(v.zoom*100)+'%'}};
@@ -60,7 +60,7 @@ const SLArmory=(()=>{
    const label=selected.guns.length>1?String(n+1).padStart(2,'0'):'01';
    const current=key===slot.stock,changeable=A.list(slot).some(k=>k!==slot.stock);
    const kind=current&&slot.empty?l('空位','Empty'):changeable?(current?l('标配','Stock'):l('改装','Custom')):slot.stock?l('固定','Fixed'):l('未核','N/A');
-   const none=slot.empty?l('空挂点','Empty hardpoint'):slotName(w);
+   const none=slot.pool==='idrisNose'?l('空挂点 · 选择主炮','Empty · Select gun'):slot.empty?l('空挂点','Empty hardpoint'):slotName(w);
    const gun=w?'<b>'+slotName(w)+'</b>'+(en?'':'<span>'+esc(typed(w))+'</span>')+'<small>'+esc(en?typed(w):w.name)+'</small>':'<b>'+none+'</b>';
    return btn('bar:'+n,'<i>'+label+'</i><div class="sa-calibre">S'+(w?.size||slot.size)+'<small>'+kind+'</small></div><div class="sa-desc">'+gun+'</div>'+
     '<div class="sa-output"><b>'+fmt(w?.dps)+'</b><small>DPS</small></div><strong>'+(changeable?'›':'ⓘ')+'</strong>',
@@ -68,9 +68,9 @@ const SLArmory=(()=>{
   };
   const summary=()=>{
    const entries=selected.guns.map((s,i)=>library.read(selected,i));
-   const sum=entries.every((k,i)=>guns[k]||selected.guns[i].empty)?entries.reduce((v,k)=>v+(guns[k]?.dps||0),0):null;
+   const sum=entries.every((k,i)=>k?Number.isFinite(guns[k]?.dps):selected.guns[i].empty)?entries.reduce((v,k)=>v+(guns[k]?.dps||0),0):null;
    const role=selected.combined?l('同尺寸合并，左右待核','Grouped · exact mounts pending'):selected.mount?l('S'+selected.mount+' 炮座 · 以下为单炮尺寸','S'+selected.mount+' base · sizes below are per gun'):l('逐门选装　/　单炮秒伤','Select barrel · peak DPS');
-   const special=model.base==='idrisp'&&selected.code==='P1'?l('P 型舰艏标配为空，升级套件需单独核对。','The stock P nose is empty. Kits are separate.'):selected.code[0]==='D'?l('点防御按整座配套更换。','PDC variants replace the whole unit.'):model.base==='perseus'&&selected.code==='R2'?l('副驾驶接管上遥控炮，空席时由驾驶员联控。','Copilot takes the upper remote. Otherwise linked to the pilot.'):model.base==='perseus'&&selected.code==='R1'?l('舰桥炮手席控制下遥控炮。','The bridge gunner controls the lower remote.'):!selected.pos?l('该组尚未核准舰体坐标。','Exact gun positions have not been verified.'):'';
+   const special=model.base==='idrisp'&&selected.code==='P1'?(entries[0]===null?l('原厂空置。点上方空挂点选 M 炮或 K 炮，需相应升级件。','Stock empty. Select M or K above. Matching upgrades required.'):guns[entries[0]]?.type==='beam'?l('K 套件 · 光束炮峰值待核实。仅保存配装。','K kit · Peak DPS unverified. Saved locally.'):l('M 型轨道炮 · 需兼容的升级件。仅保存配装。','M railgun · Requires a compatible upgrade. Saved locally.')):selected.code[0]==='D'?l('点防御按整座配套更换。','PDC variants replace the whole unit.'):model.base==='perseus'&&selected.code==='R2'?l('副驾驶接管上遥控炮，空席时由驾驶员联控。','Copilot takes the upper remote. Otherwise linked to the pilot.'):model.base==='perseus'&&selected.code==='R1'?l('舰桥炮手席控制下遥控炮。','The bridge gunner controls the lower remote.'):!selected.pos?l('该组尚未核准舰体坐标。','Exact gun positions have not been verified.'):'';
    q('.sa-details').innerHTML=compact()+'<div class="sa-detail-note"><span>'+role+'</span><b>× '+selected.guns.length+'</b></div><div class="sa-bars">'+entries.map(labelFor).join('')+
    (special?'<small class="sa-special">'+special+'</small>':'')+'</div>'+
    '<div class="sa-total">'+word('本炮位合计','MOUNT TOTAL')+'<strong>'+fmt(sum)+' <small>DPS</small></strong></div>';
@@ -84,7 +84,7 @@ const SLArmory=(()=>{
    list.innerHTML=(!n?'<p>'+l('未找到匹配的武器','No matching weapon')+'</p>':rows.map(k=>{
     const g=guns[k],stock=k===s.stock;
     return btn('fit:'+k,'<div><b>'+(s.maxSize?'S'+g.size+' · ':'')+slotName(g)+'</b> '+(stock?'<em>'+l('标配','Stock')+'</em>':'')+
-    '<small>'+esc(en?typed(g):g.name)+' · '+fmt(g.rpm)+' RPM</small></div>'+
+    '<small>'+esc(en?typed(g):g.name)+(Number.isFinite(g.rpm)?' · '+fmt(g.rpm)+' RPM':'')+'</small></div>'+
     '<div class="sa-output"><b>'+fmt(g.dps)+'</b><small>'+esc(en?'DPS':typed(g))+'</small></div>',
     'sa-result'+(choice===k?' on':''),'aria-pressed="'+(choice===k)+'"')
    }).join(''));

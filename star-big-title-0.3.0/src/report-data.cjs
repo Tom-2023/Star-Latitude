@@ -33,14 +33,22 @@ function launches(body){
  return [...new Set(list.reverse())]
 }
 async function locate(appData,env=process.env){
- let sources=[]
- try{
-  const r=await tail(path.join(appData,'rsilauncher','logs','log.log'),4*1024*1024)
-  sources=launches(r.text)
+ const sources=new Set()
+ // Look only at known local launch records and supported game channels.
+ // A rotated launcher log may contain the last successful start after an update.
+ for(const name of ['log.log','log.old.log'])try{
+  const r=await tail(path.join(appData,'rsilauncher','logs',name),4*1024*1024)
+  for(const full of launches(r.text).slice(0,20))sources.add(full)
  }catch{}
- if(env.ProgramFiles)sources.push(path.join(env.ProgramFiles,'Roberts Space Industries','StarCitizen','LIVE','Game.log'))
- for(const f of sources)try{if((await fs.promises.lstat(f)).isFile())return f}catch{}
- return ''
+ if(env.ProgramFiles)for(const channel of ['LIVE','PTU','EPTU','HOTFIX','TECH-PREVIEW']){
+  sources.add(path.join(env.ProgramFiles,'Roberts Space Industries','StarCitizen',channel,'Game.log'))
+ }
+ let best='',newest=-1
+ for(const full of sources)try{
+  const info=await fs.promises.lstat(full)
+  if(info.isFile()&&info.mtimeMs>newest){best=full;newest=info.mtimeMs}
+ }catch{}
+ return best
 }
 function gameEvents(body,truncated=false){
  const counts={},rows=[]
@@ -79,7 +87,10 @@ async function gameLog(appData,manual){
  try{
   if(!/^Game(?:[ _-][^\\/]*)?\.log$/i.test(path.basename(full))||!path.isAbsolute(full))return {state:'missing'}
   const f=await tail(full,12*1024*1024)
-  return gameEvents(f.text,f.truncated)
+  const info=await fs.promises.lstat(full)
+  const channel=path.basename(path.dirname(full)).toUpperCase()
+  return {...gameEvents(f.text,f.truncated),channel:/^(?:LIVE|PTU|EPTU|HOTFIX|TECH-PREVIEW)$/.test(channel)?channel:'',
+   manual:!!manual,modifiedUTC:new Date(info.mtimeMs).toISOString()}
  }catch{return {state:'unavailable'}}
 }
 const count=(rows,k,v)=>rows.filter(x=>x[k]===v).length

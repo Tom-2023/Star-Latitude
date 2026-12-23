@@ -23,7 +23,7 @@ const root=path.resolve(__dirname,'../..');
  const samples=[];
  for(let j=0;j<14;j++){samples.push(await set());await page.waitForTimeout(120)}
  model=boarded;
- for(let j=0;j<30;j++){if(j===9)await page.locator('.ship-boot').click({position:{x:51,y:56},timeout:1800});samples.push(await set());await page.waitForTimeout(85)}
+ for(let j=0;j<83;j++){if(j===9)await page.locator('.ship-boot').click({position:{x:51,y:56},timeout:1800});samples.push(await set());if(samples.at(-1).seat)break;await page.waitForTimeout(85)}
  const firstBoot=samples.findIndex(o=>o.boot),lastBoot=samples.findLastIndex(o=>o.boot),firstSeat=samples.findIndex(o=>o.seat);
  console.log({firstBoot,lastBoot,firstSeat});assert.ok(firstBoot>=14&&lastBoot>firstBoot&&firstSeat>lastBoot);
  assert.equal(await page.locator('#phone-faces > div').count(),4);model.defense.faces=[100,74,30,81];

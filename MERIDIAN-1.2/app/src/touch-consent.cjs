@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Only a local public-key fingerprint and its expiration survive an app restart.
 // This never replaces pairing, game permissions or a deliberate user tap.
@@ -6,7 +6,7 @@ const {createHash,createPublicKey,verify,randomBytes}=require('node:crypto');
 const fs=require('node:fs'),path=require('node:path');
 const LIFE=30*86400000;
 const valid=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
-function challenge(origin,clock=Date.now){
+function challenge(origin,clock=Date.now,web=false){
  const nonce=randomBytes(24).toString('base64url'),expires=clock()+12000;
  let used=false;
  return {nonce,consume(raw){
@@ -15,11 +15,21 @@ function challenge(origin,clock=Date.now){
   if(typeof raw!=='string'||raw.length>340)return '';
   try{
    const {key,sig}=JSON.parse(raw);
-   if(typeof key!=='string'||typeof sig!=='string'||!/^[A-Za-z0-9_-]{110,150}$/.test(key)||!/^[A-Za-z0-9_-]{80,104}$/.test(sig))return '';
-   const pub=createPublicKey({key:Buffer.from(key,'base64url'),format:'der',type:'spki'});
+   if(typeof key!=='string'||typeof sig!=='string')return '';
+   const valid64=(value,pattern)=>pattern.test(value)&&Buffer.from(value,'base64url').toString('base64url')===value;
+   let pub;
+   if(web){
+    if(!valid64(key,/^[A-Za-z0-9_-]{87}$/)||!valid64(sig,/^[A-Za-z0-9_-]{86}$/))return '';
+    const point=Buffer.from(key,'base64url');
+    if(point.length!==65||point[0]!==4)return '';
+    pub=createPublicKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:point.subarray(1,33).toString('base64url'),y:point.subarray(33).toString('base64url')}});
+   }else{
+    if(!valid64(key,/^[A-Za-z0-9_-]{110,150}$/)||!valid64(sig,/^[A-Za-z0-9_-]{80,104}$/))return '';
+    pub=createPublicKey({key:Buffer.from(key,'base64url'),format:'der',type:'spki'});
+   }
    if(pub.asymmetricKeyType!=='ec'||pub.asymmetricKeyDetails?.namedCurve!=='prime256v1')return '';
-   const bytes=Buffer.from('STAR-LATITUDE-TOUCH-V1\n'+origin+'\n'+nonce,'ascii');
-   if(!verify('sha256',bytes,pub,Buffer.from(sig,'base64url')))return '';
+   const bytes=Buffer.from((web?'STAR-LATITUDE-WEB-V1':'STAR-LATITUDE-TOUCH-V1')+'\n'+origin+'\n'+nonce,'ascii');
+   if(!verify('sha256',bytes,{key:pub,dsaEncoding:web?'ieee-p1363':'der'},Buffer.from(sig,'base64url')))return '';
    return createHash('sha256').update(pub.export({format:'der',type:'spki'})).digest('hex');
   }catch{return ''}
  }};
@@ -29,7 +39,8 @@ function consent(dir,clock=Date.now,index=0){
  let saved,manual=null,auto=null,blocked=null,onceKey=null;
  try{
   const t=JSON.parse(fs.readFileSync(file,'utf8'));
-  if(valid(t?.fingerprint)&&Number.isSafeInteger(t.until)&&t.until>clock()&&t.until<=clock()+LIFE)saved=t;
+  if(valid(t?.fingerprint)&&((Number.isSafeInteger(t.until)&&t.until>clock()&&t.until<=clock()+LIFE)||
+       (t.version===2&&t.permanent===true&&t.until===null)))saved=t;
  }catch{/* read only by default */}
  function persist(next){
   try{
@@ -43,7 +54,8 @@ function consent(dir,clock=Date.now,index=0){
    fs.renameSync(tmp,file);return true
   }catch{return false}
  }
- const exists=()=>!!saved&&saved.until>clock();
+ const permanent=()=>saved?.version===2&&saved.permanent===true&&saved.until===null;
+ const exists=()=>!!saved&&(permanent()||saved.until>clock());
  const matches=s=>!!s&&exists()&&saved.fingerprint===s.verified;
  function reset(){manual=null;auto=null;blocked=null;onceKey=null}
  function grant(s,on){
@@ -56,10 +68,10 @@ function consent(dir,clock=Date.now,index=0){
  function forget(){
   saved=null;auto=null;return persist(null);
  }
- function remember(s,on){
+ function remember(s,on,always=false){
   if(!s||!valid(s.verified))return false;
   if(!on){if(!matches(s))return false;manual=null;blocked=s;return forget()}
-  const next={fingerprint:s.verified,until:clock()+LIFE};
+  const next=always===true?{version:2,fingerprint:s.verified,permanent:true,until:null}:{fingerprint:s.verified,until:clock()+LIFE};
   if(!persist(next))return false;
   saved=next;blocked=manual=onceKey=null;auto=s;return true;
  }
@@ -75,6 +87,6 @@ function consent(dir,clock=Date.now,index=0){
   if(matches(s)){manual=null;onceKey=null;auto=s}
  }
  function enabled(s){return !!s&&s!==blocked&&(manual===s||auto===s&&matches(s))}
- return {reset,grant,remember,forget,exists,matches,enabled,reconnect,verified};
+ return {reset,grant,remember,forget,exists,permanent,matches,enabled,reconnect,verified};
 }
 module.exports={consent,challenge};

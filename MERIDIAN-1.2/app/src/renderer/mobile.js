@@ -1,9 +1,9 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),store='star-latitude.021.resume';
  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- const nativeTouch=/StarLatitudeAndroid\/(?:4|5)\b/.test(navigator.userAgent);
+ const nativeTouch=/StarLatitudeAndroid\/(?:4|5|6)\b/.test(navigator.userAgent);
  const appleInstall=!standalone&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
  const cn=(zh,en)=>window.StarDisplay?.en?en:zh;
  let ask=false,compare=false,transfer=standalone;
@@ -106,7 +106,7 @@
   try{return await (await fetch('/mining-50.json',{cache:'no-store'})).json()}catch{return null}
  }
  function mineLog(row){
-  if(!ready||!ws||ws.readyState!==1||document.hidden||minePending)return Promise.resolve({error:'offline'});
+  if(window.mobileMode?.demo||!ready||!ws||ws.readyState!==1||document.hidden||minePending)return Promise.resolve({error:'offline'});
   return new Promise(resolve=>{
    const timer=setTimeout(()=>minePending?.({error:'offline'}),3200);
    minePending=x=>{clearTimeout(timer);minePending=null;resolve(x)};
@@ -114,7 +114,7 @@
   })
  }
  function press(key,stamp){
-  if(!ready||document.hidden||ws?.readyState!==1||!stamp||waiting)return Promise.resolve('UNAVAILABLE');
+  if(window.mobileMode?.demo||!ready||document.hidden||ws?.readyState!==1||!stamp||waiting)return Promise.resolve('UNAVAILABLE');
   return new Promise(resolve=>{
    const id=String(request=(request+1)%10000000);
    waiting={id,resolve,timer:setTimeout(()=>finish('UNAVAILABLE'),2600)};
@@ -122,6 +122,7 @@
   });
  }
  function pause(){
+  if(devicePrompt)devicePrompt.cancel();
   if(refreshPending)refreshPending(false);
   if(minePending)minePending({error:"offline"});
   historyPending?.({state:'offline',sessions:[]});
@@ -142,12 +143,20 @@
   })
  }
  async function verifyDevice(nonce,g){
-  if(!nativeTouch||typeof nonce!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(nonce))return;
+  if(typeof nonce!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(nonce))return;
   const sock=ws;
   try{
-   const r=await fetch('/.well-known/star-latitude-proof/'+nonce,{headers:{'X-Star-Latitude-Proof':'1'},cache:'no-store',credentials:'omit',mode:'same-origin'});
-   if(!r.ok)return;
-   const {key,sig}=await r.json();
+   let result;
+   if(nativeTouch){
+    const r=await fetch('/.well-known/star-latitude-proof/'+nonce,{headers:{'X-Star-Latitude-Proof':'1'},cache:'no-store',credentials:'omit',mode:'same-origin'});
+    if(!r.ok)return;
+    result=await r.json()
+   }else{
+    if(!window.StarDeviceProof)await script('v5/browser-proof.js');
+    if(g!==generation||sock!==ws||sock?.readyState!==1)return;
+    result=await window.StarDeviceProof.signChallenge(nonce);
+   }
+   const {key,sig}=result;
    if(typeof key!=='string'||typeof sig!=='string'||g!==generation||sock!==ws||sock?.readyState!==1)return;
    sock.send('proof:'+JSON.stringify({key,sig}));
   }catch{/* Optional. Desktop can still allow the current pairing. */}
@@ -166,7 +175,7 @@
   if(mode&&mode!==config){pause();location.reload();return}
   mode=config;
   document.body.dataset.mode=v.demo?'demo':'live';
-  window.mobileMode={highlights:v.highlights,tour:v.tour};
+  window.mobileMode={demo:!!v.demo,highlights:v.highlights,tour:v.tour};
   present('已连接','正在载入仪表');
   try{
    loading??=(async()=>{
@@ -208,6 +217,49 @@
   present('正在重连','请确认电脑和手机仍在同一局域网。');
   retryTimer=setTimeout(connect,Math.min(6000,400*2**(attempt-1)))
  }
+ let devicePrompt=null;
+ function deviceRequest(id,g){
+  if(typeof id!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(id)||devicePrompt||document.hidden||window.mobileMode?.demo)return;
+  const sock=ws;
+  let timer,box;
+  function finish(device){
+   if(devicePrompt?.id!==id)return;
+   clearTimeout(timer);devicePrompt=null;box?.remove();
+   if(g!==generation||ws!==sock||sock.readyState!==1||document.hidden)return;
+   const out={};
+   for(const k of ['model','chip','os'])if(typeof device?.[k]==='string'&&device[k].trim())out[k]=device[k].trim().slice(0,40);
+   const msg='device:'+JSON.stringify({id,device:out});
+   sock.send(new TextEncoder().encode(msg).length<=500?msg:'device:'+JSON.stringify({id,device:{}}));
+  }
+  devicePrompt={id,cancel:()=>finish(null)};
+  timer=setTimeout(devicePrompt.cancel,27500);
+  if(/StarLatitudeDevice\/6\b/.test(navigator.userAgent)){
+   // The app displays its own confirmation before returning any Build fields.
+   fetch('/.well-known/star-latitude-device',{headers:{'X-Star-Latitude-Device':'1'},mode:'same-origin',cache:'no-store',credentials:'omit'})
+    .then(r=>r.ok?r.json():null).then(finish,()=>finish(null));
+   return
+  }
+  const ua=navigator.userAgent,apple=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/Android ([0-9.]+);\s*(?:[a-z]{2}(?:-[A-Z]{2})?;\s*)?([^;)\n]+?)(?: Build\/[^)]+)?\)/i.exec(ua);
+  let device={};
+  if(apple){
+   // Do not infer hardware from the viewport or the frozen OS token.
+   const tablet=/iPad/.test(ua)||navigator.platform==='MacIntel';
+   device={model:tablet?'iPad':'iPhone',os:tablet?'iPadOS':'iOS'};
+  }else if(android){
+   const real=android[2]&&!/^(K|wv|Linux|unknown)$/i.test(android[2]);
+   device={model:real?android[2].trim():'',os:'Android'+(real?' '+android[1]:'')};
+  }else{finish(null);return}
+  box=document.createElement('dialog');box.id='profile-prompt';
+  const node=(name,text)=>{const e=document.createElement(name);e.textContent=text;box.append(e);return e};
+  node('strong',cn('发送本次设备配置？','Share device details once?'));
+  node('p',[device.model,device.os].filter(Boolean).join(' · '));
+  node('small',cn('仅发给当前配对电脑的本地诊断页，缺失项可在电脑补填。','Only for local diagnostics on this PC. Fill missing fields on the PC.'));
+  node('button',cn('不允许','Decline')).onclick=devicePrompt.cancel;
+  node('button',cn('本次允许','Allow once')).onclick=()=>finish(device);
+  box.oncancel=devicePrompt.cancel;box.addEventListener('click',e=>e.stopPropagation());
+  document.body.append(box);if(box.showModal)box.showModal();else box.setAttribute('open','');
+ }
  function connect(){
   if(document.hidden||ws||blocked)return;
   clearTimeout(retryTimer);
@@ -220,7 +272,7 @@
    if(g!==generation)return;
    const request=ask?{requestInstall:true}:ticket?{pair:ticket}:key?{resume:key}:{};
    compare=ask;ask=false;
-   current.send(JSON.stringify({...request,standalone,appleInstall,nativeTouch}))
+   current.send(JSON.stringify({...request,standalone,appleInstall,nativeTouch,webTouch:!nativeTouch&&'indexedDB'in window}))
   };
   current.onmessage=e=>{
    if(g!==generation||document.hidden)return;
@@ -233,6 +285,8 @@
     emit('status',{kind:msg.kind});hello(msg,g);timer(g,12500)
    }else if(topic==='disabled'){pause();expired(false)}
    else if(topic==='display-prefs'){window.latitudePrefs=msg;window.StarDisplay?.apply(msg)}
+   else if(topic==='device-request')deviceRequest(msg?.id,g)
+   else if(topic==='device-cancel'){if(devicePrompt?.id===msg?.id)devicePrompt?.cancel()}
    else if(topic==='mode'){pause();location.reload()}
    else if(topic==='steady'){if(ready)emit('control',{visible:true,steady:msg});else window.pendingSteady=msg}
    else if(topic==='mineref')refreshPending?.(msg?.ok)

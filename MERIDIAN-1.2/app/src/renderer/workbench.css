@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
+/* Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE. */
 /* Navigation and industrial reference panels. Scales to the local display. */
 /* MIRAI Guardian MX. Staggered emissive panels and an outward shutter. */
 .ship-boot[data-mx=true]{background:transparent;animation:none;--speed:4.58s;--mx-w:min(48cqw,67cqh);overflow:hidden}
@@ -304,8 +304,7 @@ body[data-device=mobile] #word{color:#91e4d8}
 .cockpit .ship-ident{min-width:0;grid-template-columns:minmax(0,1fr)}
 @container (max-width:1000px){
  .cockpit.cold .flight-head{column-gap:.83em}
- .cockpit.cold .ship-ident #phone-ship-role{display:none}
- .cockpit.cold .ship-ident:after{content:attr(data-brief);font-size:.85em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .cockpit.cold .ship-ident #phone-ship-role{display:block;font-size:.85em}
 }
 @container (max-aspect-ratio:6/5){
  .cockpit.cold .flight-head{grid-template-columns:3.25em minmax(0,1fr) auto;column-gap:.65em}
@@ -380,3 +379,160 @@ body[data-device=mobile] #word{color:#91e4d8}
 .atlas .atlas-sites,.atlas .atlas-more{color:var(--accent);font-weight:650}
 .atlas .nav-row[data-site]{min-height:3.65em;height:auto}
 .atlas .nav-row[data-site] span,.atlas .nav-row[data-site] small{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.mine-calc .mc-wattage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.15em),1fr));gap:.44em .95em;margin-bottom:.52em;line-height:1.25}
+.mine-calc .mc-wattage :is(b,small){display:block;font-variant-numeric:tabular-nums;letter-spacing:.016em}
+.mine-calc .mc-wattage small{color:var(--soft);margin-bottom:.27em;font-size:.85em}
+.mine-calc .mc-wattage [data-watts=fitted]{font-weight:700;color:var(--accent)}
+.mine-calc .mc-wattage [data-watts=base]{color:var(--text,inherit)}
+.mine-calc .mc-fittings>div{display:grid;align-content:start;gap:.34em;min-width:0}
+.mine-calc .mc-fittings label.mc-check:not([hidden]){display:flex;align-items:center;flex-direction:row;gap:.46em;cursor:pointer;min-height:2.4em;}
+.mine-calc .mc-check[hidden]{display:none!important}
+.mine-calc .mc-check input[data-sim]{width:1.23em;height:1.23em;min-height:1.23em;accent-color:var(--accent);appearance:auto;cursor:pointer}
+.mine-calc .mc-basis{margin:.36em 0 0}
+.mine-calc .mc-fittings select{width:100%;min-width:0}
+.mine-calc .mc-limit{padding:.45em .65em;border-left:2px solid var(--accent);background:var(--sub);font-variant-numeric:tabular-nums;line-height:1.36;min-width:0}
+.mine-calc .mc-limit-head{color:var(--ink);font-weight:600}
+.mine-calc .mc-mass-values{display:grid;gap:.25em .8em;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.8em),1fr));margin-top:.22em}
+.mine-calc .mc-mass-values :is(small,b){display:block}
+.mine-calc .mc-mass-values small,.mine-calc .mc-limit p,.mine-calc .mc-why{color:var(--soft);font-size:.91em}
+.mine-calc .mc-mass-values b{color:var(--ink);font-size:1.13em;white-space:nowrap}
+.mine-calc .mc-mass-values [data-limit=active],.mine-calc .mc-cap-note{color:var(--accent)}
+.mine-calc .mc-why summary{cursor:pointer;min-height:2em;line-height:2em;color:var(--accent)}
+.mine-calc .mc-explain .mc-limit{background:transparent;padding:.35em 0 .15em;border:0;border-top:1px solid var(--line)}
+.mine-calc .mc-res-tools{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:.55em}
+.mine-calc .mc-res-tools label{min-width:0}
+.mine-calc .mc-res-tools input,.mine-calc .mc-res-tools select{width:100%;box-sizing:border-box}
+@media (orientation:landscape) and (min-width:520px) {
+ .mine-calc .mc-page.mc-screen-scan,.mine-calc .mc-page.mc-screen-fit{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:.43em .85em}
+ .mine-calc .mc-page.mc-screen-scan[hidden],.mine-calc .mc-page.mc-screen-fit[hidden]{display:none}
+ .mc-screen-scan .mc-identity,.mc-screen-fit .mc-config{grid-column:1;grid-row:1}
+ .mc-screen-scan>.mc-fields,.mc-screen-fit>.mc-fittings{grid-column:1;grid-row:2}
+ .mc-screen-scan .mc-tip,.mc-screen-fit>.mc-res-tools{grid-column:1;grid-row:3}
+ .mc-screen-scan .mc-limit-scan,.mc-screen-fit>.mc-explain{grid-column:2;grid-row:1 / span 3;min-width:0}
+ .mc-screen-scan>.mc-details,.mc-screen-fit>.mc-details{grid-column:1 / -1;min-width:0}
+ .mine-calc .mc-screen-fit{grid-template-rows:max-content max-content max-content auto;align-content:start}
+ .mine-calc .mc-page.mc-screen-fit>.mc-explain{grid-row:1 / span 4}
+ .mine-calc .mc-page.mc-screen-fit>.mc-details{grid-column:1;grid-row:4}
+ .mine-calc .mc-page.mc-screen-fit>.mc-details[open]{grid-column:1 / -1;grid-row:5}
+ .mine-calc .mc-screen-fit .mc-config{grid-template-columns:minmax(0,1fr) minmax(0,1.32fr) auto;align-items:end}
+ .mine-calc .mc-screen-fit .mc-wattage{grid-template-columns:repeat(3,minmax(0,1fr));gap:.28em .5em}
+ .mine-calc .mc-screen-fit>.mc-fittings{grid-template-columns:repeat(auto-fit,minmax(8.4em,1fr))}
+ .mine-calc .mc-screen-fit>.mc-explain{padding:.4em .6em}
+ .mine-calc .mc-page .mc-mass-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:.36em}
+}
+@media (orientation:landscape) and (max-width:740px) and (min-width:520px){
+ .mine-calc .mc-page.mc-screen-scan,.mine-calc .mc-page.mc-screen-fit{font-size:.92em}
+ .mine-calc .mc-screen-fit .mc-config{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .mine-calc .mc-screen-fit .mc-config button{grid-column:1 / -1}
+ .mine-calc .mc-res-tools{grid-template-columns:1fr 1fr}
+ .mine-calc .mc-screen-scan>.mc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.mine-calc .mc-crew-est{font-weight:650;color:var(--accent);line-height:1.42;overflow-wrap:anywhere;margin:.25em 0}
+
+/* One soft signal across the cockpit. The startup logo has its own mask. */
+@media (prefers-reduced-motion: no-preference) {
+ .ship-boot[data-tube=on] .boot-words,
+ .ship-boot[data-tube=on] .boot-emblem{
+   -webkit-mask-image:repeating-linear-gradient(#000 0 1.8px,#000b 2.55px,#000 3.3px);
+   mask-image:repeating-linear-gradient(#000 0 1.8px,#000b 2.55px,#000 3.3px);
+ }
+ .ship-boot[data-tube=on] .boot-words{text-shadow:-1px 0 #c44e318c,1.3px 0 #ffd38655,0 0 .44em #ffa0443b}
+ .ship-boot[data-tube=on] .boot-name,.ship-boot[data-tube=on] .boot-brand{position:relative}
+ .ship-boot[data-tube=on] .boot-name::after,.ship-boot[data-tube=on] .boot-brand::after{
+   content:attr(data-signal);position:absolute;inset:0;white-space:inherit;color:#ffe4a7;
+   animation:slLineLock 2.61s steps(1,end) -.24s infinite;pointer-events:none
+ }
+ .ship-boot[data-tube=on] .boot-brand::after{animation-delay:-.7s;animation-duration:3.01s}
+ .ship-boot[data-tube=on] .boot-logo:not(.sl-phosphor),.ship-boot[data-tube=on] .boot-source,
+ .ship-boot[data-tube=on] .boot-footer,.ship-boot[data-tube=on] .boot-name,.ship-boot[data-tube=on] .boot-brand{
+   animation:slHeater 3.46s linear infinite
+ }
+ .ship-boot[data-tube=on] .boot-logo{filter:brightness(0) invert(1) drop-shadow(-1px 0 0 #e575337a) drop-shadow(1px 0 .1em #ffe58164) drop-shadow(0 0 .45em #ffad4b45)}
+ .ship-boot[data-tube=on] .sl-phosphor{pointer-events:none;animation:slLineLock 2.37s steps(1,end) -.19s infinite}
+ .cockpit>.sl-phosphor-field{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+ .cockpit[data-tube=on]:not([data-maker=drak]) .instrument::after,
+ .ship-boot[data-tube=on]:not([data-maker=drak]) .boot-face::after{
+   content:"";inset:0;position:absolute;pointer-events:none;
+   background:repeating-linear-gradient(#160c0300 0 2.4px,#120c0620 2.8px 3.45px);
+ }
+ .ship-boot[data-tube=on]:not([data-maker=drak]) .boot-face::after{inset:-12cqh -5cqw;mask-image:radial-gradient(ellipse at center,#000 23%,transparent 76%)}
+}
+@keyframes slHeater{
+ 0%,8%,13%,33%,62%,70%,100%{opacity:.98}
+ 9.6%,64%{opacity:.79}10.9%,65.8%{opacity:1}24%,38%,86%{opacity:.92}56%,67%{opacity:.89}
+}
+@keyframes slLineLock{
+ 0%,19%,29%,47%,66%,74%,100%{clip-path:inset(0 0 99.9%);transform:translateX(0);opacity:0}
+ 20%{clip-path:inset(43% 0 52%);transform:translateX(-.17em);opacity:.72}
+ 22%{clip-path:inset(48% 0 49%);transform:translateX(.08em);opacity:.64}
+ 24%{clip-path:inset(54% 0 39%);transform:translateX(-.09em);opacity:.41}
+ 26%{clip-path:inset(59% 0 38%);transform:translateX(.15em);opacity:.26}
+ 44%{clip-path:inset(69% 0 25%);transform:translateX(.09em);opacity:.42}
+ 67%{clip-path:inset(31% 0 63%);transform:translateX(.14em);opacity:.7}
+ 69%{clip-path:inset(35% 0 62%);transform:translateX(-.11em);opacity:.46}
+ 71%{clip-path:inset(52% 0 46%);transform:translateX(.09em);opacity:.22}
+}
+@media (prefers-reduced-motion: reduce){.sl-phosphor-field{display:none!important}}
+
+/* One aggregate signal, two deliberately directional controls. */
+.cockpit .flight-status>[data-key=door][role=group]{
+ display:grid;grid-template-columns:1fr 1fr;grid-template-rows:38% 62%;
+ align-content:stretch;align-items:center;column-gap:.16em;row-gap:0;
+ padding:0 .19em .13em;cursor:default;min-width:0;color:var(--soft);background:var(--sub);
+}
+.cockpit .flight-status>[data-key=door][role=group]::after{content:none}
+.cockpit .flight-status>[data-key=door][role=group]>span,
+.cockpit .flight-status>[data-key=door][role=group]>b{
+ font:inherit;line-height:1;font-size:.81em;letter-spacing:0;text-align:center;white-space:nowrap;
+}
+.cockpit .flight-status>[data-key=door][role=group]>b{font-weight:600;color:var(--ink)}
+.cockpit .flight-status>[data-key=door][role=group][data-report=OPENED]>b{color:var(--amber)}
+.cockpit .flight-status>[data-key=door][role=group] small{display:none}
+.cockpit .flight-status [data-key=door]>.gate-action{
+ appearance:none;box-sizing:border-box;font:inherit;font-size:.91em;font-weight:650;letter-spacing:0;
+ line-height:1;min-width:0;width:100%;height:100%;padding:0;color:var(--ink);background:color-mix(in srgb,var(--accent) 7%,transparent);
+ border:1px solid var(--line);border-radius:.08em;touch-action:manipulation;cursor:pointer;
+ transition:color 100ms,background-color 100ms,transform 100ms;
+}
+.cockpit .flight-status [data-key=door]>[data-door-action=doorclose]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 58%,transparent)}
+.cockpit .flight-status [data-key=door]>.gate-action[aria-disabled=true]{color:var(--soft);opacity:.68;border-style:dashed}
+.cockpit .flight-status [data-key=door]>.gate-action:is(:active,[aria-busy=true]){color:var(--base);background:var(--accent);opacity:1;transform:scale(.965)}
+.cockpit .flight-status [data-key=door]>.gate-action:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
+.cockpit[data-gatac=railen] .flight-status>[data-key=door][role=group]{padding-inline:7%;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%)}
+
+/* Separate columns, shared first and second baselines for long route names. */
+.cockpit .qt-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,32%);gap:1em;min-width:0;align-items:center}
+.cockpit[data-unit=desktop] .qt-top{grid-template-columns:minmax(0,1fr) minmax(0,38%)}
+.cockpit .qt-top .qt-route{display:grid;grid-template-rows:auto auto;grid-template-columns:minmax(0,1fr);min-width:0;gap:.12em;white-space:nowrap;align-items:baseline;line-height:1.1}
+.cockpit .qt-top .qt-route span{font-size:.94em;letter-spacing:.035em;color:var(--soft)}
+.cockpit .qt-top .qt-route small{margin-left:.28em;color:var(--accent)}
+.cockpit .qt-top .qt-route strong{display:block;min-width:0;line-height:1.2;color:var(--ink);cursor:pointer}
+.cockpit .qt-top .meter{min-width:0}
+@container(max-aspect-ratio:6/5){
+ .cockpit .qt-top,.cockpit[data-unit=desktop] .qt-top{grid-template-columns:minmax(0,1fr) minmax(0,39%);gap:.52em}
+ .cockpit .qt-top .meter small{display:none}
+}
+
+/* Flight atlas: continuous illuminated glass across the whole transition. */
+.map-detail.atlas{background-color:var(--base);background-image:radial-gradient(ellipse 65% 98% at 32% 48%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 98%),linear-gradient(125deg,color-mix(in srgb,var(--accent) 6%,var(--base)),var(--base) 90%);color:var(--ink)}
+.map-detail.atlas:before{content:'';position:absolute;pointer-events:none;inset:0;z-index:-1;opacity:.16;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:3em 3em;mask-image:linear-gradient(90deg,#000,transparent 83%)}
+.map-detail.atlas .nav-large{isolation:isolate;overflow:hidden;min-width:0;transform-origin:50% 50%;background:radial-gradient(ellipse 58% 64% at center,color-mix(in srgb,var(--accent) 9%,transparent),transparent)}
+.map-detail.atlas .nav-large:before,.map-detail.atlas .nav-large:after{content:'';pointer-events:none;position:absolute;inset:1.5% .6%;z-index:-1;--rail:linear-gradient(var(--accent),var(--accent));opacity:.56;background:var(--rail) left top /1.38em 1px,var(--rail) right top/1.38em 1px,var(--rail) left bottom/1.38em 1px,var(--rail) right bottom/1.38em 1px;background-repeat:no-repeat}
+.map-detail.atlas .nav-large:after{background-size:1px 1.2em}
+.map-detail.atlas .nav-large>svg{overflow:hidden}
+.map-detail.atlas .nav-inspect{padding:.5em .85em;border:0;border-left:.16em solid var(--accent);background:linear-gradient(90deg,var(--sub),transparent)}
+.map-detail.atlas .atlas-right{padding-left:.88em;border-color:var(--line)}
+.map-detail.atlas .nav-choices button{transition:color .16s ease,background-color .16s ease}
+.map-detail.atlas .nav-choices button:hover,.map-detail.atlas .nav-choices button:focus-visible{background-color:color-mix(in srgb,var(--accent) 13%,transparent)}
+.map-detail.atlas>header b{letter-spacing:.045em}
+.map-detail.atlas .atlas-search{background:color-mix(in srgb,var(--base) 60%,transparent)}
+.map-detail.atlas .nav-back{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 53%,transparent)}
+/* Only show a focus marker for actual keyboard navigation. */
+.cockpit .nav-map,.cockpit .nav-map *,.atlas,.atlas *,.cockpit #phone-destination{
+ -webkit-tap-highlight-color:transparent;
+}
+.cockpit .nav-map:is(:focus:not(:focus-visible),[data-pointer-open]),.atlas :is(button,[role=button]):focus:not(:focus-visible){
+ outline:none;box-shadow:none
+}
+.cockpit .ship-info .sl-from-helm{align-self:start;display:block;width:fit-content;max-width:100%;margin:.6em 0 .2em;padding:.6em 1.1em;color:var(--base);background:var(--accent);font:inherit;font-weight:650;cursor:pointer}
+.sl-atlas[data-from-seat=true] .sl-head .sl-back{white-space:nowrap;padding-inline:.5em;color:var(--sl-mint,#90e7da)}

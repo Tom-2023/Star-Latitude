@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const ShipAtlas=(()=>{
  const D=DeckIndex,R=RecoveryRange;
@@ -124,11 +124,12 @@ const ShipAtlas=(()=>{
   attach();
   if(host.hidden)restore=document.activeElement;
   host.hidden=false;
+  host.dataset.fromSeat=String(!!opts.fromSeat);
   host.dataset.persistent=String(!!opts.persistent);host.dataset.demo=String(!!opts.demo);
   if(opts.map)liveMap=opts.map;
   const s=use(ship)||use(last)||current;
   if(s)choose(s,{...(s.id===last?.id?activeKit:{}),...D.configuration(ship)},opts.config);else{mode='pick';draw()}
-  host.focus({preventScroll:true});
+  if(!opts.fromSeat)host.focus({preventScroll:true});
  }
  function close(){
   host?.removeAttribute('data-map-full');
@@ -136,7 +137,8 @@ const ShipAtlas=(()=>{
   arms?.dispose();arms=null;host._sheetSize?.disconnect();
   host.querySelector('.ds-plot')?.__slDispose?.();
   host.hidden=true;host.replaceChildren();mode='plan';
-  if(restore?.isConnected)restore.focus?.({preventScroll:true})
+  if(host.dataset.fromSeat!=='true'&&restore?.isConnected)restore.focus?.({preventScroll:true});
+  delete host.dataset.fromSeat
  }
  function observe(m,stale){
   if(stale||!m){last=null;liveMap=null;activeKit={};if(host?.dataset.persistent!=='true')close();return}
@@ -144,7 +146,7 @@ const ShipAtlas=(()=>{
   if(m.flags?.hasVehicle&&m.ship){
    const found=use(m.ship),kit=D.configuration(m.ship),changed=last?.id!==found?.id;
    const kitChange=JSON.stringify(kit)!==JSON.stringify(activeKit);
-   if(changed&&host&&!host.hidden&&host.dataset.persistent!=='true')close();
+   if(host&&!host.hidden&&host.dataset.persistent!=='true'&&(changed||host.dataset.fromSeat==='true'))close();
    last=found;activeKit=kit;
    if(!changed&&kitChange&&found&&current?.id===found.id&&host&&!host.hidden&&mode!=='pick'){
     // React to a newly confirmed class, never reapply a stale kit over a manual choice on every frame.
@@ -159,23 +161,28 @@ const ShipAtlas=(()=>{
   const word=current?(en()?current.name:current.zh||current.name):local('选择舰船','Select a ship');
   return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='arms'?local('武备配置','LOADOUT'):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
    act('pick','<span>'+escape(word)+(en()||!current?'':'<i>'+escape(current.name)+'</i>')+'</span><b>⌕</b>','sl-picker')+
-   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'?'':'<div class="sl-seatmark">'+escape((current?.code||'SC').toUpperCase())+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
-   (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',local('返回 ×','Back ×'),'sl-back'))+'</header>'
+   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
+   (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',host.dataset.fromSeat==='true'?local('步行导航','On foot'):local('返回 ×','Back ×'),'sl-back'))+'</header>'
  }
  const matches=(k,q=zone)=>{
   const cat=D.keys[k][2];
   return q==='all'||q==='exits'&&D.exits.has(cat)||q==='guns'&&['control','gun','remote'].includes(cat)||q==='stores'&&['hangar','garage','cargo','loading'].includes(cat)||q==='med'&&cat==='med'
  };
  const option=(value,z,e,active)=>'<option value="'+escape(value)+'" '+(String(active)===String(value)?'selected':'')+'>'+escape(local(z,e))+'</option>';
+ const brand=code=>typeof Cockpit==='undefined'?null:Cockpit.brands[code];
+ function makerLabel(code){
+  const tag=code.toUpperCase(),label=brand(code)?.[en()?2:1];
+  return label&&label.toUpperCase()!==tag?tag+' · '+label:tag
+ }
  function selector(){
   const codes=[...new Set(items.map(x=>x.code))].sort();
-  return '<section class="sl-menu"><div class="sl-search"><input type="search" class="sl-query" aria-label="Search" placeholder="'+local('搜索中文名、型号或厂商','Search name, model or yard')+'"><select aria-label="Manufacturer" class="sl-family">'+option('','全部厂商','All manufacturers')+codes.map(c=>option(c,c.toUpperCase(),c.toUpperCase())).join('')+'</select><select aria-label="Filter" class="sl-type">'+option('','全部型号','All models')+option('med','有医疗配置','Medical')+option('ship','飞船','Ships')+option('normal','基础型号','Base models')+option('special','特别版','Editions')+option('vehicle','地面载具','Ground vehicles')+'</select><strong class="sl-count"></strong></div><div class="sl-results"></div></section>'
+  return '<section class="sl-menu"><div class="sl-search"><input type="search" class="sl-query" aria-label="Search" placeholder="'+local('搜索中文名、型号或厂商','Search name, model or yard')+'"><select aria-label="Manufacturer" class="sl-family">'+option('','全部厂商','All manufacturers')+codes.map(c=>option(c,makerLabel(c),makerLabel(c))).join('')+'</select><select aria-label="Filter" class="sl-type">'+option('','全部型号','All models')+option('med','有医疗配置','Medical')+option('ship','飞船','Ships')+option('normal','基础型号','Base models')+option('special','特别版','Editions')+option('vehicle','地面载具','Ground vehicles')+'</select><strong class="sl-count"></strong></div><div class="sl-results"></div></section>'
  }
  function filterShips(){
   const q=D.clean(host.querySelector('.sl-query').value),c=host.querySelector('.sl-family').value,kind=host.querySelector('.sl-type').value;
-  const results=items.filter(x=>(!c||c===x.code)&&(!kind||kind==='med'&&D.medical[x.base||x.id]||kind==='ship'&&x.kind==='ship'||kind==='normal'&&!x.base||kind==='special'&&x.base||kind==='vehicle'&&x.kind==='surface')&&(!q||[x.name,x.zh,x.code,...(x.aliases||[]),...(x.classes||[])].some(y=>D.clean(y).includes(q))||D.clean(x.code+x.name).includes(q)));
+  const results=items.filter(x=>(!c||c===x.code)&&(!kind||kind==='med'&&D.medical[x.base||x.id]||kind==='ship'&&x.kind==='ship'||kind==='normal'&&!x.base||kind==='special'&&x.base||kind==='vehicle'&&x.kind==='surface')&&(!q||[x.name,x.zh,x.code,...(brand(x.code)||[]),makerLabel(x.code),...(x.aliases||[]),...(x.classes||[])].some(y=>D.clean(y).includes(q))||D.clean(x.code+x.name).includes(q)));
   host.querySelector('.sl-count').textContent=results.length+' / '+items.length;
-  host.querySelector('.sl-results').innerHTML=results.map(x=>act('choose:'+x.id,'<small>'+escape(x.code.toUpperCase())+(D.medical[x.base||x.id]?'　✚':'')+'</small><b>'+escape(en()?x.name:x.zh)+'</b><span>'+escape(en()?(x.base?'Edition':''):(x.name))+'</span>',x.id===current?.id?'selected':'')).join('')||'<p>'+local('未找到这个型号','No matching model')+'</p>'
+  host.querySelector('.sl-results').innerHTML=results.map(x=>act('choose:'+x.id,'<small>'+escape(makerLabel(x.code))+(D.medical[x.base||x.id]?'　✚':'')+'</small><b>'+escape(en()?x.name:x.zh)+'</b><span>'+escape(en()?(x.base?'Edition':''):(x.name))+'</span>',x.id===current?.id?'selected':'')).join('')||'<p>'+local('未找到这个型号','No matching model')+'</p>'
  }
  function profiles(){
   if(view.module==='galaxy')return '<label>'+(reported.module&&reported.module===settings.module?local('自动识别','Auto'):local('手选模块','Module'))+'<select aria-label="Galaxy module" data-bay="module">'+[['unknown','选择当前模块','Choose module'],['medical','医疗 · 8 床','Medical · 8 beds'],['cargo','货运','Cargo'],['empty','基础通舱','Base shell'],['refinery','精炼 · 概念','Refinery · concept']].map(v=>option(...v,settings.module||'unknown')).join('')+'</select></label>';
@@ -308,6 +315,9 @@ const ShipAtlas=(()=>{
    for(const group of matrix.children)group.style.setProperty('--row',group.childElementCount);
   }
  }
- return {open,close,observe,get visible(){return !!host&&!host.hidden}};
+ return {open,close,observe,
+  hasInterior(ship){const s=D.identify(ship);return !!(s&&s.kind==='ship'&&D.plans[s.base||s.id]&&!D.plans[s.base||s.id].cockpit)},
+  get fromSeat(){return !!host&&!host.hidden&&host.dataset.fromSeat==='true'},
+  get visible(){return !!host&&!host.hidden}};
 })();
 window.ShipAtlas=ShipAtlas;

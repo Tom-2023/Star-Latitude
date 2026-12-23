@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Inputs are typed by the miner. This reference table never interacts with the game.
 const MiningCore=(()=>{
@@ -7,7 +7,7 @@ const MiningCore=(()=>{
  const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,integer=(v,a,b)=>Number.isInteger(v)&&between(v,a,b);
  function valid(i){
   return !!i&&between(i.mass,.01,1e8)&&between(i.res,0,100)&&between(i.inst,0,1e6)
-   &&integer(i.head,0,heads.length-1)&&integer(i.patch,0,patches.length-1)&&integer(i.scan,0,3)
+   &&integer(i.head,0,heads.length-1)&&integer(i.patch,0,patches.length-1)&&integer(i.scan,0,4)
    &&between(i.w,1,1e5)&&between(i.buff,-90,500)&&between(i.mod,-99,99)&&integer(i.slots,0,4);
  }
  const headCN=['乔木 I','乔木 II','螺旋 I','螺旋 II','霍夫斯泰德 I','霍夫斯泰德 II','冲击 I','冲击 II','克莱因 I','克莱因 II','柳叶刀 I','柳叶刀 II','矿工','海云'];
@@ -17,6 +17,59 @@ const MiningCore=(()=>{
   if(!item||!integer(item.id,1,99)||!integer(item.head,0,heads.length-1)||!between(item.w,1,1e5)||!between(item.mod,-99,99)||!between(item.buff,-90,500)||!Array.isArray(item.parts)||item.parts.length>4||!item.parts.every(n=>integer(n,0,modules.length-1)))return null;
   return {id:item.id,head:item.head,w:item.w,mod:item.mod,buff:item.buff,parts:item.parts.slice(),custom:item.custom===true}
  }
+ // SCMINER 5.0 loadout arithmetic. No claim about throttle, beam contact
+ // or rock fracture. Only explicitly checked active modules count.
+ const active=j=>j===1||integer(j,20,27);
+ function oresFor(layout,how,area=Object.keys(layout)){
+  if(!['ship','roc','hand'].includes(how))return [];
+  return [...new Set(area.flatMap(site=>Object.hasOwn(layout,site)?layout[site]?.[how]||[]:[]))].sort()
+ }
+ function fitted(db,i,parts,enabled=[]){
+  if(!db||!between(i.w,1,1e5)||!between(i.buff,-90,500)||!integer(i.head,0,heads.length-1)||
+   !Array.isArray(parts)||parts.length!==db.heads?.[i.head]?.[2]||parts.length>4||parts.some(j=>!integer(j,0,modules.length-1)))return null;
+  const factor=v=>(100+v)/100;
+  const base=i.w*factor(i.buff);
+  let nominal=base,burst=1;
+  const mods=parts.map((j,k)=>{
+   if(j===0)return 0;
+   const v=j===1?db.surge?.[0]:j<20?db.passive?.[j-2]?.[0]:db.extraPower?.[j-20];
+   const pct=between(v,-99,200)?v:null;
+   if(active(j)){
+    if(enabled[k]===true)burst=pct===null?NaN:burst*factor(pct)
+   }else nominal=pct===null?NaN:nominal*factor(pct);
+   return pct
+  });
+  const clean=n=>Number.isFinite(n)?Math.round(n*1e8)/1e8:null;
+  return {base:clean(base),nominal:clean(nominal),withActive:clean(nominal*burst),mods}
+ }
+ // Approximate single-beam limit, not an in-game measurement. See Citadel SC's
+ // community rule (power / resistance) and the 5.0 SCMINER loadout facts.
+ // Scan masks 0/2/3/1 mean none, laser, gadget or both already accounted for.
+ function fracture(db,i,parts,enabled=[]){
+  const z=fitted(db,i,parts,enabled);
+  if(!z||!between(i.res,0,100)||!integer(i.scan,0,4)||!integer(i.patch,0,patches.length-1))return null;
+  const live=i.scan===4,hasLaser=live||i.scan===1||i.scan===2,hasGadget=live||i.scan===1||i.scan===3;
+  const factor=v=>between(v,-99,200)?(100+v)/100:NaN;
+  const checked=parts.some((j,k)=>active(j)&&enabled[k]===true);
+  let r=i.res;
+  if(!hasLaser)r*=factor(i.mod);
+  if(!hasGadget&&i.patch)r*=factor(db.patches?.[i.patch-1]?.[0]);
+  let mult=1;
+  for(const [k,j] of parts.entries()){
+   if(!j||live)continue;
+   const mod=j===1?db.surge?.[1]:db.partResistance?.[j];
+   if(active(j)){
+    if(enabled[k]===true)mult*=factor(mod);
+   }else if(!hasLaser)r*=factor(mod)
+  }
+  function result(w,v){
+   if(!Number.isFinite(w)||!Number.isFinite(v))return null;
+   const resistance=Math.min(100,Math.max(0,v));
+   const kg=w*5*(100-resistance)/100;
+   return {kg:Math.floor(kg+1e-7),resistance:Math.round(resistance*1e6)/1e6}
+  }
+  return {nominal:live&&checked?null:result(z.nominal,r),active:result(z.withActive,r*mult),checked}
+ }
  function record(row,layout,at){
   if(!valid(row)||!integer(row.people,1,999)||!integer(row.boost,0,row.slots)||!['ok','boom','stall'].includes(row.result)
     ||!(row.peak===null||between(row.peak,0,100))||!(row.grade===null||between(row.grade,0,100))
@@ -24,8 +77,12 @@ const MiningCore=(()=>{
     ||typeof row.site!=='string'||typeof row.ore!=='string'||(!row.ore&&row.grade!==null))return null;
   if(row.site&&!Object.hasOwn(layout,row.site))return null;
   if(row.ore&&!Object.values(layout).some(site=>['ship','roc','hand'].some(k=>site[k]?.includes(row.ore))))return null;
+  // Older journal rows have no method. Do not invent one or discard them.
+  if(row.method!==undefined&&(!['ship','roc','hand'].includes(row.method)||
+    (row.ore&&!oresFor(layout,row.method,row.site?[row.site]:undefined).includes(row.ore))))return null;
   const clean={at,version:'5.0',fit:typeof row.fit==='string'&&/^[0-9,]{0,14}$/.test(row.fit)?row.fit:'',hull:typeof row.hull==='string'&&/^[a-z0-9]{1,45}$/.test(row.hull)?row.hull:''};
   for(const k of ['mass','res','inst','head','patch','scan','w','buff','mod','slots','site','ore','grade','people','boost','peak','stage','result'])clean[k]=row[k];
+  if(row.method!==undefined)clean.method=row.method;
   return clean;
  }
  function match(list){
@@ -37,6 +94,12 @@ const MiningCore=(()=>{
   }
   return [...all]
  }
- return {match,heads,headCN,patches,patchCN,modules,preset,valid,record,integer};
+ // Equivalent beams, with the same effective resistance throughout. Never
+ // infer the player's seat count or apply more resistance bonuses per beam.
+ function stations(mass,lim){
+  if(!between(mass,Number.MIN_VALUE,1e8)||!Number.isFinite(lim?.kg)||lim.kg<=0)return null;
+  return Math.ceil(mass/lim.kg)
+ }
+ return {active,oresFor,fitted,fracture,stations,match,heads,headCN,patches,patchCN,modules,preset,valid,record,integer};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MiningCore;

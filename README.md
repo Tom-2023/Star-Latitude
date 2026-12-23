@@ -1,6 +1,6 @@
 # 星纬 · Star Latitude
 
-**Pilot 04c · v0.4.4 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04d · v0.4.5 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -8,13 +8,13 @@
 
 星纬免费、非官方。它在本机读取游戏允许的遥测，生成标题、仪表和操作回执。只有本人在电脑授权、游戏开放对应动作且主动按下按钮时，才可能向游戏发出单项操作。部分地点只有资料卡，地图和理论伤害不能替代实况。旧版没有记录的 aUEC 交易无法补回。
 
-- 手机连接仅限本人受信任的局域网，页面和 WebSocket 未加密。配对链接、游戏口令和诊断 ZIP 请留在本机。启动检查版本会访问 GitHub，矿业资料检查访问 SC Miner，可选的站点同步访问 GitHub 和 StarMap.space。对方能收到 IP 等正常请求信息。游戏遥测不会随资料请求上传。
+- 手机连接仅限本人受信任的局域网，页面和 WebSocket 未加密。配对链接、游戏口令和诊断 ZIP 请留在本机。启动检查版本会访问 GitHub，网络不通时可自动切换到 CNB 和 GH-Proxy，可在软件中关闭自动切换。天体时间每三天联网校对一次，矿业资料检查访问 SC Miner，可选的站点同步访问 GitHub 和 StarMap.space。对方能收到 IP 等正常请求信息。游戏遥测不会随资料请求上传。
 - 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
 - 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.4/Star-Latitude-0.4.4-win-x64.zip)** · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.4/Star-Latitude-0.4.4-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.5/Star-Latitude-0.4.5-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。0.4.3 如遇 GitHub 限流，可以稍后重查，或手动下载 0.4.4 完整包。0.4.4 起在限流时单独核验正式包。
+首次使用时，校验文件，完整解压，在新目录里双击 `Star Latitude.exe`。从 04b 升级，请先从托盘退出旧版，保留原目录。04c 起可在电脑首页查看新版本，核对签名后在软件里更新并重启。0.4.3 如遇 GitHub 限流，可以稍后重查，或手动下载 0.4.5 完整包。0.4.4 起在限流时单独核验正式包。
 
 [查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
 
@@ -57,7 +57,7 @@ python tools/assemble.py
 
 ## 安卓与 iOS
 
-iOS 使用局域网网页和 Safari 主屏入口，不需要付费账号。安卓可用网页，也可构建带扫码功能的原生外壳。本次 Windows 公开包未附 APK。安卓与 iOS 都可以在「使用教程」中选择平台，直接扫描配对码。请仅在可信的私人网络中启用，勿向公网转发端口。
+iOS 使用局域网网页和 Safari 主屏入口，不需要付费账号。安卓可用网页，也可构建带扫码功能的原生外壳。本次 Windows 完整包内附星纬 0.2.1-beta.7，扫码安装后再扫配对码。安卓与 iOS 都可以在「使用教程」中选择平台，直接扫描配对码。请仅在可信的私人网络中启用，勿向公网转发端口。
 
 构建 APK 需要已完成上方桌面依赖与 `build:ui` 步骤、JDK 17 或兼容版本、Android SDK Platform 36、Build Tools 36.0.0 及 [ZXing core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/)。将 `JAVA_HOME`、`ANDROID_HOME`、`ZXING_CORE` 分别指向 JDK 根目录、SDK 根目录和原始 JAR 文件。若目录布局不同，使用 `ANDROID_TOOLS` 与 `ANDROID_JAR` 覆盖工具目录和平台文件。
 
@@ -96,10 +96,10 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. Download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.4), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The optional Android shell is built and signed locally.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. Download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.5), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 
-Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. Select the deck or pedestrian guide manually after standing up. Local diagrams, medical coverage and time calculations are references, not live positions.
+Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. After standing up, you can switch between the deck and pedestrian views. A multicrew vessel defaults to the onboard view. Local diagrams, medical coverage and time calculations are references, not live positions.
 
 This is a source-available project. [Licensing](LICENSE) varies by component. [Credits and original projects](SOURCES.md) include their upstream licenses. The public package includes text badges, original diagrams, licensed cues and a limited location index. It excludes game artwork, raw logs, private keys, personal settings and commercial market snapshots.

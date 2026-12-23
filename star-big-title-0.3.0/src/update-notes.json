@@ -2,9 +2,111 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.4.4",
-  "edition": "Pilot 04c",
+  "version": "0.4.5",
+  "edition": "Pilot 04d",
   "history": [
+    {
+      "version": "0.4.5",
+      "date": "2026-12-23",
+      "changes": [
+        [
+          "new",
+          "balance",
+          "aUEC 按角色保留最近 1000 笔变化。可选当日、近 1／2／3／7 天或自选时段，分别复制明细和汇总。",
+          "Keep the latest 1,000 changes per character. Copy details or totals for today, a 1/2/3/7-day window or custom dates."
+        ],
+        [
+          "fix",
+          "title",
+          "B、C、D 款可分别选左右，长地名限制在半屏内。D 只平移字卡，连续地点保持红线位置。四种样式可随机抽取地点预览。",
+          "Choose a side for B, C or D. Long titles fit half a screen. D keeps its clock and red rule in place. Preview random sites in any of the four styles."
+        ],
+        [
+          "new",
+          "start",
+          "离线演示可按功能、船厂和载具跳转。加入四款标题、可拖动地图及本地交互反馈。演示不会发送游戏操作。",
+          "Browse demos by feature, maker or vehicle, including four arrival styles, interactive maps and isolated practice controls."
+        ],
+        [
+          "fix",
+          "pairing",
+          "iPhone 和 iPad 教程直接打开网页配对码，补充添加到主屏幕、授权与撤销步骤。",
+          "Open the pairing QR directly in the iOS tutorial. Follow the Home Screen, permission and revocation steps."
+        ],
+        [
+          "new",
+          "pairing",
+          "安卓客户端可更新时，首次进入首页可扫码覆盖安装。标题保持一行，应用内版本号跟随安装包。以后可从教程重新取码。",
+          "Home offers a one-time QR when the Android app advances. The label stays on a single line and Android displays its installed version. Reopen the QR in Tutorial."
+        ],
+        [
+          "new",
+          "pairing",
+          "验证设备后可分别选择仅本次、30 天或始终允许触控。每次重连重新验证，支持撤销。游戏操作仍受官方开关控制。",
+          "Select this pairing, 30 days or always for each verified device. Identity is rechecked after reconnect. In-game permission is still required."
+        ],
+        [
+          "new",
+          "feedback",
+          "自动核对当前与轮换的启动器记录，显示游戏日志渠道和修改时间。自选配置可读、可编辑，手机本次确认后发送到电脑，具体硬件只进本机 ZIP。",
+          "Detect current and rotated launcher logs. See channel and date, edit optional PC details and ask each phone for consent. Device details stay in the local ZIP."
+        ],
+        [
+          "new",
+          "clocks",
+          "加入尼克斯一与地表时间。每 3 天自动校对，可随时手动更新。部分来源离线时沿用该来源上次通过校验的数据。普通地点标题缺少可靠天体时间时显示电脑所在时区的本机时间。",
+          "Added Nyx I and surface clocks. Check every three days or on demand. If a provider fails, retain its last valid data. Location titles label the PC local clock if neither site nor reference time is available."
+        ],
+        [
+          "change",
+          "updates",
+          "GitHub 直连失败时自动尝试腾讯 CNB 国内下载，最后尝试 GH-Proxy。可关闭自动切换。签名或文件校验失败会停止安装。",
+          "If GitHub is unreachable, try CNB first and then GH-Proxy. Fallback can be disabled. Verification failures stop installation."
+        ],
+        [
+          "fix",
+          "boot",
+          "开机从厂标连续衔接仪表。德雷克使用错相扫描线，锐伦使用菱形展开，守护者 MX 保留蜂巢散开。大力神的铭牌展开成通道门。飞行准备、巡航和战斗的船名下方优先显示舰船定位。",
+          "Transition directly from the maker to live instruments. Drake uses scan lines, Railen uses diamonds and Guardian MX keeps its hexagonal shutter. The Hercules nameplate opens into a passage. The ship role now stays visible under its name."
+        ],
+        [
+          "fix",
+          "startup",
+          "区分停放待机、主电源与飞行就绪，按回传更新一键启停。舱门开与关分键显示，不在无响应时重复发送。",
+          "Distinguish parked standby from flight-ready power. Directional door commands use separate buttons, with no automatic retries."
+        ],
+        [
+          "change",
+          "fly",
+          "随操作模式切换采矿、打捞、飞行和量子导航，也可手动选页。长航向换行，空管与地勤指引独立于维修推荐。星图可平滑展开，按站点区分外形。",
+          "Follow live mining, salvage, flight or quantum modes, or switch manually. Route labels have their own line. ATC stays accessible without a repair match. Station symbols vary on the expanded chart."
+        ],
+        [
+          "change",
+          "mine",
+          "按手采、车采、船采过滤矿种。配装显示功率、可裂质量和同配装座位估算。",
+          "Filter resources by mining method. Compare power and estimated mass and seat count with the same loadout."
+        ],
+        [
+          "change",
+          "interiors",
+          "点击船名查看舰内导览和武备。多舱舰离座后优先看舰内，单座战机离船后看当地导航。铁甲与铁甲突袭共用生活区，调整外接指挥舱、舰长舱、电梯和通廊尽头的双卫浴。",
+          "Open decks and loadouts from the ship name. Multicrew ships prioritize decks on standing. The Ironclad variants share corrected living spaces, external command module, captain’s cabin, lift and paired corridor-end bathrooms."
+        ],
+        [
+          "change",
+          "armory",
+          "伊德里斯 P 的 P1 支持空挂点、M 轨道炮与 K 光束炮的本地配装记录。",
+          "Record an empty P1, M railgun or K beam on the Idris-P."
+        ],
+        [
+          "fix",
+          "start",
+          "窄屏飞行准备页改为在各自栏内依次显示船名、启停键和模式，避免入场时遮挡。修复离线步行导航预览。",
+          "Reveal controls in place to keep the ship name and mode clear on narrow screens. Restore the offline walking guide preview."
+        ]
+      ]
+    },
     {
       "version": "0.4.4",
       "date": "2026-12-23",

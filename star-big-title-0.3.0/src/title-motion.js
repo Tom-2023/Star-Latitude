@@ -28,6 +28,12 @@ const TitleMotion=(()=>{
    animation.effect.setKeyframes(frames);
   }
  }
- return {schedule,play,keys,valid};
+ // One set of timing constants and one easing curve for the real overlay and editor.
+ const RAMP_MS=110*1000/(60*5),FADE_MS=27*1000/(60*5)
+ function zoom(progress,duration=RAMP_MS,fadeMs=FADE_MS){
+  const p=Math.min(1,Math.max(0,progress)),eased=p**7*(8-7*p),fade=Math.min(1,p*duration/fadeMs)
+  return {scale:.01523+(1-.01523)*eased,opacity:fade*fade*(3-2*fade)}
+ }
+ return {schedule,play,keys,valid,zoom,RAMP_MS,FADE_MS};
 })();
 if(typeof module!=='undefined')module.exports=TitleMotion;

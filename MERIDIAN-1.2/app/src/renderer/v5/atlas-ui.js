@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Navigation is a local briefing. Only named survey points go on the diagram.
 // Route selection never sends game input and never represents a live XYZ fix.
@@ -19,7 +19,7 @@ const AtlasPanel=(()=>{
  const match=(p,q)=>[p.name,p.zh,p.dest,p.body,...(p.port||[]),p.gateway?gateLabel(p):''].some(n=>n&&code(n).includes(q));
  const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
  const ease='cubic-bezier(.17,.81,.24,1)';
- function mount({systems,draw,move,stationArt,chartpoint}){
+ function mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass}){
   const el=item('section',document.body,'brand-surface map-detail atlas');el.hidden=true;
   el.setAttribute('role','dialog');el.setAttribute('aria-label','星系导航 / System map');
   const header=item('header',el),heading=item('b',header),crumb=item('small',header);
@@ -33,7 +33,23 @@ const AtlasPanel=(()=>{
   const choices=item('div',right,'nav-choices');
   const foot=item('footer',el),routeText=item('b',foot),note=item('span',foot);
   let s=null,source=null,selection=null,local=false,signature='',mode='index',submode='',maker='',previous=null;
-  let inspectMarket='',animated=null;
+  let inspectMarket='',animated=null,underlay=null,closing=false,closeFrame=0;
+  const children=[header,right,panel,foot];
+  function homePose(r){
+   const t=large.getBoundingClientRect(),k=Math.min(r.width/t.width,r.height/t.height);
+   return 'translate('+(r.left+r.width/2-t.left-t.width/2)+'px,'+(r.top+r.height/2-t.top-t.height/2)+'px) scale('+Math.min(1,k)+')';
+  }
+  function settle(){
+   cancelAnimationFrame(closeFrame);closeFrame=0;
+   underlay?.cancel();underlay=null;
+   for(const n of [el,large,...children])for(const a of n.getAnimations())a.cancel();
+   el.hidden=true;closing=false;stopPass?.(large);selection=null;signature='';mode='index';submode='';
+   input.value='';el.removeAttribute('inert');
+   const node=previous;previous=null;
+   if(node?.isConnected&&node.getBoundingClientRect().width&&!node.hasAttribute('data-pointer-open'))node.focus?.({preventScroll:true});
+   else if(node===document.activeElement)node.blur();
+   node?.removeAttribute('data-pointer-open');
+  }
   function gates(){return GatewayPoints.filter(g=>g.system===s.key)}
   function chooseSystem(k){
    if(!Object.hasOwn(systems,k))return;
@@ -41,10 +57,26 @@ const AtlasPanel=(()=>{
    if(k!==s.key&&path)return select(path);
    select(null);
   }
-  function close(){
+  function close(immediate=false){
    if(el.hidden)return;
-   animated?.cancel();el.hidden=true;selection=null;signature='';mode='index';submode='';
-   input.value='';previous?.focus?.({preventScroll:true});
+   if(immediate===true||!motion()||!previous?.offsetWidth){settle();return}
+   if(closing)return;
+   closing=true;el.setAttribute('inert','');
+   const pose=homePose(previous.getBoundingClientRect());
+   const from=getComputedStyle(large).transform,alpha=getComputedStyle(el).opacity;
+   for(const n of [el,large])for(const a of n.getAnimations())a.cancel();
+   const duration=365,start=performance.now();
+   if(underlay){
+    const opacity=getComputedStyle(previous).opacity;
+    underlay.cancel();
+    underlay=previous.animate([{opacity},{opacity:1}],{delay:104,duration:244,easing:ease,fill:'backwards'});
+   }
+   const glide={duration,easing:'cubic-bezier(.36,.03,.22,1)',fill:'forwards'};
+   animated=large.animate([{transform:from},{transform:pose}],glide);
+   el.animate([{opacity:alpha},{opacity:.92,offset:.23},{opacity:0}],glide);
+   for(const n of children)n.animate([{opacity:getComputedStyle(n).opacity},{opacity:0,transform:'translateY(5px)'}],{duration:165,easing:ease,fill:'forwards'});
+   function finish(){if(!closing)return;if(performance.now()-start>=duration)settle();else closeFrame=requestAnimationFrame(finish)}
+   closeFrame=requestAnimationFrame(finish);
   }
   document.addEventListener('keydown',e=>{
    if(el.hidden)return;
@@ -70,7 +102,7 @@ const AtlasPanel=(()=>{
   }
   function animateMap(){
    if(!motion())return;
-   large.firstElementChild?.animate([{transform:'scale(.96)',opacity:.38},{transform:'scale(1)',opacity:1}],{duration:340,easing:ease})
+   large.firstElementChild?.animate([{transform:'scale(.985)',opacity:.82},{transform:'scale(1)',opacity:1}],{duration:305,easing:ease})
   }
   function labelInfo(head,description,svg=''){
    panel.replaceChildren();
@@ -87,9 +119,9 @@ const AtlasPanel=(()=>{
     return
    }
    if(!p){
-    const here=s.place||s.body?.name||s.sys.en;
+    const here=s.map.place||s.body?.name||s.sys.en;
     const n=source||s.body;
-    labelInfo(n?pname(n):bilingual(s.map.zh,here),bilingual('所在区域','Current area'),n&&/station|harbor|harbour|port tressler|baijini|checkmate|orbituary|grim hex/i.test(n.name)?stationArt(n.name):'');
+    labelInfo(n?pname(n):bilingual(s.map.zh||s.sys.zh,here),bilingual('所在区域','Current area'),n&&/station|harbor|harbour|port tressler|baijini|checkmate|orbituary|grim hex/i.test(n.name)?stationArt(n.name):'');
     return
    }
    const isOrbital=!['Planet','Moon','LandingZone'].includes(p.type);
@@ -238,9 +270,10 @@ const AtlasPanel=(()=>{
    if(dest&&near&&source&&source.name!==dest.name&&Math.hypot(chartpoint(s,source)[0]-chartpoint(s,dest)[0],chartpoint(s,source)[1]-chartpoint(s,dest)[1])<=4){
     plot.target=null;
    }
-   large.innerHTML=draw(s,maker==='drak',true,local&&s.map.site,plot);
+   stopPass?.(large);
+   large.innerHTML=draw(s,maker==='drak',true,local&&s.map.site,plot,true);
    move(large,s.map.progress);inspect();renderList();
-   const from=source?pname(source):bilingual(s.map.zh,s.place||s.sys.en);
+   const from=source?pname(source):bilingual(s.map.zh||s.sys.zh,s.map.place||s.sys.en);
    routeText.textContent=dest?from+'  →  '+pname(dest):from;
    note.textContent=mode==='localSite'?bilingual('天体范围','Body only'):dest?bilingual('参考航向','Reference only'):bilingual('星系示意','System view');
    if(animate)animateMap();
@@ -254,7 +287,8 @@ const AtlasPanel=(()=>{
    if(p)select(p)
   });
   function update(data,k,blocked){
-   if(!data?.sys||blocked){s=data;close();return}
+   if(!data?.sys||blocked){s=data;close(true);return}
+   if(closing)return;
    if(s?.key!==data.key){selection=null;local=false;mode='index';submode='';input.value=''}
    s=data;maker=k;if(el.hidden)return;
    const key=[s.key,k,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
@@ -283,10 +317,13 @@ const AtlasPanel=(()=>{
    signature=[s.key,maker,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');render(false);
    void loadLocalSites();
    if(r?.width&&motion()){
-    const t=large.getBoundingClientRect();
-    const dx=r.left-t.left,dy=r.top-t.top;
-    animated=large.animate([{transformOrigin:'0 0',transform:'translate('+dx+'px,'+dy+'px) scale('+r.width/t.width+','+r.height/t.height+')'},{transformOrigin:'0 0',transform:'none'}],{duration:376,easing:ease});
-    for(const child of [header,right,panel,foot])child.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{delay:210,duration:190,fill:'backwards',easing:ease})
+    const pose=homePose(r);
+    underlay=origin.animate([{opacity:1},{opacity:0}],{duration:122,easing:'ease-out',fill:'forwards'});
+    const smooth='cubic-bezier(.23,.7,.19,1)';
+    el.animate([{opacity:0},{opacity:1}],{duration:404,easing:'cubic-bezier(.25,.12,.24,1)'});
+    animated=large.animate([{transform:pose},{transform:'none'}],{duration:576,easing:smooth});
+    children.forEach((child,i)=>child.animate([{opacity:0,transform:'translateY('+(i===0?-7:7)+'px)'},{opacity:1,transform:'none'}],{delay:96+i*52,duration:322,fill:'backwards',easing:ease}));
+    if(maker!=='drak')unfold?.(large,s,80,1380,maker);
    }
   }
   return {open,close,update};

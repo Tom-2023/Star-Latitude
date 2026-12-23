@@ -33,7 +33,6 @@ function playSound() {
 }
 window.titles.onPreview(playSound)
 
-const initialZoomScale = .01523
 window.titles.onZoomTime((id,ms) => {
   if (active?.id !== id || !active.zoomMs) return
   active.updated = performance.now()
@@ -49,11 +48,9 @@ function animate(value) {
     const progress = Math.max(value.zoomProgress,1 - remaining / value.zoomDurationMs)
     value.zoomProgress = progress
     // Fit the small starting and halfway sizes with zero slope at both ends.
-    const eased = progress ** 7 * (8 - 7 * progress)
-    const scale = initialZoomScale + (1 - initialZoomScale) * eased
-    const fade = Math.min(1,progress * value.zoomDurationMs / value.zoomFadeMs)
+    const {scale,opacity}=TitleMotion.zoom(progress,value.zoomDurationMs,value.zoomFadeMs)
     container.style.transform = 'scale('+scale+')'
-    container.style.opacity = fade * fade * (3 - 2*fade)
+    container.style.opacity = opacity
     requestAnimationFrame(() => animate(value))
     return
   }

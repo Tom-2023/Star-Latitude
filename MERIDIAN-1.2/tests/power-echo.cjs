@@ -1,4 +1,3 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
@@ -39,7 +38,9 @@ test('an accepted action without a matching state stays unconfirmed',t=>{
  assert.deepEqual(out(),['unchanged']);
  assert.equal(events().find(e=>e.event==='power-check').elapsedMs,5500);
  d.press('desktop','ready','OK',model(false,false),'v_flightready');
- for(let i=0;i<11;i++)step(model(true,false));
+ for(let i=0;i<23;i++)step(model(true,false));
+ assert.deepEqual(out(),['unchanged','main_only']);
+ step(model(true,false));
  assert.deepEqual(out(),['unchanged','main_only','partial']);
  d.press('phone','engine','OK',model(true,false),'v_power_set_thrusters_on');
  step(model(true,true));
@@ -54,4 +55,65 @@ test('unobserved power, seat exit, discontinuity, denial and supersession stay s
  d.press('phone','power','FILTERED',model(true,true),'do_not_include_this');step(model(false,false));
  assert.deepEqual(out(),['unobserved','interrupted','interrupted','interrupted','superseded','changed']);
  assert.ok(!JSON.stringify(events()).includes('do_not_include_this'));
+});
+test('delayed main-only echo protects both displays until the 7997 ms engine report',async t=>{
+ const {d,step,clock,out,events}=setup(t),calls=[];
+ const link={client:{listTriggerableActions(_r,_m,_o,cb){cb(null,{actions:['v_flightready','v_power_set_thrusters_on','v_power_set_off'].map(actionName=>({actionName}))})},triggerGameAction(r,m,o,cb){calls.push(r.actionName);cb(null,{status:'OK'})}},stream:true,actionMetadata:{}};
+ const svc=commands(()=>link,clock),m=model(false,false);
+ svc.frame(m);await new Promise(setImmediate);svc.frame(m);
+ const first=m.control.token;
+ d.press('phone','ready',await svc.press('ready',first),m,'v_flightready');
+ for(let i=0;i<15;i++){
+  const f=model(true,false);step(f);svc.frame(f);
+  assert.equal(f.control.powerPending,'ready');
+  assert.equal(await svc.press('engine',f.control.token),'RATE_LIMITED')
+ }
+ const f=model(true,true);step(f,497);svc.frame(f);
+ assert.equal(f.control.powerPending,undefined);
+ assert.deepEqual(out(),['main_only','changed']);assert.equal(events().at(-1).elapsedMs??events().find(e=>e.type==='changed').elapsedMs,7997);
+ assert.deepEqual(calls,['v_flightready']);
+ assert.equal(await svc.press('power',first),'STALE');
+ assert.equal(await svc.press('power',f.control.token),'OK');
+ const off=model(false,false);step(off,624);svc.frame(off);
+ assert.equal(off.control.powerPending,undefined);assert.deepEqual(calls,['v_flightready','v_power_set_off']);
+});
+
+const FlightPower=require(path.join(app,'src/renderer/v5/flight-power.js'));
+const {commandMap}=require(path.join(app,'src/telemetry/commands.cjs'));
+function parked(engine=false){
+ const m=model(true,engine);
+ Object.assign(m.context.power,{life:true,cooling:true,gravity:false,sensors:false,shieldGen:false,emitters:false,shield:false,weapon:false});
+ m.context.lamps={qdrv:'OFF'};m.quantum={state:'OFF'};return m;
+}
+const bindings=['v_power_set_on','v_power_set_off','v_power_set_thrusters_on','v_power_set_thrusters_off','v_flightready','v_power_toggle'];
+test('parked Galaxy: reactor and life support do not select engines or shutdown',async t=>{
+ const {d,step,clock,out}=setup(t),calls=[];
+ const link={client:{listTriggerableActions(_r,_m,_o,cb){cb(null,{actions:bindings.map(actionName=>({actionName}))})},triggerGameAction(r,md,o,cb){calls.push(r.actionName);cb(null,{status:'TRIGGER_GAME_ACTION_STATUS_OK'})}},stream:true,actionMetadata:{}};
+ const svc=commands(()=>link,clock),cold=parked(),thr=parked(true),on=parked(true);
+ Object.assign(on.context.power,{shield:true,shieldGen:true,emitters:true,weapon:true,sensors:true});
+ const next=m=>{step(m);svc.frame(m)};
+ svc.frame(cold);await new Promise(setImmediate);next(cold);
+ for(const m of [cold,thr]){
+  assert.equal(FlightPower.launch(m),'ready');assert.equal(FlightPower.running(m),false);
+  assert.deepEqual(commandMap(m,new Set(bindings)),{power:'v_power_set_on',ready:'v_flightready'});
+  assert.deepEqual(commandMap(m,new Set(['v_power_toggle'])),{});
+ }
+ const token=cold.control.token;d.press('phone','ready',await svc.press('ready',token),cold,'v_flightready');
+ next(thr);assert.equal(thr.control.powerPending,'ready');assert.deepEqual(out(),[]);
+ next(on);assert.equal(FlightPower.launch(on),'power');assert.equal(on.control.powerPending,undefined);assert.deepEqual(out(),['changed']);
+ assert.equal(await svc.press('power',token),'STALE');
+ d.press('desktop','power',await svc.press('power',on.control.token),on,'v_power_set_off');
+ next(thr);assert.equal(thr.control.powerPending,undefined);assert.deepEqual(out(),['changed','changed']);
+ assert.deepEqual(calls,['v_flightready','v_power_set_off']);assert.equal(FlightPower.launch(thr),'ready');
+});
+test('incomplete or flying equipment is not assumed to be in standby',()=>{
+ const m=parked();m.context.power.sensors=true;
+ assert.equal(FlightPower.launch(m),'engine');
+ for(const k of ['weapon','sensors','shieldGen','emitters','gravity']){
+  const f=parked();delete f.context.power[k];assert.equal(FlightPower.standby(f),false)
+ }
+ for(const adjust of [m=>m.flags.landed=false,m=>m.context.landedKnown=false,m=>m.context.lamps.qdrv='NOMINAL',m=>m.context.op='SALVAGE',m=>m.quantum.state='TRAVELING']){
+  const f=parked();adjust(f);assert.equal(FlightPower.standby(f),false)
+ }
+ const n=parked();delete n.context.power.main;assert.equal(FlightPower.launch(n),'');assert.equal(commandMap(n,new Set(bindings)).power,undefined);
 });

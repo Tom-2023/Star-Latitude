@@ -33,7 +33,10 @@ const root=path.resolve(__dirname,'../..');
      ShipBoot.launch(ship,performance.now(),4500);panel.dataset.maker=makerKey;
      for(const anim of el.getAnimations({subtree:true})){anim.pause();anim.currentTime=1900}
      const f=el.querySelector('.boot-face').getBoundingClientRect();
-     const safe=el.dataset.maker===makerKey&&dims(el)&&dims(panel)&&Math.abs(f.x+f.width/2-innerWidth/2)<.7;
+     // The Crusader plaque sits on the left bulkhead in landscape.
+     const plaque=makerKey==='crus'&&innerWidth/innerHeight>1.39;
+     const aligned=plaque?Math.abs(f.x-innerWidth*.081)<.7&&f.right<innerWidth*.5:Math.abs(f.x+f.width/2-innerWidth/2)<.7;
+     const safe=el.dataset.maker===makerKey&&dims(el)&&dims(panel)&&aligned&&f.width>0&&f.height>0;
      const rails=el.querySelector('.boot-rails').getBoundingClientRect(),footer=el.querySelector('.boot-footer').getBoundingClientRect();
      if(!safe||footer.height&&rails.height&&rails.bottom>footer.top+.51)all.push([id,safe,rails.bottom,footer.top]);
     }
@@ -42,7 +45,7 @@ const root=path.resolve(__dirname,'../..');
     return [list.length,all]
   },insets);
   count+=data[0];if(data[1].length)issues.push([name,data[1].slice(0,4)]);
-  await page.waitForTimeout(150);await page.screenshot({path:path.join(root,'时钟测试-'+name+'.png')});
+  await page.waitForTimeout(150);await page.screenshot({path:path.join(require('node:os').tmpdir(),'时钟测试-'+name+'.png')});
  }
  console.log('cases',count,'defects',JSON.stringify(issues));assert.deepEqual(issues,[]);assert.deepEqual(errors,[]);
  }finally{clearInterval(t);host.stop();await browser.close()}

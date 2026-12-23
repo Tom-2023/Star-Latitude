@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Official Star Citizen local telemetry for the Electron monitor.
 // Uses the supplied telemetry schema and the original local LiveLink transport.
@@ -14,6 +14,7 @@ class LiveService {
     this.ledger=this.options.cashBook||require('./ledger.cjs').ledger(this.options.makeStore?.());
     this.commands=require('./commands.cjs').commands(()=>this.link,Date.now,this.options.onCapabilities);
     this.route=require('./star-map.cjs').trackRoute();
+    this.port=require('./port-context.cjs').portContext();
     this.reports=require('./reports.cjs').reports();
     this.link = null;
     this.status = { kind: 'idle', label: 'IDLE', message: '' };
@@ -37,7 +38,7 @@ class LiveService {
       protoDir,
       allowDiscovery: false,
       onStatus: s => {
-        if(s.kind!=='connected'){this.boot.clear();if(!this.options.cashBook)this.ledger.reset();this.commands.reset();this.reports.reset();this.route.reset();}
+        if(s.kind!=='connected'){this.boot.clear();if(!this.options.cashBook)this.ledger.reset();this.commands.reset();this.reports.reset();this.route.reset();this.port.reset();}
         this._emitStatus(s);
         const k = s.kind + '|' + s.label;
         if (k !== this.lastLogKey) {
@@ -52,6 +53,7 @@ class LiveService {
           this.boot.set(model,now);
           this.maker=model.ship?.makerKey;
           this.route.update(model,raw,now);
+          this.port.update(model,now);
           model.wallet=this.options.cashBook?this.ledger.current():this.ledger.sample(raw,model,now);
           this.commands.frame(model);
           model.reports=this.reports.read(model,raw,now);
@@ -76,7 +78,7 @@ class LiveService {
     return output;
   }
   stop() {
-    this.boot.clear();if(!this.options.cashBook)this.ledger.close();this.commands.reset();this.reports.reset();this.route.reset();
+    this.boot.clear();if(!this.options.cashBook)this.ledger.close();this.commands.reset();this.reports.reset();this.route.reset();this.port.reset();
     try { if (this.link) this.link.close(); } catch { /* ignore */ }
     this.link = null;
   }

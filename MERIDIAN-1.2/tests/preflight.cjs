@@ -28,7 +28,7 @@ const root=path.resolve(__dirname,'../..');
  const active=page.locator('.cockpit:visible').first();
  const snap=async name=>{await page.waitForTimeout(190);await page.screenshot({path:path.join(require('node:os').tmpdir(),'prep-'+name+'.png')})};
  const phase=async (label,command)=>{
-   await page.waitForFunction(([label,command])=>[...document.querySelectorAll('.ready-button')].some(b=>b.offsetWidth>0&&b.textContent.includes(label)&&b.dataset.command===command),[label,command]);
+   await page.waitForFunction(([label,command])=>[...document.querySelectorAll('.ready-button')].some(b=>b.offsetWidth>0&&b.textContent.includes(label)&&b.dataset.command===command),[label,command],{timeout:command==='engine'?14500:6200});
    assert.equal(await active.getAttribute('data-page'),'home');
  };
  await phase('一键启动','ready');

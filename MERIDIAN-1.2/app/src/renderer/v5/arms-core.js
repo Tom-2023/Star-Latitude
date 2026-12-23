@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // No command or game bridge. Each device keeps its own per-ship hangar.
 const SLArms=(()=>{
@@ -29,13 +29,15 @@ const SLArms=(()=>{
   if(!slot||typeof key!=='string'||!own(guns,key)||(guns[key].size!==slot.size&&guns[key].size!==slot.maxSize))return false;
   if(key===slot.stock)return true;
   if(slot.pool==='locked')return false;
+  if(slot.pool==='idrisNose')return slot.size===10&&(key==='klwemassdrivers10'||key==='hrstexodus10idris');
   if(slot.pool==='idris7')return false; // T-kit turret is an assembly, not a direct swap.
   return slot.pool===guns[key].pool
  };
  const list=(slot,term='',order='name',damage='')=>{
-  const t=String(term).trim().split(/\s+/).map(fold).filter(Boolean);
+  const query=slot?.pool==='idrisNose'?String(term).replace(/\b([mk])\s*(炮|套件)/ig,'$1$2').replace(/^\s*([mk])\s*$/i,'$1炮'):term;
+  const t=String(query).trim().split(/\s+/).map(fold).filter(Boolean);
   return standard.filter(id=>compatible(slot,id)&&(!damage||guns[id].damage===damage)&&t.every(token=>index.get(id).includes(token))).sort((a,b)=>{
-   if(order==='dps'&&guns[b].dps!==guns[a].dps)return guns[b].dps-guns[a].dps;
+   if(order==='dps'&&guns[b].dps!==guns[a].dps)return (guns[b].dps??-1)-(guns[a].dps??-1);
    return guns[a].name.localeCompare(guns[b].name,'en',{numeric:true,ignorePunctuation:true})
   })
  };

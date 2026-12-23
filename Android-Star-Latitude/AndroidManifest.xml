@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.starlatitude.companion" android:versionCode="25" android:versionName="0.2.1-beta.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.starlatitude.companion" android:versionCode="27" android:versionName="0.2.1-beta.7">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.CAMERA" />

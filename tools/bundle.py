@@ -9,7 +9,7 @@ import re
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from assemble import BASE, OUT, assemble, digest
+from assemble import BASE, OUT, APK, assemble, digest
 
 FILES = (
     'Star Latitude.exe', 'StarLatitude.release', 'resources/app.asar',
@@ -25,7 +25,7 @@ FILES = (
 )
 
 
-def inventory(folder):
+def inventory(folder, android=False):
     names = {}
     for p in sorted(folder.rglob('*')):
         link = p.is_symlink() or (hasattr(p, 'is_junction') and p.is_junction())
@@ -36,7 +36,8 @@ def inventory(folder):
         name = p.relative_to(folder).as_posix()
         if not p.is_file() or p.stat().st_size >= 768 * 1024 * 1024:
             raise ValueError('Unsupported file: ' + name)
-        if re.search(r'(?:^|/)(?:\.git|\.env(?:\..*)?|\.npmrc|research|local-inputs)(?:$|/)|\.(?:tmp|log|jsonl|db|apk|p12|pfx|keystore|jks|key|dmp|dpapi|pem|bak|zip|sqlite)$', name, re.I):
+        # Only allow the exact companion checked by assemble. Foreign APKs still fail.
+        if not (android and name == APK) and re.search(r'(?:^|/)(?:\.git|\.env(?:\..*)?|\.npmrc|research|local-inputs)(?:$|/)|\.(?:tmp|log|jsonl|db|apk|p12|pfx|keystore|jks|key|dmp|dpapi|pem|bak|zip|sqlite)$', name, re.I):
             raise ValueError('Unexpected local file: ' + name)
         if name.casefold() in names or any(x.endswith((' ', '.', '~')) for x in name.split('/')):
             raise ValueError('Unsafe name: ' + name)
@@ -55,7 +56,7 @@ def inventory(folder):
     return sorted(names.values())
 
 
-def bundle(revision):
+def bundle(revision, android=False):
     if not re.fullmatch('[a-f0-9]{40}', revision):
         raise ValueError('Source revision must be a full git commit')
     subprocess.run(['node', 'tools/notes.cjs', '--check'], cwd=BASE, check=True)
@@ -66,10 +67,12 @@ def bundle(revision):
     archive = OUT/(base+'.zip')
     if archive.exists() or archive.is_symlink():
         raise FileExistsError(archive)
-    assemble(base, False)
+    assemble(base, android)
     (folder/'StarLatitude.release').write_bytes(
         (cfg['project']+'\n'+version+'\n'+revision+'\n').encode('ascii'))
-    entries = inventory(folder)
+    entries = inventory(folder, android)
+    if android and (APK not in entries or digest(folder/APK) != digest(OUT/APK)):
+        raise ValueError('Missing or altered Android companion')
     sums = {name: digest(folder/name) for name in entries}
     with (folder/'SHA256.txt').open('x', encoding='utf8', newline='\n') as stream:
         for name, sha in sums.items():
@@ -91,4 +94,6 @@ def bundle(revision):
 if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('commit')
-    bundle(args.parse_args().commit)
+    args.add_argument('--android', action='store_true', help='Check and include a signed Android companion')
+    options = args.parse_args()
+    bundle(options.commit, options.android)

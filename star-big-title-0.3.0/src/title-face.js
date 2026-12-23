@@ -41,6 +41,7 @@ const TitleFace=(()=>{
   const style=settings.titleStyle,lang=settings.mode||'both';
   const both=(zh,en)=>lang==='zh'?zh:lang==='en'?en:zh+' / '+en;
   root.dataset.style=style;
+  root.dataset.side=style==='original'?'center':style!=='engineering'&&settings.titleSide==='right'?'right':'left';
   root.dataset.bilingual=String(!!data.subtitle);
   root.dataset.timing=settings.titleTiming==='long'?'long':'short';
   root.style.setProperty('--details',String((settings.detailScale??100)/100));
@@ -57,6 +58,7 @@ const TitleFace=(()=>{
   const area=data.gateStep?data.system||'':'';
   const trail=(data.trail||[]).map(v=>lang==='en'?v.en:v.zh||v.en).filter(Boolean).slice(-3);
   const site=(trail.length?trail:[area,data.body]).filter((x,i,a)=>x&&a.indexOf(x)===i&&x.toUpperCase()!==data.title&&x!==data.subtitle&&(data.gateStep||!(/^(?:nyx|pyro|stanton)(?: system)?$|^(?:尼克斯|派罗|斯坦顿)(?:星系)?$/i.test(x)))).join('  /  ').toUpperCase();
+  const pc=data.timeBasis==='deviceLocal';
   const reference=data.timeBasis==='reference'||data.timeLabel?.startsWith('参考');
   const system=data.gateStep==='system',stampTime=system||data.gateStep==='station';
   const eventZh=system?'出闸时刻':'抵达时间',eventEn=system?'JUMP EXIT':'ARRIVAL TIME';
@@ -74,10 +76,10 @@ const TitleFace=(()=>{
    }
   }
   root.dataset.gate=data.gateStep||'';
-  const timeLabel=stampTime?both(eventZh,eventEn)+' · '+zone:universal?zone:data.time?(reference?both('参考时间','REFERENCE TIME'):both('当地时间','LOCAL TIME')):both('当地时间未知','TIME UNAVAILABLE');
+  const timeLabel=stampTime?both(eventZh,eventEn)+' · '+zone:universal?zone:pc?both('本机时间','PC TIME'):data.time?(reference?both('参考时间','REFERENCE TIME'):both('当地时间','LOCAL TIME')):both('当地时间未知','TIME UNAVAILABLE');
   if(style==='engineering'){
-   const cn=lang==='en'?'':stampTime?eventZh:universal?(data.timeBasis==='deviceUTC'?'本机 UTC':'游戏 UTC'):(data.time?reference?'参考时间':'当地时间':'时间未知');
-   const en=lang==='zh'?'':stampTime?eventEn:universal?(data.timeBasis==='deviceUTC'?'PC UTC':'GAME UTC'):(data.time?reference?'REFERENCE TIME':'LOCAL TIME':'TIME UNAVAILABLE');
+   const cn=lang==='en'?'':stampTime?eventZh:pc?'本机时间':universal?(data.timeBasis==='deviceUTC'?'本机 UTC':'游戏 UTC'):(data.time?reference?'参考时间':'当地时间':'时间未知');
+   const en=lang==='zh'?'':stampTime?eventEn:pc?'PC TIME':universal?(data.timeBasis==='deviceUTC'?'PC UTC':'GAME UTC'):(data.time?reference?'REFERENCE TIME':'LOCAL TIME':'TIME UNAVAILABLE');
    const caption=el('span','clock-caption',cn||en);
    clock.append(caption,renderClock(data.time||'––:––'));
    if(stampTime) {
@@ -96,7 +98,7 @@ const TitleFace=(()=>{
   }
   clock.append(el('span','clock-caption',timeLabel));if(data.time)clock.append(renderClock(data.time));
   if(style==='original')return;
-  const icon=data.missionStep?null:logo(owner)||logo(maker);
+  const icon=(data.missionStep||style==='military')?null:logo(owner)||logo(maker);
   if(icon){
    stamp.append(icon,el('span','stamp-text',logo(owner)?both('属地','LOCAL'):both('本船','VESSEL')));
   }
@@ -105,11 +107,13 @@ const TitleFace=(()=>{
     meta.replaceChildren();
     if(site)meta.append(el('span','title-route',site));
     meta.append(clock);
-    stamp.querySelector('.stamp-text')?.remove();
+
   }
   if(data.missionStep)return;
-  if(owner)intel.append(line(data.owner?'属地企业':'当地阵营',data.owner?'TERRITORY':'FACTION',owner,lang,data.ownerSlogan));
-  if(maker)intel.append(line('本船制造','VESSEL',maker,lang,data.slogan));
+  const sameBrand=style==='military'&&owner&&maker&&((brand(owner)?.[3]||owner.trim().toLowerCase())===(brand(maker)?.[3]||maker.trim().toLowerCase()));
+  if(sameBrand)intel.append(line(data.owner?'属地与本船':'阵营与本船',data.owner?'LOCAL + VESSEL':'FACTION + VESSEL',maker,lang,data.slogan||data.ownerSlogan));
+  else if(owner)intel.append(line(data.owner?'属地企业':'当地阵营',data.owner?'TERRITORY':'FACTION',owner,lang,data.ownerSlogan));
+  if(maker&&!sameBrand)intel.append(line('本船制造','VESSEL',maker,lang,data.slogan));
   const names=(data.brands||[]).map(v=>v.replaceAll('&apos;',"'"));
   if(names.length){
    const sale=el('div','intel-row ship-sales');
@@ -136,10 +140,11 @@ const TitleFace=(()=>{
   if(!ruler)ruler=document.createElement('canvas').getContext('2d');
   if(!ruler)return;
   for(const el of root.querySelectorAll('.location-main,.location-sub,.intel-label,.task-label')){
-   const first=Array.from(el.textContent)[0];if(!first)continue;
+   const right=root.dataset.side==='right',first=Array.from(el.textContent).at(right?-1:0);if(!first)continue;
    const c=getComputedStyle(el);
    ruler.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;
-   const bearing=ruler.measureText(first).actualBoundingBoxLeft;
+   const ink=ruler.measureText(first);
+   const bearing=right?ink.width-ink.actualBoundingBoxRight+(parseFloat(c.letterSpacing)||0):ink.actualBoundingBoxLeft;
    const limit=parseFloat(c.fontSize)*.21;
    el.style.setProperty('--ink-align',(Number.isFinite(bearing)?Math.max(-limit,Math.min(limit,bearing)):0)+'px');
   }

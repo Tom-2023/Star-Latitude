@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude integration, adapted from MERIDIAN under Apache-2.0.
 // In the suite the host owns the app, all authentication and the sole game subscription.
@@ -59,15 +59,23 @@ function fitted(w){
  if(w.isVisible())w.hide();
  return false;
 }
+let checkBarAfter=0;
+function coverBar(force=false){
+ if(!target||!host?.coverPanel||!alive(win)||!loaded||hidden||minimized||closing||!win.isVisible())return;
+ const now=Date.now();
+ if(!force&&now<checkBarAfter)return;
+ checkBarAfter=now+1200;
+ try{host.coverPanel(win)}catch{/* keep the instrument visible even if Explorer is restarting */}
+}
 function syncFocus(force=false){
  if(!alive(win)||closing||!desktop||hidden||minimized)return;
  const now=gameFront();
- if(!force&&now===guarded)return;
+ if(!force&&now===guarded){if(now)coverBar();return}
  guarded=now;
  if(typeof win.setFocusable==='function'&&win.isFocusable?.()===now)win.setFocusable(!now);
  if(loaded&&!win.webContents.isDestroyed()){
   win.webContents.send('panel-shield',now);
-  if(target)fitted(win)
+  if(target&&fitted(win))coverBar(true)
  }
 }
 function revealPair(w){
@@ -192,7 +200,10 @@ function changeTouch(enable,sequence,remember=false){
  if(!bridge?.active||!bridge.session||demo||sequence!==pairSequence)return;
  const session=bridge.session;
  if(remember&&!session.verified)return;
- touchIssue=!(remember?touch.remember(session,enable===true):touch.grant(session,enable===true));
+ if(!remember&&enable&&touch.matches(session)&&!touch.remember(session,false)){
+  touchIssue=true;emitTouch();return;
+ }
+ touchIssue=!(remember?touch.remember(session,enable===true,remember==='always'):touch.grant(session,enable===true));
  emitTouch()
 }
 function forgetTouch(){
@@ -274,13 +285,13 @@ async function bindPhone(value,force=false){
   choices:choices.map(({address,name})=>({address,name})),current:bridge?.net?.address,
   address:bridge?.origin||'',active:!!bridge?.active,known:!!bridge?.session,
   canTouch:!!bridge?.active&&!demo,touch:!!phoneEnabled()&&!demo,sequence:pairSequence,
-  verified:!!bridge?.session?.verified,remembered:touch.matches(bridge?.session),savedTouch:touch.exists(),touchIssue,
+  verified:!!bridge?.session?.verified,remembered:touch.matches(bridge?.session),permanent:touch.matches(bridge?.session)&&touch.permanent(),savedTouch:touch.exists(),touchIssue,
   compare:bridge?.approval?.code,compareUntil:bridge?.approval?.until,replacing:!!ticket?.replacement,expires:ticket?.until,modules:ticket?.modules,error:lanError,steady,demo
   }
  }
  function act(action,value){
    if(action==='touch'){if(typeof value?.enable==='boolean')changeTouch(value.enable,value.sequence);return}
-   if(action==='remember'){if(typeof value?.enable==='boolean')changeTouch(value.enable,value.sequence,true);return}
+   if(action==='remember'||action==='always'){if(typeof value?.enable==='boolean')changeTouch(value.enable,value.sequence,action==='always'?'always':true);return}
    if(action==='reload'){if(value===pairSequence)reloadPhone();return}
    if(action==='forget'){if(value===pairSequence)forgetTouch();return}
    if(action==='approve'||action==='reject'){bridge?.decision(action==='approve',value);pushPair();return}
@@ -368,7 +379,7 @@ function show(){
  }
  hidden=minimized=false;
  if(!alive(win)){place(true);sync();return}
- syncFocus(true);if(target||guarded){if(fitted(win))win.showInactive()}else{if(win.isMinimized())win.restore();win.show();win.focus()}
+ syncFocus(true);if(target||guarded){if(fitted(win)){win.showInactive();coverBar(true)}}else{if(win.isMinimized())win.restore();win.show();win.focus()}
  visibility()
 }
 function chooseMode(isDemo,asWindow,short=false,quick=false){
@@ -384,7 +395,9 @@ function chooseMode(isDemo,asWindow,short=false,quick=false){
 }
 // Display-only status, no pair ticket, URL, gameplay or passphrase.
 function outputStatus(){
+ const android=slots.filter(s=>s.host?.active).map(s=>s.host.session?.androidCode).filter(Boolean);
  return {right:!closing&&desktop,phone:!closing&&mobile,paired:!closing&&connected(),devices:slots.filter(s=>s.host?.active).length,units:slots.filter(s=>s.host?.active).map(s=>s.unit()),
+  androidCode:!closing&&android.length?Math.min(...android):0,
   touch:!closing&&slots.some(s=>s.enabled),verified:!closing&&slots.some(s=>s.host?.active&&!!s.host.session?.verified),remembered:!closing&&slots.some(s=>s.host?.active&&s.touch.matches(s.host.session)),
   link:closing?'off':demo?'demo':linkKind,live:!closing&&!!latest&&!demo&&Date.now()-latest.timestamp<2600}
 }
@@ -419,6 +432,7 @@ function updateTray(){;
   ...slots.filter(s=>s.host?.active||s.touch.exists()).map((s)=>({
    label:(s.unit()==='desktop'?tr('移动副屏','Remote panel'):tr('手机布局','Phone'))+' / '+tr('触控','Touch'),
    submenu:[{label:tr('允许本次触控','Allow touch'),type:'checkbox',enabled:!!s.host?.active&&!demo,checked:s.enabled,click:(seq=>()=>s.grant(!s.enabled,seq))(s.info().sequence)},
+    {label:tr('始终允许这台设备','Always allow this device'),type:'checkbox',enabled:!!s.host?.active&&s.info().verified&&!demo,checked:s.info().permanent,click:(seq=>()=>s.grant(!s.info().permanent,seq,'always'))(s.info().sequence)},
     {label:tr('刷新页面','Reload'),enabled:!!s.host?.active,click:s.reloadPhone},
     {label:tr('撤销记住的授权','Forget device'),enabled:s.touch.exists(),click:s.forgetTouch}]
   })),
@@ -490,7 +504,7 @@ function place(force=false){
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
    if(target){
      w.setBounds(bounds);w.setAlwaysOnTop(true,'pop-up-menu');
-     if(!hidden&&fitted(w))w.showInactive();
+     if(!hidden&&fitted(w)){w.showInactive();coverBar(true)}
      const clamp=()=>{if(w===win&&alive(w)&&target&&!closing&&!w.isMinimized())fitted(w)};
      w.on('resized',clamp);w.on('moved',clamp);
    }else if(!hidden)w.showInactive();
@@ -626,8 +640,13 @@ else{
   sync();
   if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
   if(arg(launchArgs,'configure'))configure()
-  return {handle:handleSecond,read:outputStatus}
+  return {handle:handleSecond,read:outputStatus,
+   deviceInfo:index=>!closing&&!demo&&(index===0||index===1)?slots[index].host?.requestDevice():null,
+   cancelDevice:()=>{for(const s of slots)s.host?.cancelDevice()}}
  }).catch(err=>{log('startup '+err.name+' '+String(err.code||''));dialog.showErrorBox(name,tr('启动失败，请完整解压文件夹并查看本地日志。\n','Startup failed. Check the extracted folder and local logs.\n')+String(err.message).slice(0,200));if(host)throw err;app.exit(1)})
 }
 }
-module.exports={start,account,download:dir=>require('./companion-download.cjs').createDownload(dir)};
+// Shared in the desktop main process. Existing and newly paired devices use
+// the same verified table on the next telemetry sample, without reconnecting.
+function useClock(table){Object.assign(require('./telemetry/clock-table.cjs'),table)}
+module.exports={start,account,useClock,companion:()=>require('./companion-download.cjs'),download:dir=>require('./companion-download.cjs').createDownload(dir)};

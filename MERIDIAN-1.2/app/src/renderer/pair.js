@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),t=(zh,en)=>window.StarDisplay?.en?en:zh;
@@ -37,18 +37,28 @@
   const [type,title,detail]=words[phase];
   $('brand').hidden=window.StarDisplay?.en;$('mode').textContent=v.demo?'MOBILE   /   DEMO':'MOBILE   /   LIVE';
   $('headline').textContent=title;$('eyebrow').textContent=type;$('sub').textContent=detail;
-  $('touch').hidden=!(on&&v.canTouch);
-  $('touch').setAttribute('aria-checked',String(!!v.touch));
-  $('touch').querySelector('span').textContent=v.touch?t('本次手机触控已开启','Touch enabled for this pairing'):t('允许本次手机触控','Allow touch for this pairing');
-  $('remember').hidden=!(on&&v.canTouch&&v.verified);
-  $('remember').setAttribute('aria-checked',String(!!v.remembered));
-  $('remember').querySelector('span').textContent=v.remembered?t('已记住 · 下次自动授权','Remembered · Auto-allow touch'):t('记住这台手机并允许触控 30 天','Allow touch on this phone for 30 days');
-  if(on&&v.verified)$('sub').textContent=v.remembered?t('这台手机已通过验证。关闭下方开关可撤销授权。','Device verified. Turn off the switch to revoke access.'):v.savedTouch?t('记住本机后，将替换之前保存的设备。','Remembering this phone replaces the previous one.'):t('可仅允许这次配对，也可以记住这台安卓手机。','Allow this pairing once or remember this Android phone.');
+  const can=on&&v.canTouch&&!v.demo,known=can&&v.verified;
+  $('trust').hidden=!can&&!(v.savedTouch&&!v.demo&&!valid);
+  $('periods').hidden=!can;
+  $('trustState').textContent=can&&v.touch?t('触控已开启','Control enabled'):t('触控 · 只读','Controls · Read only');
+  $('forget').hidden=!v.savedTouch&&!v.touch;
+  $('forget').textContent=v.savedTouch&&!v.remembered?t('撤销已存授权','Forget saved device'):t('撤销授权','Revoke access');
+  for(const [key,active,text] of [
+   ['touch',v.touch&&!v.remembered,t('仅本次','This pairing')],
+   ['remember',v.remembered&&!v.permanent,t('30 天','30 days')],
+   ['always',v.permanent,t('始终允许这台设备','Always allow this device')]
+  ]){
+   $(key).disabled=key!=='touch'&&!known;
+   $(key).setAttribute('aria-checked',String(!!active));
+   $(key).querySelector('span').textContent=text;
+  }
+  if(known)$('sub').textContent=v.permanent?t('身份验证通过后自动允许。可在这里撤销。','Verified reconnects are allowed until revoked.'):v.remembered?t('30 天内重新验证通过即可触控。','Verified reconnects are allowed for 30 days.'):v.savedTouch?t('记住这台设备会替换此位置的旧授权。','Remembering this device replaces the old grant.'):t('选择触控有效期。两台设备分别授权。','Choose touch access for this device only.');
+  if(can&&!known)$('sub').textContent=t('验证设备后可记住授权。当前可选「仅本次」。','Only this pairing is available until device verification.');
   const list=v.choices||[];
   $('network').replaceChildren(...(list.length?list:[{name:t('等待网络','Waiting for network'),address:''}]).map(n=>new Option(n.name+'   '+n.address,n.address)));
   $('network').value=v.current||'';$('network').disabled=list.length<2||!!v.known||!!check;
   $('net-title').textContent=t('电脑网络','Network');
-  $('detail').textContent=v.touchIssue?t('无法保存授权设置，请检查本机数据目录。','Unable to save. Check your local data folder.'):on&&v.canTouch&&!v.verified?t('此连接只支持本次授权。未加密，仅限可信局域网。','Session only. Use a trusted private network. Data is not encrypted.'):t('局域网传输未加密，仅限你信任的私人网络。','Unencrypted connection. Use a trusted private network.');
+  $('detail').textContent=v.touchIssue?t('无法保存授权设置，请检查本机数据目录。','Unable to save. Check your local data folder.'):t('局域网传输未加密，仅限你信任的私人网络。','Unencrypted connection. Use a trusted private network.');
   const btn=(id,show,zh,en)=>{$(id).hidden=!show;$(id).textContent=t(zh,en)};
   btn('reload',on,'刷新手机页面','Reload phone');
   btn('stop',true,'关闭此设备','Stop this device');
@@ -72,8 +82,15 @@
  for(const i of [0,1])$('role'+i).onclick=()=>act('slot',i);
  $('swap').onclick=()=>act('swap');
  for(const id of ['stop','cancel','reject','approve','done'])$(id).onclick=()=>act(id==='done'?'close':id,last.compare);
- $('touch').onclick=()=>{if(!last.canTouch||!last.active||last.demo)return;act('touch',{enable:!last.touch,sequence:last.sequence})};
- $('remember').onclick=()=>{if(!last.verified||!last.active||!last.canTouch||last.demo)return;act('remember',{enable:!last.remembered,sequence:last.sequence})};
+ for(const key of ['touch','remember','always'])$(key).onclick=()=>{
+  if(!last.canTouch||!last.active||last.demo||(key!=='touch'&&!last.verified))return;
+  act(key,{enable:$(key).getAttribute('aria-checked')!=='true',sequence:last.sequence});
+ };
+ $('forget').onclick=()=>{
+  if(last.demo)return;
+  if(last.touch)act('touch',{enable:false,sequence:last.sequence});
+  if(last.savedTouch&&!last.remembered)act('forget',last.sequence);
+ };
  $('reload').onclick=()=>{if(last.active)act('reload',last.sequence)};
  $('refresh').onclick=()=>act(last.known?'replace':'refresh');
  $('network').onchange=()=>act('select',$('network').value);

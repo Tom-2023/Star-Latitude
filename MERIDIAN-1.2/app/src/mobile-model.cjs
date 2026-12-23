@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Send only inputs read by the instrument. Never forward raw game, account, host or profile objects.
 const pick=(o,names)=>Object.fromEntries(names.split(' ').flatMap(key=>{
@@ -30,11 +30,11 @@ function gauges(){
    vitals:pick(m.vitals,'health oxygen hunger thirst heartRate bodyTemp gravity pressure envTemp breathable'),
    defense:{...pick(m.defense,'shield hull'),faces:values.every(Number.isFinite)?values:[]},
    systems:array(m.systems).map(z=>pick(z,'online')),
-   location:{localService:!!m.location?.localService,service:m.location?.service?{...pick(m.location.service,'name nameZh distanceM quality docking refuel'),pads:array(m.location.service.pads,6).filter(v=>['XS','S','M','L','XL'].includes(v))}:null,hierarchy:[m.location?.map?.system,m.location?.map?.body,m.location?.map?.region,m.location?.map?.site,m.location?.map?.place].filter(z=>typeof z==='string').map(z=>z.slice(0,70)),map:m.location?.map?pick(m.location.map,'system body place zh level region city site stationId time timeBasis phase origin destination destName destZh progress'):null,...pick(m.location,'jurisdiction')},
+   location:{walkingArea:['public','hangar'].includes(m.location?.walkingArea)?m.location.walkingArea:undefined,port:m.location?.port?pick(m.location.port,'name zh stationId source'):undefined,localService:!!m.location?.localService,service:m.location?.service?{...pick(m.location.service,'name nameZh distanceM quality docking refuel'),pads:array(m.location.service.pads,6).filter(v=>['XS','S','M','L','XL'].includes(v))}:null,hierarchy:[m.location?.map?.system,m.location?.map?.body,m.location?.map?.region,m.location?.map?.site,m.location?.map?.place].filter(z=>typeof z==='string').map(z=>z.slice(0,70)),map:m.location?.map?pick(m.location.map,'system body place zh level region city site stationId time timeBasis phase origin destination destName destZh progress'):null,...pick(m.location,'jurisdiction')},
    weapons:{...pick(m.weapons,'available groupIndex preset'),list:array(m.weapons?.list).map(z=>pick(z,'powered ready preset')),
     countermeasures:array(pods).map(z=>pick(z,'type amount'))},
    contract:{id:c.id?String(revision):'',...pick(c,'title giver completed total objective')},
-   wallet:m.wallet&&/^-?\d{1,20}$/.test(m.wallet.total)?{...pick(m.wallet,'total at start'),rows:array(m.wallet.rows,100).filter(a=>Array.isArray(a)&&a.length===3&&Number.isFinite(a[0])&&a.slice(1).every(v=>/^-?\d{1,21}$/.test(v)))}:undefined,
+   wallet:m.wallet&&/^-?\d{1,20}$/.test(m.wallet.total)?{...pick(m.wallet,'total at start rowCount'),rows:array(m.wallet.rows,100).filter(a=>Array.isArray(a)&&a.length===3&&Number.isFinite(a[0])&&a.slice(1).every(v=>/^-?\d{1,21}$/.test(v)))}:undefined,
    telemetry:pick(m.telemetry,'fps ping serverFps packetLoss frameTime')
   }
  }

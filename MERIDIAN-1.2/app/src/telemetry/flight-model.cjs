@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 
 /**
@@ -181,6 +181,17 @@ function classifyAlert(state, defense) {
     return { level: 0, text: '' };
 }
 
+// Only explicit room labels qualify. An orbital station or armistice zone
+// includes its hangars, so neither one alone means the pilot went outside.
+function walkingArea(loc) {
+    if (!Array.isArray(loc?.hierarchy)) return;
+    for (let i=loc.hierarchy.length-1;i>=0;i--) {
+        const p=loc.hierarchy[i];
+        const label=[p?.id,p?.displayName,p?.display_name].filter(Boolean).join(' ').replace(/[_-]+/g,' ');
+        if (/\b(?:hangars?|landing bays?|landing pads?)\b|机库|停机坪/i.test(label)) return 'hangar';
+        if (/\b(?:main (?:hall|lobby)|concourse|galleria|food court|commons|plaza|habitation lobby|tram (?:platform|station)|metro (?:station|platform)|asop lobby|spaceport lobby|shopping district|promenade|transit hub|arrivals hall|departures hall)\b|主大厅|中央大厅|车站站台|商业街|购物区|候机大厅|航站楼大厅/i.test(label)) return 'public';
+    }
+}
 function buildLiveModel(raw, nowMs = Date.now()) {
     raw = raw || {};
     const v = raw.vehicle?.state;
@@ -335,7 +346,7 @@ function buildLiveModel(raw, nowMs = Date.now()) {
             ifcsFlags
         },
         location: {
-            hierarchy,
+            hierarchy, walkingArea:walkingArea(loc),
             jurisdiction: loc?.jurisdiction?.displayName || loc?.jurisdiction?.id || undefined,
             armistice: !!loc?.armisticeZone
         },
@@ -649,5 +660,5 @@ module.exports = {
     passphraseInXml,
     makerFor,
     telemetryRoots,
-    _internals: { quantumState, masterMode, majorAnnunciators, gaugePct, compactNum, decodeXmlAttribute }
+    _internals: { walkingArea, quantumState, masterMode, majorAnnunciators, gaugePct, compactNum, decodeXmlAttribute }
 };

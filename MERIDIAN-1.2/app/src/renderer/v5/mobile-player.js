@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 (()=>{
  c.hidden=true;quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -7,7 +7,9 @@
  function render(){
   if(!visible||document.hidden)return;
   const now=performance.now();
-  if(showcase){
+  if(showcase&&window.SLDemo){
+   latest=SLDemo.frame(now);receivedAt=now;
+  }else if(showcase){
    demoStart??=now;
    const {highlights:short,tour}=window.mobileMode;
    const i=Math.floor(((now-demoStart)%((tour?64:short?60:DURATION)*1000))/50);

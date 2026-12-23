@@ -8,7 +8,6 @@ import '@material/web/labs/segmentedbuttonset/outlined-segmented-button-set.js'
 import '@material/web/dialog/dialog.js'
 import '@material/web/switch/switch.js'
 import '@material/web/slider/slider.js'
-import { Stanton2 as crusader } from '../data/locations.json'
 import titleOptions from '../title-options.cjs'
 import styleOptions from '../style-options.cjs'
 import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
@@ -30,7 +29,7 @@ const strings = {
   en:{
     settings:'Settings', connection:'Game connection', titleLang:'Location titles', uiLang:'App language',
     modes:['English','Chinese','English + Chinese'], preview:'Title preview',
-    titleStyle:'Title style', styles:['A Original','B Cinematic','C Briefing','D Countdown'], replayPreview:'Replay title',
+    titleStyle:'Title style', styles:['A Original','B Cinematic','C Briefing','D Countdown'], replayPreview:'Shuffle & play',
     detailScale:'Secondary text size', titleX:'Horizontal position', titleY:'Vertical position',
     titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
     quantumZoom:'Zoom on quantum exit',
@@ -61,7 +60,7 @@ const strings = {
   zh:{
     settings:'设置', connection:'游戏连接', titleLang:'地点标题', uiLang:'界面语言',
     modes:['英文','中文','中英双语'], preview:'标题预览',
-    titleStyle:'标题风格', styles:['A 原版','B 地点大字','C 战术简报','D 危机字卡'], replayPreview:'重播标题',
+    titleStyle:'标题风格', styles:['A 原版','B 地点大字','C 战术简报','D 危机字卡'], replayPreview:'随机预览',
     detailScale:'副标题大小', titleX:'水平位置', titleY:'垂直位置',
     titleWidth:'标题最大宽度', cooldownSeconds:'同一地点冷却时间', seconds:' 秒', reset:'恢复默认',
     quantumZoom:'量子退出同步缩放',
@@ -126,16 +125,6 @@ function updateLevel() {
   $('level').value = volume + '%'
   $('previewSound').disabled = !current.sound || !volume
 }
-function replayPreview() {
-  const sample = $('sampleTitle')
-  clearTimeout(sample.replayTimer)
-  sample.classList.remove('entering')
-  sample.style.visibility=''
-  void sample.offsetWidth
-  if(['cinematic','military'].includes(sample.dataset.style))TitleMotion.play(sample,current)
-  else sample.style.visibility=''
-}
-$('replayPreview').onclick = replayPreview
 function timingText(state,value){
  const initial=TitleMotion.schedule(state),sched=TitleMotion.schedule({...state,[initial.key]:Number(value)||initial.hold})
  $('hold').value=sched.hold
@@ -193,18 +182,12 @@ function render(state) {
   if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume
   $('previewSound').ariaLabel = $('previewSound').title = t.previewSound
   updateLevel()
-  $('primary').textContent = mode === 'zh' ? crusader.zh : crusader.en.toUpperCase()
-  $('secondary').textContent = mode === 'both' ? crusader.zh : ''
   timingText(state)
   $('timingOptions').hidden=!['cinematic','military'].includes(state.titleStyle)
   for(const b of $('timingOptions').children){
     b.setAttribute('aria-pressed',String((state.titleTiming||'short')===b.dataset.value))
     b.textContent=b.dataset.value==='short'?(ui==='zh'?'短版 · 进 1.5 秒 / 出 1 秒':'Short · 1.5 / 1 s'):(ui==='zh'?'长版 · 进 3 秒 / 出 2 秒':'Long · 3 / 2 s')
   }
-  TitleFace.apply($('sampleTitle'),{title:$('primary').textContent,subtitle:$('secondary').textContent,time:'17:42',timeLabel:'参考时间',system:'Stanton',owner:'Crusader Industries',maker:'Roberts Space Industries'},state)
-  $('sampleTitle').dataset.style = state.titleStyle
-  $('sampleTitle').dataset.bilingual = String(mode === 'both')
-  if(previous?.titleStyle!==state.titleStyle)$('sampleTitle').classList.remove('entering')
   document.querySelector('main').hidden = false
   present(state)
 }

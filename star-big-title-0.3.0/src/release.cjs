@@ -15,7 +15,7 @@ let trace=()=>{},queued=null
 support.mark('startup')
 const latitude=require('./latitude.cjs')
 const { screen,shell }=require('electron')
-let suite,approved=false,downloads,siteLibrary
+let suite,approved=false,downloads,siteLibrary,clocks
 const flight=require('./flight-session.cjs').flightSession()
 let instruments,opening,cashBook
 function openConnection(){
@@ -31,7 +31,7 @@ async function display(mode){
    if(mode.startsWith('stop')&&!opening)return true
    if(!opening){
     const mod=latitude.panelModule(app.isPackaged)
-    opening=mod.start({args,cashBook,siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w)})
+    opening=mod.start({args,cashBook,siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
     try{instruments=await opening}finally{opening=null}
     return !!instruments
    }
@@ -66,8 +66,8 @@ function show() {
 }
 
 const bundleRoot=app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../..')
-// Presence controls the tutorial only. The download server checks the bytes before serving.
-const companion=require('node:fs').existsSync(path.join(bundleRoot,'星纬-安卓测试版-0.2.1-05.apk'))
+// Both the tutorial and the home card require a valid APK. The server checks it again before serving.
+let companion=false,androidUpdate
 function state() {
   const d=screen.getPrimaryDisplay(), size=d.size
   return { ...prefs.value,...suite.read(),accepted:approved,companion,display:{w:size.width,h:size.height,dpr:d.scaleFactor}, phase, error, saved:cache.saved, version:app.getVersion() }
@@ -174,7 +174,7 @@ async function connect(input) {
       sample.contract=flight.tracked()
       const now = performance.now()
       overlay.setContext(sample)
-      const ordinary=group(sample,detector.next(sample,now),now)
+      const ordinary=group(sample,detector.next(sample,now,!prefs.value.quantumZoom||prefs.value.titleStyle==='engineering'),now)
       const place=near.read(sample,ordinary,now)
       const playable=near.replay(detector.replayPlace(sample.hierarchy),sample.hierarchy,now)
       if(sample.game!=='GAME_STATE_IN_GAME'||sample.availability==='NO_ACTOR'||sample.game_events?.some(k=>/_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(k))){lastPlace=null;queued=null}
@@ -209,6 +209,10 @@ function create() {
   const dir = app.getPath('userData')
   prefs = preferences(dir, app.getPreferredSystemLanguages()[0] || app.getLocale())
   suite=latitude.settings(dir, app.getPreferredSystemLanguages()[0] || app.getLocale(),prefs)
+  let meta
+  try{meta=latitude.panelModule(app.isPackaged).companion?.()}catch{support.mark('companion-meta-unavailable')}
+  androidUpdate=require('./companion-update.cjs').companionUpdate({dir,folder:bundleRoot,meta,first:suite.read().first,log:code=>support.mark(code)})
+  companion=androidUpdate.available
   cache = new PassphraseCache(dir, safeStorage)
   Menu.setApplicationMenu(null)
   const area=screen.getPrimaryDisplay().workAreaSize
@@ -237,7 +241,7 @@ function create() {
   overlay = createOverlay(trace)
   const appearanceKeys = [...require('./title-motion.js').keys,'mode','titleTiming','titleStyle','titleWidth','detailScale','titleX','titleY']
   function applyAppearance() {
-    overlay.setAppearance({...Object.fromEntries(appearanceKeys.map(key=>[key,prefs.value[key]])),customPlacement:suite.read().custom.includes(prefs.value.titleStyle)})
+    overlay.setAppearance({...Object.fromEntries(appearanceKeys.map(key=>[key,prefs.value[key]])),titleSide:suite.read().titleSide,customPlacement:suite.read().custom.includes(prefs.value.titleStyle)})
   }
   applyAppearance()
   function applySound(volume = prefs.value.volume) {
@@ -262,6 +266,17 @@ function create() {
     dir,apply:places.index,
     fetcher:require('./update-feed.cjs').systemFetch(net,session.fromPartition('reference-sites'))
   })
+  clocks=require('./clock-library.cjs').create({
+    dir,fetcher:require('./update-feed.cjs').systemFetch(net,session.fromPartition('reference-clocks')),
+    apply:table=>{try{latitude.panelModule(app.isPackaged).useClock(table)}catch{support.mark('clock-panel-unavailable')}},
+    onChange:state=>{
+     if(!state.busy)support.mark([state.verse,state.nyx].some(s=>s.state==='failed')?'clock-kept':'clock-synced')
+     if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('clocks-changed',state)
+    }
+  })
+  handle('clock-library',action=>approved&&!selfCheck&&action==='sync'?clocks.sync():clocks.describe())
+  const preview=require('./title-preview.cjs').createPreview(()=>siteLibrary.snapshot())
+  handle('title-preview',which=>preview(which,prefs.value.mode))
   handle('site-library',action=>{
     if(approved&&!selfCheck){
       if(action==='sync')return siteLibrary.sync()
@@ -272,6 +287,7 @@ function create() {
   handle('update-state',()=>updates.read())
   handle('update-seen',key=>updates.seen(key))
   handle('update-check',()=>updates.check())
+  handle('update-policy',allow=>approved?updates.policy(allow):updates.read())
   handle('update-install',()=>approved?updates.install(prefs.value.ui==='zh'):false)
   handle('settings-ready',()=>{
     if(cashBook)updates.shown()
@@ -284,7 +300,20 @@ function create() {
   })
   handle('settings',state)
   handle('support',id=>approved?support.save(win,prefs.value.ui,state().display,id):'cancel')
-  handle('diagnostic-preview',which=>approved?support.preview(win,prefs.value.ui,state().display,which):null)
+  handle('diagnostic-preview',(which,device)=>approved?support.preview(win,prefs.value.ui,state().display,which,device):null)
+  const profile=require('./device-profile.cjs')
+  let pcRequest
+  handle('diagnostic-device',async target=>{
+    if(!approved)return null
+    if(target==='pc'){
+      pcRequest??=profile.desktop(app.getAppMetrics()).finally(()=>{pcRequest=null})
+      return pcRequest
+    }
+    if(target!==0&&target!==1)return null
+    const info=await instruments?.deviceInfo?.(target)
+    return info&&profile.phone(target,info)
+  })
+  handle('diagnostic-cancel-device',()=>instruments?.cancelDevice?.())
   handle('diagnostic-issue',(id,consent)=>approved?support.issue(id,consent):false)
   handle('diagnostic-discard',()=>support.discard())
   handle('ui-error',kind=>{if(['script','resource','rejection'].includes(kind))support.mark('ui-error',kind)})
@@ -294,6 +323,7 @@ function create() {
     if(approved)return true
     if(!suite.confirm(answer))return false
     approved=true
+    clocks.start()
     if(updates.read().state==='idle')void updates.check()
     refresh()
     if(cache.saved)connect('')
@@ -306,6 +336,7 @@ function create() {
     if(!target||!target.startsWith('https://'))return false
     return shell.openExternal(target).then(()=>true,()=>false)
   })
+  handle('companion-update',()=>approved&&!selfCheck?androidUpdate.take(instruments?.read()?.androidCode):null)
   handle('companion-download',async (action,ip)=>{
     if(!approved)return {error:'closed'}
     if(action==='stop'){downloads?.stop();return true}
@@ -340,7 +371,7 @@ function create() {
     if (!suite.change(key,value)){error = 'settings';support.mark('save-error')}
     else if (error === 'settings') error = ''
     if (key === 'sound' || key === 'volume') applySound()
-    if (appearanceKeys.includes(key)||['layout','automatic','language','ui'].includes(key)) applyAppearance()
+    if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui'].includes(key)) applyAppearance()
     if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()
@@ -360,6 +391,7 @@ else {
   app.on('second-instance',show)
   app.on('activate',show)
   app.on('before-quit',() => {
+    clocks?.close()
     cashBook?.close()
     downloads?.stop();quitting = true
     disconnect()

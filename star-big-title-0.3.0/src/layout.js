@@ -2,6 +2,12 @@
 // Star Latitude. All dimensions are logical pixels of the target content area.
 // Placement is stored as a percentage of free travel, never the last monitor's pixels.
 const LatitudeLayout=(()=>{
+ const maxCard=(style,opts,width)=>width*Math.min(opts.titleWidth/100,style==='original'?1:style==='cinematic'?.48:style==='military'?.46:.49);
+ const horizontal=(opts,width,dx)=>{
+  if(opts.customPlacement||opts.titleStyle==='original')return clamp(dx*opts.titleX/100,0,dx);
+  const gutter=width*.065;
+  return clamp(opts.titleSide==='right'?dx-gutter:gutter,0,dx);
+ };
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  // Reserve the same two columns for both cuts. Measure both strings in the
  // real font, including the Chinese/English prefix and the time caption.
@@ -19,7 +25,7 @@ const LatitudeLayout=(()=>{
   box.parentElement.append(peer)
   try{
    let font=Math.min(height/50,width/84)*opts.titleWidth/85
-   const maxWidth=width*opts.titleWidth/100
+   const maxWidth=maxCard('engineering',opts,width)
    let w=0,h=0
    for(let i=0;i<5;i++){
     for(const item of cards){
@@ -38,7 +44,7 @@ const LatitudeLayout=(()=>{
     const digits=Math.max(...measures.map(m=>m[2]))+1
     for(const item of cards){
      item.querySelector('.clock-caption').style.minWidth=cap+'px'
-     item.style.gridTemplateColumns=col+'px '+digits+'px'
+     item.style.gridTemplateColumns=[col,digits].map(n=>n+'px').join(' ')
      TitleFace.align(item)
     }
     w=Math.max(...cards.map(c=>Math.max(c.scrollWidth,c.offsetWidth)))
@@ -48,8 +54,8 @@ const LatitudeLayout=(()=>{
     font*=scale*.99
    }
    const dx=Math.max(0,width-w),dy=Math.max(0,height-h)
-   const x=clamp((opts.customPlacement?dx:width)*opts.titleX/100,0,dx)
-   const y=clamp((opts.customPlacement?dy:height)*opts.titleY/100,0,dy)
+   const x=horizontal(opts,width,dx)
+   const y=clamp(dy*opts.titleY/100,0,dy)
    Object.assign(box.style,{translate:'0 0',left:x+'px',top:y+'px'})
    return {x,y,w,h,dx,dy,width,height}
   }finally{peer.remove()}
@@ -59,7 +65,9 @@ const LatitudeLayout=(()=>{
   const title=box.querySelector('.location-main'),sub=box.querySelector('.location-sub')
   const ratio=opts.titleWidth/85, detail=opts.detailScale/100
   const style=opts.titleStyle, original=style==='original',cinematic=style==='cinematic'
-  const maxWidth=width*Math.min(opts.titleWidth/100,cinematic&&!opts.customPlacement?Math.max(.02,.98-opts.titleX/100):1)
+  const maxWidth=maxCard(style,opts,width)
+  box.style.removeProperty('--edge-start');box.style.removeProperty('--edge-end')
+  box.dataset.long=String(!original&&(Array.from(title.textContent).length>17||Array.from(sub.textContent).length>10))
   box.style.maxWidth='none'
   box.style.gridTemplateColumns=''
   box.style.removeProperty('--film-indent')
@@ -92,12 +100,13 @@ const LatitudeLayout=(()=>{
   }
   TitleFace.align(box)
   const w=box.offsetWidth,h=box.offsetHeight
-  const dx=Math.max(0,width-w),dy=Math.max(0,height-h),pinned=['military','engineering'].includes(style)
+  const dx=Math.max(0,width-w),dy=Math.max(0,height-h),pinned=style==='military'
   // Preserve the upstream style anchors with custom movement over the whole available frame.
   const custom=opts.customPlacement
-  const x=clamp((!custom&&(pinned||cinematic)?width:dx)*opts.titleX/100,0,dx)
+  const x=horizontal(opts,width,dx)
   if(cinematic){
    box.style.setProperty('--edge-start',x+'px')
+   box.style.setProperty('--edge-end',Math.max(0,dx-x)+'px')
    TitleFace.alignInk(box)
   }
   const y=clamp(!custom&&pinned?height*opts.titleY/100:!custom&&style==='cinematic'?height*opts.titleY/100-h/2:dy*opts.titleY/100,0,dy)

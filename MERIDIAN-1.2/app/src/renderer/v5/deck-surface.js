@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude. Original schematic vector drawings. Doors and fittings are authored separately
 // from the decorative hull, with starboard up and the bow to the left on the landscape plan.
@@ -14,6 +14,7 @@ const DeckSurface=(()=>{
  const square=(x,y,w,h,c=5)=>'M'+(x+c)+' '+y+'h'+(w-2*c)+'l'+c+' '+c+'v'+(h-2*c)+'l-'+c+' '+c+'h-'+(w-2*c)+'l-'+c+' -'+c+'v-'+(h-2*c)+'Z';
  const colors={engine:'mech',helm:'helm',control:'amber',gun:'amber',remote:'amber',med:'med',dock:'exit',airlock:'exit',outer:'exit',escape:'exit',ramp:'exit',hatch:'exit',lift:'lift',loading:'exit',hangar:'bay',garage:'bay',cargo:'bay'};
  const symbols={
+  wc:'M-9-8H9V-3H-9ZM-7-2Q-8 7 0 9Q8 7 7-2M-4 9H4',
   helm:'M0-12L10 8 0 4 -10 8ZM0-11V4',
   engine:'M-10-6L0-12 10-6V6L0 12 -10 6ZM-4-3L0-5 4-3V3L0 5 -4 3Z',
   control:'M0-14V-5M0 5V14M-14 0H-5M5 0H14M-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0',
@@ -32,7 +33,7 @@ const DeckSurface=(()=>{
  const icon=(k,x,y,s=1)=>'<g transform="'+xy(x,y)+' scale('+s+')">'+path(symbols[k]||symbols.chamber,'ds-mark')+'</g>';
  const bed=(x,y,a=0,c='med')=>'<g class="ds-furniture '+c+'" transform="'+xy(x,y)+' rotate('+a+')">'+
    rect(-10,-19,20,38,'ds-bed',4)+rect(-6,-15,12,9,'ds-head',2)+path('M-6-2H6M-5 3H5M-5 8H5','ds-stitch')+'</g>';
- const door=(x,y,vertical=true,w=24)=>'<g transform="'+xy(x,y)+(vertical?'':' rotate(90)')+'">'+path('M0 -'+w/2+' V'+w/2,'ds-gap')+rect(-4,-w/2-1,8,3,'ds-door')+rect(-4,w/2-2,8,3,'ds-door')+path('M-3 -'+(w/2-6)+'V'+(w/2-6)+'M3 -'+(w/2-6)+'V'+(w/2-6),'ds-hinge')+'</g>';
+ const door=(x,y,vertical=true,w=24)=>'<g transform="'+xy(x,y)+(vertical?'':' rotate(90)')+'">'+path('M0 -'+w/2+' V'+w/2,'ds-gap')+rect(-4,-w/2-1,8,3,'ds-door')+rect(-4,w/2-2,8,3,'ds-door')+path('M-3 -'+Math.max(1,w/2-5)+'V'+Math.max(1,w/2-5)+'M3 -'+Math.max(1,w/2-5)+'V'+Math.max(1,w/2-5),'ds-hinge')+'</g>';
  const pallet=(x,y,w,h)=>rect(x,y,w,h,'ds-crate',2)+path('M'+x+' '+y+'l'+w+' '+h+'m-'+w+' 0l'+w+' -'+h,'ds-stitch');
  const panel=(x,y)=>'<g transform="'+xy(x,y)+'">'+rect(-12,-18,24,36,'ds-rack',3)+many(4,i=>path('M-7 '+(-11+7*i)+'h14','ds-stitch'))+'</g>';
  const t=(x,y,c,content,anchor='middle',attrs='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+c+'" '+attrs+'>'+esc(content)+'</text>';
@@ -139,45 +140,82 @@ const DeckSurface=(()=>{
     d.summary=['先在上方选择已装模块。中央舱室随配置切换。','Choose the fitted module above to map the central bay.'];
    }
   }else{
-   // D2. Align the foyer and crew lift over D1. The port collar is forward
-   // of the lounge. Crew cabins flank the passage aft of the common rooms.
-   d.surface=path(eng,'ds-ghost')+path(hangar,'ds-ghost')+ready+path(square(557,164,274,170,12),'ds-ghost');
-   d.add('bridge','M305 221L356 199H457V299H356L305 277Z',382,255,'舰桥','BRIDGE','helm');
-   d.add('control',square(415,207,33,27,4),322,145,'炮控席','GUNNERY','control','amber');
-   d.add('foyer',square(468,206,71,86),503,248,'门厅','FOYER','chamber','base');
-   d.add('outer',square(542,222,45,54),564,249,'出舱梯','CREW LIFT','lift','exit');
-   d.pin('outer',476,95,'出舱电梯','CREW LIFT','middle','exit');
-   d.add('dock','M469 303H539V356H523V382H486V356H469Z',504,334,'气闸','AIRLOCK','dock','exit');
-   d.pin('dock',390,380,'左舷对接','PORT DOCK','middle','exit');
-   d.add('mess','M466 156L492 120H632L659 147V195H499L488 184H466Z',556,154,'餐厅','MESS','mess');
-   d.add('lounge','M548 290H576V216H641V365H548Z',593,319,'休息区','LOUNGE','hab');
-   d.add('captain','M753 137H816L840 158V237H753Z',796,181,'船长室','CAPTAIN','hab');
-   d.add('lift', 'M863 108H1053V151H909V347H1053V390H863Z',885,248,'后廊','AFT','stairs','base');
-   d.add('crew','M660 138H722V196H660Z M660 211H722V268H660Z M660 302H722V370H660Z M731 266H779V318H731Z M786 320H843V379H786Z',687,88,'船员舱','CREW CABINS','hab');
-   d.add('ladderS',square(1013,109,36,40),1030,131,'右舷梯','STBD LADDER','ladder','lift');
-   d.add('ladderP',square(1013,349,36,40),1030,370,'左舷梯','PORT LADDER','ladder','lift');
-   d.tags.crew=d.tags.captain='bunks';d.tags.lift='corridor';d.tags.ladder='exits';
-   d.compact.push('foyer','lift','dock','captain');
-   d.unlabelled.push('ladderS','ladderP');
-   d.furniture+=path('M446 248H468M541 249H551 M504 206V190 M503 292V302 M526 198H648V284H729V166H752 M648 284H588 M730 249H850V132H870 M851 245V370H869 M734 250V263 M763 249V237 M728 346H791','ds-corridor')+
-    path('M321 171V181L432 219 M381 350L401 335H467 M483 113H441V156H454V208L543 229 M686 113V134 M1049 131H1098V357H1049','ds-call')+
-    path('M345 217L322 227V271L345 281M433 220h7m-4-4v8','ds-stitch')+circle(431,220,9,'ds-parking')+
-    many(3,j=>rect(361+24*j,277,15,12,'ds-rack',3)+rect(481+17*j,308,11,11,'ds-rack',1))+
-    many(3,j=>bed(681,[166,239,327][j],0,'mech')+rect(700,[143,216,345][j],17,19,'ds-rack',2))+
-    bed(755,295,-90,'mech')+bed(815,339,-90,'mech')+bed(779,221,90,'mech')+
-    rect(815,196,18,29,'ds-rack',3)+rect(599,225,31,44,'ds-parking',6)+rect(553,348,82,9,'ds-rack',3)+
-    rect(515,129,81,12,'ds-rack',3)+rect(517,184,88,6,'ds-rack',2)+
-    icon('ladder',1031,128)+icon('ladder',1031,370);
-   d.pin('ladder',1101,253,'机库梯','TO BAY','middle','lift');
-   d.doors=door(457,249)+door(504,303,false)+door(542,249)+door(616,195,false)+door(471,335)+door(504,358,false)+
-    door(660,163,true,19)+door(660,240,true,19)+door(660,323,true,19)+door(753,267,false,19)+door(786,359,true,19)+door(753,161)+door(863,245);
-   d.summary=['出舰桥到门厅，左转为对接气闸，右转通往餐厅。沿后廊两侧的梯道可下到机库。','From the bridge foyer, turn left to dock or right for the mess. Aft ladders lead to the hangar.'];
-   d.info={crew:['生活区由独立船员舱组成，船长室单列。','Individual crew rooms aft of the common areas. The captain has a separate cabin.'],
-    captain:['船长室位于上层生活区后段，靠右舷。','Captain’s quarters on the starboard side of the living area.'],
+   // User's in-game D2 (first screenshot has bow right), reconciled with the
+   // fore-facing bridge close-up. Both drawings use the D1 lift datum.
+   d.galaxyUpper=true;
+   d.surface=path(square(888,148,193,202,12),'ds-ghost')+
+    path('M894 163L913 145H1058L1077 163V334L1058 353H913L894 334Z','ds-void')+
+    path('M904 157L1070 341M904 341L1070 157','ds-plate');
+   const hall='M508 209V167L516 159H701L723 143H750V376H742L715 365V342L736 328V318L715 309V289L736 276V265L715 253V232L736 213V201L710 184H548V209Z';
+   d.add('corridor',hall,628,117,'右舷主廊','STBD HALL','chamber','passage');
+   d.add('aft','M749 143L765 123H862L879 109H911V123H1051V153H913L903 165V333L916 345H1051V375H910V392H877L859 375H749V343H855L872 326V172L852 154H749Z',886,244,'后廊','AFT HALL','chamber','passage');
+   d.add('bridge','M320 218L358 192H463L485 215V283L463 306H358L320 280Z',247,243,'四人舰桥','BRIDGE · 04','helm','helm');
+   d.add('pilot',square(365,238,28,22,5),379,249,'驾驶席','PILOT','helm','helm');
+   d.add('copilot',square(380,203,28,23,5),394,215,'副驾驶','CO-PILOT','helm','helm');
+   d.add('control',square(380,272,28,23,5),307,364,'炮控席','GUNNERY','control','amber');
+   d.add('commandSeat',square(438,234,31,30,6),446,162,'舰长位','CAPTAIN SEAT','chamber','command');
+   d.add('foyer','M494 209H550L560 219V282L550 292H497L486 281V218Z',504,241,'门厅','FOYER','chamber','base');
+   d.add('outer',square(525,229,34,40),542,249,'出舱电梯','CREW LIFT','lift','exit');
+   d.pin('outer',571,422,'出舱电梯','CREW LIFT','middle','exit');
+   d.add('window','M510 155V132L518 124H542L550 132V155Z',497,77,'右舷窗','PORTHOLE','chamber','helm');
+   d.add('dock','M494 293H558V347H548V376H504V347H494Z',443,354,'左舷气闸','AIRLOCK','dock','exit');
+   d.add('recreation','M593 184H648V365H576V279L591 265V197Z',613,287,'娱乐室','RECREATION','mess','hab');
+   // Five equal-size cabin units. Three face aft and two are turned 90°.
+   // The small attached heads have their own outlines and focus messages.
+   const cabins=[],heads=[];
+   for(const y of [240,296,352]){
+    cabins.push('M668 '+(y-12)+'h39l9 5v14l-9 5h-39l-5-6v-12Z');
+    heads.push(square(673,y+13,30,17,3))
+   }
+   for(const y of [269,320]){
+    cabins.push('M750 '+(y-7)+'h15l7-6h30l5 5v16l-5 5h-30l-7-6h-15Z');
+    heads.push(square(808,y-15,17,30,3))
+   }
+   d.add('crew',cabins.join(' '),689,408,'船员舱 × 5','CREW CABINS','hab','bed');
+   d.add('crewWC',heads.join(' '),687,262,'船员卫浴','CREW WC','chamber','sanitary');
+   d.add('captain','M792 154H828V238L824 242H796L792 238Z',784,79,'舰长室','CAPTAIN','hab','bed');
+   d.add('captainWC',square(828,214,20,17,3),838,222,'舰长卫浴','PRIVATE WC','chamber','sanitary');
+   d.tags.crewWC=d.tags.captainWC='wash';
+   d.add('ladderS',square(1051,121,37,34),1069,138,'右舷梯','STBD LADDER','ladder','lift');
+   d.add('ladderP',square(1051,343,37,34),1069,360,'左舷梯','PORT LADDER','ladder','lift');
+   d.tags.crew=d.tags.captain='bunks';d.hints={corridor:['门厅沿右舷主廊通向生活区，穿过横廊后，机库两侧分别有梯道。','Starboard passage to crew spaces and the two aft ladders.']};d.tags.ladder='exits';
+   d.compact.push('corridor','aft','commandSeat','foyer','dock','captain','window','recreation','crew');
+   d.unlabelled.push('crewWC','captainWC','pilot','copilot','ladderS','ladderP','foyer');
+   const seat=(x,y)=>path('M'+(x-9)+' '+(y-6)+'h12l4 3v6l-4 3h-12M'+(x+9)+' '+(y-7)+'v14','ds-seat');
+   d.furniture+=path('M345 218L333 227V271L345 280M353 234Q342 249 353 264M368 205Q364 212 368 222M368 277Q364 285 368 293','ds-rail')+
+    seat(379,249)+seat(394,215)+seat(394,284)+seat(453,249)+
+    path('M305 249H348M314 331L371 307 392 294M445 186V209L453 233M498 102L531 125M628 136V163M437 376L486 347H503M569 397L560 380V283L544 270M697 387L684 378M783 102V174L792 180M1092 138H1114V360H1092','ds-call')+
+    path('M515 131H544M516 127H543','ds-portglass')+
+    path('M562 171H692M711 170L742 187V337M887 177V325M916 138H1041M916 360H1041','ds-wayline')+
+    many(3,k=>rect(500+k*18,302,13,13,'ds-rack',2)+rect(500+k*18,325,13,12,'ds-rack',2))+
+    icon('dock',526,361,.85)+rect(600,218,36,21,'ds-rack',4)+many(4,a=>rect(603+(a%2)*21,208+Math.floor(a/2)*34,10,7,'ds-rack',2))+
+    rect(585,344,55,13,'ds-rack',3)+rect(618,319,20,20,'ds-rack',2)+
+    [240,296,352].map(y=>rect(671,y-8,31,16,'ds-bunk',3)+rect(673,y-6,7,12,'ds-head',1)+icon('wc',689,y+21,.61)).join('')+
+    [269,320].map(y=>rect(773,y-9,29,18,'ds-bunk',3)+rect(794,y-7,6,14,'ds-head',1)+icon('wc',816,y,.62)).join('')+
+    rect(798,198,23,37,'ds-bunk',3)+rect(800,224,19,9,'ds-head',2)+rect(797,162,8,24,'ds-rack',2)+icon('wc',838,222,.54)+
+    icon('ladder',1069,138)+icon('ladder',1069,360);
+   d.pin('ladder',1112,241,'机库梯','TO BAY','middle','lift');
+   d.doors=door(486,249)+door(522,209,false,22)+door(526,293,false)+door(526,347,false,19)+door(618,184,false,22)+
+    [240,296,352].map(y=>door(716,y,true,14)+door(683,y+13,false,10)).join('')+
+    [269,320].map(y=>door(750,y,true,14)+door(807,y,true,10)).join('')+door(810,154,false,20)+door(828,222,true,10)+
+    door(914,138)+door(914,360);
+   d.vertical={bridge:[262,244],control:[354,353],commandSeat:[423,145],window:[517,68],dock:[493,410],outer:[565,408],corridor:[630,100],recreation:[612,285],crew:[694,411],captain:[782,86],aft:[887,242],ladder:[1107,250]};
+   d.summary=['舰艏朝左。门厅左舷是气闸，右舷是舷窗和主廊。穿过主廊到后廊，两侧各有一处机库梯。','Port airlock and starboard window at the foyer. Follow the starboard hall aft for the two hangar ladders.'];
+   d.info={bridge:['前排中央驾驶，左舷炮控、右舷副驾。舰长位独立居中靠后。','Pilot in front, port gunner and starboard co-pilot. The captain sits behind, on centreline.'],
+    pilot:['前排中央驾驶席。','Pilot forward on centreline.'],copilot:['右舷副驾驶席。','Starboard co-pilot station.'],
+    commandSeat:['舰长位在前排三席后方，位于中线。','Command seat behind the pilot, on centreline.'],
+    window:['门厅右舷观察窗，向后接主廊。','Starboard observation window at the foyer.'],
+    corridor:['主廊沿右舷通过娱乐室，后接船员舱的横廊。','Starboard passage past recreation to the crew cross-passage.'],
+    aft:['后廊从船长室外分向机库两侧的梯道。','Aft passage to the port and starboard hangar ladders.'],
+    recreation:['餐桌与娱乐设施位于同一舱室，从右舷主廊进入。','Recreation and dining share one room off the starboard hall.'],
+    crew:['三间靠近娱乐室，另两间在横廊后侧。','Three cabins beside recreation, two aft of the cross-passage.'],
+    captainWC:['舰长室靠后廊端的小卫浴。','Smaller private head at the aft end of the captain’s cabin.'],
+    crewWC:['船员舱各自带卫浴，三间在舷侧，两间在舱尾。','Individual heads. Three outboard and two aft.'],
+    captain:['舰长室沿左右舷方向延伸，门向右舷后廊开。独立卫浴在靠舰艉一侧。','The door faces the starboard aft passage. Compact private head on the aft wall.'],
     ladderS:['右舷梯通往下层机库整备室。','Starboard ladder to the hangar ready room.'],
     ladderP:['左舷梯通往下层机库整备室。','Port ladder to the hangar ready room.']};
   }
-  d.hints={stores:med?['医疗补给货格 4 SCU，机库货格合计 64 SCU。','4 SCU medical supplies and 64 SCU in the hangar.']:cargo?d.summary:['机库两侧各 32 SCU。','32 SCU each side of the hangar.'],
+  d.hints={...d.hints,wash:['船员舱各设一处独立卫浴，舰长室另有一间较小的卫浴。','Five crew heads and a smaller head in the captain’s cabin.'],stores:med?['医疗补给货格 4 SCU，机库货格合计 64 SCU。','4 SCU medical supplies and 64 SCU in the hangar.']:cargo?d.summary:['机库两侧各 32 SCU。','32 SCU each side of the hangar.'],
     bunks:['各船员独立舱位及船长室。','Individual crew cabins and captain’s quarters.']};
   d.info={...d.info,control:low?['舰艏设左右舷遥控炮塔的操作席。','Remote turret stations for port and starboard.']:['舰桥炮控席与下层炮控席分开。','Bridge station, separate from the lower stations.'],readyS:['右舷整备室，有机库门控制。','Starboard ready room with hangar controls.'],readyP:['左舷整备室，有机库门控制。','Port ready room with hangar controls.'],outer:['出舱电梯与医疗升降台为两套设备。','The crew lift is separate from the module lift.'],dock:['上层左舷对接气闸。','Upper deck, port airlock and docking collar.'],grid:['尾部机库的独立货格为 64 SCU。','The hangar has a separate 64 SCU cargo grid.']};
   return d
@@ -204,7 +242,7 @@ const DeckSurface=(()=>{
     const high=hot(k),tint=topic!=='all'&&!high&&!active;
     const rank=active?500:high?150+n.rank:tint?-1:n.rank;
     const [rw,rh]=n.size;
-    const zone=' data-rank="'+rank+'" data-role="'+n.kind+'" data-inside="'+Number(n.isZone)+'" data-zone-width="'+(flip?rh:rw)+'" data-zone-height="'+(flip?rw:rh)+'"';
+    const zone=' data-rank="'+rank+'" data-role="'+(n.labelGroup||n.kind)+'" data-inside="'+Number(n.isZone)+'" data-zone-width="'+(flip?rh:rw)+'" data-zone-height="'+(flip?rw:rh)+'"';
     const angle=flip?' rotate(-90)':'';
     const src=en?t(0,4,'dr-main',e):t(0,-1,'dr-main',zh)+t(0,16,'dr-sub',e);
     return '<g'+ink+' data-deck-label="'+k+'" '+zone+' class="ds-label dr-label '+cls+(high?' marked':'')+(active?' active':'')+'" transform="'+xy(x,y)+angle+'">'+src+'</g>'
@@ -225,7 +263,7 @@ const DeckSurface=(()=>{
    if(k==='prep'&&!n.side)return icon('med',x,y,1);
    if(/^t1[SP]$/.test(k))return '<g class="ds-label med'+(hot(k)?' marked':'')+'" data-deck-label="'+k+'" transform="'+xy(x+14,y+5)+angle+'">'+t(0,0,'ds-z','T1')+'</g>';
    let a='';
-   if(d.galaxy&&symbol&&k!=='module'&&k!=='lifeLift'&&k!=='dock'&&!small&&(!flip||k==='hangar')&&['engineering','bridge','control','hangar','lifeLift','medical'].includes(k)){
+   if(d.galaxy&&!d.galaxyUpper&&symbol&&k!=='module'&&k!=='lifeLift'&&k!=='dock'&&!small&&(!flip||k==='hangar')&&['engineering','bridge','control','hangar','lifeLift','medical'].includes(k)){
     a=icon(symbol,0,-31,0.94)
    }
    const anchor=flip?'middle':(n.side||'middle');
@@ -261,10 +299,10 @@ const DeckSurface=(()=>{
   const d=sheetFor(m,i),o=storage(m,i,d);
   const local=(z,e)=>en?e:z;
   const mode=(a,z,e)=>act('dsfilter:'+a,local(z,e),o.topic===a?'on':'','aria-pressed="'+(o.topic===a)+'"');
-  const dense=m.decks.length>4;
+  const dense=m.decks.length>4&&!d.isIron;
   const deckMenu=dense?'<label class="dr-switch">'+local('甲板','Deck')+' <select data-level aria-label="'+local('切换甲板','Select deck')+'">'+m.decks.map((l,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+String(j+1).padStart(2,'0')+'　'+local(l.zh+' / '+l.en,l.en)+'</option>').join('')+'</select></label>':m.decks.map((l,j)=>act('deck:'+j,'<b>'+local(l.zh,l.en)+'</b><small>'+(en?'D'+(m.refPlan?j+1:m.decks.length-j):l.en.toUpperCase())+'</small>',j===i?'on':'','aria-pressed="'+(j===i)+'"')).join('');
   const has=t=>[...d.rooms,...d.ann].some(r=>t.includes(r.cls));
-  const filters=mode('all','全部','All')+[['exits','出入口','Exits'],['guns','炮位','Gunnery'],['stores','货运','Cargo'],['bunks','铺位','Bunks'],['med','医疗','Medical'],['bays',d.rooms.some(q=>q.kind==='garage')?'车库':'机库','Bays'],['systems','设备','Systems']].filter(([key])=>count(d,key)).map(args=>mode(...args)).join('');
+  const filters=mode('all','全部','All')+[['exits','出入口','Exits'],['corridor','走廊','Halls'],['guns','炮位','Gunnery'],['stores','货运','Cargo'],['bunks','铺位','Bunks'],['wash','卫浴','Heads'],['med','医疗','Medical'],['bays',d.isIron?'车位':d.rooms.some(q=>q.kind==='garage')?'车库':'机库',d.isIron?'Parking':'Bays'],['systems','设备','Systems']].filter(([key])=>count(d,key)).map(args=>mode(...args)).join('');
   const meds=m.areas.map(b=>act('key:'+b.key,'<span>✚</span> T'+b.tier+' <small>× '+b.count+'</small>','ds-med','aria-label="T'+b.tier+' '+local('医疗床再生范围','regeneration range')+'"')).join('');
   const medDeck=m.base==='galaxy'&&m.kit==='medical'&&i===1;
   const wardSetup=medDeck&&o.focus==='wardSetup';

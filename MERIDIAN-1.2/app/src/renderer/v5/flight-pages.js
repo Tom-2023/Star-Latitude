@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const FlightPages=(()=>{
  const phases={sunrise:'日出 SUNRISE',sunset:'日落 SUNSET',morning:'上午 AM',noon:'正午 NOON',afternoon:'午后 PM',evening:'傍晚 EVE',night:'夜间 NIGHT',dawn:'黎明 DAWN',dusk:'暮光 DUSK',polarDay:'极昼 POLAR DAY',polarNight:'极夜 POLAR NIGHT'};
@@ -31,7 +31,7 @@ const FlightPages=(()=>{
   job.onclick=()=>{const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}};
   end.firstChild.onclick=()=>job.click();
   job.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();job.click()}};
-  const showTabs=visible=>{tabs.hidden=!visible;n.mode.setAttribute('aria-expanded',String(!!visible))};
+  const showTabs=visible=>{const opening=visible&&tabs.hidden;tabs.hidden=!visible;if(opening)Cockpit.motion?.page(tabs);n.mode.setAttribute('aria-expanded',String(!!visible))};
   {
    showTabs(false);
    n.mode.setAttribute('role','button');n.mode.tabIndex=0;n.mode.title='切换仪表页 / PAGES';
@@ -43,7 +43,7 @@ const FlightPages=(()=>{
   const shortcuts=[...power.querySelectorAll('[data-circuit]')],indicators=[...power.querySelectorAll('[data-led]')];
   for(const b of shortcuts){FlightDeck.guardGesture(b,b.dataset.circuit);b.onclick=()=>FlightDeck.press(b.dataset.circuit)}
   const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
-  let page='home',side='nav',phase='',lastModel=null,drag=null,signature='';
+  let page='home',side='nav',phase='',lastModel=null,drag=null,signature='',shown='',instrument='';
   const view=(p,manual=true)=>{
    if(!pages.includes(p)&&p!=='work')return;
    showTabs(false);page=p;side=p==='combat'||p==='flight'?'power':'nav';
@@ -109,7 +109,7 @@ const FlightPages=(()=>{
   }
   function update(m,travel,fight){
    const working=['SALVAGE','MINING'].includes(m?.context?.op)&&!travel&&!FlightStatus.threat(m);
-   const next=!m?.flags?.hasVehicle?'none':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':'cruise';
+   const next=!m?.flags?.hasVehicle?'none':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':m?.context?.op==='QUANTUM_NAVIGATION'?'route':'cruise';
    const identity=[m?.ship?.name,m?.ship?.nameEn,m?.ship?.role,m?.ship?.nameZh].join(' ');
    const native=working?next:/salvag|vulture|reclaimer|fortune|打捞/i.test(identity)?'SALVAGE':/mining|prospector|mole|golem|arrastra|hy[uū]n|采矿/i.test(identity)?'MINING':'';
    const capable=!!(m?.flags?.hasVehicle&&native&&!travel&&!FlightStatus.threat(m));
@@ -121,9 +121,10 @@ const FlightPages=(()=>{
     if(working)view('work',false);
     else if(next==='combat')view('combat',false);
     else if(next==='qt'||next==='none'||phase==='combat'&&page==='combat')view('home',false);
-    else if(next==='cruise'||next==='preflight')view('home',false);
+    else if(next==='cruise'||next==='route'||next==='preflight')view('home',false);
     phase=next;
    }
+   if(m?.source==='demo'&&m.demoRun!==lastModel?.demoRun&&m.demoPage)view(m.demoPage,false);
    if(page!=='cargo'||lastModel?.contract?.title!==m?.contract?.title)detail.close();
    lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native);host.dataset.page=page;host.dataset.view=side;
    for(const b of tabs.children)b.setAttribute('aria-current',String(b.dataset.page===page));
@@ -132,18 +133,26 @@ const FlightPages=(()=>{
    rail.hidden=onDuty||inQ&&!desktop&&host.clientWidth>host.clientHeight;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
    n.map.hidden=side!=='nav';power.hidden=side==='nav';combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
+   const visible=onDuty?native:inQ?'qt':page;
+   const right=rail.hidden?'':side;
+   if(shown&&m?.flags?.hasVehicle&&!FlightStatus.threat(m)&&!(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)){
+    const changed=visible!==shown;
+    if(changed&&shown!=='qt')Cockpit.motion?.page(onDuty?host.querySelector('.ops-unit'):inQ?n.quantum:page==='combat'?combat:page==='cargo'?cargo:n.flight);
+    if(right&&right!==instrument&&shown!=='qt')Cockpit.motion?.page(side==='power'?power:n.map,changed?1:0)
+   }
+   shown=m?.flags?.hasVehicle?visible:'';instrument=right;
    write(bar.firstElementChild,side==='power'?(travel||m?.context?.op==='QUANTUM_NAVIGATION'?'量子 / QT':fight?'战斗 / SCM':'巡航 / NAV'):n.system.textContent);
    if(onDuty){n.mode.textContent=native==='MINING'?'采矿 / MINE':'打捞 / SALV';return false}
    if(!combat.hidden)battle(m);if(!cargo.hidden)freight(m);
    const p=m?.context?.power||{};
    if(side==='power'){
     for(const b of shortcuts){
-     const key=b.dataset.circuit,prop=key==='power'?'main':key,lit=p[prop],s=FlightDeck.state(key,lit);
+     const key=b.dataset.circuit,prop=key==='power'?'main':key,lit=key==='power'?FlightPower.supply(m):p[prop],s=FlightDeck.state(key,lit);
      b.dataset.state=s;
      const enabled=FlightDeck.enabled(m,key);
      b.disabled=s==='pending'||s==='sent';
      b.setAttribute('aria-disabled',String(!enabled||b.disabled));b.setAttribute('aria-pressed',String(lit===true));
-     write(b.querySelector('strong'),s==='pending'?'…':status(lit));
+     write(b.querySelector('strong'),s==='pending'?'…':key==='power'&&FlightPower.standby(m)?(window.StarDisplay?.en?'STBY':'待机'):status(lit));
     }
     for(const el of indicators){
      const v=p[el.dataset.led],drive=el.dataset.led==='qdrv',q=m?.context?.lamps?.qdrv;

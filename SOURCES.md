@@ -55,3 +55,12 @@ The original licenses of these components remain in force. Individual name adapt
 ## 公开版范围 / Distribution
 
 本仓库未附带游戏商标图、厂商白色标志、商业音频、画面、个人日志、口令、二维码或签名私钥。发布签名公钥用于验证更新清单。默认构建生成文字标识。可从上游 MERIDIAN 源码包按校验值恢复 OFL 字体。Windows 发布包包含这些字体。Barlow、Inter、Manrope 字体各自的 OFL 文本在 [licenses](MERIDIAN-1.2/app/licenses) 中。星纬独立部分采用 [MITNC-1.0](LICENSE-Star-Latitude)，参照 [the-shop/mitnc](https://github.com/the-shop/mitnc)。边界详见 [许可索引](LICENSE)。
+
+## 0.4.5 · Pilot 04d
+
+[Quantum](https://github.com/Sammmy1036/Quantum/blob/main/game_bodies.json) · Sammy, Nyx I rotation and optional position refresh via public static data only. No connection to Quantum community services. [Terms](https://github.com/Sammmy1036/Quantum/blob/main/LICENSE.txt).
+
+[CNB](https://cnb.cool/star-latitude/app) and [GH-Proxy](https://gh-proxy.com/) · optional download sources. Device verification fallback uses [Noble](https://github.com/paulmillr/noble-curves). See bundled licenses.
+
+- Ironclad and Ironclad Assault. Independently drawn diagrams informed by Citizen Starter Guide https://citizen-starter-guide.com/star-citizen-ship-interiors/ and Star Citizen Wiki https://starcitizen.tools/Ironclad_Assault .
+- Station icons. Locally drawn with references to https://starcitizen.tools/Seraphim_Station and https://robertsspaceindustries.com/roadmap/release-view/1502-Peoples-Service-Stations .

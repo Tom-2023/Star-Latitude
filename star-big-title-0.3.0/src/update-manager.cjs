@@ -84,7 +84,12 @@ async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark}
  const file=path.join(work,'release.zip')
  let applied=false,sub
  try{
-  await engine.download(manifest,file,p=>progress('downloading',p))
+  let logged=''
+  await engine.download(manifest,file,(p,relay,channel)=>{
+   const cn=channel==='CNB'
+   if(relay&&logged!==channel){mark(cn?'cnb-zip':'relay-zip');logged=channel}
+   progress(cn?'cnb-download':relay?'relay-download':'downloading',p)
+  })
   progress('verifying',100)
   if(busy())flag('game')
   fs.writeFileSync(worker,runner,{flag:'wx',mode:0o700})
@@ -121,12 +126,12 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
  const root=path.dirname(process.execPath),source=app.isPackaged?identity(root):''
  const saved=stateStore(app.getPath('userData'))
  const boot=app.isPackaged?bootState(root):null
- const engine=feed({version,revision:source,cache:saved.cache,fetcher:systemFetch(net,session.fromPartition('sl-release'))})
+ const engine=feed({version,revision:source,cache:saved.cache,allowMirror:()=>saved.cache.directOnly!==true,fetcher:systemFetch(net,session.fromPartition('sl-release'))})
  let info={state:'idle'},running=null,working=false,progress=null,problem='',confirmed=false
  function mark(code){log('update-'+code);saved.log(code)}
  const frozen=()=>({
   version,edition:notes.edition,history:notes.history,read:[...saved.read],events:saved.events.slice(-12),
-  enabled:!!source&&app.isPackaged,boot:boot?.mode||'',busy:!!running||working,progress,problem,...info
+  allowMirror:saved.cache.directOnly!==true,enabled:!!source&&app.isPackaged,boot:boot?.mode||'',busy:!!running||working,progress,problem,...info
  })
  function send(){
   if(!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('update-changed',frozen())
@@ -143,7 +148,7 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
   if(running)return running
   problem='';progress=null
   info={state:'checking'}
-  running=engine.check().then(r=>{info=r;mark(r.state)},()=>{info={state:'offline'};mark('offline')})
+  running=engine.check().then(r=>{info=r;if(r.viaRelay)mark(r.mirror==='CNB'?'cnb-feed':'relay-feed');if(r.relayFailed)mark('relay-failed');mark(r.state)},()=>{info={state:'offline'};mark('offline')})
   .then(()=>{running=null;send();return frozen()})
   send();return running
  }
@@ -168,6 +173,13 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
    mark(problem);return false
   }finally{working=false;progress=null;send()}
  }
- return {shown,read:frozen,check,install,seen:k=>saved.seen(k)}
+ function policy(allow){
+  if(typeof allow!=='boolean'||working||running||!enabled())return frozen()
+  saved.cache.directOnly=!allow
+  if(!saved.save())problem='policy-error'
+  else{problem='';mark(allow?'auto-channel':'direct-channel')}
+  send();return frozen()
+ }
+ return {shown,read:frozen,check,install,policy,seen:k=>saved.seen(k)}
 }
 module.exports={manager,stateStore,identity,bootState,ready}

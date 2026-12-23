@@ -1,9 +1,10 @@
 // Star Latitude. Topic, label, trigger, readings, use and limits in each locale.
 export const guide=[
   ["armory","炮位与武备预设","Guns and presets","舰内导览 → 武备，或点有编号的炮位","Deck guide → Guns, or a numbered gun station","在俯视图和纵剖图按颜色、编号找同一个挂点。M 是有人炮塔，R 是遥控炮塔，P 是机炮，D 是点防御。两张图的舰艏都朝左。可拖动、缩放和旋转，点空白处全屏。","Match colours and numbers between the top and side views. M identifies manned turrets, R remote turrets, P guns and D point defence. Both face left. Drag, zoom, rotate or tap the background to expand.","点每门炮看出厂型号、尺寸和峰值秒伤。按中文、英文、型号或中文拼音首字母搜索，点 A–Z 切换秒伤排序。默认改一门，勾选「同步本炮位同款」可一起更改。选择会保存在当前设备上。换第二艘同型号船前，先点「另存为」再改装。","Select a barrel to see its stock fit, calibre and peak DPS. Search by name, initials or model. Press A–Z to sort by DPS. Changes apply to one gun unless Match paired guns is checked. Save a copy before editing a second ship. Profiles are saved locally on this device.","按 5.0.0 版本资料筛选装件，专用挂点、套件与位置不明的组合单列。出厂配置与个人索赔后的实际装件可能不同。秒伤未扣除散热、供电、命中率和装甲。不会代替玩家购买、换装或操作武器。","Fit rules use the 5.0.0 reference build. Dedicated parts, kits and uncertain mount locations are qualified separately. A claimed ship can differ from stock. Peak damage excludes heat, power, accuracy and armour. This planner never buys, equips or fires a weapon."],
-  ["updates","版本与更新","Releases","连接页顶部 · 每次启动","Home · every launch","核对 GitHub 主分支的提交编号和正式发布版。源码有改动时可以查看更新记录，正式包通过校验后才可安装。GitHub 限流时先从正式发布页核验签名，版本栏会标注何时可重查源码。","The app checks the GitHub main commit and latest stable release. If rate limited, the app checks the signed release separately and shows when you can retry the source check.","点顶部版本号查看本版及历史公告。退出游戏后选择「更新并重启」。下载后依次核验发布清单签名、版本、长度、SHA-256 及解压文件。红点在点击相应条目后消失。","Select the version to see release history. After closing the game, select Update and restart. A signed manifest, version, length, SHA-256 and file inventory are required. Select each marked topic to clear its indicator.","请完整解压到独立、可写的目录。换版保留旧文件夹，若新程序未完成启动，自动恢复旧目录。手动回退时先退出托盘，再打开备份中的主程序。设置和账单共用本机用户目录。","Extract the full ZIP into a dedicated writable directory. Installation retains the previous folder and restores it if startup fails. For a manual rollback quit the tray app before starting the backup. Settings and history share the same local user profile."],
-  ["balance","aUEC 历史与分享","aUEC history","电脑首页 · 步行与巡航","Home · walking and flight","每次连接期间记录本人余额变化，按角色隔离。全程不读取支付、商店或其他人的账户。","Balance changes are tracked per character while connected. No merchant, payment or party account access.","点服务器帧数或延迟切换余额，打开明细再查历史。主机退出游戏后仍可浏览本机记录，账单可按时段复制。","Tap FPS or ping for your balance, then Details and History. The PC can show past sessions offline. Copy summaries or individual changes by session.","本机系统加密保留最近 30 段，每段最多 100 笔。无法识别具体交易或离线收支，旧版未记录的流水无法补回。清空需在电脑二次确认。","System encryption protects up to 30 sessions of 100 changes each. Purchases are not identified. Gaps and old unrecorded sessions cannot be reconstructed. Clearing history requires confirmation on the PC."],
-  ["feedback","问题反馈与性能采样","Diagnostics","电脑首页 · 提交日志","Home · Diagnostics","根据本次启动以来的星纬状态、回执和游戏日志中的已知事件生成摘要。仪表运行时记录帧率、延迟、遥测间隔及上下座时间点，缺少字段时留空。","Summarize this session’s app events, acknowledgements and recognized game log events. Active displays sample frame rate, ping, feed gaps and seat transitions when available.","点「提交日志」可保存本机 ZIP。性能采样和操作状态只留本机。勾选确认后，浏览器才会打开 GitHub 摘要草稿，提交前可以再编辑。","Save the ZIP locally. Performance samples and control states stay on device. Confirm the preview to open an editable GitHub issue draft.","帧率、延迟和遥测频率是不同的信号。数据缺失时无法仅凭卡顿判断原因。公开反馈不应附原始日志、配对码或口令。","Frame rate, ping and telemetry rate are different signals. Missing samples cannot diagnose a stall. Never post raw logs, pairing codes or passphrases publicly."],
+  ["updates","版本与更新","Releases","连接页顶部 · 每次启动","Home · every launch","核对 GitHub 主分支的提交编号和正式发布版。源码有改动时可以查看更新记录，正式包通过校验后才可安装。GitHub 限流时先查正式发布页。直连失败时先查腾讯 CNB 的星纬发布页，无法获取时再尝试 GH-Proxy。可关闭自动切换。验证失败会停止安装。","The app checks the GitHub main commit and latest stable release. If rate limited, Releases are checked separately. Optional fallback tries the CNB mirror first, then GH-Proxy, for public releases only. Verification failure blocks installation.","点顶部版本号查看本版及历史公告。退出游戏后选择「更新并重启」。下载后依次核验发布清单签名、版本、长度、SHA-256 及解压文件。红点在点击相应条目后消失。","Select the version to see release history. After closing the game, select Update and restart. A signed manifest, version, length, SHA-256 and file inventory are required. Select each marked topic to clear its indicator.","请完整解压到独立、可写的目录。换版保留旧文件夹，若新程序未完成启动，自动恢复旧目录。手动回退时先退出托盘，再打开备份中的主程序。设置和账单共用本机用户目录。","Extract the full ZIP into a dedicated writable directory. Installation retains the previous folder and restores it if startup fails. For a manual rollback quit the tray app before starting the backup. Settings and history share the same local user profile."],
+  ["clocks","天体时间表","Planetary time","地点大字 · 手机 · 电脑副屏","Arrivals · Phone · Side display","按天体自转周期、恒星方向和地表站点经纬度在本机计算当地时间。尼克斯一采用独立坐标基准，自转一周约 2 小时 29 分。","Local solar time uses rotation, the direction to the star and surface coordinates. Nyx I has its own reference frame and rotates in about 2 h 29 min.","程序运行时每 3 天检查 VerseTime 和 Quantum 的公开资料。关机错过时在下次启动补查。点上方「立即联网校对」可随时重查，成功后新标题和两块仪表共用新表。","Every three days while running, or on the next launch, check public VerseTime and Quantum references. Check online now updates arrivals and both displays without restarting.","只知道天体时显示参考时间。地表坐标明确时才计算日出、日落等时段。缺少可靠自转数据时，普通地点大字显示本机时间。地形阴影、天气和游戏版本变化会造成差异。","A body alone gives a reference time. Surface coordinates enable day phases. Without rotation data, regular location titles display PC TIME. Terrain, weather and patch changes can affect observations."],
+  ["balance","aUEC 历史与分享","aUEC history","电脑首页 · 步行与巡航","Home · walking and flight","每次连接期间记录本人余额变化，按角色隔离。全程不读取支付、商店或其他人的账户。","Balance changes are tracked per character while connected. No merchant, payment or party account access.","点服务器帧数或延迟切换余额，打开明细再查历史。主机退出游戏后仍可浏览本机记录，账单可按时段复制。","Tap FPS or ping for your balance, then Details and History. The PC can show past sessions offline. Copy summaries or individual changes by time range.","本机按角色加密保留最近 1000 笔。可选当日、最近 1、2、3、7 天或自选时间，分别复制明细与汇总。无法识别具体交易或离线收支，旧版未记录的流水无法补回。清空需在电脑二次确认。","The PC encrypts the latest 1,000 changes per character. Copy details or totals for today, the last 1, 2, 3 or 7 days, or a custom range. Purchases are not identified. Gaps and old unrecorded sessions cannot be reconstructed. Clearing history requires confirmation on the PC."],
+  ["feedback","问题反馈与性能采样","Diagnostics","电脑首页 · 提交日志","Home · Diagnostics","根据本次启动以来的星纬状态、回执和游戏日志中的已知事件生成摘要。仪表运行时记录帧率、延迟、遥测间隔及上下座时间点，缺少字段时留空。","Summarize this session’s app events, acknowledgements and recognized game log events. Active displays sample frame rate, ping, feed gaps and seat transitions when available.","点「提交日志」查看日志来源和时间，能重新查找或手选。展开「设备配置」可读取或手填，手机需本次同意。设备资料和采样明细只存于本机 ZIP。勾选确认后，浏览器才会打开 GitHub 摘要草稿，提交前可以再编辑。","Check the detected log and date, rescan or choose a file. Detect or edit optional hardware details. Mobile sharing needs approval each time. Devices and detailed samples stay in the local ZIP. Confirm the preview to open an editable GitHub issue draft.","帧率、延迟和遥测频率是不同的信号。数据缺失时无法仅凭卡顿判断原因。公开反馈不应附原始日志、配对码或口令。","Frame rate, ping and telemetry rate are different signals. Missing samples cannot diagnose a stall. Never post raw logs, pairing codes or passphrases publicly."],
   [
    "interiors","舰内导览与离座","Deck guide and seat exit","离座后选图 · 可随时手动打开","Choose a guide after leaving a seat",
    "进入控制面板或步行页，点「舰内」。银河支持医疗、货运与精炼示意。出现明确的型号标记时优先选对应模块，其余情况手选。医疗床区域可查看等级与复活范围资料。",
@@ -15,8 +16,8 @@ export const guide=[
   ],
   [
    "geodb","本地站点资料","Local site index","点开星图搜索，或选天体后点地表站点","Search the map or select a body and open Surface sites",
-   "公开版附带精简地点表，当前数量见上方。保留英文专名及编号，部分中文标注按设施类型补全。可在此同步新版参考资料。",
-   "The public package includes a reduced local index. See totals above. Some proper names retain their original spelling with Chinese facility types. Download a refreshed index here.",
+   "公开测试版使用精简的公开地点表，数量见上方。保留英文专名及编号，部分中文标注按设施类型补全。可在此同步新版参考资料。",
+   "This test build uses the public location index. See totals above. Some proper names retain their original spelling with Chinese facility types. Download a refreshed index here.",
    "尼克斯站点的 70 公里与地面的 20 公里判定仅在收到独立目标距离时生效。量子剩余航程不能代表站点距离。缺少距离时，地表按实际地点层级触发，空间站仅在正常出量子且目标明确等条件满足时补报。",
    "The 70 km Nyx and 20 km surface thresholds require a verified distance to the destination. Remaining quantum distance is different. Without it, surface titles rely on reported places and stations can use a confirmed normal drop-out.",
    "列夫斯基总览可点 00–03 层，再点站点。图中表示同层设施和中央电梯的联系。出星门保留抵达标题，未启用缺少实机出入信号的隧道计时。",
@@ -24,12 +25,12 @@ export const guide=[
   ],
   [
    "pairing","手机与平板","Phone and tablet","同一可信局域网 · 最多两台","Trusted local network · two devices",
-   "在「使用教程」选平台。安卓可用浏览器或已安装的星纬扫码。附带 APK 的版本另有下载码，十分钟或离开该页后失效。iPhone 和 iPad 用 Safari。",
-   "Choose your device in Tutorial. Use a browser or the Android app, or Safari on iOS. When an APK is included, its QR expires after ten minutes or when you leave that step.",
+   "在「使用教程」选平台。安卓可用浏览器或已安装的星纬扫码。随附 APK 升级后，首次进入首页可点「扫码覆盖安装」。关闭后仍可从教程 → 安卓重新生成下载码。下载码十分钟或离开该页后失效，和配对码不同。iPhone 和 iPad 用 Safari。",
+   "Choose your device in Tutorial. Use a browser or the Android app, or Safari on iOS. When the APK advances, Home offers a one-time update QR. Reopen it in Tutorial → Android. It expires in ten minutes or when leaving this step. Use a separate code for pairing.",
    "在配对窗口选 01 或 02，分别扫码。默认一台手机布局、一台副屏布局。互换布局只换画面，可单独断开。无需连接实体副屏。",
    "Select 01 or 02 and scan separately. One starts as a phone and one as a panel. Swap layouts without moving permissions. A physical second display is optional.",
-   "每台默认只读，需在电脑单独授权。经验证的安卓设备可记住授权。局域网传输未加密，请勿分享二维码，也不要在公共网络配对。",
-   "Each device starts read-only. Grant control separately on the PC. A verified Android app can remember consent. Local traffic is unencrypted. Keep codes private and use a trusted network."
+   "每台默认只读，需在电脑单独授权。验证后可选「仅本次」「30 天」或「始终允许这台设备」，在配对页撤销。iOS 从主屏幕打开再授权。重装或清除网站数据后需重新确认。局域网传输未加密，请勿分享二维码，也不要在公共网络配对。",
+   "Each device starts read-only. Grant control separately on the PC. Verified devices have session, 30-day or always access. Revoke it in Pairing. On iOS, authorize from the Home Screen. Re-authorize after reinstall or clearing site data. Local traffic is unencrypted. Keep codes private and use a trusted network."
   ],
   [
   "oled",
@@ -52,10 +53,10 @@ export const guide=[
     "Start live or offline",
     "在游戏设置将 Local Services Access 设为 Local Only，再开启 Game Telemetry。将 Game Telemetry Passphrase 粘贴到首页一次，标题与双屏共用。游戏需要保持前台才能显示地点标题。",
     "Set Local Services Access to Local Only and enable Game Telemetry. Enter the Game Telemetry Passphrase once for all displays. Keep the game in the foreground to see arrival titles.",
-    "右侧屏和手机可分别开启，也能同时显示。手机连同一个可信 Wi-Fi，扫描电脑配对页，默认只读。点击「演示」可独立看效果。",
-    "Start the right display and phone separately or together. Scan the pairing code on a trusted local Wi-Fi network. Paired phones start in view-only mode. Use Demo to explore offline.",
-    "只用本机官方接口。要操作游戏，还需开启 Game Telemetry Actions，并在电脑托盘单独允许本次手机触控。",
-    "The game connects locally. For controls, enable Game Telemetry Actions and allow touch for this phone session in the PC tray."
+    "右侧屏和手机可分别开启，也能同时显示。手机连同一个可信 Wi-Fi，扫描电脑配对页，默认只读。点「演示」可以按功能、船厂和船型浏览，切换四种标题并拖动地图。演示里的按键只改变示例状态。",
+    "Start the right display and phone separately or together. Scan the pairing code on a trusted local Wi-Fi network. Paired phones start in view-only mode. In Demo, choose a chapter, manufacturer or ship, replay titles and move maps. Controls affect sample data only.",
+    "只用本机官方接口。要操作游戏，还需开启 Game Telemetry Actions，并在电脑配对页为对应设备选择触控时长。",
+    "The game connects locally. For controls, enable Game Telemetry Actions and choose touch access for each device in Pairing."
   ],
   [
     "title",
@@ -65,10 +66,10 @@ export const guide=[
     "Arrival or manual replay",
     "取地点层级里最具体的有效名称。短暂等候同一次抵达的子地点，尽量合并星系、行星和站点。量子途中、菜单和加载时暂停自动播放。",
     "Uses the most specific valid location in the hierarchy. Nearby arrival reports are grouped so system, planet and station can appear together. Automatic titles pause in menus, loading and quantum travel.",
-    "在「地点大字」选样式。拖标题移动，拖角点等比缩放。四套样式独立记忆位置和尺寸。B、C 可选进出节奏，每种可调停留。游戏内按 Ctrl + Alt + F8 重播。",
-    "Choose a style, drag the title and resize with the corner grip. Four layouts keep independent adjustments. B and C offer two motion profiles. Adjust the hold for each style. Replay in game with Ctrl + Alt + F8.",
-    "标题随游戏窗口比例适配。当地时间来自天体自转与站点位置计算，缺坐标时标参考时间或未知。出星门先显示到达星系，再显示对应的星门空间站，两张卡共用出闸时刻的 UTC 时间。",
-    "The layout follows the game window. Local time uses body rotation and site coordinates. A jump displays the system then the gateway, using the same UTC exit time."
+    "在「地点大字」选样式。拖标题移动，拖角点等比缩放。四套样式独立记忆位置和尺寸。B、C、D 可选靠左或靠右，宽度最多半屏。D 款默认靠右居中，切换时连同红线和时钟整组平移。B、C 可选进出节奏，每种可调停留。游戏内按 Ctrl + Alt + F8 重播。",
+    "Choose a style, drag the title and resize with the corner grip. Each style keeps its own layout. B, C and D fit half a screen and support either side. D starts vertically centered on the right and moves as one card. B and C offer two motion profiles. Adjust the hold for each style. Replay in game with Ctrl + Alt + F8.",
+    "标题随游戏窗口比例适配。当地时间来自天体自转与站点位置计算，仅能识别天体时用参考时间。两者都缺失时，普通地点标题标明「本机时间」，按电脑当前时区显示。出星门先显示到达星系，再显示对应的星门空间站，两张卡共用出闸时刻的 UTC 时间。",
+    "The layout follows the game window. Location titles use local solar time or a body reference time. If both are unavailable, PC TIME uses the computer’s time zone. A jump displays the system then the gateway, using the same UTC exit time."
   ],
   [
     "boot",
@@ -93,13 +94,13 @@ export const guide=[
     "Flight telemetry supplies speed, radar altitude, fuel, gear, doors, coupling and VTOL. Height above ground requires a valid radar reading. Vehicle and manufacturer names use telemetry and the local catalogue.",
     "点击模式名称换页。巡航默认显示导航，点「系统」看主电源、引擎、护盾、武器、散热及量子相关状态。飞行准备只调用一次官方动作。",
     "Select the mode name to switch pages. Cruise opens on navigation. Systems shows power, engines, shields, weapons, cooling and quantum indications. Flight Ready sends one documented action.",
-    "颜色区分已开、已关、处理中和未知。电源开关不代表分配格数。「飞行控制 → 舱门」可单独关门、开门或切换。只启用驾驶席当前接口支持的动作。收到请求与舱门到位分开显示。5.5 秒回传未变时请目视核实，尤其是在键盘或摇杆操作后。锁状态可能滞后。不会自动重试或落锁。",
-    "Controls distinguish on, off, pending and unknown. Switch states do not indicate power allocation. Flight controls → Bay lists separate close, open and toggle actions when the pilot API supports them. An accepted request does not confirm movement. Verify visually after 5.5 s without a change, especially after keyboard or stick input. Lock telemetry may lag. No retries or auto-lock."
+    "颜色区分已开、已关、处理中和未知。电源开关不代表分配格数。「全关」和「全开」是操作，回传仅表示游戏汇总状态。无法逐扇确认。缺少定向操作时请看「飞行控制 → 舱门」。只启用驾驶席当前接口支持的动作。收到请求与舱门到位分开显示。5.5 秒回传未变时请目视核实，尤其是在键盘或摇杆操作后。锁状态可能滞后。不会自动重试或落锁。",
+    "Controls distinguish on, off, pending and unknown. Switch states do not indicate power allocation. Close and Open are commands. Feedback is aggregated across doors. See Flight controls → Bay for supported commands. An accepted request does not confirm movement. Verify visually after 5.5 s without a change, especially after keyboard or stick input. Lock telemetry may lag. No retries or auto-lock."
   ],
   [
     "startup","启动与关闭","Power and engines","驾驶席 · 飞行准备","Pilot seat · preflight",
-    "主电源和引擎都关时显示「一键启动」。两个都开且确认已着陆时显示「一键关闭」。按钮只调用游戏当前开放的单个动作。",
-    "When power and engines are off, select Start. With both on and landing confirmed, select Power Off. Each tap uses a single available game action.",
+    "主电源和引擎都关，或船只停放且飞行系统均待机时显示「一键启动」。两个都开且确认已着陆时显示「一键关闭」。按钮只调用游戏当前开放的单个动作。",
+    "Select Start when power and engines are off or the ship is parked with flight systems on standby. With both on and landing confirmed, select Power Off. Each tap uses a single available game action.",
     "如果只收到主电源开启，状态稳定约 1.45 秒后，可手动点「启动引擎」。如果引擎自行开启，无需再点。未确认状态时先看座舱。",
     "If only main power comes on, wait about 1.45 seconds for Engine On. Tap once if needed. Check the cockpit if the state is unclear.",
     "接口接收请求后，仍需核对遥测。约 5.5 秒未确认变化会提示检查座舱。不会自动重发。提交日志时可查看操作及后续电源状态。",
@@ -152,8 +153,8 @@ export const guide=[
     "Choose Cargo or tap network stats",
     "货运页列出能读到的追踪任务、目标和进度。船表写的是额定 SCU。当前已装货量无法确认时不做推算。申请装卸区与自动装卸货物是不同操作。",
     "Cargo shows available tracked contract, objective and progress. Rated SCU comes from the ship catalogue. Unknown loaded cargo stays unknown. A loading-area request does not arrange automatic loading.",
-    "在步行或非战斗页面点帧数或延迟，依次打开「明细」「历史记录」。退出游戏后可在电脑首页打开「aUEC 历史」。最近 30 段观测使用系统加密保存在电脑本机，每段最多 100 条。按最近角色分开显示，可手动清空。",
-    "Tap FPS or ping outside combat, then Details and History. The desktop home page also offers aUEC history after leaving the game. Up to 30 sessions, each with up to 100 changes, are encrypted locally. Only the current or most recent character is shown. You can clear the history.",
+    "在步行或非战斗页面点帧数或延迟，依次打开「明细」「历史记录」。退出游戏后可在电脑首页打开「aUEC 历史」。本机按角色加密保留最近 1000 笔，可按时间复制明细或汇总。按最近角色分开显示，可手动清空。",
+    "Tap FPS or ping outside combat, then Details and History. The desktop home page also offers aUEC history after leaving the game. The latest 1,000 changes per character are encrypted locally. Copy individual changes or totals by date. Only the current or most recent character is shown. You can clear the history.",
     "没有交易原因时只记录差额。断线前后不猜测消费项目，不会自动发送账单。调试统计需游戏开启并提供。",
     "When the reason is missing, only the delta is shown. Purchases are never inferred across reconnects. Reports are never sent automatically. Debug stats require game support."
   ],
@@ -187,10 +188,10 @@ export const guide=[
     "foot",
     "步行与交通",
     "On foot and transit",
-    "确认步行，或离座后手动选图",
-    "Walking or choosing a map after leaving a seat",
-    "首次步行按地点打开地图。离座后可选舰内导览或步行地图。当前接口没有确认进出舱门的信号，离座、通信频道和载具数据中断都不会单独判定离船。可选择站点、目的地和换乘路线。",
-    "On foot, open the local guide. After leaving a seat choose the deck guide or the walking map. Neither seat nor channel changes confirm that you have left a ship. Select a location and destination to see connections.",
+    "离座或确认步行",
+    "Leaving a seat or walking",
+    "坐着时点船名 → 舰内导览与武备。多舱船离座后默认看舰内，点「步行导航」可主动切换。只有驾驶舱的船在确认步行后看当地地图。收到明确的公共大厅、站台等区域信号后才自动退出舰内图。只有站名或载具数据中断时不判定已经出机库。",
+    "Tap the ship name for decks and weapons. On standing, walkable ships open the deck guide. Use On foot to switch, or wait for a reported public area. Cockpit-only craft go straight to the local map. A station name or lost vehicle signal alone does not confirm leaving a hangar.",
     "人物健康、口渴、饥饿和氧气按收到的字段显示。点表情动作后选择游戏提供的单项动作。日夜配色仅步行页生效，电脑时间 07:00–19:00 默认日间。",
     "Health, thirst, hunger and oxygen use received values. Choose single available emotes in the action menu. Only the on-foot page follows local day and night, with daylight from 07:00 to 19:00 on the PC.",
     "杰里科和九处焰联远程站只列站点资料。远程站 3-5 和红卡任务的主管站 3-5 分开查。已知站点间的路线属于示意指引。未提供室内坐标、列车秒数、肢体伤级或护甲阈值时不显示。",

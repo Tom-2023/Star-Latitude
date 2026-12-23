@@ -13,6 +13,9 @@
   "sccl": "https://github.com/TheWanderingCitizen/SCCL",
   "kit": "https://citizenwiki.cn/Localization",
   "verse": "https://dydrmr.github.io/VerseTime/",
+  "clocknyx": "https://github.com/Sammmy1036/Quantum/blob/main/game_bodies.json",
+  "quantumnotes": "https://github.com/Sammmy1036/Quantum/blob/main/LICENSE.txt",
+  "domestic": "https://cnb.cool/star-latitude/app/-/releases",
   "versecode": "https://github.com/dydrmr/VerseTime",
   "miner": "https://scminer.rocks/",
   "uex": "https://uexcorp.space/",
@@ -104,5 +107,12 @@
   "farwiki": "https://starcitizen.tools/Pyro#Abandoned_stations",
   "jerwiki": "https://starcitizen.tools/INS_Jericho",
   "jeruee": "https://star-citizen.wiki/Comm-Link%3A19854/en",
-  "jerop": "https://www.jointheverse.com/xeno-threat-guide/"
+  "jerop": "https://www.jointheverse.com/xeno-threat-guide/",
+  "stpss": "https://robertsspaceindustries.com/roadmap/release-view/1502-Peoples-Service-Stations",
+  "stnyx": "https://starcitizen.tools/People%27s_service_stations",
+  "stser": "https://starcitizen.tools/Seraphim_Station",
+  "stcru": "https://starcitizen.tools/CRU-L1_Ambitious_Dream_Station",
+  "stcheck": "https://starcitizen.tools/Checkmate",
+  "storbit": "https://starcitizen.tools/Orbituary",
+  "struin": "https://starcitizen.tools/Ruin_Station"
 }

@@ -1,9 +1,29 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Only official balance observations. Never infer an item, purpose or a transfer
 // between disconnected samples. No persistence when OS encryption is unavailable.
 const fs=require('node:fs'),path=require('node:path')
-const MAX=30,ROWS=100,CAP=2*1024*1024
+const MAX=4096,ROWS=1000,LIVE_ROWS=100,CAP=2*1024*1024
+// Cap changes across reconnects per character. Empty sessions never use a
+// transaction slot. The v1 file stays readable without decrypting to disk.
+function retain(sessions){
+ const left=new Map(),empty=new Map(),out=[]
+ for(const s of sessions){
+  const n=left.get(s.owner)??ROWS
+  if(!s.rows.length){
+   const k=(empty.get(s.owner)||0)+1
+   empty.set(s.owner,k)
+   if(k>30)continue
+  }else{
+   if(!n)continue
+   if(s.rows.length>n){s.rows=s.rows.slice(0,n);s.cut=true}
+   left.set(s.owner,n-s.rows.length)
+  }
+  out.push(s)
+  if(out.length>=MAX)break
+ }
+ return out
+}
 const whole=n=>typeof n==='string'&&/^-?\d{1,21}$/.test(n)
 const time=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000
 function valid(s){
@@ -21,7 +41,7 @@ function historyStore(dir,os){
    if(fs.statSync(file).size>CAP)throw Error('limit')
    const decoded=JSON.parse(os.decryptString(fs.readFileSync(file)))
    if(decoded.v!==1||!Array.isArray(decoded.all)||decoded.all.length>MAX||!decoded.all.every(valid))throw Error('format')
-   all=decoded.all
+   all=retain(decoded.all)
   }
  }catch{state='unreadable'}
  function flush(){
@@ -43,14 +63,15 @@ function historyStore(dir,os){
  }
  function change(s){
   if(!s?.owner||state==='unavailable'||state==='unreadable')return
-  if(all[0]!==s){all.unshift(s);all.length=Math.min(MAX,all.length)}
+  if(all[0]!==s)all.unshift(s)
+  all=retain(all)
   dirty=true
   if(!timer){timer=setTimeout(flush,750);timer.unref?.()}
  }
  // Never send owner, file names, or arbitrary properties from the saved object.
  function list(owner,skip){
   const who=owner===undefined?all[0]?.owner:owner
-  const sessions=who?all.filter(s=>s.owner===who&&s!==skip).map(({total,start,at,end,rows})=>({total,start,at,end,rows:rows.map(r=>[r[0],r[1],r[2]])})):[]
+  const sessions=who?all.filter(s=>s.owner===who&&s!==skip).map(({total,start,at,end,rows,cut})=>({total,start,at,end,...(cut===true?{cut:true}:{}),rows:rows.map(r=>[r[0],r[1],r[2]])})):[]
   return {state,sessions}
  }
  function clear(){
@@ -83,18 +104,22 @@ function ledger(store){
    session.end=now
    if(session.total===total)return snapshot
    const delta=BigInt(total)-BigInt(session.total)
+   if(session.rows.length===ROWS)session.cut=true
    session.rows=[[now,String(delta),total],...session.rows.slice(0,ROWS-1)]
    session.total=total;session.at=now
    store?.change(session)
   }
-  snapshot={total,at:session.at,start:session.start,rows:session.rows}
+  // Do not stream 1,000 transactions with each flight telemetry frame.
+  snapshot={total,at:session.at,start:session.start,rows:session.rows.slice(0,LIVE_ROWS),rowCount:session.rows.length}
   return snapshot
  }
  const history=(local=false)=>{
   if(!store)return {state:'unavailable',sessions:[]}
   if(local)return store.list(session?.owner||undefined)
   if(!session?.owner)return {state:'offline',sessions:[]}
-  return store.list(session.owner,session)
+  const result=store.list(session.owner,session)
+  if(session.rows.length>LIVE_ROWS)result.active={start:session.start,at:session.at,total:session.total,rows:session.rows.map(r=>r.slice()),cut:session.cut===true}
+  return result
  }
  return {
   sample,reset,history,current:()=>snapshot,

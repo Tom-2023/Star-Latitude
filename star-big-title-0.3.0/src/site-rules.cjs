@@ -99,14 +99,14 @@ const ruleFor=type=>type==='nyx'?70000:type==='surface'?20000:null
 const TRAVEL='QUANTUM_TRAVEL_STATE_TRAVELING'
 const exited=s=>s==='QUANTUM_TRAVEL_STATE_IDLE'||s==='QUANTUM_TRAVEL_STATE_COOLDOWN'
 function proximity(mark=()=>{}){
- let leg=null,pending=null,covered=null,observed='',lastSystem=''
+ let leg=null,pending=null,covered=null,observed='',lastSystem='',rejected=''
  function replay(ordinary,path,now){
   if(!covered||now>covered.until||path?.[0]?.id!==covered.system)return ordinary
   const leaf=path.at(-1)
   if(path.length===1||/Star$/i.test(leaf?.id)||/^delamar$/i.test(label(leaf)))return covered.site
   return ordinary
  }
- function clear(){leg=pending=covered=null;observed=lastSystem=''}
+ function clear(){leg=pending=covered=null;observed=lastSystem=rejected=''}
  function read(f,hit,now){
   const h=f?.hierarchy||[],root=h[0]?.id||'',leaf=h.at(-1)
   if(!f||f.game!=='GAME_STATE_IN_GAME'||f.availability==='NO_ACTOR'||f.game_events?.some(x=>/_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(x))){clear();return hit}
@@ -117,11 +117,18 @@ function proximity(mark=()=>{}){
    pending=covered=null
    const dest=expanded(f.destination)
    if(!dest?.id||!label(dest)){
+    if(!leg&&rejected!=='empty'){mark('qt-no-target','empty');rejected='empty'}
     if(leg&&now-leg.at>350)leg=null
     return
    }
-   const type=kind(dest,lastSystem)
-   if(!type||!lastSystem){leg=null;return}
+   const world=/^(Stanton[1-4]|Pyro[1-6]|Nyx[1-3])$/i.test(dest.id)&&dest.id.toLowerCase().startsWith(lastSystem.replace(/(?:SolarSystem| System)$/i,'').toLowerCase())
+   const type=kind(dest,lastSystem)||(world?'planet':'')
+   if(!type||!lastSystem){
+    const code=traceId(dest)
+    if(rejected!==code){mark('qt-unmapped',code);rejected=code}
+    leg=null;return
+   }
+   rejected=''
    const sig=signature(dest)
    if(leg?.sig!==sig){leg={sig,type,site:dest,system:lastSystem};mark('qt-target',traceId(dest))}
    leg.at=now
@@ -129,6 +136,7 @@ function proximity(mark=()=>{}){
    else if(f.eta_s!=null||!Number.isFinite(leg.end)||Math.abs(now-leg.end)>400)leg.end=undefined
    return
   }
+  rejected=''
   if(leg&&!f.quantum&&f.ship&&now-leg.at<=350)return hit
   if(leg){
    // The SDK's remaining_distance_m ends at the planned drop-out, not at the station.
@@ -154,6 +162,7 @@ function proximity(mark=()=>{}){
   if(valid)pending.ranged=true
   if(pending.ranged&&!valid||valid&&r.metres>ruleFor(pending.type))return hit&&signature(hit)===pending.sig?undefined:hit
   if(!valid&&pending.type==='surface'){
+   if(!pending.waiting&&!hit){mark('qt-await-range',traceId(pending.site));pending.waiting=true}
    if(hit&&signature(hit)===pending.sig){mark('surface-hierarchy',traceId(hit));pending=null}
    return hit
   }
@@ -161,7 +170,13 @@ function proximity(mark=()=>{}){
   if(!valid&&hit&&signature(hit)===pending.sig){
    mark('arrival-confirmed',traceId(hit));pending=null;return hit
   }
-  if(now-pending.exit<350&&!valid)return hit
+  // A named planet can be presented on a normal timed exit, before the
+  // hierarchy catches up. A different positive location always takes priority.
+  if(pending.type==='planet'&&h.length>1&&signature(leaf)!==pending.sig&&!/Star$/i.test(leaf.id)){
+   if(now-pending.exit>550||hit)pending=null
+   return hit
+  }
+  if(now-pending.exit<(pending.type==='planet'?160:350)&&!valid)return hit
   if(!valid&&now-pending.exit>2500&&!pending.ranged){pending=null;return hit}
   if(!valid&&kind(leaf,root)&&signature(leaf)!==pending.sig){
    if(now-pending.exit<1200)return

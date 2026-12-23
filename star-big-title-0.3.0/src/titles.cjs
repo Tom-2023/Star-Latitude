@@ -67,14 +67,19 @@ class ArrivalDetector {
     if (!expired) return this.announce(system, now)
   }
 
-  next(frame, now) {
+  next(frame, now, quickWorld = false) {
     // Only uninterrupted frames can confirm a candidate or release a deferred title.
     const previous = this.pending
+    const qt = frame.quantum
+    if (qt === 'QUANTUM_TRAVEL_STATE_TRAVELING') this.lastTravel = now
+    const arrived = now >= this.lastTravel && now - this.lastTravel < 7000 &&
+      ['QUANTUM_TRAVEL_STATE_COOLDOWN','QUANTUM_TRAVEL_STATE_IDLE'].includes(qt)
     const deferred = this.deferred
     this.pending = null
     this.deferred = false
     if (frame.game !== 'GAME_STATE_IN_GAME' || frame.availability === 'NO_ACTOR' ||
         frame.game_events?.some(k => /_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(k))) {
+      this.lastTravel = undefined
       this.current = null
       this.jump = this.exit = null
       return
@@ -106,7 +111,9 @@ class ArrivalDetector {
       // Even in quantum, stable retreats change the baseline for the next arrival.
       const key = JSON.stringify(ids)
       const since = previous?.key === key ? previous.since : now
-      if (now - since < STABLE_MS) {
+      const newWorld = /^(Stanton[1-4]|Pyro[1-6]|Nyx[1-3])$/i.test(place.id)
+      const confirm = quickWorld && arrived && newWorld && !samePrefix ? 150 : STABLE_MS
+      if (now - since < confirm) {
         this.pending = { key, since }
         return
       }

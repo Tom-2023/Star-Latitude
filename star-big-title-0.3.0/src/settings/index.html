@@ -24,12 +24,19 @@
        <button id="bulletin" data-zh="启动公告" data-en="Startup notices"></button>
        <label for="lang" data-text="uiLang"></label>
        <select id="lang"><option value="system" data-zh="跟随系统" data-en="Use system language"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select>
-       <span class="release-code">SL &nbsp; 0.4.4 &nbsp; / &nbsp; PILOT 04C</span>
+       <span class="release-code">SL &nbsp; 0.4.5 &nbsp; / &nbsp; PILOT 04D</span>
       </div>
     </aside>
     <article id="workspace">
-     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.4</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.5</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
      <div id="connect" class="scene">
+      <aside id="apk-release" role="status" hidden>
+       <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="6" y="1.6" width="20" height="28.8" rx="4"/><path d="M16 7v13m-5-5 5 5 5-5m-8 11h6"/></svg>
+       <div><b data-zh="安卓客户端可更新" data-en="Android update available"></b> <small id="apk-number"></small>
+        <p data-zh="旧版请扫码覆盖安装，无需卸载。已更新可忽略。" data-en="Install over your previous app. Skip if already updated."></p></div>
+       <button id="apk-scan" class="hot" data-zh="扫码覆盖安装" data-en="Show update QR"></button>
+       <button id="apk-later" class="quiet" data-zh="知道了" data-en="Dismiss"></button>
+      </aside>
       <section id="hero"><div><small>STAR CITIZEN　 /　 5.0</small><h2 data-zh="飞行控制台" data-en="Flight console"></h2><p data-zh="地点大字、右侧仪表和手机副屏" data-en="Location titles, desktop instruments and phone display"></p>
         <button data-launch="demo" class="hot" data-zh="查看演示　▶" data-en="View demo　▶"></button><button class="secondary" data-page="guide" data-zh="了解功能" data-en="Explore features"></button></div>
         <svg class="planet" viewBox="0 0 540 280" aria-hidden="true"></svg>
@@ -120,13 +127,18 @@
       </md-outlined-segmented-button-set>
       <div class="row style-row">
         <label for="titleStyle" data-text="titleStyle"></label>
-        <md-text-button id="replayPreview" data-text="replayPreview"></md-text-button>
+        <span class="title-plays"><button class="ref" id="preview-again" data-zh="原地重播" data-en="Replay"></button><button class="secondary" id="replayPreview" data-text="replayPreview"></button></span>
       </div>
       <div id="titleStyle" role="group">
         <button type="button" data-value="original"></button>
         <button type="button" data-value="cinematic"></button>
         <button type="button" data-value="military"></button>
         <button type="button" data-value="engineering"></button>
+      </div>
+      <div id="title-side" role="group" hidden>
+       <span data-zh="文字方向" data-en="Alignment"></span>
+       <button type="button" data-side="left" data-zh="靠左" data-en="Left"></button>
+       <button type="button" data-side="right" data-zh="靠右" data-en="Right"></button>
       </div>
       <div id="timingOptions" hidden><button type="button" data-value="short">3.5 s</button><button type="button" data-value="long">7 s</button></div>
       <div class="hold-control"><label for="hold" id="hold-label">停留时间</label><input type="range" id="hold" min="1" max="30" step="1" value="5"><output id="hold-summary"></output></div>
@@ -162,6 +174,8 @@
    <div class="up-top"><div><small>SL   /   RELEASES</small><h2 id="up-label" data-zh="版本与更新" data-en="Releases"></h2></div><button class="quiet" id="up-close" data-zh="关闭" data-en="Close"></button></div>
    <div id="update-scroll">
     <section class="up-status"><b id="update-summary"></b><span id="up-remote"></span><span id="up-checked"></span><p id="up-msg"></p><progress hidden id="up-progress" max="100"></progress></section>
+    <label class="up-relay"><input type="checkbox" id="up-relay"><span data-zh="自动切换下载源　·　腾讯 CNB 优先备用" data-en="Automatic fallback · CNB first"></span></label>
+    <p class="relay-disclosure" data-zh="GitHub 直连失败时依次尝试腾讯 CNB、GH-Proxy。只请求公开发布信息和更新包，服务方可见网络地址与文件名。关闭后仅用 GitHub。" data-en="If GitHub is unavailable, try CNB and then GH-Proxy for public releases only. Providers see the IP and file name. Turn off for GitHub only."></p>
     <div id="update-notes"></div>
     <details><summary data-zh="本机更新记录" data-en="Local update history"></summary><div id="update-events"></div></details>
    </div>
@@ -169,17 +183,25 @@
   </dialog>
   <dialog id="account-sheet" aria-labelledby="account-title">
    <div class="page-head"><div><small>HISTORY　 /　 aUEC</small><h2 id="account-title" data-zh="本机账单" data-en="Local history"></h2></div><button id="account-close" class="quiet" data-zh="关闭　×" data-en="Close　×"></button></div>
-   <label><span data-zh="选择连接时段" data-en="Session"></span><select id="account-period"></select></label>
+   <div class="account-bar"><div id="account-filters"></div><label id="account-session"><span data-zh="连接" data-en="Session"></span><select id="account-period"></select></label></div>
    <div id="account-summary"></div>
    <div class="account-head"><span data-zh="本地时间" data-en="Local time"></span><span data-zh="变动" data-en="Change"></span><span data-zh="余额" data-en="Balance"></span></div>
    <div id="account-rows" tabindex="0"></div>
-   <p id="account-note" role="status"></p><div class="page-head"><button class="quiet" id="account-clear" data-zh="清空本机历史" data-en="Clear local history"></button><button class="hot" id="account-copy" data-zh="复制本期账单" data-en="Copy statement"></button></div>
+   <p id="account-note" role="status"></p><textarea id="account-text" readonly hidden aria-label="账单 / Statement"></textarea>
+   <footer class="account-actions"><button class="quiet" id="account-clear" data-zh="清空本机历史" data-en="Clear local history"></button><button class="secondary" id="account-summary-copy" data-zh="复制变动汇总" data-en="Copy summary"></button><button class="hot" id="account-copy" data-zh="复制明细" data-en="Copy details"></button></footer>
   </dialog>
   <dialog id="support" aria-labelledby="diagnosticHeading">
    <div class="up-top"><div><small>SL   /   DIAGNOSTICS</small><h2 id="diagnosticHeading" data-zh="故障反馈" data-en="Report an issue"></h2></div><button id="closeSupport" class="quiet" data-zh="关闭" data-en="Close"></button></div>
    <div class="support-in">
     <div class="support-source"><label><input type="checkbox" id="with-game" checked><span data-zh="提取 Game.log 中的已知事件" data-en="Include recognized Game.log events"></span></label><button class="ref" id="choose-game" data-zh="手选 Game.log" data-en="Choose Game.log"></button><button class="ref" id="new-report" data-zh="刷新" data-en="Refresh"></button></div>
     <p id="report-state" role="status"></p>
+    <div id="report-source"><span></span><button id="find-again" class="ref" type="button" data-zh="重新查找" data-en="Find again"></button></div>
+    <details id="device-options">
+     <summary data-zh="设备配置　·　可读取或手填" data-en="Device details · Detect or edit"></summary>
+     <div class="devices-top"><div id="device-sources"></div><button type="button" id="device-read"></button><button type="button" class="ref" id="device-clear" data-zh="清空本页" data-en="Clear tab"></button></div>
+     <p id="device-msg" role="status"></p><div id="device-fields"></div>
+     <label><input type="checkbox" id="include-hardware"><span data-zh="仅将已填配置加入本机 ZIP，不写入 GitHub 公开草稿" data-en="Save filled fields in the local ZIP only. They stay out of the public GitHub draft."></span></label>
+    </details>
     <h3 data-zh="GitHub 公开草稿预览" data-en="Public GitHub draft preview"></h3>
     <pre tabindex="0" id="report-text"></pre>
     <label id="agree-label"><input type="checkbox" id="agree-report"><span data-zh="我已检查上方摘要，允许带到 GitHub。最后在浏览器里确认提交。" data-en="I have reviewed this summary. Open it on GitHub for my final review and submission."></span></label>

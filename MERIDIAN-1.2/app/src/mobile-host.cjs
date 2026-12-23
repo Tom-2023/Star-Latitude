@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),net=require('node:net'),os=require('node:os'),path=require('node:path');
 const {randomBytes,randomInt,timingSafeEqual}=require('node:crypto');
@@ -8,6 +8,7 @@ const {challenge}=require('./touch-consent.cjs');
 const {gauges,hardware}=require('./mobile-model.cjs');
 const dir=path.join(__dirname,'renderer');
 const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/mobile.css','mobile.css'],['/emergency.css','emergency.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
+allowed.set('/v5/browser-proof.js','v5/browser-proof.js');
 allowed.set('/flight-status.css','flight-status.css');
 allowed.set('/ship-atlas.css','ship-atlas.css');
 allowed.set('/field-atlas.css','field-atlas.css');
@@ -77,6 +78,7 @@ class MobileHost{
   this.kick(4003);
  }
  kick(code){
+  this.cancelDevice();
   const peer=this.peer;
   this.peer=null;this.idle=true;clearInterval(this.pulse);
   if(peer){peer.close(code);const task=setTimeout(()=>peer.terminate(),300);task.unref();peer.once('close',()=>clearTimeout(task))}
@@ -96,7 +98,7 @@ class MobileHost{
   server.on('upgrade',(req,socket,head)=>{
    if(this.server!==server||!this.accept(req)||req.url!=='/display'||req.headers.origin!==this.origin||
       req.headers['sec-websocket-protocol']||this.pending.size>=6){socket.destroy();return}
-   hub.handleUpgrade(req,socket,head,ws=>this.attach(ws,req.headers.cookie||'',socket.remoteAddress))
+   hub.handleUpgrade(req,socket,head,ws=>this.attach(ws,req.headers.cookie||'',socket.remoteAddress,androidBuild(req.headers['user-agent'])))
   });
   const bind=n=>new Promise((ok,bad)=>{
     const clear=()=>{server.off('error',fail);server.off('listening',done);server.off('close',stopped)};
@@ -147,7 +149,7 @@ class MobileHost{
    data.pipe(res)
   })
  }
- attach(ws,cookie,ip){
+ attach(ws,cookie,ip,androidCode=0){
   const g=this.generation;
   this.pending.add(ws);const timeout=setTimeout(()=>ws.terminate(),4700);timeout.unref();
   const settled=()=>{clearTimeout(timeout);this.pending.delete(ws)};
@@ -170,7 +172,7 @@ class MobileHost{
     const code=String(randomInt(100000,1000000)),until=Math.min(ticket.until,now+45000);
     const timer=setTimeout(()=>{if(this.approval?.ws===ws){this.dismissRequest();this.change('dismissed')}},until-now);
     timer.unref();
-    this.approval={ws,ticket,code,timer,until,allow:()=>login({nativeTouch:auth.nativeTouch===true,standalone:auth.standalone===true,appleInstall:auth.appleInstall===true},true)};
+    this.approval={ws,ticket,code,timer,until,allow:()=>login({nativeTouch:auth.nativeTouch===true,webTouch:auth.webTouch===true,standalone:auth.standalone===true,appleInstall:auth.appleInstall===true},true)};
     ws.send(JSON.stringify(['compare',code]));this.change('compare');return
    }
    login(auth)
@@ -189,12 +191,28 @@ class MobileHost{
    }else{ws.close(4003);return}
    this.peer=ws;this.idle=true;
    this.session.verified='';
-   let proof=auth?.nativeTouch===true?challenge(this.origin,this.clock):null;
+   const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
+   let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
    let pong=true,stamp=0,lastNote=-Infinity,lastHistory=-Infinity,lastSites=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
     const value=msg.toString();
+    if(value.startsWith('device:')){
+     const pending=this.infoRequest;
+     if(!pending||pending.ws!==ws)return;
+     try{
+      const {id,device}=JSON.parse(value.slice(7));
+      if(pending.id!==id||this.state().demo)return;
+      const item={};
+      for(const k of ['model','os','chip']){
+       const value=device?.[k];
+       if(typeof value==='string'&&value.length<=80)item[k]=value;
+      }
+      pending.finish(Object.keys(item).length?item:null);
+     }catch{}
+     return;
+    }
     if(value.startsWith('proof:')){
      if(!proof)return;
      const id=proof.consume(value.slice(6));proof=null;
@@ -251,8 +269,31 @@ class MobileHost{
      (saved?.ip===ip&&saved.until>this.clock()?saved.key:token()):undefined;
    this.session.install=grant?(saved?.key===grant?saved:{key:grant,ip,until:this.clock()+600000}):null;
    this.send('hello',{unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs});
+   this.session.androidCode=androidCode;
    this.change(fresh?'paired':'resumed')
   }
+ }
+ requestDevice(){
+  const ws=this.peer;
+  if(!this.active||!ws||this.state().demo||this.infoRequest)return Promise.resolve(null);
+  const id=token();
+  return new Promise(resolve=>{
+   let timer;
+   const finish=result=>{
+    if(this.infoRequest?.id!==id)return;
+    this.infoRequest=null;clearTimeout(timer);ws.off('close',closed);resolve(result)
+   };
+   const closed=()=>finish(null);
+   this.infoRequest={ws,id,finish};ws.once('close',closed);
+   timer=setTimeout(()=>this.cancelDevice(),32000);timer.unref?.();
+   this.send('device-request',{id});
+  });
+ }
+ cancelDevice(){
+  const item=this.infoRequest;
+  if(!item)return;
+  item.finish(null);
+  if(this.peer===item.ws&&this.active)this.send('device-cancel',{id:item.id});
  }
  send(type,value){
   const p=this.peer;
@@ -272,7 +313,7 @@ class MobileHost{
  frame(m){
   if(!this.active||this.state().demo)return;
   const out=this.gauges(m);
-  if(this.permitted()&&m.control)out.control={keys:m.control.keys,token:m.control.token};
+  if(this.permitted()&&m.control)out.control={keys:m.control.keys,token:m.control.token,...(['ready','engine','power'].includes(m.control.powerPending)?{powerPending:m.control.powerPending}:{})};
   else out.control={keys:[],locked:true};
   this.send('telemetry',out);
  }
@@ -291,4 +332,12 @@ class MobileHost{
   this.clients.clear();this.pending.clear();
  }
 }
-module.exports={MobileHost,networks,private4};
+// A cosmetic download hint only. A User-Agent cannot establish a device identity.
+function androidBuild(value){
+ if(typeof value!=='string'||!/\bStarLatitudeAndroid\/\d+\b/.test(value))return 0;
+ const build=/\bStarLatitudeBuild\/([1-9]\d{0,8})\b/.exec(value);
+ if(build)return Number(build[1]);
+ if(/\bStarLatitudeDevice\/6\b/.test(value))return 26;
+ return /\bStarLatitudeAndroid\/5\b/.test(value)?25:0
+}
+module.exports={MobileHost,networks,private4,androidBuild};

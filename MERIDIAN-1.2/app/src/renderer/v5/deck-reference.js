@@ -1,11 +1,20 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude. Draw schematic fittings from station and deck facts. No traced hull art.
 const SLDeckPlans=(()=>{
- const D=DeckSurface.primitives, {path,rect,circle,many,square,bed,icon,xy,t,pallet}=D;
+ const D=DeckSurface.primitives, {path,rect,circle,many,square,bed,icon,xy,t,pallet,panel}=D;
  const cap=(n,a,b)=>Math.min(b,Math.max(a,n));
  const extras=typeof SLCabinBriefs!=='undefined'?SLCabinBriefs:require('./cabin-briefs.js');
  const data={...SLDeckPoints,...extras.catalog};
+ for(const id of ['ironclad','ironcladassault']){
+  const ref=data[id];
+  if(ref?.levels?.length===4){
+   const levels=ref.levels.slice();
+   levels[3]=['船长舱/Captain',levels[3][1]];
+   levels.push(['观景位/Lookout',[]]);
+   data[id]={...ref,levels};
+  }
+ }
  for(const [edition,hull]of Object.entries(extras.equivalents)){
   const source=data[hull];if(source)data[edition]={...source,shared:hull}
  }
@@ -239,10 +248,235 @@ const SLDeckPlans=(()=>{
   d.geometry=path('M40 256H1160','ds-midline')+many(20,j=>path('M'+X(25+j*50)+' 251v10','ds-plate'))+
     one+'<g transform="translate(0 512) scale(1 -1)">'+one+'</g>'
  }
+ function ironShell(){
+  return 'M42 124L63 109H156L181 94H232L263 82H489L532 64H692L726 49H809L845 61H916L933 77H1068L1077 91H1133L1160 115V185L1130 198V218H1161V310H1130V330L1160 343V413L1133 437H1077L1068 451H933L916 467H845L809 479H726L692 464H532L489 446H263L232 434H181L156 419H63L42 404Z'
+ }
+ // Separate the drawing from the index. All five lift stops share one datum; the
+ // forward opening and the two outer boarding ladders actually meet the skin.
+ // Measurements are guide stations, not extracted art or a walkable navmesh.
+ function guideTools(d){
+  const {door}=D;
+  const add=(id,k,poly,x,y,w,h,cn,en,rank,opts={})=>{
+   const term=terms[k]||terms.pass;
+   d.add(id,poly,x,y,cn||term.zh,(en||term.en).toUpperCase(),opts.sym||term.sym,opts.cls||term.cls);
+   const r=d.rooms.at(-1);
+   Object.assign(r,{kind:k,labelGroup:opts.group||k,rank:rank??term.rank,size:[w,h],isZone:!opts.pin,quantity:1,depth:Math.round((x-40)*1000/1120)});
+   d.tags[id]=opts.tags??term.tags;
+   d.pois[id]=[r.depth,Math.round(y-d.bh/2)];
+   d.info[id]=opts.info||[r.zh+'　·　'+(x<430?'前段':x>780?'后段':'中段')+' / '+(Math.abs(y-d.bh/2)<14?'中线':y<d.bh/2?'右舷':'左舷'),r.en+' · '+(x<430?'Fore':x>780?'Aft':'Midship')+' / '+(Math.abs(y-d.bh/2)<14?'Centreline':y<d.bh/2?'Starboard':'Port')];
+   return r;
+  };
+  const zone=(id,k,x,y,w,h,cn,en,rank,opts={})=>add(id,k,opts.path||square(x,y,w,h,Math.min(8,w*.18,h*.18)),x+w/2,y+h/2,w,h,cn,en,rank,opts);
+  const mark=(id,k,x,y,w=32,h=32,cn,en,rank,opts={})=>{
+   const r=zone(id,k,x-w/2,y-h/2,w,h,cn,en,rank,{...opts,pin:true});
+   d.furniture+='<g class="ds-fixture '+r.cls+'">'+icon(r.symbol,x,y,Math.min(w,h)/32)+'</g>';
+   return r
+  };
+  const portal=(x,y,v=true,w=19)=>{d.doors+=door(x,y,v,w)};
+  const lane=(id,poly,x,y,cn,en,rank=85,opts={})=>add(id,'pass',poly,x,y,0,0,cn,en,rank,{cls:'passage',pin:true,group:id,tags:'corridor',...opts});
+  const mesh=(x,y,w,h,cols,rows)=>{
+   let p='';
+   for(let j=1;j<cols;j++)p+='M'+(x+w*j/cols)+' '+y+'v'+h;
+   for(let j=1;j<rows;j++)p+='M'+x+' '+(y+h*j/rows)+'h'+w;
+   return path(p,'ds-load-net')+path('M'+(x+4)+' '+(y+15)+'v-11h14M'+(x+w-18)+' '+(y+4)+'h14v11M'+(x+4)+' '+(y+h-15)+'v11h14M'+(x+w-18)+' '+(y+h-4)+'h14v-11','ds-load-clamp')
+  };
+  return {add,zone,mark,portal,lane,mesh}
+ }
+ function ironcladDeck(m,i,d){
+  const assault=m.base==='ironcladassault',Y=264;
+  d.bh=528;d.guide='DRAK';d.isIron=true;
+  const {add,zone,mark,portal,lane,mesh}=guideTools(d);
+  // A common set of transverse bulkheads keeps the stair and shaft positions
+  // stable when switching decks. In the plan, starboard is at the top.
+  const mirror=s=>'<g transform="translate(0 528) scale(1 -1)">'+s+'</g>';
+  d.outline=ironShell();
+  const trim=path('M51 170V131L71 116H164L183 102H244L267 90H487L535 72H695L729 58H807L848 69H906L924 88H1052L1067 102H1127L1149 122V177L1117 190H979L943 166H890M156 115L182 163M208 102L222 128M304 91L324 120H443L465 91M723 65L744 92H803L822 64M900 91L926 113M950 192H1090V212H954M1139 227H1039L1000 247','ds-plate')+
+   path('M510 103L547 82H697L680 104ZM939 110H1100L1118 126V164H970L939 143Z','ds-armor')+
+   many(9,j=>path('M'+(966+14*j)+' 119l16 34','ds-plate'))+
+   many(5,j=>path('M'+(301+38*j)+' 93v9h17','ds-plate'));
+  d.geometry=trim+mirror(trim)+path('M22 264H1175','ds-midline')+
+    many(23,j=>path('M'+(51+49*j)+' 256v16','ds-plate'));
+  d.hints={
+   stores:assault?['只高亮前段固定货网格。后段左右两处为车辆停泊位。','Only forward cargo grids. Aft parking pads are not grids.']:['前后两组固定货网格，左右各一排。','Port and starboard cargo grids, fore and aft.'],
+   bays:['后段左、右两个车位通往维修作业区，不计为磁吸货格。','Two aft parking positions next to the workshop. No cargo snap grid here.'],
+   exits:['薄荷绿为对外通道，淡紫色为舱内梯道。','External openings in mint, internal vertical access in violet.'],
+   corridor:['青色标出本层通廊。双短线为通道门，不代表舱门实时开关。','Passages in cyan. Paired bars mark doorways, not their live state.'],
+   bunks:['生活层为船员舱，上层为船长室。','Crew on the habitation deck. Owner’s room above.']
+  };
+  const shaft=()=>mark('lift_1','lift',722,411,38,35,i===4?'观景位':'主电梯',i===4?'Lookout':'Main lift',96,{info:['左舷主电梯依次连接主舱、对接层、生活层、船长舱与顶部观景位。','Port lift serves the main bay, docking, crew, captain and lookout stops.']});
+  // Show the docked pod on the captain's deck only. Its entire footprint
+  // clears the port skin at y=479. Reserve space below the fixed hull.
+  function moduleAtCollar(){
+   // CSG command_module, Bridge. Right-hand docking exit at station
+   // 11.77 of 28.43, immediately abaft the flight deck. Ladder at 19.47.
+   // Keep that longitudinal relationship in this schematic, not the old aft join.
+   d.bh=722;
+   const collar=773,span=310,x=Math.round(collar-span*11.77/28.43);
+   const ladder=Math.round(x+span*19.47/28.43);
+   lane('podGate','M757 426H789V523H757Z',collar,467,'指挥舱对接口','Pod collar',94,{tags:'corridor',info:['从主电梯旁穿过对接口，进入指挥舱中段。向舰艏是驾驶席，向舰尾是梯口。','From the lift, cross the collar to mid-pod. Cockpit forward, ladder aft.']});
+   add('command','bridge','M'+x+' 564l16 -17 38 -13h35l15 -11h171l18 9v12h17v39h-17v13l-18 10H'+(x+104)+'l-15 -11h-35l-38 -13Z',x+152,563,span,83,'指挥舱','Command pod',105,{info:['指挥舱位于左舷外侧，对接口在驾驶室后方的右侧舷壁。','Outboard on the port side. The collar is on the starboard wall just aft of the cockpit.']});
+   mark('cmLadder','ladder',ladder,581,30,31,'舱外梯','Pod ladder',74,{cls:'exit',tags:'exits'});
+   d.furniture+=path('M658 564L673 552L697 544H727V585H697L673 577Z M748 530V549M748 579V599M913 529V599M830 530H897V542H830Z M890 556V591H901','ds-rail')+
+    rect(697,548,15,12,'ds-rack',2)+rect(697,569,15,12,'ds-rack',2)+path('M773 411V546','ds-wayline');
+   portal(collar,426,false,22);portal(collar,523,false,22);
+  }
+  const stairs=()=>{mark('stairs_1','stairs',772,364,51,36,'内楼梯','Stairs',72);d.furniture+=path('M752 380h40M752 349h40','ds-stitch')};
+  const outboard=()=>{
+   for(let j=0;j<2;j++){
+    const port=!!j,side=port?'左舷':'右舷',suffix=port?'Port':'Stbd',mid=port?411:117,edge=port?464:64;
+    const y=port?edge-22:edge+22;
+    const tip=port?1:-1;
+    lane('laneBoard'+j,square(564,mid-14,112,28,5)+' M570 '+(mid+14*tip)+'v'+(tip*17)+'h37v'+(-tip*17)+'Z',639,mid,side+'外廊',suffix+' gantry',46);
+    mark('outLadder'+j,'ladder',589,y,38,44,side+'外梯',suffix+' access',103,{cls:'exit',group:port?'port-entry':'stbd-entry',tags:'exits',info:[side+'外梯接舷侧栈道，经侧门进入主层。与货舱内的四部爬梯分开。','External boarding ladder to the '+(port?'port':'starboard')+' catwalk and side entrance.']});
+    d.furniture+=path('M565 '+edge+'h48M575 '+(y+tip*14)+'l14 '+(tip*6)+' 14 '+(-tip*6),'ds-threshold');
+    portal(665,mid,true,23)
+   }
+  };
+  const mainAccess=()=>{
+   for(const port of [false,true]){
+    const j=+port,base=port?1:-1;
+    mark('forwardLift'+j,'lift',274,Y+base*78,31,34,port?'左升降梯':'右升降梯',port?'Port lift':'Stbd lift',57);
+    for(let a=0;a<2;a++)mark('ladder_'+(a*2+j+1),'ladder',a?529:297,Y+base*113,22,23,'货舱爬梯','Hold ladder',41,{tags:'exits',info:['由货舱进入上方走道，不通船外。','Internal ladder from the hold to the upper catwalk.']})
+   }
+  };
+  if(i===0){
+   d.surface=path('M244 140H654L672 155V373L654 388H244L226 370V158Z','ds-cutaway')+
+    path('M259 264H670M265 183H654M265 345H654','ds-midline');
+   add('ramp_1','ramp','M42 176H218L242 195V333L218 352H42Z',128,Y,155,135,assault?'重型前坡道':'前坡道',assault?'Heavy ramp':'Bow ramp',101,{info:['从舰艏进入主甲板的车辆通道。','Bow loading ramp opens directly into the main hold.']});
+   d.furniture+=path('M42 174V354M60 185V343M211 187V341M82 203H185M82 325H185','ds-rail')+
+    many(5,j=>path('M'+(77+26*j)+' 220l10-9 10 9M'+(77+26*j)+' 308l10 9 10-9','ds-stitch'));
+   const frontW=220,rearW=113;
+   for(const port of [false,true]){
+    const idx=+port,v=port?277:168,name=port?'左':'右',side=port?'Port':'Stbd';
+    zone('grid_'+(idx+1),'grid',303,v,frontW,83,name+'前货格',side+' fore grid',84,{group:'grid'+idx});
+    d.furniture+=mesh(303,v,frontW,83,9,4);
+    if(assault){
+     zone('vehicle'+idx,'garage',545,v-2,rearW,87,'车位 0'+(idx+1),'Parking 0'+(idx+1),96,{group:'parking'+idx,cls:'parking',tags:'bays',info:[name+'舷车位位于后段维修区前方，不属于货运网格。',side+' parking ahead of the workshop, without cargo snap points.']});
+     d.furniture+=path('M552 '+(v+16)+'v-11h21M632 '+(v+5)+'h18v11M552 '+(v+67)+'v11h21M632 '+(v+78)+'h18v-11','ds-park-line')+many(2,l=>rect(572+40*l,v+8,22,6,'ds-wheel',2)+rect(572+40*l,v+68,22,6,'ds-wheel',2));
+    }else{
+     zone('grid_'+(idx+3),'grid',545,v,rearW,83,name+'后货格',side+' aft grid',88,{group:'rear'+idx});
+     d.furniture+=mesh(545,v,rearW,83,5,4)
+    }
+   }
+   lane('crossway','M665 103H707V143H694V377H706V425H665Z',682,264,'后横廊','Crossway',69);
+   lane('foreAisle',square(242,252,423,24,2),398,264,'中央通道','Centre aisle',42);
+   if(assault){
+    zone('work_1','work',704,177,103,145,'维修区','Workshop',86,{tags:'systems',cls:'mech',info:['车辆维修作业区在车位后方。','Vehicle workshop aft of the parking pads.']});
+    zone('kit_1','arms',710,104,86,56,'装备柜','Equipment',56);
+    mark('turret_1','turret',857,279,49,42,'下炮位','Lower gun',78);
+    d.furniture+=many(4,j=>rect(715+j*19,116,14,33,'ds-rack',2)+rect(714+j*22,296,18,12,'ds-rack',2));
+   }else{
+    zone('rear_1','rear',709,151,99,167,'后舱','Aft bay',78,{info:['后货格之后的横向舱段，连接工程舱与左舷梯间。','Behind the aft grids, linking engineering and port stairs.']});
+    d.furniture+=many(5,j=>rect(718+16*j,165,11,21,'ds-rack',2))
+   }
+   lane('engLane','M808 236H837V279H808Z',822,258,'工程通道','Engineering link',30);
+   zone('eng_1','eng',837,134,147,209,'工程舱','Engineering',89);
+   d.furniture+=many(3,j=>panel(868+41*j,166)+panel(868+41*j,310));
+   mainAccess();stairs();shaft();outboard();
+   for(const v of [169,358])portal(242,v,true,20);
+   portal(696,258);portal(837,258);portal(748,339,false);portal(721,391,false);
+   d.summary=assault?['重型前坡道进入车辆舱。前段左右为货格，后段两处停车位接维修区。','Heavy bow ramp. Two forward grids, then two parking positions and a workshop.']:['前坡道直达主货仓。前后各有左右货格，两侧外梯经舷侧栈道进舱。','Bow ramp, port and starboard grids fore and aft. Boarding ladders lead to side doors.'];
+  }else if(i===1){
+   // Catwalks beside the open hold stay separate from the ramp on the deck below.
+   d.surface=path(square(289,173,347,182,12),'ds-void')+path('M304 184L620 344M304 344L620 184','ds-plate');
+   lane('sideHallS','M179 113H257L284 136H655L677 116H711V152L669 165H266L232 141H179Z',457,150,'右舷栈道','Stbd catwalk',82);
+   lane('sideHallP','M179 415H257L284 392H655L677 412H711V376L669 363H266L232 387H179Z',457,378,'左舷栈道','Port catwalk',82);
+   lane('rearHall','M691 137H744V206L789 225V275L755 293V404H689V374H722V272L756 254V242L711 220V164H691Z',736,240,'中央通廊','Central hall',81);
+   lane('frontHall','M142 117H188V148H161V377H192V410H141Z',152,267,'前横廊','Forward passage',62);
+   zone('roof','lock',596,80,62,53,'舱顶梯','Roof ladder',93,{tags:'exits',cls:'exit',info:['右舷栈道后段进入气闸，再经梯子上到船顶。','Aft on the starboard catwalk. The ladder inside the lock leads to the roof.']});
+   mark('dock_1','dock',809,166,76,72,'右舷对接','Docking',98,{info:['右舷对接口在中央通廊一侧，与左舷指挥舱接口分开。','Starboard ship collar by the central hall. The command module connection is on the other side.']});
+   d.furniture+=path('M791 130V86H828V130M783 87H836','ds-rail')+icon('ladder',627,107,.96);
+   mark('ladder_5','ladder',745,169,28,32,'生活层梯','To crew',72);
+   zone('aftMachinery','mech',823,224,149,111,'设备舱','Machinery',71,{cls:'mech',tags:'systems'});
+   d.furniture+=many(3,j=>panel(853+44*j,250));
+   for(let s=0;s<2;s++){
+    const v=s?1:-1;
+    mark('fLock'+s,'lock',221,264+v*135,48,34,'前气闸','Fore lock',42);
+    mark('rLock'+s,'lock',683,264+v*123,36,33,'后气闸','Aft lock',43);
+    for(const x of [194,248])portal(x,264+v*135,true,19);
+    for(const x of [662,702])portal(x,264+v*123,true,19);
+    d.furniture+=many(13,k=>path('M'+(292+26*k)+' '+(264+v*108)+'v'+v*8,'ds-stitch'))+
+     path('M294 '+(264+v*114)+'H653','ds-wayline')
+   }
+   if(assault){
+    zone('arms_1','arms',165,201,90,126,'军械库','Armory',93);
+    d.furniture+=many(5,j=>rect(170+17*j,210,13,20,'ds-rack',2)+rect(170+17*j,299,13,20,'ds-rack',2));
+    mark('turret_2','turret',105,369,43,45,'左炮位','Port gun',93)
+   }else{
+    zone('locker_1','locker',165,201,90,126,'保安货舱','Secure hold',93,{tags:'neutral',info:['位于舰艏，内部独立货格可用货运筛选查看。','Forward secure storage. Use Cargo to highlight its individual grids.']});
+    for(const [j,dx,dy]of [[0,182,231],[1,182,264],[2,182,297],[3,238,231],[4,238,297]]){
+     zone('secure'+j,'grid',dx-11,dy-12,22,24,'独立货格','Locker grid',25);
+     d.furniture+=mesh(dx-11,dy-12,22,24,2,2)
+    }
+    mark('tow_1','tow',105,369,46,56,'牵引席','Tractor',76);
+    d.hints.stores=['前方保安货舱有独立货格。主货仓在下一层。','Secure storage grids forward. Main hold below.']
+   }
+   mark('turret_1','turret',105,156,43,45,'右炮位','Stbd gun',93);
+   mainAccess();stairs();shaft();
+   for(const v of [205,323])portal(210,v,false);
+   portal(770,166);portal(627,135,false);portal(722,393,false);portal(824,275);
+   d.summary=assault?['前段为军械库，两条栈道通往后段中央通廊。右舷有舱顶梯和对接口。','Forward armory. Side catwalks meet the central passage aft. Roof access and docking to starboard.']:['两条栈道沿货仓两侧延伸，右舷后段是舱顶梯和对接口。','Twin catwalks beside the hold. Roof access and docking are aft on starboard.'];
+  }else if(i===2){
+   // Operations, ladder room, CM tunnel and habitation do not form one room.
+   // The cross-passage links the offset side of the ops doorway to crew spaces.
+   d.surface=path(square(246,143,339,241,16),'ds-void')+path('M264 155L571 371M264 371L571 155','ds-plate');
+   add('ops_1','ops','M586 213L621 194H693L708 211V301L690 324H627L586 302Z',647,256,122,115,'指挥室','Operations',106);
+   zone('hab_1','hab',797,209,132,83,'生活舱','Habitation',90,{tags:'neutral',info:['从船员舱走廊进入的公共生活区。','Shared habitation off the cabin passage.']});
+   zone('crewBlock','bunk',782,139,137,43,'船员舱','Crew cabins',104,{group:'crew-hab',info:['舱门沿船员舱走廊排列。舱段表示所在区域，不按图标统计床数。','Cabins along the outboard corridor. Symbols indicate area, not berth count.']});
+   // The crew passage and aft passage each terminate at a door, flush with
+   // the end wall. Keep both rooms clear of the aft machinery hatching.
+   for(const port of [false,true]){
+    const cy=port?306:195;
+    mark(port?'wc_2':'wc_1','wc',962,cy,42,36,'卫浴','WC',84,{
+     group:port?'wcP':'wcS',tags:'wash',sym:'wc',info:port?['左舷后通廊直走到底，正前方入门。','Straight ahead at the end of the port passage.']:['右舷船员舱走廊直走到底，正前方入门。','Straight ahead at the end of the starboard passage.']});
+    portal(941,cy,true,22)
+   }
+   d.hints.wash=['两间公用卫浴分别位于两条走廊正尽头，船长舱另有独立卫浴。','Both heads are straight ahead at the ends of the passages. The captain has a private head above.'];
+   lane('opsHall','M708 198H740V293H768V323H704V293H714V226H708Z',726,264,'指挥室通廊','Ops passage',100);
+   lane('crewHall','M708 182H941V208H768V293H740V198H708Z',854,195,'船员舱走廊','Crew passage',102);
+   lane('ladderHall','M768 293H941V319H790V347H749V323H768Z',857,306,'后通廊','Aft passage',80);
+   zone('dock_1','dock',704,323,36,70,'梯厅','Lift lobby',74,{tags:'corridor',cls:'passage',info:['主电梯在左舷，出梯直行进入横廊，上一层通指挥舱。','Go straight into the cross-passage. The pod is one stop up.']});
+   mark('ladder_1','ladder',732,156,48,52,'梯间','Ladder room',76,{info:['由指挥室右后通道进梯间，可至下一层。','One deck down from the starboard side of operations.']});
+   shaft();stairs();
+   d.furniture+=path('M608 220L598 229V289L609 300M708 214H727V308H722V393M732 182V195H941M754 195V306H941M722 306H754M770 306V347','ds-wayline')+
+    rect(624,222,61,12,'ds-rack',3)+rect(624,284,61,12,'ds-rack',3)+
+    rect(836,224,50,10,'ds-rack',3)+rect(836,271,50,10,'ds-rack',3)+
+    bed(805,161,90,'mech')+bed(893,161,90,'mech')+rect(821,215,12,30,'ds-rack',2)+
+    path('M827 139V181M871 139V181','ds-wall')+icon('dock',722,365,.9);
+   portal(708,214,true,20);portal(732,182,false,19);portal(722,323,false);portal(722,393,false);
+   for(const x of [802,847,892])portal(x,182,false,16);
+   portal(797,242);portal(859,292,false,21);portal(770,347,false,22);
+   d.summary=['两条通廊直走到底各有一间卫浴。左舷主电梯上行一层到船长舱。','Both passages end at washrooms. Take the port lift one deck up for the captain’s cabin.'];
+  }else if(i===3){
+   // The upper stop opens aft, not into the CM collar below. The L-shaped
+   // passage turns inboard and meets the door beside the private washroom.
+   d.surface=path(square(578,181,356,160,14),'ds-ghost');
+   lane('captHall','M741 396H816V311H849V426H741Z',832,359,'船长舱外廊','Captain’s passage',95);
+   add('capt_1','capt','M727 237L735 229H862L870 237V303L862 311H778V279H744V290H727Z',807,254,143,82,'船长舱','Captain’s cabin',108,{info:['主电梯出门向舰尾，沿窄廊转向舰中，尽头进入船长舱。','Leave the lift toward the stern, turn inboard and follow the passage to the cabin.']});
+   mark('wc_1','wc',761,295,34,32,'独立卫浴','Private WC',80,{tags:'wash',info:['由船长舱内进入。','Access from inside the captain’s cabin.']});
+   shaft();moduleAtCollar();
+   d.furniture+=bed(747,251,90,'mech')+rect(846,240,13,44,'ds-rack',2)+rect(778,237,48,9,'ds-rack',2)+
+    path('M741 411H832V311M806 302H786V280','ds-wayline');
+   portal(741,411,true,21);portal(832,311,false,21);portal(761,279,false,16);
+   d.hints.wash=['船长舱内的独立卫浴。两间公用卫浴在下一层。','Private head in the cabin. Both crew washrooms are one deck below.'];
+   d.summary=['主梯旁，向舰内沿窄廊进船长舱，向左舷经对接口进舰外指挥舱。','From the lift turn inboard for the cabin, or outboard through the port collar for the command pod.'];
+  }else{
+   // This is a stop in the same lift car, not another traversable floor.
+   // The number of panes is unverified. Draw a continuous glazed rim only.
+   shaft();
+   d.furniture+=path('M699 432V399L708 389H736L745 399V432Z','ds-threshold')+
+    path('M699 398L646 340M745 398L798 340M699 432L650 450M745 432L793 450','ds-stitch');
+   d.summary=['主电梯最上端为观景位，停留在原梯厢内。下一层通往船长舱。','Top stop. View from inside the lift car. The captain’s cabin is one stop down.'];
+   d.info.lift_1=d.summary;
+   d.hints.corridor=d.summary;
+  }
+  return d
+ }
  function layout(m,i){
   const deck=m.refPlan, [label,raw]=deck.levels[i],d=D.sheet(),id=m.base;
   const {rooms,points,pass}=arrange(raw,m,i);
   d.bw=1200;d.bh=512;d.catalog=true;d.overview=deck.kind;d.shared=deck.shared;d.surfaceVehicle=m.ship.kind==='surface';d.info={};d.pois={};d.medics={};
+  if(id==='ironclad'||id==='ironcladassault')return ironcladDeck(m,i,d);
   const model=family(id,m.ship.code);
   const {sy,edge}=fitHull(m,model),sx=1.075;
   const X=n=>Math.round(61+n*sx),Y=n=>Math.round(256+n*sy);
@@ -313,6 +547,6 @@ const SLDeckPlans=(()=>{
   m.decks=ref.levels.map(([lbl],i)=>{const [zh,en]=lbl.split('/');return {zh,en,columns:[[id+'_'+i]],kind:'survey'}});
   return m
  }
- return {adapt,layout,terms,data,family,outline};
+ return {adapt,layout,terms,data,family,outline,ironShell};
 })();
 if(typeof module!=='undefined')module.exports=SLDeckPlans;

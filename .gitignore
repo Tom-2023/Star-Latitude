@@ -75,3 +75,7 @@ star-big-title-0.3.0/build/generated/
 !star-big-title-0.3.0/src/arrival.wav
 !star-big-title-0.3.0/src/tactical-02-long.wav
 !star-big-title-0.3.0/src/tactical-02-short.wav
+
+# Compiled by build:ui
+MERIDIAN-1.2/app/src/renderer/v5/browser-proof.js
+MERIDIAN-1.2/app/src/renderer/v5/demo-titles.js

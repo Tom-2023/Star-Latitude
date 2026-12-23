@@ -1,5 +1,6 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
+const FlightPower=require('../renderer/v5/flight-power.js');
 // Closed list. User gesture -> one available, named SDK action. No holds, input
 // emulation, combat, destructive commands, queues or replay on reconnect.
 const layout={
@@ -35,7 +36,7 @@ function commandMap(model,available){
  const binary=(v,on,off)=>v===on?true:v===off?false:null;
  const status={gear:binary(x.gear,'DEPLOYED','RETRACTED'),vtol:binary(x.vtol,'DEPLOYED','RETRACTED'),
   door:binary(x.door,'OPENED','CLOSED'),lock:binary(x.doorLock,'LOCKED','UNLOCKED'),
-  lights:x.lights,power:x.power?.main,engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
+  lights:x.lights,power:FlightPower.supply(model),engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
   coupled:model.flight?.ifcs?.coupled,gsafe:model.flight?.ifcs?.gSafe};
  const out={};
  // Directional actions must never be substituted with a toggle. An independent
@@ -51,13 +52,15 @@ function commandMap(model,available){
  if(model.quantum?.state!=='TRAVELING'&&Object.hasOwn(tooling,x.op))for(const [k,name] of Object.entries(tooling[x.op]))if(available.has(name))out[k]=name;
  for(const [key,[toggle,on,off]] of Object.entries(layout)){
   if(moves.has(x[key]))continue;
-  if(key==='ready'&&(x.power?.main!==false||x.power?.engine!==false||['MINING','SALVAGE'].includes(x.op)))continue;
+  if(key==='ready'&&(FlightPower.launch(model)!=='ready'||['MINING','SALVAGE'].includes(x.op)))continue;
+  if((key==='engine'||key==='power')&&typeof status[key]!=='boolean')continue;
+  if(key==='engine'&&FlightPower.standby(model))continue;
   if(key==='door'&&(!['OPENED','CLOSED'].includes(x.door)||(x.door==='CLOSED'&&x.doorLock!=='UNLOCKED')))continue;
   if(key==='lock'&&(!['LOCKED','UNLOCKED'].includes(x.doorLock)||(x.doorLock==='UNLOCKED'&&x.door!=='CLOSED')))continue;
   if(model.quantum?.state==='TRAVELING'&&!['map','hud','lights'].includes(key))continue;
   const current=status[key],direct=current===false?on:current===true?off:null;
   if(direct&&available.has(direct))out[key]=direct;
-  else if(toggle&&available.has(toggle))out[key]=toggle;
+  else if(toggle&&available.has(toggle)&&!(key==='power'&&FlightPower.standby(model)))out[key]=toggle;
  }
  return out;
 }
@@ -73,9 +76,10 @@ function unary(link,rpc,request){
 }
 function commands(getLink,clock=Date.now,capabilities=()=>{}){
  let version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
- let lastTool='',slot='',controlState='';
+ let lastTool='',slot='',controlState='',awaiting=null,lastPower=null;
+ const circuit=k=>['ready','power','engine'].includes(k);
  const selection=['salleft','salright','salboth','salfrac','saldiss'];
- function reset(){lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
+ function reset(){awaiting=null;lastPower=null;lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
  async function discover(link){
   owner=link.client;
   const current=++version;
@@ -90,14 +94,25 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   if(!link?.client||!link?.stream){reset();return}
   const now=clock(), ship=m.flags.hasVehicle?(m.ship?.className||m.ship?.name||''):m.flags.onFoot?'@foot':'';
   if(owner!==link.client){reset();discover(link)}
-  if(ship!==shipId||now-latest>1600){mark++;shipId=ship;since=now}
+  if(ship!==shipId||now-latest>1600){awaiting=null;mark++;shipId=ship;since=now}
   const station=ship+'|'+m.context?.op+'|'+m.context?.role;
   if(slot!==station||now-latest>1600){lastTool='';slot=station}
   if(lastTool)m.context.lastTool=lastTool;
   // A click spanning liftoff or a power transition must not turn into the opposite operation.
-  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine,m.context?.door,m.context?.doorLock].join('/');
+  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine,FlightPower.standby(m),m.context?.door,m.context?.doorLock].join('/');
   if(signal!==controlState){controlState=signal;mark++}
   const next=commandMap(m,index||new Set());
+  // One shared latch for both displays. Check the live channel on every telemetry
+  // frame. No key injection, command retry, delayed toggle, or extra RPC.
+  const p=m.context?.power;
+  lastPower={main:FlightPower.supply(m),engine:p?.engine};
+  if(awaiting){
+   const {key,before,at}=awaiting,signalKey=key==='power'?'main':'engine';
+   const confirmed=key==='ready'?FlightPower.running(m)===true:
+    typeof lastPower[signalKey]==='boolean'&&lastPower[signalKey]!==before[signalKey];
+   const late=key==='ready'&&FlightPower.supply(m)===true&&p?.engine!==true;
+   if(confirmed||!m.flags?.hasVehicle||m.context?.role!=='PILOT'||now-at>=(late?12000:5500)||now<at){awaiting=null;mark++}
+  }
   if(next.minetype){
    if(!lastTool){
     next.markfrac=next.markextr=next.minetype;
@@ -110,13 +125,14 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   if(Object.keys(next).some(k=>next[k]!==binding[k])||Object.keys(binding).some(k=>!next[k]))mark++;
   binding=next;latest=now;
   m.control={keys:Object.keys(next),token:version+'-'+mark+'-'+now};
+  if(awaiting)m.control.powerPending=awaiting.key;
  }
  async function press(key,token,onAction){
   const now=clock();
   if(typeof key!=='string'||!Object.hasOwn(binding,key)||typeof token!=='string'||!/^\d+-\d+-\d+$/.test(token))return 'UNAVAILABLE';
   const [ver,idx,time]=token.split('-').map(Number);
   if(!shipId||ver!==version||idx!==mark||time<since||time>latest||now-time>1500||now-latest>1200)return 'STALE';
-  if(busy||now-ts<360)return 'RATE_LIMITED';
+  if(busy||now-ts<360||awaiting&&circuit(key))return 'RATE_LIMITED';
   const link=getLink(),name=binding[key],seat=slot;
   if(!link||owner!==link.client||!index?.has(name))return 'UNAVAILABLE';
   // Local calibration never sends an action. Explicit target presses are
@@ -126,15 +142,19 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
    binding={};mark++;return 'OK';
   }
   busy=true;ts=now;
+  const pending=circuit(key)&&lastPower?{key,at:now,before:lastPower}:null;
+  if(pending){awaiting=pending;mark++}
+  let accepted=false;
   try{
    if(typeof onAction==='function')onAction(name);
    const result=await unary(link,'triggerGameAction',{actionName:name});
    const code=String(result.status).replace(/^TRIGGER_GAME_ACTION_STATUS_/,'');
+   accepted=code==='OK'&&ver===version;
    if(code==='OK'&&ver===version&&seat===slot&&(selection.includes(key)||key==='minfract'||key==='minextract')){
     lastTool=key;binding={};mark++
    }
    return ver===version&&['OK','MAP_INACTIVE','FILTERED','RATE_LIMITED','UNKNOWN_ACTION','FAILED'].includes(code)?code:'UNAVAILABLE';
-  }catch{if(key==='minfract'||key==='minextract'){lastTool='';binding={};mark++}return 'UNAVAILABLE'}finally{busy=false}
+  }catch{if(key==='minfract'||key==='minextract'){lastTool='';binding={};mark++}return 'UNAVAILABLE'}finally{if(pending&&!accepted&&awaiting===pending){awaiting=null;mark++}busy=false}
  }
  return {reset,frame,press};
 }

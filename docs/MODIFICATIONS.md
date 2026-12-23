@@ -1,3 +1,60 @@
+# 0.4.5 · Pilot 04d · MERIDIAN changes
+
+New or modified for this build. Previous notices follow.
+
+- companion-download.cjs
+- mobile-host.cjs
+- mobile-model.cjs
+- panel-session.cjs
+- touch-consent.cjs
+- telemetry/ledger.cjs
+- telemetry/solar-time.cjs
+- renderer/demo.html
+- renderer/flight-status.css
+- renderer/mobile.css
+- renderer/mobile.html
+- renderer/mobile.js
+- renderer/pair.css
+- renderer/pair.html
+- renderer/pair.js
+- renderer/v5/demo-workbench.js
+- renderer/v5/flight-deck.js
+- renderer/v5/flight-pages.js
+- renderer/v5/ground.js
+- renderer/v5/locale.js
+- renderer/v5/mobile-player.js
+- renderer/v5/player.js
+- renderer/v5/statement.js
+- renderer/v5/utility.js
+- diagnostics.cjs
+- mining-reference.cjs
+- frame-health.cjs
+- telemetry/commands.cjs
+- telemetry/flight-model.cjs
+- telemetry/port-context.cjs
+- telemetry/live-service.cjs
+- renderer/index.html
+- renderer/workbench.css
+- renderer/ship-atlas.css
+- renderer/v5/armory.js
+- renderer/v5/arms-core.js
+- renderer/v5/atlas-ui.js
+- renderer/v5/cockpit.js
+- renderer/v5/deck-reference.js
+- renderer/v5/deck-surface.js
+- renderer/v5/flight-power.js
+- renderer/v5/flight-status.js
+- renderer/v5/roster-audit.js
+- renderer/v5/sector.js
+- renderer/v5/ship-atlas.js
+- renderer/v5/ship-boot.js
+- renderer/v5/departure.js
+- renderer/v5/operations.js
+- renderer/v5/mining-core.js
+- renderer/v5/mining.js
+- renderer/v5/browser-proof.js
+- renderer/v5/demo-titles.js
+
 # Pilot 04c · MERIDIAN
 
 Changes include dual-device pairing, display permissions, ship-specific layouts, walking and ship guides, diagnostics, controls, arrival visuals, accessibility and public build adaptations. The source baseline was MERIDIAN 1.2 LIVE. The upstream NOTICE is preserved, including its historical version number. Modified package scripts run the public tests. Default reference files are reduced or local-only. The SDK protocol definitions are unchanged.

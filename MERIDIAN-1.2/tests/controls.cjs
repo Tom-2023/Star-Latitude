@@ -1,4 +1,3 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict'
 // Exercise the real browser controls, WebSocket and command mapper on loopback.
 // Only the SDK service is a fixture. No telemetry port or key input is involved.
@@ -73,6 +72,16 @@ async function check(browser,unit,en,width,height,full){
    c.power.main=c.power.engine=true
    await wait(410)
   }
+  if(full){
+   c.door='OPENED';await wait(275);
+   const gates='.flight-status [data-door-action=';
+   await fit('.flight-status [data-door-action]');
+   await press(gates+'doorclose]','doorclose','v_close_all_doors');
+   assert.equal(await $(gates+'dooropen]').isDisabled(),true);
+   c.door='CLOSED';await wait(335);
+   await press(gates+'dooropen]','dooropen','v_open_all_doors');
+   c.door='OPENED';await wait(240);c.door='CLOSED';await wait(280)
+  }
   await tap('[data-key=ctrl]')
   const tabs=page.locator('.control-pad nav button')
   assert.equal(await tabs.count(),5)
@@ -82,7 +91,7 @@ async function check(browser,unit,en,width,height,full){
    if(!full)continue
    const keys=await page.locator('.control-pad .control-key:visible').evaluateAll(bs=>bs.map(n=>n.dataset.key))
    for(const k of keys){
-    if(k==='ready'||(j===4&&k==='lock'))continue
+    if(k==='ready'||k==='door'||(j===4&&k==='lock'))continue
     if(k==='lock')c.door='CLOSED'
     if(k==='doorclose')c.door='OPENED'
     if(k==='dooropen'||k==='doortoggle')c.door='CLOSED'
@@ -166,6 +175,12 @@ async function check(browser,unit,en,width,height,full){
     model.flags={hasVehicle:false,onFoot:true}
     c.role='';c.motion='ON_FOOT';c.op='';c.game='IN_GAME';model.ship={}
     await wait(2800)
+    // The Prospector's crew deck opens on seat exit. Use the same return
+    // button as the player before exercising the on-foot controls.
+    await $('.sl-atlas .sl-back').waitFor()
+    assert.equal(await page.evaluate(()=>ShipAtlas.fromSeat),true)
+    await tap('.sl-atlas .sl-back')
+    await page.locator('.sl-atlas').first().waitFor({state:'hidden'})
     if(await page.locator('.gesture-show:visible').count()===0)await tap('[data-map=ground]')
     await tap('.gesture-show')
     for(const [k,v] of Object.entries(gestures))await press('[data-gesture='+k+']',k,v)

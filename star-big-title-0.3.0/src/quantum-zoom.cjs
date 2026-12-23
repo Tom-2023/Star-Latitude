@@ -1,7 +1,4 @@
-// Keep the ramp and fade at one fifth of the original 60 fps reference.
-const SPEED_MULTIPLIER = 5
-const RAMP_MS = 110 * 1000 / (60 * SPEED_MULTIPLIER)
-const FADE_MS = 27 * 1000 / (60 * SPEED_MULTIPLIER)
+const {RAMP_MS,FADE_MS}=require('./title-motion.js')
 const {kind}=require('./site-rules.cjs')
 const TRAVELING = 'QUANTUM_TRAVEL_STATE_TRAVELING'
 

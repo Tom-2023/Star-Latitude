@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE. -->
+<!-- Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE. -->
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,8 +11,14 @@
  <section><div id="eyebrow">MOBILE DISPLAY</div>
  <h1 id="headline">连接移动仪表</h1>
  <p id="sub" role="status"></p>
- <button id="touch" type="button" role="switch" aria-checked="false" hidden><span></span><i></i></button>
- <button id="remember" type="button" role="switch" aria-checked="false" hidden><span></span><i></i></button>
+ <div id="trust" hidden>
+  <div class="consent-head"><b id="trustState"></b><button type="button" id="forget" hidden></button></div>
+  <div id="periods" role="group" aria-label="触控授权 / Touch access">
+   <button id="touch" type="button" role="switch" aria-checked="false"><span></span></button>
+   <button id="remember" type="button" role="switch" aria-checked="false"><span></span></button>
+   <button id="always" type="button" role="switch" aria-checked="false"><span></span></button>
+  </div>
+ </div>
  <div id="picker"><label for="network" id="net-title">电脑网络</label><select id="network"></select></div>
  <small id="detail"></small></section>
  <div id="plate"><div id="holder"><canvas id="dial" width="260" height="260" hidden></canvas>

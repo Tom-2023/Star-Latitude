@@ -11,13 +11,14 @@ function settings(dir,locale,prefs){
  const layoutOk=l=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=b.max&&(n-b.min)%b.step===0});
  const layout=l=>Object.fromEntries(layoutKeys.map(k=>[k,l[k]]));
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
- let cfg={language:'system',boot:-1,pixelShift:true,first:0,custom:{},theme:'orbit'};
+ let cfg={language:'system',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
  try{
   const s=JSON.parse(fs.readFileSync(file,'utf8'));
   if(lang(s.language))cfg.language=s.language;
   if(timing(s.boot))cfg.boot=s.boot;
   cfg.pixelShift=s.pixelShift!==false;
   if(s.first===1)cfg.first=1;
+  for(const k of Object.keys(style))if(k!=='original'&&['left','right'].includes(s.sides?.[k]))cfg.sides[k]=s.sides[k];
   for(const k of Object.keys(style))if(layoutOk(s.custom?.[k]))cfg.custom[k]=layout(s.custom[k])
  }catch{
   const k=prefs.value.titleStyle,l=layout(prefs.value);
@@ -29,7 +30,14 @@ function settings(dir,locale,prefs){
    try{fs.writeFileSync(file+'.tmp',JSON.stringify(next,null,2)+'\n',{mode:0o600});fs.renameSync(file+'.tmp',file);cfg=next;return true}catch{return false}
  }
  const language=()=>cfg.language==='system'?sys:cfg.language;
- function restore(k){return prefs.patch({titleStyle:k,...(cfg.custom[k]||defaults(k))})}
+ function restore(k){
+  const next={titleStyle:k,...(cfg.custom[k]||defaults(k))};
+  if(k!=='original'&&!cfg.custom[k]){
+   const margin=k==='engineering'?2:7;
+   next.titleX=cfg.sides[k]==='right'?100-margin:margin;
+  }
+  return prefs.patch(next)
+ }
  function change(key,value){
   const k=prefs.value.titleStyle;
   if(key==='language'||key==='ui'){
@@ -39,13 +47,22 @@ function settings(dir,locale,prefs){
   if(key==='pixelShift')return typeof value==='boolean'&&save({pixelShift:value});
   if(key==='boot')return timing(value)&&save({boot:value});
   if(key==='titleStyle')return valid(value)&&restore(value);
+  if(key==='titleSide'){
+   if(k==='original'||!['left','right'].includes(value))return false;
+   const custom={...cfg.custom},sides={...cfg.sides,[k]:value};
+   if(custom[k]){
+    const gap=Math.min(custom[k].titleX,100-custom[k].titleX,10);
+    custom[k]={...custom[k],titleX:value==='right'?100-gap:gap};
+   }
+   return save({sides,custom})&&restore(k)
+  }
   if(key==='layout'||layoutKeys.includes(key)||key==='automatic'){
    const l=key==='automatic'?defaults(k):key==='layout'?value:{...layout(prefs.value),[key]:value};
    if(!layoutOk(l))return false;
    const next={...cfg.custom};
    if(key==='automatic')delete next[k];else next[k]=layout(l);
    if(!save({custom:next}))return false;
-   return prefs.patch(layout(l))
+   return key==='automatic'?restore(k):prefs.patch(layout(l))
   }
   return prefs.set(key,value)
  }
@@ -54,7 +71,7 @@ function settings(dir,locale,prefs){
   const match=language()==='zh'?'本软件完全免费':'This software is free';
   return typeof value==='string'&&value.trim()===match&&save({first:1})
  }
- const read=()=>({language:cfg.language,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),hasContact:!!links.report});
+ const read=()=>({language:cfg.language,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
  return {read,change,confirm};
 }

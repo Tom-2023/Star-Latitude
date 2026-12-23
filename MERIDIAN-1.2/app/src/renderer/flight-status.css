@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
+/* Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE. */
 /* A single flight surface shared by the paired phone and the desktop. */
 [hidden]{display:none!important}
 #stage-caption{position:fixed;top:0;right:0;padding:.6vmin 1.4vmin;background:#091018e6;color:#cddfe2;font:600 2vmin B,'Microsoft YaHei UI',sans-serif;letter-spacing:.07em}
@@ -42,7 +42,7 @@
 .brand-mark{display:grid;place-items:center;width:5em;height:70%;flex:none;position:relative}
 .brand-mark img{width:100%;height:100%;object-fit:contain;position:absolute;filter:brightness(0) invert(1)}
 #phone-monogram{font:600 1.5em B;color:var(--accent)}
-.ship-ident{flex:1;display:grid;gap:.22em}
+.ship-ident{flex:1;display:grid;gap:.22em}.ship-ident[tabindex="0"]{cursor:pointer;touch-action:manipulation}.ship-ident:focus-visible{outline:1px solid var(--accent)}.cockpit .ship-info section{width:min(90%,36em);height:auto}.cockpit .ship-info main{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:.4em;padding:1.2em;line-height:1.35;overflow-wrap:anywhere;white-space:normal}.cockpit .ship-info main strong{font-size:1.35em;color:var(--accent)}.cockpit .ship-info footer{display:none}
 .ship-ident>*{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .ship-ident strong{font-size:1.54em;font-weight:600;letter-spacing:.01em}
 #phone-ship-role{font-size:.87em;color:var(--soft);font-weight:500;white-space:pre}
@@ -251,7 +251,7 @@ body:has(.missile-warning:not([hidden]))::after{content:"";inset:0;position:fixe
 @container(max-aspect-ratio:1){.exit-alert{grid-template-columns:1fr}.exit-value{text-align:left}.exit-value b{font-size:43cqw}.exit-value span,.exit-info{font-size:4cqw}.exit-mark{font-size:8cqw}.exit-mark small{font-size:4cqw}}
 .exit-advisory[data-steady=true],.exit-advisory[data-steady=true] *{animation:none}
 /* Companion identification, launched on a confirmed vehicle change. */
-.ship-boot{z-index:6;pointer-events:none;display:grid;place-items:center;--speed:1.42s;background:radial-gradient(ellipse at 40% 50%,var(--shade),var(--base) 80%);animation:bootOff var(--speed) linear both}
+.ship-boot{z-index:6;pointer-events:none;display:grid;place-items:center;--speed:1.42s;background:radial-gradient(ellipse at 40% 50%,var(--shade),var(--base) 80%)}
 .boot-face{display:grid;width:80cqw;grid-template-columns:34fr auto 59fr;gap:4cqw;align-items:center;position:relative;font-size:min(2cqw,4cqh)}
 .boot-axis{position:absolute;inset:-12cqh -5cqw;border:1px solid var(--line);clip-path:polygon(0 0,100% 0,100% 13%,94% 13%,94% 87%,100% 87%,100% 100%,0 100%,0 87%,6% 87%,6% 13%,0 13%);animation:bootAxis .42s ease-out both}
 .boot-emblem{display:grid;place-items:center;height:26cqh;position:relative;animation:bootLeft .35s ease-out both}
@@ -285,7 +285,7 @@ body:has(.missile-warning:not([hidden]))::after{content:"";inset:0;position:fixe
 @keyframes miraiScan{0%{background:#3a94cd;transform:scaleX(.04)}54%{background:#2287acbb}100%{background:transparent;border-color:transparent}}
 @keyframes bootAxis{from{transform:scaleX(.04)}}
 @keyframes bootLeft{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes bootOff{0%,86%{opacity:1}100%{opacity:0}}
+.ship-boot[data-mx=false]::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--wake-band,none);opacity:var(--wake-strength,0)}
 @keyframes bootCrt{0%{transform:scaleY(.04);filter:brightness(3)}45%{transform:scaleY(.28)}100%{transform:none}}
 @keyframes brandIgnition{0%,14%{opacity:0}27%,79%{opacity:1}96%,100%{opacity:0}}
 @container(max-aspect-ratio:1){.boot-face{grid-template-columns:1fr;gap:7cqh;text-align:center;font-size:3.1cqw}.boot-emblem{height:15cqh}.boot-divider{display:none}.boot-axis{inset:-5cqh -2cqw}.boot-rails{width:44%}.boot-footer{font-size:.7em}.ship-boot:is([data-maker=orig],[data-maker=mrai]) .boot-emblem{width:84%}}
@@ -408,7 +408,7 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 /* The right-hand instrument can switch independently of the chosen page. */
 .cockpit[data-unit=phone] .instrument{grid-template-rows:14% 46% 12% 0 14% 5% 9%;touch-action:pan-y}
 .side-instrument{display:grid;grid-template-rows:auto 1fr auto;padding:.32em 0;position:relative;min-width:0;min-height:0}
-.side-instrument:before{content:"";position:absolute;inset:6% auto 6% -1.45cqw;border-left:1px solid var(--line);transform:skewX(-6deg)}
+.side-instrument:before{content:"";position:absolute;inset:6% auto 6% -2.25cqw;width:1.5cqw;background:var(--line);pointer-events:none;clip-path:polygon(calc(100% - 1.4px) 0,100% 0,1.4px 100%,0 100%)}
 .side-instrument .nav-map{padding:0;grid-template-rows:1fr auto;border:0;min-height:0;overflow:hidden}
 .side-instrument .nav-map:has(#phone-objective:not([hidden])){grid-template-rows:1fr auto auto}
 .side-instrument .nav-map:before{display:none}
@@ -761,7 +761,7 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 .cockpit[data-maker=gama] .readout b{color:var(--ink);font-weight:500;text-shadow:0 0 .18em #c586ff66}
 .cockpit[data-maker=gama] .readout span,.cockpit[data-maker=gama] .meter b,.cockpit[data-maker=gama] #phone-heading{color:var(--tip)}
 .cockpit[data-maker=gama] #phone-altitude-panel{border:0}
-.cockpit[data-maker=gama] .side-instrument:before{height:77%;top:11%;transform:none;border-left:.15em solid var(--accent);box-shadow:0 0 .7em .12em #bc7cfb80;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.cockpit[data-maker=gama] .side-instrument:before{width:0;left:-1.55cqw;clip-path:none;background:none;height:77%;top:11%;transform:none;border-left:.15em solid var(--accent);box-shadow:0 0 .7em .12em #bc7cfb80;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
 .cockpit[data-maker=gama] .meter:not(.low) em{background:linear-gradient(90deg,#844ab7,var(--accent) 67%,var(--tip));border-radius:inherit}
 .cockpit[data-gatac=railen] .meter i{border-radius:0;mask-image:repeating-linear-gradient(105deg,#000 0 calc(6.25% - 1px),transparent calc(6.25% - 1px) 6.25%)}
 .cockpit[data-maker=gama] .flight-status [data-key]{align-content:center;text-align:center;padding:0 .21em;gap:.15em;border:1px solid var(--line);background:linear-gradient(180deg,#34245688,#23184099);border-radius:.92em .18em}
@@ -872,3 +872,77 @@ html[data-micro-shift] :is(.cockpit>.instrument,.ground-nav>.walk-frame,.departu
 .control-pad .gate-receipt:is([data-outcome=failed],[data-outcome=check]) div+div{border-color:#ed8b69}
 .control-pad .gate-receipt[hidden]{display:none}
 .control-pad nav button{padding-inline:.26em}
+.cash-panel .cash-picker{flex-wrap:wrap;gap:.42em}
+.cash-panel .cash-picker :is(.cash-range,.cash-period){flex:1 1 0;min-width:0}
+.cash-panel .cash-picker .cash-period{flex-grow:1.42}
+.cash-panel .cash-picker [hidden]{display:none!important}
+.cash-dates{display:flex;gap:.7em;flex:0 1 100%;min-width:0;flex-wrap:wrap}
+.cash-dates label{display:flex;gap:.38em;align-items:center;min-width:0;flex:1 1 15em;color:var(--soft)}
+.cash-dates input{color:var(--ink);border:1px solid var(--line);background:var(--base);color-scheme:dark;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;flex:1;padding:.26em}
+.cash-panel .cash-list div{grid-template-columns:1.75fr .65fr 1fr 1.48fr}
+.cash-panel .cash-list div:nth-child(n+24){content-visibility:auto;contain-intrinsic-size:auto 2.8em}
+.cash-panel .cash-list :is(time,b,span){overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.cash-panel .cash-list time{white-space:normal}
+.cash-panel footer button{white-space:nowrap;padding:.55em .8em}
+.cash-panel footer button:disabled{opacity:.45}
+.cash-panel .cash-sum{min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+@container(max-aspect-ratio:6/5){
+ .cash-panel .cash-list div{grid-template-columns:1.65fr .68fr 1.35fr}
+ .cash-panel .cash-list span:last-child{grid-column:2/4}
+ .cash-panel .cash-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cash-panel footer{gap:.5em;flex-wrap:wrap}
+ .cash-panel footer span{flex-basis:100%}
+ .cash-panel .cash-picker .cash-period{flex-basis:100%}
+ .cash-dates input{font-size:max(16px,1em)}
+}
+@container(max-height:440px) and (min-aspect-ratio:6/5){
+ .cash-panel :is(header,footer){padding:.24em 0}
+ .cash-panel>section{height:96%;max-height:96%;padding:.15em .8em .3em}
+ .cash-panel .cash-hint{padding:.16em 0}
+ .cash-panel .cash-sum b{font-size:1.12em}
+ .cash-panel main{margin:.25em 0}
+ .cash-panel .cash-picker{padding-bottom:.25em}
+}
+
+/* Real ship name and mark lift off as a single layer before the HUD is exposed. */
+.ship-boot[data-flaps=true]::before,.ship-boot[data-flaps=true]::after{content:none}
+.ship-boot[data-maker=orig][data-wake=carry] .boot-emblem{animation-name:origMarkCarry}
+.ship-boot[data-maker=orig][data-wake=carry] .boot-footer{animation-name:origTextCarry}
+@keyframes origMarkCarry{0%,14%{opacity:0}27%,100%{opacity:1}}
+@keyframes origTextCarry{0%,18%{opacity:0}28%,100%{opacity:1}}
+.ship-boot[data-maker=drak] .boot-emblem{animation:signalLock .38s ease-out both}
+@keyframes signalLock{from{opacity:0;clip-path:inset(42% 0)}to{opacity:1;clip-path:inset(0)}}
+.ship-boot[data-wake=still]{animation:quietOff var(--speed) linear both}
+@keyframes quietOff{0%,91%{opacity:1}100%{opacity:0}}
+
+/* Leave open space at both ends. The instrument's upper return used to
+   run into VELOCITY and the lower one touched the first hydrogen bars. */
+.cockpit[data-maker=gama] #phone-flight::before{
+  inset:5.5% auto 6.5% 0;width:1.07em;box-sizing:border-box;
+  border:0;border-left:.125em solid var(--accent);border-radius:120% 0 0 120% / 19% 0 0 19%;
+  clip-path:none;box-shadow:none;mask-image:linear-gradient(transparent,#000 6% 94%,transparent);
+  filter:drop-shadow(.06em 0 .17em #b795ff99)
+}
+.cockpit[data-maker=gama] #phone-flight{padding-inline-start:1.55em}
+.cockpit[data-maker=gama] .spd-block{min-width:0}
+.cockpit[data-maker=gama] .metric-label{line-height:1.12}
+
+/* Only these two brand layers are onscreen. Preserve the display policy
+   for the telemetry renderer, recording buffers and utility canvases. */
+body>canvas.sl-facets,body>canvas.sl-scan{display:block!important}
+
+.ship-boot[data-wake=passage] .boot-emblem{animation:none}
+
+/* The legend and progress meter sit on the same wall as the lock. */
+.ship-boot[data-cabin=wall]{background:transparent!important;overflow:hidden}
+.ship-boot[data-cabin=wall]::before,.ship-boot[data-cabin=wall]::after{display:none}
+.ship-boot[data-cabin=wall] .boot-face{display:block;position:absolute;left:0;top:0;width:35%;transform-origin:0 50%;font-size:min(1.74cqw,3.55cqh);text-align:left;z-index:2}
+.ship-boot[data-cabin=wall] :is(.boot-emblem,.boot-divider,.boot-axis){display:none}
+.ship-boot[data-cabin=wall] .boot-name{font-size:1.63em;letter-spacing:.012em;line-height:1.17;line-break:strict;text-wrap:balance}
+.ship-boot[data-cabin=wall] .boot-brand{font-size:.93em}
+.ship-boot[data-cabin=wall] .boot-rails{width:92%;top:calc(100% + 1.56em);height:.39em}
+.ship-boot[data-cabin=wall] .boot-footer{top:calc(100% + 3.8em);left:0;right:auto;letter-spacing:.09em;text-align:left;font-size:.69em}
+@container(max-aspect-ratio:1.39){
+ .ship-boot[data-cabin=wall] .boot-face{width:75%;text-align:left;font-size:clamp(10px,2.6cqw,2.29cqh)}
+ .ship-boot[data-cabin=wall] .boot-rails{width:100%}
+}

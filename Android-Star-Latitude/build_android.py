@@ -17,7 +17,12 @@ workdir.mkdir(exist_ok=True)
 work=Path(mkdtemp(prefix='apk-work-',dir=workdir))
 gen=work/'gen';gen.mkdir()
 classes=work/'class';classes.mkdir()
-out=workdir/'星纬-安卓测试版-0.2.1-05.apk'
+from xml.etree import ElementTree as ET
+manifest=ET.parse(here/'AndroidManifest.xml').getroot()
+version=manifest.attrib['{http://schemas.android.com/apk/res/android}versionName']
+major,revision=version.split('-beta.')
+out=workdir/f'星纬-安卓测试版-{major}-{int(revision):02d}.apk'
+if out.exists(): raise SystemExit("A local build with this version already exists")
 def run(*cmd):subprocess.run(list(map(str,cmd)),check=True,cwd=work)
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 if sha(zxing)!='8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82':raise ValueError('Unexpected ZXing package')

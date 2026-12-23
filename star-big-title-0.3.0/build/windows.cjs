@@ -4,7 +4,7 @@ module.exports = {
   appId:'StarLatitude.Console',
   productName:'Star Latitude',
   extraMetadata:{
-    name:'star-latitude',version:'0.4.4', productName:'Star Latitude', main:'src/release.cjs',
+    name:'star-latitude',version:'0.4.5', productName:'Star Latitude', main:'src/release.cjs',
     description:'Flight displays and arrivals for Star Citizen', scripts:undefined,
   },
   // Electron may defer the runtime download until first use after npm ci.
@@ -15,7 +15,7 @@ module.exports = {
   files:[
     'build/generated/runner.json','src/update-feed.cjs','src/update-manager.cjs','src/update-notes.json','src/update-public.pem',
     'LICENSE','THIRD_PARTY_NOTICES.txt','src/links.json',
-    'src/{release,release-preload,latitude,flight-session,gate-arrival,support,report-data,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
+    'src/{release,release-preload,latitude,flight-session,gate-arrival,support,report-data,device-profile,title-preview,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,clock-library,companion-update,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
     'src/{overlay.html,overlay.css,overlay.js,layout.js,title-motion.js,title-face.js,title-themes.css,arrival.wav,tactical-02-short.wav,tactical-02-long.wav,data/*.json,data/*.svg,data/VERSE-TIME-LICENSE.txt}',
     'src/settings/{app.ico,mark.svg,index.html,style.css,latitude.css,crusader.webp,bundle.js,LICENSES.txt}',
     'sdk/{LICENSE,NOTICE,sc/**/*.proto}',

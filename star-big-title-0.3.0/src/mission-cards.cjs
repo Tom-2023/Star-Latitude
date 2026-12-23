@@ -1,7 +1,7 @@
 'use strict'
 const {entry,label}=require('./site-rules.cjs')
 const {solarReading}=require('./solar-time.cjs')
-const clock=require('./data/verse-time-data.json')
+const {table:clock}=require('./clock-library.cjs')
 const dict=require('./data/locations.json')
 const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 const bodies={Daymar:'代码尔',Aberdeen:'阿伯丁',Crusader:'十字军',Nyx:'尼克斯星系'}

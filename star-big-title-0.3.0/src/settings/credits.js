@@ -1,6 +1,7 @@
 // Shared by the welcome notice and the permanent Sources page.
 const sources=[
-  ["星纬 · 公开源码版", "PUBLIC SOURCE BUILD", "精简数据，使用文字厂标。保留已获许可的提示音，未附游戏图片或完整的第三方资料表。下方列出本项目用到的参考来源。", "Reduced catalogues and text marks with cleared audio. No game images or raw third-party packs. References follow.", [["repo","项目与构建说明","Source and build instructions"]]],
+  ["星纬 · 公开测试版", "PUBLIC BETA", "使用精简的公开地点资料和文字厂标。尼克斯一地表时间资料联网校对后缓存在本机。参考资料与许可见下方链接。", "Reduced catalogues and text marks. Nyx I surface times are available after a successful sync. See credits and licenses below.", [["repo","项目与构建说明","Source and build instructions"]]],
+  ["RSI · Star Citizen Wiki","STATION SILHOUETTES","星图参考公开外观资料，以矢量线条重新绘制，供识别站点，不代表对接口方位。","Original station symbols informed by public views. They do not show docking approaches.",[["stpss","人民站资料","PSS overview"],["stnyx","人民服务站","People’s stations"],["stser","赤天使","Seraphim"],["stcheck","死局","Checkmate"],["stcru","雄心伟梦站","CRU-L1"],["storbit","轨道讣闻站","Orbituary"],["struin","废墟站","Ruin"]]],
   ["Star Citizen Wiki · UEX · Join the Verse","STATION RECORDS","杰里科旧活动设施和九处焰联远程站的状态对照。站点资料不代表当前可使用的服务。","Jericho event archives and nine FARSTAT records. A listed location does not guarantee service.",[["farwiki","远程站","FARSTAT"],["jerwiki","杰里科","Jericho"],["jeruee","活动档案","Event archive"],["jerop","补给流程","Supplies"],["uex","站点表","Station list"]]],
   ["SCANZ · LimitLoot · SC Quick Guides · RMTV · Star Citizen Wiki","MISSION DIAGRAMS","按平台、装置与任务前置条件整理 7 组任务图。星纬自行绘制，图示间距不代表实地距离。另见各任务页的资料作者和适用版本。","Seven sets of original diagrams based on platform, equipment and objective references. Map spacing is schematic. See each mission for source authors and applicable versions.",[["oscan","围攻奥里森","Orison"],["oslim","分平台","Platforms"],["oqrg","轨道激光","Hathor"],["qscan","破碎站","Breaker"],["qqrg","破碎站设备","Breaker systems"],["exwiki","执行机库","Executive"],["tsgroom","打击群","TSG"],["tsgwiki","打击群任务","TSG tasks"],["nboards","公会大厅","Guild halls"]]],
   ["Staffel Tiger · Star Docs","HANGARS AND DOCKS","对照斯坦顿休息站的机库与对接口。≈ 表示参考机位，实际分配请按空管提示。","Stanton hangar and docking references. An approximate berth still needs ATC confirmation.",[["sct","十字军","Crusader"],["sat","弧光集团","ArcCorp"],["sht","赫斯顿","Hurston"],["smt","微科","microTech"],["sdock","停放限制","Ship storage"]]],
@@ -227,6 +228,13 @@ const sources=[
         "GitHub"
       ]
     ]
+  ],
+  [
+    "Sammmy1036 · Quantum / Nyx I",
+    "CIG · LIVE",
+    "尼克斯一自转周期及地表坐标的公开参考。仅访问 GitHub 公开资料，未连接 Quantum 社区服。游戏资料归 Cloud Imperium Games 所有。",
+    "Public references for the Nyx I spin and surface coordinates. GitHub only, no connection to the Quantum community server. Game material belongs to Cloud Imperium Games.",
+    [["clocknyx","数据","Data"],["quantumnotes","来源说明","Attribution"]]
   ],
   [
     "UEX Corporation",

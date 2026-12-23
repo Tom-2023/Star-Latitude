@@ -1,6 +1,8 @@
+import Statements from '../../../MERIDIAN-1.2/app/src/renderer/v5/statement.js'
 import {tutorial} from './tutorial.js'
+import {deviceFields} from './device-fields.js'
 import {updates} from './updates.js'
-let walkthrough,up
+let walkthrough,up,apkTip
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {guide} from './guide.js'
 import {link,contributors,scope,refs} from './credits.js'
@@ -22,6 +24,7 @@ function flash(msg){
 function navigate(next){
  if(!nav.some(n=>n[0]===next))return
  if(page==='setup'&&next!=='setup')walkthrough?.leave()
+ if(page==='titles'&&next!=='titles')previewStop(false)
  if(next==='setup')page==='setup'?walkthrough?.render():walkthrough?.open()
  page=next
  document.querySelectorAll('.scene').forEach(d=>d.hidden=d.id!==page)
@@ -31,7 +34,47 @@ function navigate(next){
  for(const b of $('pages').children)b.setAttribute('aria-current',String(b.dataset.page===page))
  $('top-guide').hidden=page==='guide'
  $('workspace').scrollTop=0
- if(page==='titles')requestAnimationFrame(sizeEditor)
+ if(page==='titles')showSample()
+}
+let clockInfo,clockBusy=false,paintClocks=()=>{}
+api.onClocks?.(s=>{clockInfo=s;paintClocks()})
+function showClocks(){
+ if(!api.clockLibrary)return
+ const panel=document.createElement('section')
+ panel.className='site-library clock-library'
+ panel.innerHTML='<output aria-live="polite"></output><div class="clock-rows"></div><nav><button type="button" id="sync-clocks"></button>'+link('versecode','VerseTime')+link('clocknyx','Quantum')+'</nav><p class="clock-result"></p>'
+ $('topic').querySelector('.condition')?.after(panel)
+ const status=panel.querySelector('output'),rows=panel.querySelector('.clock-rows'),button=$('sync-clocks'),note=panel.querySelector('.clock-result')
+ function paint(){
+  if(!panel.isConnected)return
+  const d=clockInfo,busy=clockBusy||!!d?.busy
+  button.disabled=busy;button.textContent=busy?z('校对中…','Checking…'):z('立即联网校对','Check online now')
+  status.textContent=z('天体时间表　·　每 3 天自动校对','Planetary clock tables · Every 3 days')
+  rows.replaceChildren()
+  for(const [key,sys] of [['verse',z('斯坦顿 · 派罗','Stanton · Pyro')],['nyx',z('尼克斯一','Nyx I')]]){
+   const t=d?.[key],row=document.createElement('div'),name=document.createElement('strong'),time=document.createElement('span')
+   name.textContent=sys+(t?.count?'　'+t.count+z(' 处',' places'):'')
+   time.textContent=t?.at?z('上次成功 ','Last checked ')+new Date(t.at).toLocaleString(z('zh-CN','en-GB'),{hour12:false}):z('内置表','Bundled')
+   if(t?.state==='failed'||t?.state==='invalid'){
+    time.className='clock-warn'
+    time.textContent=z('沿用原表 · ','Kept table · ')+time.textContent
+   }
+   row.append(name,time);rows.append(row)
+  }
+  note.textContent=busy?z('正在读取公开天体参数与站点坐标。','Checking public rotation data and coordinates.'):!d?z('未能取得校对状态，可重试。','Could not read table status. Retry.'):
+   [d.nyx,d.verse].some(t=>t?.state==='failed')?z('部分来源暂时无法校对，已保留可用数据。可随时重试。','Some sources were unavailable. Retained valid data. Retry anytime.'):
+   z('仅校对星纬资料，不修改系统时钟。手动校对不受 3 天间隔限制。','Only the app tables change. Manual checks bypass the 3-day interval.')
+ }
+ paintClocks=paint
+ async function read(sync){
+  if(clockBusy||sync&&clockInfo?.busy)return
+  if(sync)clockBusy=true
+  paint()
+  try{clockInfo=await api.clockLibrary(sync?'sync':'read')}catch{clockInfo=null}
+  finally{if(sync)clockBusy=false;paintClocks()}
+ }
+ button.onclick=()=>read(true)
+ read(false)
 }
 let libraryRequest
 function showLibrary(){
@@ -71,6 +114,7 @@ function showLibrary(){
   request.textContent=z('正在核对…','Checking…')
   let result=await libraryRequest.catch(()=>null)
   libraryRequest=null;render(result)
+  if(result?.state==='cleared'||result?.state==='synced')selectedCard=null
  }
  request.onclick=()=>run('sync')
  remove.onclick=()=>run('clear')
@@ -82,6 +126,7 @@ function showTopic(id){
  for(const b of $('topics').children)b.setAttribute('aria-current',String(b.dataset.topic===id))
  $('topic').innerHTML='<small>SL / '+String(guide.indexOf(item)+1).padStart(2,'0')+'</small><h2>'+item[i]+'</h2><div class="condition">'+item[i+2]+'</div>'+[z('如何触发与读取','Trigger and data'),z('如何使用','How to use'),z('使用限制','Limitations')].map((heading,j)=>'<div><h3>'+heading+'</h3><p>'+item[i+4+j*2]+'</p></div>').join('')
  if(id==='geodb')showLibrary()
+ if(id==='clocks')showClocks()
  up?.topic(id);$('topic').scrollTop=0
 }
 function filter(){
@@ -99,7 +144,7 @@ function notice(){
  if(step===1){
   intro.innerHTML='<small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
  }else if(step===2){
-  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。配对手机能看到相应数据，默认只读。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Your paired device receives display data and starts read-only. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表更新仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining updates request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需你启用动作并主动点击才会请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
+  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。配对手机能看到相应数据，默认只读。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Your paired device receives display data and starts read-only. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需你启用动作并主动点击才会请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
   $('decline').onclick=()=>api.quit()
  }else{
   const phrase=z('本软件完全免费','This software is free')
@@ -116,6 +161,11 @@ function notice(){
  if(!modal.open)modal.showModal()
  if(step===3)$('answer').focus();else $('accept').focus({preventScroll:true})
 }
+function showAndroidUpdate(report){
+ if(!apkTip)return
+ $('apk-number').textContent=apkTip.versionName
+ $('apk-release').hidden=report?.androidCode>=apkTip.versionCode
+}
 function onNotice(){
  $('welcome').oncancel=e=>{if(!state.accepted)e.preventDefault();else showing=false}
  $('bulletin').onclick=()=>{step=1;showing=true;notice()}
@@ -125,7 +175,10 @@ function onNotice(){
   $('accept').disabled=true
   const firstRun=!!state.first
   const ok=await api.proceed($('answer')?.value||'')
-  if(ok){showing=false;$('welcome').close();$('intro').replaceChildren();if(firstRun)navigate('setup')}
+  if(ok){showing=false;$('welcome').close();$('intro').replaceChildren();if(firstRun)navigate('setup')
+    const note=await api.companionUpdate?.().catch(()=>null)
+    if(note&&!firstRun){apkTip=note;showAndroidUpdate()}
+   }
   else {const el=$('answer-note')||$('stepcount');el.textContent=z('无法保存，请重试','Unable to save. Retry.');$('accept').disabled=false}
  }
 }
@@ -148,7 +201,7 @@ function bootControls(){
  $('bootFine').hidden=!custom
  $('seconds').value=v>0?v:6;$('sec').textContent=$('seconds').value+' s'
  $('bootNote').textContent=v===-1?z('专属预设优先。其他舰船按机库级别与舰长取值，缺失时采用舰体尺寸。再次登上同型船时，相邻两次时长相差最多 2 秒。','Other ships use pad class and length, then hull size. Successive starts of the same model vary by at most 2 s.'):v===0?z('不播放动画，直接显示仪表。','Skip the animation and show instruments immediately.'):z('所有舰型固定为 '+v+' 秒。点画面或按 Esc 填满读条，保留收尾。','All ships use '+v+' s. Tap or press Esc to play the outro early.')
- $('pairHelp').textContent=z('手机默认只读。在游戏打开 Game Telemetry Actions，再从副屏托盘允许本次手机触控。新配对需重新授权。','Phones start read-only. Enable Game Telemetry Actions in game, then allow touch in the tray for this pairing. Pairing again resets permission.')
+ $('pairHelp').textContent=z('手机默认只读。游戏开启 Game Telemetry Actions 后，在电脑配对页为每台设备单独选择「仅本次」「30 天」或「始终允许这台设备」。可随时撤销。','Phones start read-only. Enable Game Telemetry Actions in game. In Pairing choose access for this pairing, 30 days or always. Revoke at any time.')
  $('ranges').innerHTML=[['极光','Aurora',3,4],['北极星 / 海盗船','Polaris / Corsair',4,5],['守护者 MX','Guardian MX',4.58,4.58],['起源 600i','Origin 600i',4.5,5.5],['伊德里斯 / 890','Idris / 890',6,8],['标枪','Javelin',8,10],['奥丁','Odin',10,15]].map(([a,b,l,h])=>'<div><span>'+z(a,b)+'</span><div><i style="width:'+h/15*100+'%;--low:'+l/h*100+'%"></i></div><b>'+l+(l===h?'':'–'+h)+' s</b></div>').join('')
 }
 let customBoot=false,previousBoot=-1
@@ -159,7 +212,7 @@ function orbit(){
  const meridians=[15,38,61,81,96].map(r=>'<ellipse cx="270" cy="148" rx="'+r+'" ry="103"/>').join('')
  svg.innerHTML='<defs><radialGradient id="orb" cx=".26" cy=".18" r=".78"><stop stop-color="#327480"/><stop offset=".46" stop-color="#123746"/><stop offset="1" stop-color="#081d2a"/></radialGradient><linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff4f5"/><stop offset=".95" stop-color="#3a8092" stop-opacity=".12"/></linearGradient></defs><g fill="none" stroke="#508898" stroke-opacity=".57" stroke-width=".8"><path d="M-15 148H565M270 0V280" stroke-dasharray="1 5"/><circle cx="270" cy="148" r="130"/>'+track+'<ellipse cx="270" cy="148" rx="220" ry="56" transform="rotate(-19 270 148)"/><ellipse cx="270" cy="148" rx="183" ry="63" transform="rotate(24 270 148)" stroke-dasharray="3 4"/><g transform="rotate(17 270 148)" stroke="url(#line)" stroke-width=".8" stroke-opacity=".62"><circle cx="270" cy="148" r="103" stroke-opacity=".95" fill="url(#orb)"/>'+meridians+parallels+'</g><path d="M62 222C89 265 463 166 480 66" stroke="#9bdedc" stroke-opacity=".78" stroke-width="1.2"/><circle cx="398" cy="141" r="11" stroke="#fbaf78" stroke-opacity=".65"/><circle cx="398" cy="141" r="4.5" fill="#ffd096" stroke="#ffc893"/><path d="M407 135L432 110H489M130 186H99L80 204" stroke="#98cbc9"/><path d="M135 112h12m-6-6v12M418 206h12m-6-6v12"/></g><g font-family="Consolas" font-size="10" fill="#badee1" letter-spacing="1"><text x="434" y="103">SL / 01</text><text x="40" y="182">STANTON</text><text x="393" y="13">+</text></g>'
 }
-let geometry,drag,latest,previewTimer,previewBase,previewPartner
+let geometry,drag,latest,previewPartner
 function position(opts=state){
  if(!state||page!=='titles'||$('sample').clientWidth===0)return
  const sample=$('sample'),box=$('sampleTitle')
@@ -182,46 +235,106 @@ function sizeEditor(){
  screen.dataset.editing='true'
  $('grip').hidden=false
  $('editTip').textContent=z('拖动吸附中心线 · Alt 微调 · 拖右下角缩放','Snap to guides · Alt for free movement · Drag corner to resize')
- $('editLayout').textContent=previewBase?z('返回地点预览','Back to location'):z('预览出星门双字卡　▶','Preview jump arrival　▶')
+ $('editLayout').textContent=activePreview==='gate'?z('返回地点预览','Back to location'):z('预览出星门双字卡　▶','Preview jump arrival　▶')
  $('grip').ariaLabel=z('等比缩放','Resize proportionally')
  position()
 }
-function previewStop(restore=true){
+// A preview owns one timeline. Background telemetry can update the console
+// without re-rendering its text or starting a new clock halfway through a cut.
+let selectedCard=null,previewId=0,activePreview='',previewFrame=0
+function drawPreview(card,partner=null){
  const box=$('sampleTitle')
- clearTimeout(previewTimer);clearTimeout(box.replayTimer)
- box.classList.remove('entering');box.style.visibility=''
- $('sample').dataset.playing='false'
- if(previewBase&&restore){
-  $('primary').textContent=previewBase.title;$('secondary').textContent=previewBase.subtitle
-  TitleFace.apply(box,previewBase,state)
- }
- previewBase=previewPartner=null
+ previewPartner=partner
+ $('primary').textContent=card.title
+ $('secondary').textContent=card.subtitle||''
+ TitleFace.apply(box,card,state)
  sizeEditor()
 }
-function playGate(){
- if(previewBase){previewStop();return}
- previewStop()
+function previewStop(restore=true){
+ ++previewId
+ cancelAnimationFrame(previewFrame)
  const box=$('sampleTitle')
- previewBase={title:$('primary').textContent,subtitle:$('secondary').textContent,time:'17:42',timeLabel:'参考时间',system:'Stanton',owner:'Crusader Industries',maker:'Roberts Space Industries'}
- const gateCard=(first)=>{
-  const cn=first?'派罗星系':'斯坦顿星门空间站',en=first?'PYRO SYSTEM':'STANTON GATEWAY'
-  const title=state.mode==='zh'?cn:en,subtitle=state.mode==='both'?cn:''
-  return {title,subtitle,time:'17:42',gateStep:first?'system':'station',timeBasis:'gameUTC',system:'Pyro',maker:'Roberts Space Industries'}
+ box.classList.remove('entering')
+ Object.assign(box.style,{visibility:'',transform:'',opacity:''})
+ $('sample').dataset.playing='false'
+ delete $('sample').dataset.stage
+ activePreview='';previewPartner=null
+ if(restore&&selectedCard)drawPreview(selectedCard,selectedCard.nextCard)
+ else sizeEditor()
+}
+async function requestPreview(which,play=true){
+ previewStop(false)
+ const id=previewId,box=$('sampleTitle'),sample=$('sample')
+ try{
+  const card=which==='same'&&selectedCard?selectedCard:await api.titlePreview(which)
+  if(id!==previewId||page!=='titles')return
+  if(!card?.title)throw Error('catalog')
+  if(which!=='gate')selectedCard=card
+  if(!play){drawPreview(card,card.nextCard);return}
+  const opts={...state},schedule=TitleMotion.schedule(opts)
+  activePreview=which;sample.dataset.playing='true'
+  box.style.visibility='hidden'
+  drawPreview(card,card.nextCard)
+  await document.fonts.ready
+  if(id!==previewId)return
+  sizeEditor()
+  const next=card.nextCard
+  const zoom=opts.quantumZoom&&opts.titleStyle!=='engineering'&&which!=='gate'
+  const frame=cb=>{previewFrame=requestAnimationFrame(now=>{if(id===previewId)cb(now)})}
+  const stage=value=>{sample.dataset.stage=value}
+  const presentCard=second=>{
+   if(id!==previewId)return
+   if(second)drawPreview(next,card)
+   Object.assign(box.style,{visibility:'visible',transform:'',opacity:''})
+   TitleMotion.play(box,opts)
+   if(opts.sound&&opts.volume&&(!second||schedule.enter))Promise.resolve(prefs.previewSound?.()).catch(()=>{})
+   const envelope=box.getAnimations().find(a=>a.animationName==='cardEnvelope')
+   const start=performance.now()
+   const tick=now=>{
+    const elapsed=envelope?.currentTime??(now-start)
+    if(elapsed+0.01<schedule.total*1000){
+     stage(elapsed<schedule.enter*1000?'entry':elapsed<(schedule.enter+schedule.hold)*1000?'hold':'exit')
+     frame(tick);return
+    }
+    if(!second&&next){presentCard(true);return}
+    // Let the final frame cut to the empty background before restoring the handles.
+    box.style.visibility='hidden';stage('ended')
+    const settle=t=>t-now<320?frame(settle):previewStop()
+    frame(settle)
+   }
+   stage(schedule.enter?'entry':'hold');frame(tick)
+  }
+  if(!zoom){presentCard(false);return}
+  stage('zoom')
+  let start
+  const ramp=now=>{
+   start??=now
+   const p=(now-start)/TitleMotion.RAMP_MS
+   if(p>=1){presentCard(false);return}
+   const v=TitleMotion.zoom(p)
+   Object.assign(box.style,{transform:'scale('+v.scale+')',opacity:String(v.opacity),visibility:'visible'})
+   frame(ramp)
+  }
+  frame(ramp)
+ }catch{
+  if(id!==previewId)return
+  previewStop();flash(z('地点预览暂不可用，请刷新地点库后重试。','Location preview unavailable. Refresh the place library and retry.'))
  }
- const presentCard=first=>{
-  const card=gateCard(first)
-  previewPartner=gateCard(!first)
-  $('primary').textContent=card.title;$('secondary').textContent=card.subtitle
-  TitleFace.apply(box,card,state)
-  $('sample').dataset.playing='true';sizeEditor();TitleMotion.play(box,state)
-  previewTimer=setTimeout(()=>first?presentCard(false):previewStop(),TitleMotion.schedule(state).total*1000)
- }
- presentCard(true)
+}
+function showSample(){
+ if(!state||page!=='titles'||activePreview)return
+ if(selectedCard)drawPreview(selectedCard,selectedCard.nextCard)
+ else void requestPreview('same',false)
+}
+function playGate(){
+ if(activePreview==='gate')previewStop()
+ else void requestPreview('gate')
 }
 function editor(){
  new ResizeObserver(()=>sizeEditor()).observe($('sample').parentElement)
  document.fonts.ready.then(sizeEditor)
  $('editLayout').onclick=playGate
+ for(const b of $('title-side').querySelectorAll('button'))b.onclick=()=>{previewStop();prefs.change('titleSide',b.dataset.side)}
  $('auto').onclick=()=>{previewStop();prefs.change('automatic',true)}
  for(const k of ['titleWidth','titleX','titleY','detailScale'])$(k).addEventListener('input',()=>{position({...state,[k]:Number($(k).value),customPlacement:true})})
  const sample=$('sample')
@@ -263,10 +376,8 @@ function editor(){
   if(latest)prefs.change('layout',latest)
  }
  sample.onpointercancel=()=>{drag=null;latest=null;sample.dataset.dragging='false';sizeEditor()}
- $('replayPreview').addEventListener('click',()=>{
-  previewStop();sample.dataset.playing='true'
-  previewTimer=setTimeout(()=>previewStop(),TitleMotion.schedule(state).total*1000)
- },{capture:true})
+ $('replayPreview').onclick=()=>requestPreview('random')
+ $('preview-again').onclick=()=>requestPreview('same')
  $('grip').onkeydown=e=>{
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
   e.preventDefault();previewStop()
@@ -281,6 +392,7 @@ async function refreshOutputs(){
   const report=await api.outputs()
   if(!report)return
   walkthrough?.status(report)
+  showAndroidUpdate(report)
   const {right,phone,paired,link,live}=report
   for(const [key,open] of Object.entries({right,phone,dual:right&&phone})){
    const row=document.querySelector('.device-row[data-for="'+key+'"]')
@@ -304,7 +416,8 @@ async function refreshOutputs(){
 }
 function wireReports(){
  const dlg=$('support'),status=$('report-state'),preview=$('report-text'),result=$('exportResult'),agree=$('agree-report')
- let current=null,serial=0
+ const editor=deviceFields($,api,z)
+ let current=null,serial=0,captured=0
  const stateName=key=>({
   excluded:z('未选游戏记录','Game log excluded'),missing:z('未找到 Game.log，可手选','Game.log not found. Choose a file.'),
   unknown:z('没有可识别的游戏事件','No recognized game events'),unavailable:z('游戏日志暂不可读','Game log unavailable'),ready:z('游戏事件已提取','Game events ready')
@@ -317,18 +430,24 @@ function wireReports(){
  async function refresh(choose=false){
   const ticket=++serial
   if(choose)$('with-game').checked=true
+  const revision=editor.revision()
+  $('report-source').hidden=true;$('report-source').firstElementChild.textContent=''
   current=null;agree.checked=false;sync();preview.textContent='';result.textContent=''
   status.textContent=z('正在本机整理记录…','Preparing diagnostics locally…')
-  const msg=await api.reportPreview(choose?'choose':$('with-game').checked?'auto':'off').catch(()=>null)
+  const msg=await api.reportPreview(choose==='rescan'?'rescan':choose?'choose':$('with-game').checked?'auto':'off',editor.read()).catch(()=>null)
   if(ticket!==serial||!dlg.open)return
   if(!msg){status.textContent=z('本机整理失败，请刷新或取消勾选游戏日志。','Could not prepare the report. Retry or exclude the game log.');return}
-  current=msg.id
+  current=msg.id;captured=revision
+  $('report-source').hidden=!$('with-game').checked
+  const origin=msg.origin
+  $('report-source').firstElementChild.textContent=origin?.modifiedUTC?[origin.manual?z('手动选择','Selected file'):z('自动识别','Detected'),origin.channel,'Game.log',new Date(origin.modifiedUTC).toLocaleString(zh?'zh-CN':'en-US')].filter(Boolean).join(' · '):''
   status.textContent=[stateName(msg.game),msg.prior?z('来自更早的游戏会话','From an earlier game session'):'',msg.truncated?z('节选','Partial'):'',z('星纬 ','App ')+msg.entries,z('仪表 ','Display ')+msg.events].filter(Boolean).join('　·　')
   preview.textContent=msg.title+'\n\n'+msg.body;preview.scrollTop=0;sync()
  }
- $('submit').onclick=()=>{dlg.showModal();refresh()}
+ $('submit').onclick=()=>{editor.reset();dlg.showModal();refresh()}
+ $('find-again').onclick=()=>refresh('rescan')
  $('closeSupport').onclick=()=>dlg.close()
- dlg.onclose=()=>{serial++;current=null;preview.textContent='';agree.checked=false;void api.discardReport?.()}
+ dlg.onclose=()=>{serial++;editor.reset();current=null;preview.textContent='';agree.checked=false;void api.discardReport?.()}
  agree.onchange=sync
  $('choose-game').onclick=()=>refresh(true)
  $('with-game').onchange=$('new-report').onclick=()=>refresh()
@@ -342,57 +461,80 @@ function wireReports(){
  $('export').onclick=async()=>{
   if(!current)return
   $('export').disabled=true
+  if(editor.waiting()){result.textContent=z('请先等待配置读取结束或点清空本页取消。','Finish reading device details or clear the tab to cancel.');sync();return}
+  if(editor.revision()!==captured)await refresh()
+  if(!current||!dlg.open||editor.revision()!==captured)return
+  $('export').disabled=true
   const reply=await api.support(current).catch(()=>'error')
   result.textContent=reply==='saved'?z('已在本机保存，没有发送。','Saved locally. Nothing was sent.'):reply==='error'?z('写入失败，请换一个文件夹。','Save failed. Try another folder.'):reply==='expired'?z('预览已过期，请刷新。','Refresh the expired preview.'):''
   sync()
  }
 }
 function wireAccount(){
- const modal=$('account-sheet'),pick=$('account-period'),table=$('account-rows'),status=$('account-note');
- let sessions=[],report='',armed=false
- const fmt=(value,sign=false)=>(sign&&BigInt(value)>0n?'+':'')+BigInt(value).toLocaleString('en-US')
- const day=t=>new Date(t).toLocaleDateString('sv-SE'),time=t=>new Date(t).toLocaleTimeString('en-GB',{hour12:false})
- const brief=()=>z('按连接记录余额变化，无法识别具体物品。复制不含账号或余额。','Observed balance changes only. Copies omit the name and balance.')
+ const modal=$('account-sheet'),pick=$('account-period'),table=$('account-rows'),status=$('account-note')
+ const detail=$('account-copy'),summary=$('account-summary-copy'),fallback=$('account-text')
+ const add=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e}
+ let sessions=[],current=null,armed=false,range,serial=0,storage=''
  function disarm(){armed=false;$('account-clear').textContent=z('清空本机历史','Clear local history')}
  function draw(){
-  const s=sessions[pick.selectedIndex]
-  table.replaceChildren();$('account-summary').replaceChildren();disarm()
-  if(!s)return
-  const add=(parent,tag,value)=>{const e=document.createElement(tag);e.textContent=value;parent.append(e);return e}
-  let gain=0n,loss=0n
-  for(const [t,change,balance] of s.rows){
-   const d=BigInt(change);if(d>0n)gain+=d;else loss+=d
-   const row=add(table,'div','');row.className=d<0n?'out':'in'
-   add(row,'span',day(t)+'  '+time(t));add(row,'strong',fmt(change,true));add(row,'span',fmt(balance))
+  disarm();table.replaceChildren();$('account-summary').replaceChildren()
+  fallback.hidden=true;fallback.value='';current=null
+  detail.disabled=summary.disabled=true
+  $('account-session').hidden=range.picker.value!=='session'
+  if(!sessions.length){
+   status.textContent=storage!=='ready'?z('本机加密记录无法访问，旧文件已保留。','Encrypted history unavailable. Existing files were retained.'):z('还没有本地记录。连接游戏后开始记录，旧版未保存的明细无法恢复。','History starts with a connected session. Earlier unsaved changes cannot be restored.')
+   return
   }
-  if(!s.rows.length)add(table,'p',z('本次连接没有记录到余额变化。','No changes in this session.'))
-  for(const [name,n] of [[z('期末余额','Balance'),s.total],[z('增加','In'),gain],[z('减少','Out'),-loss],[z('净变化','Net'),gain+loss]]){
-   const box=add($('account-summary'),'div','');add(box,'span',name);add(box,'b',fmt(n))
+  const view=Statements.select(sessions,{...range.q(),index:pick.selectedIndex})
+  if(!view){status.textContent=z('请选择完整时间范围，截止时间不能早于起始时间。','Enter a valid range. End cannot precede start.');return}
+  current=view
+  const {rows,plus,minus,net,total}=view
+  const {stamp,fmt,sign}=Statements
+  const fragment=document.createDocumentFragment()
+  for(const [t,change,balance] of rows){
+   const row=add(fragment,'div','');row.className=BigInt(change)<0n?'out':'in'
+   add(row,'span',stamp(t));add(row,'strong',sign(change));add(row,'span',fmt(balance))
   }
-  status.textContent=(s.rows.length===100?z('仅显示最近 100 笔。','Last 100 entries. '):'')+brief()
-  report=['STAR LATITUDE  /  aUEC',day(s.start)+' '+time(s.start)+' → '+day(s.at)+' '+time(s.at),z('净变化 ','Net ')+fmt(gain+loss,true)+' aUEC',...s.rows.slice().reverse().map(([t,d])=>time(t)+'    '+fmt(d,true))].join('\n')
-  table.scrollTop=0
+  table.append(fragment);table.scrollTop=0
+  if(!rows.length)add(table,'p',z('选定时段内没有记录到余额变化。','No recorded changes in this range.'))
+  for(const [name,n] of [[z(view.key==='session'?'本段余额':'末笔余额',view.key==='session'?'Balance':'Last balance'),total==null?'—':fmt(total)],[z('增加','In'),sign(plus)],[z('减少','Out'),fmt(-minus)],[z('净变化','Net'),sign(net)]]){
+   const box=add($('account-summary'),'div','');add(box,'span',name);add(box,'b',n)
+  }
+  detail.disabled=summary.disabled=!rows.length
+  const hint=view.limited?z('仅保留最近 1,000 笔。','Latest 1,000 only. '):''
+  status.textContent=rows.length+z(' 笔 · ',' entries · ')+hint+(storage!=='ready'?z('加密存储写入异常，部分记录未保存。','Some recent changes may not have been saved. '):'')+z('仅记录在线余额差额。复制不含账号和余额。','Observed changes only. Copies omit names and balances.')
  }
  async function open(){
+  const id=++serial
   const data=await api.accountHistory().catch(()=>null)
-  sessions=data?.sessions||[];pick.replaceChildren();disarm()
-  for(const s of sessions)pick.add(new Option(day(s.start)+'  '+time(s.start)+'   ·   '+s.rows.length+z(' 笔',' entries')))
-  pick.disabled=$('account-copy').disabled=!sessions.length
-  $('account-clear').disabled=!sessions.length&&data?.state!=='unreadable'
-  draw()
-  if(data?.state!=='ready')status.textContent=z('本机加密记录无法访问，旧文件已保留。','Encrypted history is unavailable. Existing files were retained.')
-  else if(!sessions.length)status.textContent=z('还没有本地记录。连接游戏后开始记录，旧版未保存的明细无法恢复。','History starts with a connected session. Earlier unsaved changes cannot be restored.')
+  if(id!==serial)return
+  sessions=data?.sessions||[];storage=data?.state;pick.replaceChildren();disarm()
+  $('account-filters').replaceChildren()
+  range=Statements.controls($('account-filters'),z,'account')
+  for(const s of sessions)pick.add(new Option(Statements.stamp(s.start)+'   ·   '+s.rows.length+z(' 笔',' entries')))
+  range.picker.disabled=pick.disabled=!sessions.length
+  $('account-clear').disabled=!sessions.length&&storage!=='unreadable'
+  range.listen(draw);draw()
   if(!modal.open)modal.showModal()
  }
  $('account-show').onclick=open
  pick.onchange=draw
  $('account-close').onclick=()=>modal.close()
- modal.onclose=()=>{sessions=[];report='';table.replaceChildren();pick.replaceChildren();$('account-summary').replaceChildren();disarm()}
- $('account-copy').onclick=async()=>{
+ modal.onclose=()=>{++serial;sessions=[];current=null;fallback.hidden=true;fallback.value='';table.replaceChildren();pick.replaceChildren();$('account-filters').replaceChildren();$('account-summary').replaceChildren();disarm()}
+ async function copy(full){
+  const v=current,report=Statements.exportText(v,full,false,!zh)
   if(!report)return
-  try{await navigator.clipboard.writeText(report);status.textContent=z('本期账单已复制，不含余额。','Statement copied without the balance.')}
-  catch{status.textContent=z('无法访问剪贴板，可选中列表复制。','Clipboard unavailable. Select and copy the list manually.')}
+  disarm()
+  try{
+   await navigator.clipboard.writeText(report)
+   if(v===current)status.textContent=(full?z('已复制明细','Copied details'):z('已复制变动汇总','Copied summary'))+z('，不含账号和余额。',' without the name or balance.')
+  }catch{
+   if(v!==current)return
+   fallback.hidden=false;fallback.value=report;fallback.focus();fallback.select()
+   status.textContent=z('剪贴板不可用，按 Ctrl + C 复制已选文字。','Press Ctrl + C to copy the selected text.')
+  }
  }
+ detail.onclick=()=>copy(true);summary.onclick=()=>copy(false)
  $('account-clear').onclick=async()=>{
   if(!armed){armed=true;$('account-clear').textContent=z('再次点击永久清空','Confirm deletion');status.textContent=z('此操作清空本机所有角色的历史，不影响游戏余额。','Clears local history for all characters. In-game balances will not change.');return}
   disarm()
@@ -403,6 +545,9 @@ function wireAccount(){
 function init(){
  up=updates({api,z,flash})
  wireAccount()
+ const closeTip=()=>{apkTip=null;$('apk-release').hidden=true}
+ $('apk-later').onclick=closeTip
+ $('apk-scan').onclick=()=>{closeTip();navigate('setup');void walkthrough.updateAndroid()}
  walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false})
  setInterval(refreshOutputs,1200);window.addEventListener("focus",refreshOutputs)
  orbit();onNotice();editor()
@@ -442,8 +587,13 @@ function init(){
 export function present(next){
  const first=!state,translate=first||state.ui!==next.ui
  if(first)init()
- if(previewBase||state?.titleStyle!==next.titleStyle)previewStop(false)
+ const redraw=!state||['mode','titleStyle','titleSide','titleTiming','quantumZoom','titleWidth','detailScale','titleX','titleY',...TitleMotion.keys].some(k=>state[k]!==next[k])
+ if(redraw)previewStop(false)
+ if(state?.mode!==next.mode)selectedCard=null
  state=next;zh=state.ui==='zh'
+ $('title-side').hidden=state.titleStyle==='original';
+ for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))
+ if(redraw&&!translate)showSample()
  if(first||translate)refreshOutputs()
  if(translate){
    document.title=z('星纬 · 飞行控制台','Star Latitude · Flight console')
@@ -456,7 +606,7 @@ export function present(next){
  $('lang').value=$('intro-lang').value=state.language
  if(first)showing=!state.accepted
  if(showing&&translate)notice()
- if(!drag)requestAnimationFrame(sizeEditor)
+ if(!drag&&!activePreview)requestAnimationFrame(sizeEditor)
  bootControls()
  if(first)requestAnimationFrame(()=>api.ready?.())
 }

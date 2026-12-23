@@ -4,6 +4,12 @@ export function updates({api,z,flash}){
  const add=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  let data,seen=new Set(),knows=new Set(),snapshot='',active=''
  const messages={
+  'cnb-download':['从腾讯 CNB 下载','Downloading from CNB'],'cnb-zip':['从腾讯 CNB 取回安装包','Package via CNB'],
+  'cnb-feed':['腾讯 CNB 的清单已验签','CNB manifest verified'],
+  'relay-download':['备用加速下载','Downloading via fallback'],'relay-zip':['安装包改走备用加速','Package switched to fallback'],
+  'relay-feed':['备用通道已验证清单','Verified manifest via fallback'],'relay-failed':['备用通道不可用','Fallback unavailable'],
+  'policy-error':['本次设置未能保存','Preference not saved'],'auto-channel':['自动选择更新通道','Automatic fallback enabled'],
+  'direct-channel':['仅走 GitHub','Use GitHub only'],stale:['备用清单较旧，未更新','Stale fallback manifest'],
   'idle':['等待检查','Not checked'],checking:['正在核对 GitHub','Checking GitHub'],
   'current':['已是最新发布版','Latest release'],partial:['已核对发布版','Release checked'],
   'no-release':['尚无正式发布包','No stable release yet'],offline:['检查失败，请检查网络','Offline · retry'],
@@ -69,10 +75,10 @@ export function updates({api,z,flash}){
   const isNew=data.source==='different',restored=data.boot==='restored'
   const same=data.source==='same'
   const header=progress?label(progress.step)+' '+progress.percent+'%':data.problem?label(data.problem):
-      restored?label('restored'):['invalid','unsigned','rate','offline'].includes(data.state)?label(data.state):available?label('available')+'  '+data.manifest.version:isNew?z('源码已变更','Source changed'):label(data.state)
+      restored?label('restored'):['invalid','unsigned','rate','offline','stale'].includes(data.state)?label(data.state):available?label('available')+'  '+data.manifest.version:isNew?z('源码已变更','Source changed'):label(data.state)
   $('revision-label').textContent=header
   $('revision').classList.toggle('update-alert',available||isNew||restored||!!data.problem)
-  $('revision').classList.toggle('update-failed',!!data.problem||['invalid','offline','rate'].includes(data.state))
+  $('revision').classList.toggle('update-failed',!!data.problem||['invalid','offline','rate','stale'].includes(data.state))
   $('revision').title=header
   $('update-summary').textContent=header
   $('up-remote').textContent=(same?z('源码一致','Source matches'):isNew?z('源码有变化','Source changed'):z('源码未核对','Source unknown'))+'  ·  main '+head+'   /   '+z('本机 ','Local ')+(data.current?.slice(0,7)||'—')
@@ -85,6 +91,13 @@ export function updates({api,z,flash}){
    const retry=new Date(data.resumeAt).toLocaleString(z('zh-CN','en-GB'),{hour12:false})
    $('up-remote').textContent=z('GitHub 限流 · ','GitHub rate limit · ')+retry+z(' 后可重查源码',' · retry source check after this time')
   }
+  if(data.viaRelay){
+   $('up-checked').textContent+='   ·   '+(data.mirror==='CNB'?'CNB':'GH-Proxy')
+   if(!available)$('up-msg').textContent=data.state==='stale'?z('加速站的版本早于已核验版本，已阻止安装。','The relay returned an older release. Installation blocked.'):z('通过备用线路核验了签名清单，未发现更高版本。','Verified the signed release via fallback. No newer release found.')
+  }
+  if(data.relayFailed)$('up-checked').textContent+='   ·   '+label('relay-failed')
+  $('up-relay').checked=data.allowMirror!==false
+  $('up-relay').disabled=!!data.busy
   $('up-check').disabled=!!data.busy
   $('up-install').hidden=!available||!data.enabled
   $('up-install').disabled=!!data.busy
@@ -103,6 +116,10 @@ export function updates({api,z,flash}){
   draw()
  }
  $('revision').onclick=()=>{sheet.showModal();$('update-scroll').scrollTop=0;draw()}
+ $('up-relay').onchange=async()=>{
+  try{receive(await api.updatePolicy($('up-relay').checked))}
+  catch{draw();flash(label('policy-error'))}
+ }
  $('up-check').onclick=async()=>receive(await api.updateCheck())
  $('up-install').onclick=async()=>{await api.updateInstall()}
  $('up-close').onclick=()=>sheet.close()

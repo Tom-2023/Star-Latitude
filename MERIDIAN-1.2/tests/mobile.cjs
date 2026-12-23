@@ -1,4 +1,3 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 // Socket tests run only on ephemeral loopback ports with synthetic data.
 const {test}=require('node:test');

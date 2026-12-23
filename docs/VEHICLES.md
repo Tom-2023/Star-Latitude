@@ -1,6 +1,6 @@
 # 舰内图与武备 · Vehicle register
 
-Pilot 04c · 5.0.0-LIVE.13468618 · [核对来源](../SOURCES.md)
+Pilot 04d · 5.0.0-LIVE.13468618 · [核对来源](../SOURCES.md)
 
 解压源码 ZIP 后，用浏览器打开 [逐艘清单](../星纬-舰船逐艘核对.html)。可以按厂商、年份、舱内精度和武备情况筛选。点船名看舱内图，点槽位数进入武备。公开图为辨向示意，不能定位玩家，不能测量距离。
 
@@ -33,8 +33,8 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | MISC | 货轮 B / Hull B | 4.7.1 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 4 | — | — | 切换楼层或放大查看标记。 |
 | AEGS | 鲨鱼 / Tiburon | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 3 | 型号 | 9 | — | — | 仅标已知设备与通道位置。 |
 | DRAK | 铁甲指挥舱 / Command Module | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 4 | — | — | 切换楼层或放大查看标记。 |
-| DRAK | 铁甲 / Ironclad | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 4 | 型号 | 10 | — | — | 切换楼层或放大查看标记。 |
-| DRAK | 铁甲突击型 / Ironclad Assault | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 4 | 型号 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
+| DRAK | 铁甲 / Ironclad | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 型号 | 10 | — | — | 切换楼层或放大查看标记。 |
+| DRAK | 铁甲突击型 / Ironclad Assault | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 型号 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
 | DRAK | 斗牛犬 / Pitbull | 4.8.0 [Wiki](https://starcitizen.tools/Special:Search?search=Pitbull) | 座舱出入 | 1 | 型号 | 6 | — | — | 不绘制步行路径。 |
 | MISC | 星光 / Starlite | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 4 | — | — | 切换楼层或放大查看标记。 |
 | ORIG | 起源 M80 / M80 | 4.8.0 [Wiki](https://starcitizen.tools/Special:Search?search=M80) | 舱段示意 | 1 | 型号 | 4 | — | — | 按功能布置，非舱壁测绘。 |
@@ -215,8 +215,8 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | DRAK | 魔像 蒂奇特装 / Golem Teach's Special | [Wiki](https://starcitizen.tools/Special:Search?search=Golem) | 舱段示意 | 1 | 基础款 | 2 | — | — | 与 Golem 共用结构。 |
 | DRAK | 魔像 维克罗 作业 / Golem Wikelo Work Special | [Wiki](https://starcitizen.tools/Special:Search?search=Golem) | 舱段示意 | 1 | 基础款 | 2 | — | — | 与 Golem 共用结构。 |
 | DRAK | 信使 / Herald | [Wiki](https://starcitizen.tools/Special:Search?search=Herald) | 舱段示意 | 1 | 型号 | 3 | — | — | 按功能布置，非舱壁测绘。 |
-| DRAK | 铁甲突击型 维克罗 战斗 / Ironclad Assault Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 4 | 基础款 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
-| DRAK | 铁甲 维克罗 作业 / Ironclad Wikelo Work Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 4 | 基础款 | 10 | — | — | 与 Ironclad 共用结构。 |
+| DRAK | 铁甲突击型 维克罗 战斗 / Ironclad Assault Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 基础款 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
+| DRAK | 铁甲 维克罗 作业 / Ironclad Wikelo Work Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 基础款 | 10 | — | — | 与 Ironclad 共用结构。 |
 | DRAK | 骡子 / Mule | [Wiki](https://starcitizen.tools/Special:Search?search=Mule) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |
 | DRAK | 斗牛犬 维克罗 潜行 / Pitbull Wikelo Sneak Special | [Wiki](https://starcitizen.tools/Special:Search?search=Pitbull) | 座舱出入 | 1 | 基础款 | 6 | — | — | 与 Pitbull 共用结构。 |
 | DRAK | 秃鹫 / Vulture | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 2 | — | — | 切换楼层或放大查看标记。 |

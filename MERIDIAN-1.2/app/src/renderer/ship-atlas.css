@@ -1,4 +1,4 @@
-/* Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE. */
+/* Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE. */
 /* Self-contained crew atlas. Edge-to-edge background, safe controls. */
 .sl-atlas[hidden],.sl-atlas [hidden]{display:none!important}
 .sl-atlas{outline:none;position:fixed;inset:0;display:block;z-index:5;isolation:isolate;container:deck / size;--sl:#83d8f7;--sl-line:color-mix(in srgb,var(--sl) 24%,#0a1822);--sl-quiet:#9fb9c6;--sl-door:#7de1ce;--sl-gun:#ffb66e;--sl-med:#ff9490;--sl-lift:#c9abff;--sl-bg:#06131d;--sl-card:color-mix(in srgb,var(--sl) 6%,#091824);color:#effaff;background:linear-gradient(160deg,color-mix(in srgb,var(--sl) 9%,var(--sl-bg)),transparent 55%),var(--sl-bg);overflow:hidden;color-scheme:dark;text-align:left;letter-spacing:normal;-webkit-text-size-adjust:100%;text-transform:none}
@@ -458,3 +458,39 @@
  .sl-atlas .ds-beds:not(.ds-calibrate):not(:has(.ds-tune)) .ds-med span{display:inline}
 }
 @container deck (max-width:365px){.sl-atlas .ds-beds:not(.ds-calibrate):not(:has(.ds-tune)) .ds-med{padding-inline:.44em}}
+.sl-atlas .sl-search{display:grid;grid-template-columns:minmax(8em,1fr) minmax(12em,16em) minmax(7.4em,9.8em) auto;align-items:center}
+.sl-atlas .sl-search :is(select,input){max-width:none;min-width:0;width:100%;box-sizing:border-box}
+.sl-atlas .sl-results button small{white-space:normal;line-height:1.28}
+.sl-atlas .sl-results button b,.sl-atlas .sl-results button span{line-height:1.32;overflow-wrap:anywhere}
+@container deck (max-width:800px){
+ .sl-atlas .sl-search{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:.36em}
+ .sl-atlas .sl-search .sl-query{grid-area:1/1/2/-1;padding-right:6em}
+ .sl-atlas .sl-search .sl-count{grid-area:1/2;justify-self:end;padding-right:.8em;pointer-events:none}
+ .sl-atlas .sl-search :is(.sl-type,.sl-family){font-size:max(12px,.91em);padding-inline:.3em}
+ .sl-atlas .sl-search input::-webkit-search-cancel-button{margin-inline-end:-2em}
+}
+@container deck (max-width:365px){
+ .sl-atlas .sl-search .sl-family{grid-column:1/-1}
+ .sl-atlas .sl-search .sl-query{padding-right:.65em}
+ .sl-atlas .sl-search .sl-count{grid-area:3/2}
+}
+/* Independently drawn deck plans. Room and passage highlights remain separate. */
+.ds-room.passage{color:#7adbdc}.ds-room.passage .ds-space{fill-opacity:.23;stroke-opacity:.63;stroke-width:1.35}
+.ds-room.command{color:#ffe3a4}.ds-label.command{color:#ffe5b2}.ds-label.passage{color:#a3efed}
+.ds-plan .ds-seat{stroke:currentColor;stroke-width:2.3;fill:#b7f0ff49;stroke-linejoin:round}
+.ds-plan .ds-wayline{fill:none;stroke:#9fece8aa;stroke-width:1.4;stroke-dasharray:7 5}
+.ds-plan .ds-rail{fill:none;stroke:#bdeaff;stroke-width:2.5}
+.ds-plan .ds-portglass{stroke:#a6f2ff;stroke-width:3}.ds-void{stroke:#9acaec61;stroke-dasharray:5 5;fill:#030f1d6e}
+.ds-plan .ds-room.passage:is(:hover,:focus-visible,.picked) .ds-space{fill-opacity:.42;stroke-opacity:1}
+/* Deck navigation, open traffic lanes and marked stowage */
+.ds-room.parking,.ds-label.parking{color:#ffbb69}
+.ds-plan .ds-cutaway{fill:#03233166;stroke:#add9e09c;stroke-width:2}
+.ds-plan .ds-load-net{fill:none;stroke:#7edbfd8c;stroke-width:1.35;stroke-dasharray:3 2}
+.ds-plan .ds-load-clamp,.ds-plan .ds-park-line{fill:none;stroke:#9ce4ff;stroke-width:2.4}
+.ds-plan .ds-park-line{stroke:#ffbf69;stroke-width:3.1}.ds-plan .ds-wheel{fill:#f4b65477;stroke:none}
+.ds-plan .ds-threshold{fill:none;stroke:#9bffd9;stroke-width:3.1}
+.ds-plan.focusing.bays .ds-room.pinned,.ds-plan.focusing.bays .ds-label.marked{color:#ffd187}
+.ds-plan.focusing.corridor .ds-room.pinned,.ds-plan.focusing.corridor .ds-label.marked{color:#52ffe6}
+.ds-plan.focusing.corridor .ds-room.pinned .ds-space{stroke-width:2.6;fill-opacity:.48}
+.ds-room.sanitary,.ds-label.sanitary{color:#85dacf}.ds-room.sanitary .ds-space{fill-opacity:.23;stroke-opacity:.85}
+.ds-plan .ds-bunk{stroke:#aed2e6;fill:#9fefff2b;stroke-width:1.3}.ds-plan .ds-head{stroke:#cee7ee;fill:#92cad980;stroke-width:1.2}

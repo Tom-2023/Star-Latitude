@@ -8,8 +8,14 @@
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.4-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.5-win-x64.zip'
 ```
+
+## 0.4.5 更新
+
+- [国内下载](https://cnb.cool/star-latitude/app/-/releases) 提供同一版本的 Windows 完整包。核对下载文件名、发布标签和 SHA-256。若首选渠道不可达，可由更新器尝试镜像。签名不符时停止。
+- Windows 完整包附安卓 0.2.1-beta.7。安卓用户在电脑教程扫码覆盖安装，iPhone 和 iPad 用户继续用 Safari。安装码与配对码分开。
+- 同版本的 0.4.5 群测版不会触发跨版本自动升级。请保留旧目录，将完整包解压到新目录，退出旧版后从新目录启动。
 
 ## 之后的版本
 

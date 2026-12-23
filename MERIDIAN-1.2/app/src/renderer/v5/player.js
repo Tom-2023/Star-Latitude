@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · adapted for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // In LIVE the only producer of flight data is preload.onTelemetry. No fixture is loaded in index.html.
 quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -43,6 +43,10 @@ function statusEvent(s){
  }
 }
 function drive(ms){
+ if(showcase&&window.SLDemo){
+  const model=SLDemo.frame(ms);
+  return [{current:{key:SLDemo.chapter,v:{model,stale:false,home:'demo'}},p:1},ms/1000]
+ }
  if(showcase){
   const short=window.location.hash==='#highlights',tour=window.location.hash==='#tour';
   const local=(ms-timebase)%((tour?64:short?60:DURATION)*1000),index=floor(local/50);

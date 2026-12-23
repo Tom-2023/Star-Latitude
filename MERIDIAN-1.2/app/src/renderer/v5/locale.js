@@ -1,10 +1,16 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Star Latitude. Keep translated text at the view boundary, never in the control or data model.
 (()=> {
  if(typeof window==='undefined'||!document?.documentElement||typeof MutationObserver==='undefined')return;
  if(window.StarDisplay){window.StarDisplay.apply(window.latitudePrefs);return}
  const dict={
+ "未装电涌":"No Surge equipped","扫描抗性":"Scanned resistance","最终抗性":"Final resistance",
+ "船采":"Ship","已通电":"Powered","引擎启动中":"Starting","关电中":"Powering off","核对状态":"Checking","主电已开":"Power on","启动引擎":"Engine on","一键关闭":"Power off",
+ "装配额定":"Fitted rating","激活后":"Activated","无匹配矿种":"No matching ore","无此采集方式":"Method unavailable",
+ "按装配计算，非实测":"Loadout calculation only","常驻":"Passive","模拟激活":"Simulate active","等待资料":"Data needed","本矿点暂无对应矿种":"No ores here for this method",
+ "配置基准":"Base rating","主动附件仅计算勾选项":"Only selected active modules apply","更换采集方式后已清除不适用矿种":"Incompatible selection cleared",
+ "按当前方式选矿":"Select by method",
  "罗伯茨太空工业": "RSI",
  "十字军工业": "Crusader",
  "武藏工业": "MISC",
@@ -126,7 +132,7 @@
  "请先解锁舱门": "Unlock doors first",
  "请先关闭舱门": "Close doors first",
  "等待舱门状态回传": "Awaiting doors",
- "未授权本次手机触控": "Touch not authorized",
+ "请在电脑配对页允许触控": "Allow touch in Pairing on PC",
  "当前模式不可用": "Unavailable in this mode",
  "游戏暂时禁止此操作": "BLOCKED BY GAME",
  "此版本未提供该操作": "ACTION UNAVAILABLE",
@@ -542,7 +548,7 @@
  "请稍候再点": "Please wait",
  "当前动作不可用": "Action unavailable",
  "连接已中断": "Disconnected",
- "在电脑托盘允许本次手机触控后可用": "Allow touch in the PC tray",
+ "在电脑配对页允许触控后可用": "Allow touch in Pairing on PC",
  "点按一次": "One tap",
  "执行一个动作": "one action",
  "座位或角色状态不支持此动作": "Unavailable in current state",

@@ -38,18 +38,104 @@ function assetUrl(tag,name){
  if(!validTag(tag)||![signedName,'Star-Latitude-'+tag.slice(1)+'-win-x64.zip'].includes(name))reject()
  return repo+'/releases/download/'+tag+'/'+name
 }
+const cnb='https://cnb.cool/star-latitude/app/-/releases'
+async function cnbRequest(url,fetcher,signal,accept='application/octet-stream'){
+ try{return await fetcher(url,{method:'GET',credentials:'omit',cache:'no-store',redirect:'manual',signal,
+  headers:{accept,'user-agent':'Star-Latitude-Update'}})}
+ catch{reject('offline')}
+}
+async function cnbFetch(tag,name,fetcher,signal){
+ assetUrl(tag,name) // same two fixed file names and strict vX.Y.Z grammar as GitHub
+ const r=await cnbRequest(cnb+'/download/'+tag+'/'+name,fetcher,signal)
+ if(![301,302,303,307,308].includes(r.status))return r
+ const raw=r.headers.get('location')
+ await r.body?.cancel()
+ let dest
+ try{dest=new URL(raw)}catch{reject()}
+ if(dest.origin!=='https://asset.cnb.cool'||dest.username||dest.password||dest.hash||
+   !/^\/assets\/t\/[\w.~-]{8,240}$/.test(dest.pathname))reject()
+ // No redirect chain. An unexpected hop will be rejected by read().
+ return cnbRequest(dest.href,fetcher,signal)
+}
+async function cnbRelease(tag,fetcher,signal,publicKey){
+ let expected
+ if(!tag){
+  // The repository web endpoint returns JSON to an anonymous client. The
+  // OpenAPI endpoint needs credentials, and the /download/latest alias is not a tag.
+  const r=await cnbRequest(cnb+'/latest',fetcher,signal,'application/json')
+  const body=await small(r,512*1024)
+  let doc
+  try{doc=JSON.parse(body)}catch{reject()}
+  if(!validTag(doc?.tag_name)||doc.draft!==false||doc.prerelease!==false||doc.is_latest!==true)reject()
+  tag=doc.tag_name
+  if(!Array.isArray(doc.assets))reject()
+  const pick=name=>doc.assets.filter(a=>a?.name===name)
+  const manifests=pick(signedName),packages=pick('Star-Latitude-'+tag.slice(1)+'-win-x64.zip')
+  // A tag can be visible a little earlier than its three release files.
+  if(!manifests.length||!packages.length)reject('absent')
+  if(manifests.length!==1||packages.length!==1||!Number.isSafeInteger(packages[0].size))reject()
+  expected=packages[0].size
+ }
+ const signed=await small(await cnbFetch(tag,signedName,fetcher,signal),65536)
+ const m=verify(signed,tag,publicKey)
+ if(expected!==undefined&&expected!==m.bytes)reject()
+ return m
+}
+const relay='https://gh-proxy.com/'
+const latestFile=repo+'/releases/latest/download/'+signedName
+// Allow exactly two paths: a public asset in this project, and the provider's
+// HTTPS redirect for this repository's GitHub release object. No REST API,
+// auth headers, arbitrary forwarding, repository credentials or user input.
+function relayTarget(url,first){
+ let u
+ try{u=new URL(url)}catch{reject()}
+ if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash)reject()
+ if(u.href===relay+first)return true
+ if(u.origin!==relay.slice(0,-1))return false
+ return /^\/https:\/\/release-assets\.githubusercontent\.com\/github-production-release-asset\/1506487170\/[0-9a-fA-F-]{32,48}$/.test(u.pathname)
+}
+async function relayFetch(tag,name,fetcher,signal){
+ const first=tag?assetUrl(tag,name):latestFile
+ let next=relay+first
+ for(let i=0;i<3;i++){
+  if(!relayTarget(next,first))reject()
+  let r
+  try{
+   r=await fetcher(next,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',signal,
+    headers:{'user-agent':'Star-Latitude-Update','accept':'application/octet-stream'}})
+  }catch{reject('offline')}
+  if(![301,302,303,307,308].includes(r.status))return r
+  const to=r.headers.get('location');await r.body?.cancel()
+  if(!to||!to.startsWith(relay))reject()
+  next=to
+ }
+ reject()
+}
+function relayManifest(raw,tag,publicKey){
+ // The global "latest" link may not expose its tag. Extract only a proposed
+ // tag from the size-bounded envelope. verify() authenticates all other values.
+ if(!tag)try{
+  const {payload}=JSON.parse(raw)
+  if(typeof payload!=='string')reject()
+  tag=JSON.parse(Buffer.from(payload,'base64').toString('utf8')).tag
+ }catch{reject()}
+ return verify(raw,tag,publicKey)
+}
+const unavailable=e=>e?.reason==='offline'||e?.reason==='rate'
 const trusted=new Set(['api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'])
 async function get(url,{fetcher=globalThis.fetch,headers={},signal,redirect}={}){
  for(let i=0;i<5;i++){
-  const target=new URL(url)
+  let target
+  try{target=new URL(url)}catch{reject()}
   if(target.protocol!=='https:'||target.port||target.username||target.password||!trusted.has(target.hostname))reject()
-  const r=await fetcher(target.href,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',signal,
-    headers:{'user-agent':'Star-Latitude-Update','accept':'application/octet-stream',...headers}})
+  let r
+  try{r=await fetcher(target.href,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',signal,
+    headers:{'user-agent':'Star-Latitude-Update','accept':'application/octet-stream',...headers}})}catch{reject('offline')}
   if([301,302,303,307,308].includes(r.status)){
    const next=r.headers.get('location')
    await r.body?.cancel()
    if(!next)reject()
-   url=new URL(next,target).href
+   try{url=new URL(next,target).href}catch{reject()}
    redirect?.(target.href,url)
    continue
   }
@@ -58,14 +144,22 @@ async function get(url,{fetcher=globalThis.fetch,headers={},signal,redirect}={})
  reject()
 }
 async function read(r,limit,accept){
- if(r.status!==200||!r.body){await r.body?.cancel();reject(r.status===404?'absent':r.status===403||r.status===429?'rate':'offline')}
+ if(r.status!==200||!r.body){await r.body?.cancel();reject(r.status===404?'absent':r.status===403||r.status===429?'rate':r.status===408||r.status>=500?'offline':'invalid')}
  const size=Number(r.headers.get('content-length'))
  if(size>limit){await r.body.cancel();reject()}
  let length=0
- for await(const block of r.body){
-  length+=block.length
-  if(length>limit)reject()
-  await accept(block,length)
+ let consuming=false
+ try{
+  for await(const block of r.body){
+   length+=block.length
+   if(length>limit)reject()
+   consuming=true
+   await accept(block,length)
+   consuming=false
+  }
+ }catch(e){
+  if(consuming||e?.reason)throw e
+  reject('offline')
  }
  return length
 }
@@ -75,7 +169,7 @@ async function small(r,limit){
  return Buffer.concat(a).toString('utf8')
 }
 // Cache only validated IDs, ETags and REST retry time. A cached tag still requires a new signed manifest.
-function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}){
+function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,allowMirror=false}){
  if(!sem(version))reject()
  const headers={'accept':'application/vnd.github+json','x-github-api-version':'2022-11-28'}
  // Only REST observes this cooldown. The documented latest release link is
@@ -90,13 +184,45 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}
   const until=times.length?Math.max(...times)+1000:now+60000
   cache.apiResume=Math.max(resumeAt(),Math.min(now+86400000,until))
  }
+ const preferred=new WeakMap()
+ const backup=()=>typeof allowMirror==='function'?allowMirror()===true:allowMirror===true
+ const highest=()=>sem(cache.confirmedRelease)?cache.confirmedRelease:version
+ function choose(data,manifest,viaRelay=false){
+  if(viaRelay&&newer(highest(),manifest.version))return {...data,viaRelay,state:'stale'}
+  if(newer(manifest.version,highest()))cache.confirmedRelease=manifest.version
+  const details={...data,latest:manifest.tag,viaRelay}
+  if(!newer(manifest.version,version))return {...details,state:data.source==='unknown'?'partial':'current'}
+  return {...details,state:'available',manifest}
+ }
+ async function retry(data,reason,tag=''){
+  const fallback=reason==='rate'?'rate':'offline'
+  if(!backup())return {...data,state:fallback}
+  try{
+   const m=await cnbRelease(tag,fetcher,AbortSignal.timeout(13000),publicKey)
+   const result=choose({...data,mirror:'CNB'},m,true)
+   if(result.state!=='stale')preferred.set(m,'CNB')
+   return result
+  }catch(e){
+   if(!unavailable(e)&&e.reason!=='absent')return {...data,state:'invalid',relayFailed:true}
+   if(!backup())return {...data,state:fallback}
+  }
+  try{
+   const text=await small(await relayFetch(tag,signedName,fetcher,AbortSignal.timeout(16000)),65536)
+   const m=relayManifest(text,tag,publicKey)
+   const result=choose({...data,mirror:'GH-Proxy'},m,true)
+   if(result.state!=='stale')preferred.set(m,'GH-Proxy')
+   return result
+  }catch(e){
+   return {...data,state:e.reason==='invalid'?'invalid':fallback,relayFailed:true}
+  }
+ }
  async function releaseLink(data,reason){
   // Bind the signature to the exact repository tag GitHub selected. A
   // redirect to another release, repository or file must never select a build.
   let tag=''
   try{
-   const start=repo+'/releases/latest/download/'+signedName
-   const response=await get(start,{fetcher,signal:AbortSignal.timeout(24000),redirect:(from,to)=>{
+   const start=latestFile
+   const response=await get(start,{fetcher,signal:AbortSignal.timeout(11000),redirect:(from,to)=>{
     if(from===start){
      const candidate=new URL(to).pathname.split('/').at(-2)
      if(!validTag(candidate)||assetUrl(candidate,signedName)!==to)reject()
@@ -105,11 +231,10 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}
    }})
    const signed=await small(response,65536)
    const m=verify(signed,tag,publicKey)
-   const details={...data,latest:m.tag,viaRelease:true}
-   if(!newer(m.version,version))return {...details,state:data.source==='unknown'?'partial':'current'}
-   return {...details,state:'available',manifest:m}
+   return choose({...data,viaRelease:true},m)
   }catch(e){
-   return {...data,state:e.reason==='invalid'?'invalid':e.reason==='absent'?'unsigned':reason==='rate'?'rate':'offline'}
+   if(unavailable(e))return retry(data,reason,tag)
+   return {...data,state:e.reason==='absent'?'unsigned':'invalid'}
   }
  }
  async function apiField(id,path,asSha,signal){
@@ -136,7 +261,7 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}
   return v
  }
  async function check(){
-  const signal=AbortSignal.timeout(26000)
+  const signal=AbortSignal.timeout(12000)
   const field=async(...args)=>{
    try{return {value:await apiField(...args,signal)}}
    catch(e){return {reason:e.reason||'offline'}}
@@ -154,30 +279,64 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key}
   const tag=latest.value
   if(!newer(tag.slice(1),version))return {...data,state:data.source==='unknown'?'partial':'current'}
   try{
-   const signed=await small(await get(assetUrl(tag,signedName),{fetcher,signal:AbortSignal.timeout(24000)}),65536)
+   const signed=await small(await get(assetUrl(tag,signedName),{fetcher,signal:AbortSignal.timeout(11000)}),65536)
    const m=verify(signed,tag,publicKey)
-   return {...data,state:'available',manifest:m}
-  }catch(e){return {...data,state:e.reason==='invalid'?'invalid':e.reason==='absent'?'unsigned':'offline'}}
+   return choose(data,m)
+  }catch(e){
+   if(unavailable(e))return retry(data,e.reason,tag)
+   return {...data,state:e.reason==='absent'?'unsigned':'invalid'}
+  }
  }
  async function download(m,destination,progress=()=>{},signal=AbortSignal.timeout(20*60*1000)){
   if(!m||!newer(m.version,version)||m.bytes>maxBytes)reject()
-  const r=await get(assetUrl(m.tag,m.asset),{fetcher,signal})
-  const digest=crypto.createHash('sha256')
-  const file=await fs.promises.open(destination,'wx',0o600)
-  try{
-   let last=-1
-   const n=await read(r,m.bytes,async(b,total)=>{
-    digest.update(b)
-    await file.writeFile(b)
-    const pct=Math.floor(total*100/m.bytes)
-    if(last!==pct){progress(pct);last=pct}
-   })
-   if(n!==m.bytes||digest.digest('hex')!==m.sha256)reject()
-   await file.sync()
-  }catch(e){
-   await file.close();await fs.promises.unlink(destination).catch(()=>{});throw e
+  const src=assetUrl(m.tag,m.asset)
+  async function attempt(channel){
+   const mirrored=channel!=='GitHub'
+   let last=-1,file,timeout
+   const idle=new AbortController()
+   const network=AbortSignal.any([signal,idle.signal])
+   const bump=()=>{
+    clearTimeout(timeout)
+    timeout=setTimeout(()=>idle.abort(),18000)
+    timeout.unref?.()
+   }
+   bump()
+   try{
+    const r=channel==='CNB'?await cnbFetch(m.tag,m.asset,fetcher,network):mirrored?await relayFetch(m.tag,m.asset,fetcher,network):await get(src,{fetcher,signal:network})
+    if(signal.aborted){await r.body?.cancel();reject('cancelled')}
+    const digest=crypto.createHash('sha256')
+    try{file=await fs.promises.open(destination,'wx',0o600)}catch(e){await r.body?.cancel();throw e}
+    const n=await read(r,m.bytes,async(b,total)=>{
+     digest.update(b)
+     await file.writeFile(b)
+     const pct=Math.floor(total*100/m.bytes)
+     if(last!==pct){progress(pct,mirrored,channel);last=pct}
+     bump()
+    })
+    if(n!==m.bytes||digest.digest('hex')!==m.sha256)reject()
+    await file.sync();await file.close()
+   }catch(e){
+    if(file){await file.close().catch(()=>{});await fs.promises.unlink(destination).catch(()=>{})}
+    if(idle.signal.aborted&&!signal.aborted&&e.reason!=='invalid')reject('offline')
+    throw e
+   }finally{clearTimeout(timeout)}
   }
-  await file.close()
+  const sources=['GitHub','CNB','GH-Proxy']
+  const first=preferred.get(m)
+  if(first&&backup())sources.unshift(...sources.splice(sources.indexOf(first),1))
+  let error
+  for(const channel of sources){
+   if(channel!=='GitHub'&&!backup())continue
+   if(signal.aborted)reject('cancelled')
+   if(error)progress(0,channel!=='GitHub',channel)
+   try{await attempt(channel);return}
+   catch(e){
+    if(signal.aborted)reject('cancelled')
+    if(!unavailable(e)&&!(channel==='CNB'&&e.reason==='absent'))throw e
+    error=e
+   }
+  }
+  throw error||Object.assign(Error('offline'),{reason:'offline'})
  }
  return {check,download}
 }
@@ -214,4 +373,4 @@ function systemFetch(net,session){
   })
  }
 }
-module.exports={get,systemFetch,feed,verify,newer,validTag,sha,assetUrl,project,api,repo,signedName}
+module.exports={get,systemFetch,feed,verify,newer,validTag,sha,assetUrl,project,api,repo,signedName,relay,cnb}

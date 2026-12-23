@@ -1,5 +1,6 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
+const FlightPower=require('./renderer/v5/flight-power.js');
 // Local-only support log. Positive selection of typed fields, never a raw object.
 const fs=require('node:fs'),path=require('node:path');
 function diagnostics(profile,clock=Date.now,batched=false){
@@ -81,14 +82,15 @@ function diagnostics(profile,clock=Date.now,batched=false){
   }
   w.last=now;
   const k=w.key==='engine'?'engine':'main';
-  const known=typeof p?.[k]==='boolean'&&typeof w.before[k]==='boolean';
+  const value=k==='main'?FlightPower.supply(m):p?.engine;
+  const known=typeof value==='boolean'&&typeof w.before[k]==='boolean';
   if(w.key==='ready'){
-   if(p?.main===true&&p.engine===true){verdict('changed',p,now);return}
-   if(p?.main===true&&p.engine===false&&!w.partial){w.partial=true;verdict('main_only',p,now)}
-  }else if(known&&p[k]!==w.before[k]){verdict('changed',p,now);return}
-  if(now-w.at>=5500){
+   if(FlightPower.running(m)===true){verdict('changed',p,now);return}
+   if(value===true&&p.engine===false&&!w.partial){w.partial=true;verdict('main_only',p,now)}
+  }else if(known&&value!==w.before[k]){verdict('changed',p,now);return}
+  if(now-w.at>=(w.key==='ready'&&value===true&&p?.engine!==true?12000:5500)){
    const complete=known&&(w.key!=='ready'||typeof p?.engine==='boolean');
-   verdict(!complete?'unobserved':w.key==='ready'&&p.main?'partial':'unchanged',p,now)
+   verdict(!complete?'unobserved':w.key==='ready'&&value?'partial':'unchanged',p,now)
   }
  }
  function press(from,key,reply,before,action){
@@ -99,7 +101,7 @@ function diagnostics(profile,clock=Date.now,batched=false){
    if(reply==='OK'){
     verdict('superseded',null);
     const now=clock();
-    watch={from:entry.from,key,seq:serial,at:now,last:now,before:entry.power,ship:before.ship?.className};
+    watch={from:entry.from,key,seq:serial,at:now,last:now,before:{...entry.power,main:FlightPower.supply(before)},ship:before.ship?.className};
    }
   }
   if(['door','lock','dooropen','doorclose','doortoggle'].includes(key)&&before?.flags?.hasVehicle){
@@ -124,11 +126,11 @@ function diagnostics(profile,clock=Date.now,batched=false){
   const gear={kind:safe(x.kind),role:safe(x.role),mode:safe(x.op),locomotion:safe(x.motion),game:safe(x.game),menu:!!x.menuOpen,maker:safe(m.ship?.makerKey),
    landed:m.flags?.landed,vehicle:!!m.flags?.hasVehicle,shipClass:safe(m.ship?.className),system:safe(map?.system),level:safe(map?.level),quantum:safe(m.quantum?.state),
    gear:safe(x.gear),door:safe(x.door),lock:safe(x.doorLock),vtol:safe(x.vtol),coupled:m.flight?.ifcs?.coupled===true,
-   qdrive:safe(x.lamps?.qdrv),missile:safe(x.lamps?.misl),buttons:(m.control?.keys||[]).map(safe).filter(Boolean).sort(),
+   standby:FlightPower.standby(m),pwr:safe(x.lamps?.pwr),thr:safe(x.lamps?.thr),radar:safe(x.lamps?.radr),qdrive:safe(x.lamps?.qdrv),missile:safe(x.lamps?.misl),buttons:(m.control?.keys||[]).map(safe).filter(Boolean).sort(),
    power:Object.fromEntries(['main','shield','weapon','engine','cooling','life','gravity','sensors','shieldGen','emitters'].filter(k=>typeof p[k]==='boolean').map(k=>[k,p[k]])),
    heads:(m.miningHeads||[]).filter(Number.isInteger),
    fields:['flight.speedMps','flight.radarAltitude','defense.shield','defense.hull','telemetry.serverFps','telemetry.ping','resources.qf','resources.h2','quantum.etaSeconds','quantum.remainingM','vitals.health','vitals.thirst','vitals.hunger','vitals.oxygen'].filter(k=>{const [a,b]=k.split('.');return Number.isFinite(m[a]?.[b])}),
-   position:!!map?.place,wallet:!!m.wallet,tracked:!!m.contract?.objective};
+   walkingArea:safe(m.location?.walkingArea),portEvidence:safe(m.location?.port?.source),armistice:x.armistice===true,position:!!map?.place,wallet:!!m.wallet,tracked:!!m.contract?.objective};
   const key=JSON.stringify(gear);
   if(key!==finger||now-last>=15000){
    const ms=now-last;

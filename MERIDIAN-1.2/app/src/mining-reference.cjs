@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // Only three fixed, public HTML pages. No game state, credentials, redirects, cookies
 // or untrusted code. Keep the previously checked data on every kind of failure.
@@ -6,6 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const ore=require('./ore-reference.cjs');
 const heads=['arbor-mh1','arbor-mh2','helix-1','helix-2','hofstede-s1','hofstede-s2','impact-1','impact-2','klein-s1','klein-s2','lancet-mh1','lancet-mh2','pitman','hyun-laser'];
 const passives=['rieger','rieger-c2','rieger-c3','focus-i','focus-ii','focus-iii','torrent-i','torrent-ii','torrent-iii','vaux-c1','vaux-c2','vaux-c3','fltr','fltr-l','fltr-xl','xtr','xtr-l','xtr-xl'];
+const more=['brandt','clearcut','forel','lifeline','optimum','rime','stampede','torpid','deluge','overrun'];
 const patches=['sabir','boremax','stalwart','waveshift','optimax','okunis'];
 let file,current=null,pending,next=0;
 const interval=8*3600000;
@@ -14,9 +15,11 @@ function valid(x){
  const check=(a,n,k)=>Array.isArray(a)&&a.length===n&&a.every(r=>ranges(r,k));
  return ore.valid(x?.ore)&&x?.version==='5.0'&&Number.isSafeInteger(x.at)&&x.at>0&&x.at<=Date.now()+86400000&&
   check(x.heads,heads.length,[[50,25000],[-99,99],[0,4],[-99,200]])&&x.heads.every(h=>Number.isInteger(h[2]))&&
+  (x.partResistance===undefined||ranges(x.partResistance,Array.from({length:30},()=>[-99,200])))&&
+  (x.extraPower===undefined||ranges(x.extraPower,more.map(()=>[-99,200])))&&
   check(x.passive,passives.length,[[-99,200],[-99,300]])&&check(x.patches,patches.length,[[-99,99],[-99,200],[-99,300]])&&ranges(x.surge,[[1,200],[-99,0],[0,200],[1,180],[1,25]]);
 }
-function clean(x){if(!valid(x))return null;return {version:x.version,at:x.at,ore:x.ore,passive:x.passive,heads:x.heads,patches:x.patches,surge:x.surge}}
+function clean(x){if(!valid(x))return null;return {version:x.version,at:x.at,ore:x.ore,passive:x.passive,heads:x.heads,extraPower:x.extraPower,partResistance:x.partResistance,patches:x.patches,surge:x.surge}}
 function parse(headPage,modPage,orePage){
  function cards(src,kind,banner){
   const flat=t=>t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -35,6 +38,11 @@ function parse(headPage,modPage,orePage){
  const z={version:'5.0',at:Date.now(),ore:ore.parse(orePage),
   heads:heads.map(id=>{const l=a[id];return [read(l,/MAX POWER ([0-9,]+) W/),stat(l,'RESISTANCE'),read(l,/MODULE SLOTS (\d+) Slot/),stat(l,'GREEN ZONE')]}),
   passive:passives.map(id=>{if(!b[id])throw Error('Missing module');return [field(b[id],'POWER BOOST'),field(b[id],'GREEN ZONE')]}),
+  partResistance:[0,stat(b.surge,'RESISTANCE'),...[...passives,...more].map(id=>field(b[id],'RESISTANCE',['brandt','forel','lifeline','rime','deluge','overrun'].includes(id)))],
+  extraPower:more.map((id,k)=>{
+   const l=b[id];if(!l||!l.includes(k<8?'Active Consumable':'Passive Sub-Item'))throw Error('Module type changed');
+   return field(l,'POWER BOOST',![2,3,7].includes(k))
+  }),
   patches:patches.map(id=>{const l=b[id];if(!l?.includes('Reusable'))throw Error('Missing gadget');return [field(l,'RESISTANCE'),field(l,'INSTABILITY'),field(l,'GREEN ZONE')]}),
   surge:[stat(b.surge,'POWER BOOST'),stat(b.surge,'RESISTANCE'),stat(b.surge,'INSTABILITY'),read(b.surge,/(\d+) seconds/),read(b.surge,/(\d+) charges/)]};
  if(!valid(z)||z.patches.some(a=>a.every(n=>n===0)))throw Error('Stat limits');
@@ -64,7 +72,7 @@ async function update(){
  return pending;
 }
 function nextCheck(now=Date.now()){
- return Math.max(0,(current?.at||0)+interval-now)
+ return current&&(!current.extraPower||!current.partResistance)?0:Math.max(0,(current?.at||0)+interval-now)
 }
 function duringSession(report=()=>{}){
  let timer=null,done=false;

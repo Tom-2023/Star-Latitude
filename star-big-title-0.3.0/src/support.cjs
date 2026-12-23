@@ -34,7 +34,8 @@ function clean(row){
 }
 const {isMainThread,Worker,workerData,parentPort}=require('node:worker_threads')
 const diagnostics=require('./report-data.cjs')
-function collect({folder,version,display,now,start,activity,omitted,game,zh}){
+const hardware=require('./device-profile.cjs')
+function collect({folder,version,display,now,start,activity,omitted,game,zh,device}){
   const logs=[];let skipped=0
   for(const f of ['flight-check.jsonl.previous','flight-check.jsonl']){
    try{
@@ -56,7 +57,10 @@ function collect({folder,version,display,now,start,activity,omitted,game,zh}){
     'game-events.json':JSON.stringify(game||{state:'excluded'},null,2),'local-only.txt':diagnostics.summary({report,logs,activity},game,zh,true).body,
     'github-preview.txt':draft.title+'\r\n'+draft.body,
     'READ-ME.txt':'Star Latitude / local diagnostics only\r\nUTC times. App events cover this run and available display records. Game.log is a separate optional source, possibly from an earlier game session. Times there are relative to its first available event. No raw game lines, chat, player names, network addresses or balance records. Only github-preview.txt is available to the issue composer. Keep this ZIP local. Share only the reviewed, public preview.\r\n'}
-  return {draft,zip:zip(files,now),game:game?.state||'excluded',prior:!!game?.endUTC&&Date.parse(game.endUTC)<start,truncated:!!game?.truncated,events:logs.length,entries:activity.length}
+  // User-edited, optional details belong in the local archive only.
+  const devices=hardware.sanitize(device)
+  if(Object.keys(devices).length)files['device-info.json']=JSON.stringify({source:'optional / user-editable',fields:devices},null,2)
+  return {draft,zip:zip(files,now),origin:game?{channel:game.channel||'',manual:!!game.manual,modifiedUTC:game.modifiedUTC||''}:null,game:game?.state||'excluded',prior:!!game?.endUTC&&Date.parse(game.endUTC)<start,truncated:!!game?.truncated,events:logs.length,entries:activity.length}
 }
 async function prepare(job){
  const game=job.withGame?await diagnostics.gameLog(job.appData,job.manual):null
@@ -87,8 +91,9 @@ function session(start=Date.now()){
  function pack(folder,app,display,now=Date.now()){
   return collect({folder,version:app.getVersion(),display,now,start,activity,omitted,game:null,zh:true}).zip
  }
- async function preview(win,lang,display,action){
-  if(!['auto','choose','off'].includes(action))return null
+ async function preview(win,lang,display,action,device){
+  if(!['auto','choose','off','rescan'].includes(action))return null
+  if(action==='rescan')manual=null
   const {app,dialog}=require('electron')
   const zh=lang==='zh',id=++generation
   body=null
@@ -98,14 +103,14 @@ function session(start=Date.now()){
    if(!answer.canceled&&answer.filePaths[0])manual=answer.filePaths[0]
   }
   const appData=app.getPath('appData')
-  const job={appData,folder:path.join(appData,'Star Latitude Instruments'),display,now:Date.now(),version:app.getVersion(),start,activity:[...activity],omitted,zh,withGame:action!=='off',manual}
+  const job={appData,folder:path.join(appData,'Star Latitude Instruments'),display,now:Date.now(),version:app.getVersion(),start,activity:[...activity],omitted,zh,withGame:action!=='off',manual,device:hardware.sanitize(device)}
   try{
    // Parsing long logs and deflating the ZIP must not stall live display frames.
    const result=await offThread(job)
    if(id!==generation)return null
    const {draft,game,prior,truncated,events,entries}=result
    body={id,draft,zip:Buffer.from(result.zip),until:Date.now()+15*60*1000}
-   return {id,...draft,game,prior,truncated,events,entries}
+   return {id,...draft,origin:result.origin,game,prior,truncated,events,entries}
   }catch{return null}
  }
  const valid=id=>!!body&&Number.isSafeInteger(id)&&body.id===id&&Date.now()<body.until

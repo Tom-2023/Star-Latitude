@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 // The desktop, paired phone and offline visual review all mount this instrument.
 const Cockpit=(()=>{
@@ -9,14 +9,389 @@ const Cockpit=(()=>{
   mrai:['mirai','未来','MIRAI'],banu:['banu','巴努','BANU'],espr:['esperia','埃斯佩里亚','ESPERIA'],gama:['gatac','盖塔克制造','GATAC'],grin:['greycat','灰猫工业','GREYCAT'],krig:['kruger-intergalactic','克鲁格星际','KRUGER'],tmbl:['tumbril','图姆布里尔','TUMBRIL'],xnaa:['aopoa','奥波阿','AOPOA'],grey:['greys-market','格雷市场',"GREY'S MARKET"],vncl:[null,'剜度','VANDUUL']
  };
  const code=ship=>Object.hasOwn(brands,ship?.makerKey)?ship.makerKey:({ 'Roberts Space Industries':'rsi','Origin Jumpworks':'orig','Crusader Industries':'crus','Drake Interplanetary':'drak','MISC':'misc' })[ship?.manufacturer]||'default';
+ // Keep identity, telemetry names, searches and presets intact. Compact only the presentation.
+ function shortNames(ship){
+  const raw=String(ship?.nameEn||ship?.name||''),zh=String(ship?.nameZh||ship?.zh||'');
+  const edition=raw.match(/\sWikelo(?:\s+(War|Sneak|Work|Speedy|Savior))?(?:\s+Special)?$/i);
+  const family=edition?.[1]?.toLowerCase();
+  const flavors={war:['战斗','War'],sneak:['潜行','Sneak'],work:['作业','Work'],speedy:['竞速','Speed'],savior:['救援','Rescue']};
+  const [zc,ec]=flavors[family]||['特装',''];
+  const model=raw.replace(/\sWikelo\b.*$/i,'').replace(/^(MISC|ARGO) /i,'').replace(/Best In Show Edition/i,'BIS')
+   .replace(/\bEdition$/i,'').replace('Ares Star Fighter','Ares').replace('Hercules Starlifter','Hercules')
+   .replace(/^Constellation Mk (IV|V) /,'Connie ').replace(/(F7\S*) (?:Super )?Hornet (.+) Mk /,'$1 $2 Mk ')
+   .replace(/\sMk (III|II|I)\b/gi,' Mk$1').trim();
+  const cn=zh.replace(/\s*维克[罗洛].*$/,'').replace(/年度展会版/,'展会版').replace(/\sMk (III|II|I)\b/gi,' Mk$1').trim();
+  const suffix=edition?('W'+(ec?'·'+ec:'')):'';
+  const tag=edition?'维克罗 · '+zc:'';
+  const label=[cn,model].filter((v,i)=>v&&(!i||v!==cn)).join(' / ');
+  const callsign=/(?:^|\s)(?:F7[A-Z-]*|F8C|A2|C1|L-2[12])\b/i.exec(model)?.[0]?.trim();
+  return {cn,model,tag,suffix,label,shortZh:cn.replace(/^星际枪骑兵/,'枪骑兵').replace(/(F7\S+) (?:超级)?大黄蜂 /,'$1 ').replace(/^星座 /,'')||model,
+    shortEn:callsign&&model.length>17?model.replace(/(?:Super )?Hornet /,''):model};
+ }
  const shipName=s=>s?.nameZh?s.nameZh+'  /  '+(s.nameEn||s.name):s?.name||'';
  const logo=k=>brands[k]?.[0]?new URL('../logos/logo-'+brands[k][0]+'.svg',base).href:'';
- const roles={'Pathfinder':'探路','Light Fighter':'轻型战斗机','Light Freight':'轻型货运','Luxury Touring':'豪华巡游','Interceptor':'截击机','Racing':'竞速','Medium Fighter':'中型战斗机','Stealth Fighter':'隐形战斗机','Expedition':'远征','Medium Freight':'中型货运','Gun Ship':'炮艇',Gunship:'炮艇',Medical:'医疗',Interdiction:'拦截',Dropship:'运输登陆',Bomber:'轰炸机','Heavy Refueling':'重型加油',Modular:'模块化',Frigate:'护卫舰','Snub Fighter':'舰载战斗机',Starter:'入门','Medium Data':'数据运输','Heavy Freight':'重型货运','Heavy Salvage':'重型打捞','Heavy Fighter':'重型战斗机',Reporting:'新闻报道','Light Science':'科研','Light Mining':'轻型采矿',Corvette:'轻型护卫舰',Touring:'巡游','Stealth Bomber':'隐形轰炸机',Passenger:'客运','Anti-Vehicle':'反载具','Anti-Air':'防空','Heavy Gunship':'重型炮艇','Heavy Tank':'重型坦克','Heavy Bomber':'重型轰炸机','Light Salvage':'轻型打捞',Recovery:'救援','Medium Mining':'中型采矿','Light Carrier':'轻型航母','Light Tank':'轻型坦克','Heavy Dropship':'重型登陆',Cargo:'货运',Mining:'采矿',Combat:'战斗',Battlecruiser:'战列巡洋舰',Destroyer:'驱逐舰',Refining:'精炼',Generalist:'多用途','Medium Salvage':'中型打捞','Light Refueling':'轻型加油','Snub Carrier':'小型舰载机母舰',Cleaning:'清洁'};
+ const roles={
+  "Pathfinder":"探路舰",
+  "Light Fighter":"轻型战斗机",
+  "Light Freight":"轻型货运船",
+  "Luxury Touring":"豪华旅游船",
+  "Interceptor":"截击机",
+  "Racing":"竞速",
+  "Medium Fighter":"中型战斗机",
+  "Stealth Fighter":"隐形战斗机",
+  "Expedition":"远征探索船",
+  "Medium Freight":"中型货运船",
+  "Gun Ship":"炮艇",
+  "Gunship":"炮艇",
+  "Medical":"医疗船",
+  "Interdiction":"拦截",
+  "Dropship":"登陆运输船",
+  "Bomber":"轰炸机",
+  "Heavy Refueling":"重型加油舰",
+  "Modular":"模块化舰船",
+  "Frigate":"护卫舰",
+  "Snub Fighter":"舰载战斗机",
+  "Starter":"入门船",
+  "Medium Data":"中型数据运输船",
+  "Heavy Freight":"重型货运船",
+  "Heavy Salvage":"重型打捞船",
+  "Heavy Fighter":"重型战斗机",
+  "Reporting":"新闻报道",
+  "Light Science":"轻型科研船",
+  "Light Mining":"轻型采矿船",
+  "Corvette":"轻型护卫舰",
+  "Touring":"旅游船",
+  "Stealth Bomber":"隐形轰炸机",
+  "Passenger":"客运",
+  "Anti-Vehicle":"反载具",
+  "Anti-Air":"防空",
+  "Heavy Gunship":"重型炮艇",
+  "Heavy Tank":"重型坦克",
+  "Heavy Bomber":"重型轰炸机",
+  "Light Salvage":"轻型打捞船",
+  "Recovery":"救援",
+  "Medium Mining":"中型采矿船",
+  "Light Carrier":"轻型航母",
+  "Light Tank":"轻型坦克",
+  "Heavy Dropship":"重型登陆船",
+  "Cargo":"货运",
+  "Mining":"采矿",
+  "Combat":"战斗",
+  "Battlecruiser":"战列巡洋舰",
+  "Destroyer":"驱逐舰",
+  "Refining":"精炼",
+  "Generalist":"多用途船",
+  "Medium Salvage":"中型打捞船",
+  "Light Refueling":"轻型加油舰",
+  "Snub Carrier":"小型舰载机母舰",
+  "Cleaning":"清洁",
+  "Heavy Mining":"重型采矿船",
+  "Freight":"货运船",
+  "Medium Gunship":"中型炮艇",
+  "Command Module":"分离式指挥舱",
+  "Cargo Transport":"货运穿梭机",
+  "Personnel Transport":"人员穿梭机",
+  "Medical Support":"医疗支援车",
+  "Fabrication":"移动制造车",
+  "Cargo Handling":"载货车",
+  "Tanker":"加油舰",
+  "Refueling":"加油舰",
+  "Exploration":"探索船"
+ };
+ // Use the specific role in a dual-purpose entry. "Starter" by itself
+ // tells a pilot nothing about the job the ship is built to do.
+ function roleInfo(ship){
+  const row=typeof DeckIndex==='undefined'?null:DeckIndex.identify(ship);
+  const raw=String(ship?.role||row?.role||'').trim();
+  const parts=raw.split(/\s*\/\s*/).filter(Boolean);
+  const jobs=parts.length>1?parts.filter(x=>x!=='Starter'):parts;
+  const ground=row?.kind==='surface'||ship?.kind==='surface'||ship?.type==='surface'||ship?.vehicleKind==='surface';
+  const surface={'Light Mining':'车载采矿','Light Freight':'轻型货运车',Pathfinder:'探索车','Luxury Touring':'豪华旅游车',Medical:'医疗车',Passenger:'载客车',Mining:'采矿',Cargo:'货运',Racing:'竞速'};
+  const zh=x=>(ground&&surface[x])||roles[x]||x;
+  const full=parts.map(zh).join(' / '),en=jobs.join(' / '),cn=jobs.map(zh).join(' / ');
+  return {raw,full,en,cn,primary:zh(jobs[0]),primaryEn:jobs[0]}
+ }
+ // Rated removable ore bags are distinct from general cargo and live stock.
+ function capacityText(ship,en){
+  const row=typeof DeckIndex==='undefined'?null:DeckIndex.identify(ship);
+  if(row?.id==='mole'||row?.base==='mole')return (en?'Ore ':'矿袋 ')+'96 SCU';
+  return Number.isFinite(ship?.cargoScu)?ship.cargoScu+' SCU':''
+ }
  const num=(n,d=0)=>Number.isFinite(n)?n.toFixed(d):'—';
  const pct=n=>Number.isFinite(n)?num(n)+'%':'—';
  const gm=n=>Number.isFinite(n)&&n>=0?(n>0&&n<1e7?(n/1e9).toPrecision(3):(n/1e9).toFixed(2)):'—';
  const eta=n=>{if(!Number.isFinite(n)||n<0)return '––:––';const s=Math.ceil(n);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+ // One cadence for the phone and the auxiliary display. Never animate a telemetry tick.
+ const industrial=maker=>['drak','cnou','argo','grin','tmbl'].includes(maker);
+ const motion=(()=>{
+  // Entry direction, reveal geometry, interval between rows, settle time (ms).
+  const profiles={
+   rsi:[8,0,'sweep',31,177],orig:[0,5,'float',34,198],drak:[-4,0,'scan',26,145],
+   aegs:[0,-6,'split',28,162],anvl:[-6,0,'lock',25,159],argo:[5,3,'lock',29,168],
+   misc:[6,0,'split',30,182],crus:[-7,3,'wing',31,179],cnou:[-3,5,'float',28,176],
+   mrai:[0,0,'bloom',27,174],gama:[6,-4,'wing',30,190],xnaa:[-4,-5,'split',33,178],
+   krig:[5,-2,'float',26,182],banu:[0,4,'bloom',29,196],espr:[-6,2,'wing',28,168],
+   grin:[0,4,'scan',25,157],tmbl:[7,0,'lock',28,152],grey:[5,0,'scan',28,147],
+   vncl:[-7,-3,'sweep',24,154],default:[0,4,'plain',26,163]
+  };
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
+  const handles=new WeakMap();
+  let still=false,root;
+  const allowed=()=>!still&&!reduced?.matches;
+  function play(el,frames,opt){
+   if(!allowed()||!el?.animate||el.hidden)return;
+   handles.get(el)?.cancel();
+   const a=el.animate(frames,opt);
+   handles.set(el,a)
+  }
+  const ease='cubic-bezier(.2,.78,.21,1)';
+  function reveal(el,style,group=0,page=false){
+   if(!el||el.hidden||!allowed())return;
+   let [x,y,kind,gap,duration]=profiles[style]||profiles.default;
+   if(kind==='split'||kind==='wing')x=group%2?-x:x;
+   const lead={opacity:page ? .83 : .93,translate:(page?x*.56:0)+'px '+(page?y*.55:0)+'px'};
+   const end={opacity:1,translate:'0px 0px'};
+   if(!page){
+    // Only the outgoing plane masks the HUD. Never hide already-visible readings.
+    if(kind==='bloom'){lead.scale='.992';end.scale='1'}
+    if(kind==='float'){lead.scale='.994';end.scale='1'}
+   }
+   play(el,[lead,end],{id:'sl-'+(page?'page':'boot')+'-'+style+'-'+group,duration:page?Math.min(166,duration):duration,delay:page?group*12:group*gap,easing:kind==='float'?'cubic-bezier(.24,.61,.24,1)':ease,fill:'backwards'})
+  }
+  // Fly the readings in independently. The layout grid, header anchors and
+  // all hit boxes stay in place throughout the handoff.
+  function positionData(style,budget){
+   const scale=Math.min(1,Math.max(.04,budget/1660));
+   const q=s=>root.querySelector(s),w=root.clientWidth,h=root.clientHeight;
+   const compact=w<h,ratio=Math.min(1.48,Math.max(.64,Math.min(w/925,h/432)));
+   let serial=0;
+   const row=(selector,at,ms,x,y,opts={})=>{
+    const items=Array.from(root.querySelectorAll(selector)).filter(n=>n.getClientRects().length);
+    for(const [i,n]of items.entries()){
+     const delay=at+(opts.step||0)*i;
+     const u=x+(opts.dx||0)*i,v=y+(opts.dy||0)*i;
+     const span=Math.round(ms+(opts.slow||0)*i);
+     const from={opacity:0,translate:Math.round(u*ratio)+'px '+Math.round(v*ratio)+'px'};
+     const end={opacity:1,translate:'0px 0px'};
+     if(opts.aperture){from.clipPath=opts.aperture;end.clipPath='inset(0% 0% 0% 0%)'}
+     play(n,[from,end],{id:'sl-boot-'+style+'-datum-'+serial++,duration:span*scale,delay:delay*scale,fill:'backwards',easing:'cubic-bezier(.18,.78,.22,1)'})
+    }
+   };
+   if(style==='rsi'){
+    row('#phone-ship-role',225,338,-16,0);
+    // Reveal each control inside its own column. Translating the button
+    // over an adjacent field briefly obscured the name on narrow screens.
+    row('.ready-button,#phone-mode,.flight-network>.network,[data-menu]',272,340,0,0,{step:61,slow:9,aperture:'inset(0% 88% 0% 0%)'});
+    row('.spd-block',242,430,-65,6);
+    row('#phone-altitude-panel',345,484,-40,0);
+    row('.flight-tape',360,464,-27,0,{aperture:'inset(0% 100% 0% 0%)'});
+    row('.fuel-pair>.meter',443,452,-34,4,{step:108,dx:13,dy:6});
+    row('.switch-nav>*,.map-head>*',473,400,-25,-4,{step:49,dx:4});
+    row('.map-area,.solar-read',687,430,-18,9,{step:83});
+    row('.ship-condition>.meter',565,434,-49,0,{step:95,dx:17});
+    row('#phone-faces>div',692,396,-18,4,{step:58,dx:2,dy:2});
+    row('.repair>*',681,410,-28,3,{step:58,dx:4});
+    row('.flight-status>[data-key]',753,368,0,0,{step:58,aperture:'inset(0% 100% 0% 0%)'});
+    row('#phone-strip [data-key]>*,#phone-strip button:not([data-key])>*',772,364,-15,7,{step:23,dx:.56,dy:-.32});
+    row('.system-line>span',935,375,-14,2,{step:60,dx:4});
+    row('.power-board>:not([hidden]),.battle-data>:not([hidden]),.cargo-data>:not([hidden]),.ops-unit>:not([hidden])',383,430,-26,2,{step:45,dx:4});
+   }else if(style==='crus'){
+    // The centre slit opens first. Meter ticks meet in the middle, then
+    // speed, altitude, status lamps and the two lower banks come on line.
+    row('.flight-tape',426,426,0,0,{aperture:'inset(0% 0% 0% 100%)'});
+    row('.map-head>*,.switch-nav>*',532,367,0,-11,{step:82});
+    row('#phone-altitude-panel .metric-label',579,394,0,12);
+    row('#phone-altitude-panel .readout',646,493,0,21);
+    row('.spd-block .metric-label',599,424,-18,1);
+    row('.spd-block .readout',690,458,-26,2);
+    row('.brand-mark,.ship-ident',661,407,0,-16,{step:55});
+    row('.ready-button,#phone-mode,.flight-network,[data-menu]',753,382,0,-10,{step:61});
+    row('.fuel-pair>.meter',750,401,-16,6,{step:88,dx:31,aperture:'inset(0% 50% 0% 50%)'});
+    row('.map-area,.solar-read',838,416,0,11,{step:67});
+    row('.ship-condition>.meter',857,431,0,14,{step:72});
+    row('#phone-faces>div',911,358,0,9,{step:52});
+    row('.repair>*',967,393,0,14,{step:39});
+    row('.flight-status>[data-key],.flight-status .control-key',1036,354,0,17,{step:39,dy:-1.5});
+    row('.system-line>span',1163,340,0,8,{step:45});
+    row('.power-board>:not([hidden]),.battle-data>:not([hidden]),.cargo-data>:not([hidden]),.ops-unit>:not([hidden])',637,394,0,12,{step:58});
+   }else if(style==='gama'){
+    // Gate AV first, then AGL, fuel and the perimeter. Do not translate the
+    // 2-column grid: the centre line and the button hit areas stay anchored.
+    row('.brand-mark,.ship-ident,.ready-button,#phone-mode,.flight-network,[data-menu]',390,455,0,-13,{step:53});
+    row('.spd-block .metric-label',285,420,-18,0);
+    row('.spd-block .readout',333,574,0,23,{aperture:'inset(0% 0% 75% 0%)'});
+    row('#phone-altitude-panel .metric-label',437,398,15,0);
+    row('#phone-altitude-panel .readout',506,511,0,17,{aperture:'inset(0% 0% 64% 0%)'});
+    row('.flight-tape',558,470,0,0,{aperture:'inset(0% 50% 0% 50%)'});
+    row('.fuel-pair>.meter',629,442,-14,6,{step:99,dx:27});
+    row('.map-head>*,.switch-nav>*',370,422,10,-7,{step:72});
+    row('.map-area,.solar-read',740,426,0,9,{step:81});
+    row('.ship-condition>.meter,#phone-faces>div',711,413,0,12,{step:47,dy:-1});
+    row('.repair>*,.system-line>span',864,414,0,10,{step:41});
+    for(const [i,key] of [...root.querySelectorAll('.flight-status [data-key],.flight-status .control-key')].entries()){
+     play(key,[{opacity:0,translate:'0px 13px',scale:'.88'},{opacity:1,translate:'0px 0px',scale:'1'}],
+     {id:'sl-boot-gama-station-'+i,delay:(893+Math.abs(i-2.5)*83)*scale,duration:446*scale,fill:'backwards',easing:ease})
+    }
+    row('.power-board>:not([hidden]),.battle-data>:not([hidden]),.cargo-data>:not([hidden]),.ops-unit>:not([hidden])',412,454,0,17,{step:62});
+   }else{
+    // Origin: a slower vertical rise, without moving the emblem's endpoint.
+    row('#phone-ship-role,.ready-button,#phone-mode,.flight-network,[data-menu]',222,414,0,9,{step:45});
+    row('.spd-block,#phone-altitude-panel',255,540,0,22,{step:81,dy:-5});
+    row('.flight-tape,.fuel-pair>.meter,.map-head,.switch-nav',373,487,0,13,{step:51});
+    row('.ship-condition>.meter,#phone-faces,.map-area,.solar-read',537,496,0,12,{step:50});
+    row('.flight-status>[data-key]',704,431,0,0,{step:49});
+    row('.repair>*,.system-line>span',688,418,0,9,{step:29});
+    row('#phone-strip [data-key]>*,#phone-strip button:not([data-key])>*',719,405,0,10,{step:17});
+    row('.power-board>:not([hidden]),.battle-data>:not([hidden]),.cargo-data>:not([hidden]),.ops-unit>:not([hidden])',372,460,0,14,{step:32});
+   }
+   const map=q('#phone-orbits');
+   const chartStart=(style==='crus'?735:compact?385:350)*scale;
+   if(map?.clientWidth&&map.clientHeight)SectorChart.unfoldMini?.(map,style,chartStart,Math.min(budget,1980)-chartStart);
+  }
+  // Adjust the brightness of one bank at a time. The phosphor holds between
+  // fields. Do not move hit targets or change the underlying meter values.
+  function powerFields(style,budget){
+   const vertical=style==='cnou'||style==='tmbl';
+   const span=Math.min(1,budget/1420);
+   let index=0;
+   const illuminate=(sel,at,ms,gap=0,trim=true)=>{
+    let j=0;
+    for(const n of root.querySelectorAll(sel)){
+     if(!n.getClientRects().length)continue;
+     const i=++index,delay=at+Math.min(j++,8)*gap+(i*31)%45;
+     const len=Math.min(ms+(i%3)*32,1416-delay);
+     const edge=i%2===0?'0%':'100%';
+     // Each region has its own short return stroke. Lines remain aligned
+     // with the axes of the mask on the departing identification plate.
+     const inset=vertical?'inset(0% '+edge+' 0% '+(i%2?'0':'100')+'%)':'inset('+edge+' 0% '+(i%2?'0':'100')+'% 0%)';
+     const g0={opacity:0,filter:'brightness(.51) blur(1.4px)'};
+     const g1={offset:.45,opacity:.55,filter:'brightness(1.35) blur(.48px)'};
+     const final={opacity:1,filter:'brightness(1) blur(0px)'};
+     if(trim){g0.clipPath=inset;g1.clipPath=final.clipPath='inset(0% 0% 0% 0%)'}
+     play(n,[g0,g1,{offset:.59,opacity:.48,filter:'brightness(.89) blur(.25px)'},final],
+      {id:'sl-boot-'+style+'-field-'+i,duration:len*span,delay:delay*span,easing:'cubic-bezier(.33,.12,.24,.98)',fill:'backwards'})
+    }
+   };
+   illuminate('.brand-mark,.ship-ident',77,418,54);
+   illuminate('.ready-button,#phone-mode,.flight-network>.network,[data-menu]',134,486,55,false);
+   illuminate('.map-head>*,.switch-nav>*',212,462,75);
+   illuminate('.flight-tape,.spd-block .metric-label,#phone-altitude-panel .metric-label',154,446,63);
+   illuminate('.spd-block .readout,#phone-altitude-panel .readout',268,510,73);
+   illuminate('.fuel-pair>.meter',355,490,81);
+   illuminate('.map-area,.solar-read',402,462,56);
+   illuminate('.power-board>:not([hidden]),.battle-data>:not([hidden]),.cargo-data>:not([hidden]),.ops-unit>:not([hidden])',207,452,47);
+   illuminate('.ship-condition>.meter,#phone-faces>div',397,469,43);
+   illuminate('.repair>*',493,475,47,false);
+   illuminate('#phone-strip .flight-status>:not([hidden])',599,456,45,false);
+   illuminate('.system-line>span',738,416,53);
+   const map=root.querySelector('#phone-orbits'),start=181*span;
+   if(map?.clientWidth&&map.clientHeight)SectorChart.unfoldMini?.(map,style,start,Math.max(1,budget-start))
+  }
+  function enter(style,budget=1680){
+   if(!root||root.hidden||!allowed()||root.dataset.maker!==style)return;
+   if(style==='rsi'||style==='orig'||style==='gama'||style==='crus'){positionData(style,budget);return}
+   if(style!=='drak'&&industrial(style)){powerFields(style,budget);return}
+   const chart=root.querySelector('#phone-orbits');
+   if(style!=='drak'&&chart){const delay=Math.min(214,budget*.14);SectorChart.unfoldMini?.(chart,style,delay,Math.min(1430,budget-delay))}
+   const q=s=>root.querySelector(s);
+   reveal(q('.flight-head'),style);
+   reveal(q('#phone-flight:not([hidden]),#phone-quantum:not([hidden]),.battle-data:not([hidden]),.cargo-data:not([hidden]),.ops-unit:not([hidden])'),style,1);
+   reveal(q('.side-instrument'),style,2);
+   reveal(q('.ship-condition'),style,2);
+   for(const el of root.querySelectorAll('.repair,#phone-strip,.system-line'))reveal(el,style,3)
+  }
+  function page(el,group=0){reveal(el,root?.dataset.maker||'default',group,true)}
+  function press(e){
+   if(!allowed()||e.isPrimary===false||e.button>0||e.repeat)return;
+   const el=e.target?.closest?.('button,[role=button],summary,[data-sa],[data-sl],[data-page],.network,.nav-row');
+   if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;
+   // Inset feedback keeps the hit box fixed, including at panel edges and on long presses.
+   play(el,[{filter:'brightness(1.04)',boxShadow:'inset 0 0 0 90vmax #d4faff0a'},
+    {filter:'brightness(1.20)',boxShadow:'inset 0 0 0 90vmax #d4faff25',offset:.3},
+    {filter:'brightness(1)',boxShadow:'inset 0 0 0 90vmax #d4faff00'}],{id:'sl-press',duration:106,easing:'ease-out'})
+  }
+  function attach(host){
+   if(!root&&document.addEventListener){
+    document.addEventListener('pointerdown',press,{capture:true,passive:true});
+    document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')press(e)},true);
+    // Dialog and map controls can replace their own contents on click. Animate
+    // the new layer only after that event, never observe the live DOM for changes.
+    document.addEventListener('click',e=>{
+     if(!allowed()||!e.target?.closest?.('button,[role=button],summary,[data-sa],[data-sl],.network'))return;
+     const item=e.target.closest('[data-tool],[data-sl],[data-sa],[data-mode-tab],[data-category]');
+     const before=document.querySelector('.util-popup:not([hidden]),.control-pad:not([hidden]),dialog[open]');
+     requestAnimationFrame(()=>{
+      const panel=document.querySelector('.util-popup:not([hidden]),.control-pad:not([hidden]),dialog[open]');
+      if(panel&&panel!==before){page(panel.querySelector('section')||panel);return}
+      if(item?.dataset.tool!=null)page(panel?.querySelector('main'));
+      if(/^(deck|arms|pick|plan):?/.test(item?.dataset.sl||''))page(document.querySelector('.sl-deck-body .ds-stage,.sl-deck-body .sa-root,.sl-deck-body .sl-grid'));
+      if(/^(select|next|prev|bar):?/.test(item?.dataset.sa||''))page(document.querySelector('.sa-root .sa-details'))
+     })
+    },true)
+   }
+   root=host
+  }
+  return {attach,enter,page,steady(v){still=!!v}}
+ })();
+ // Composite a single dim monochrome signal over the glass. Low-frequency
+ // gain changes and defocused, curved bands affect all controls at once.
+ // Keep layout, readability, pointer coordinates and warning layers intact.
+ function tubeField(host,matchesMotion){
+  let canvas,ctx,frame,scheduled=0,stamp=-1,last=0,active=false,seed=11877;
+  const hash=i=>{let x=Math.imul(i,1597334677);x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))/2147483648};
+  function noise(p){const i=Math.floor(p),v=p-i;return hash(i)+(hash(i+1)-hash(i))*v*v*(3-2*v)}
+  function draw(now){
+   scheduled=0;
+   if(!active||!host.isConnected||host.hidden||document.hidden||matchesMotion?.matches){
+    canvas.hidden=true;return;
+   }
+   scheduled=requestAnimationFrame(draw);
+   if(now-last<39&&stamp>=0)return;
+   last=now;
+   const size=host.clientWidth>host.clientHeight?0:1;
+   if(size!==stamp){
+    stamp=size;canvas.width=size?128:240;canvas.height=size?240:128;
+    frame=ctx.createImageData(canvas.width,canvas.height);
+   }
+   const {data,w=frame.width,h=frame.height}=frame,t=now*.001;
+   const hum=noise(t*.93+31)*.66+noise(t*2.64+34)*.40+noise(t*6.87+146)*.19;
+   const drift=t*.38+noise(t*.36)*.14,phase=noise(t*.39+61)*.44;
+   let j=0;
+   for(let y=0;y<h;y++){
+    const v=y/h;
+    const signal=hum+noise(v*3.3-drift*2.1+60)*.28+noise(v*12+t*1.15+91)*.078;
+    const bow=phase+v*1.84-drift*2.4;
+    for(let x=0;x<w;x++){
+     const u=x/w-.5;
+     const b=signal+noise(bow+u*u*.53)*.34;
+     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+     const grain=(seed>>>24)*.12-15;
+     const value=55-58*b+grain;
+     data[j++]=value*1.15;data[j++]=value;data[j++]=value*.76;
+     data[j++]=Math.min(26,Math.max(4,13+12*b+grain*.11));
+    }
+   }
+   ctx.putImageData(frame,0,0);
+   canvas.hidden=false;
+  }
+  return enabled=>{
+   active=enabled;
+   if(!enabled){
+    if(scheduled)cancelAnimationFrame(scheduled);
+    scheduled=0;if(canvas&&!canvas.hidden)canvas.hidden=true;
+    return;
+   }
+   if(scheduled||document.hidden||host.hidden)return;
+   if(!canvas){
+    canvas=document.createElement('canvas');canvas.className='sl-phosphor-field';
+    canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
+    ctx=canvas.getContext('2d');if(ctx)host.append(canvas);
+   }
+   if(ctx)scheduled=requestAnimationFrame(draw);
+  }
+ }
  function mount(host,{desktop=false,demo=false}={}){
+  motion.attach(host);let steadyFrame=false;
   const id=k=>'phone-'+k;
   const meter=(k,zh,en)=>'<section class="meter"><div><span>'+zh+' <small>'+en+'</small></span><b id="'+id(k)+'">—</b></div><i><em id="'+id(k+'bar')+'"></em></i></section>';
   host.classList.add('cockpit');host.dataset.unit=desktop?'desktop':'phone';
@@ -39,7 +414,7 @@ const Cockpit=(()=>{
       <div class="fuel-pair">`+meter('h2','氢燃料','H₂')+meter('qf','量子燃料','QF')+`</div>
      </section>
      <section id="phone-quantum" hidden>
-      <div class="qt-top"><div class="qt-route">航向 <small>TO</small><strong id="phone-destination"></strong></div>`+meter('qt-fuel','量子燃料','QF')+`</div>
+      <div class="qt-top"><div class="qt-route"><span>航向 <small>TO</small></span><strong id="phone-destination"></strong></div>`+meter('qt-fuel','量子燃料','QF')+`</div>
       <div class="qt-display"><div class="qt-copy"><div id="phone-qtitle"></div><div id="phone-qenglish"></div></div>
        <div class="qt-fig"><b id="phone-qvalue"></b><span id="phone-qunit"></span></div></div>
       <div id="phone-progress" hidden><i></i><small id="phone-observed"></small></div><div class="qt-controls"><div id="phone-qsecondary"></div><button id="phone-qswitch"></button></div>
@@ -81,16 +456,107 @@ const Cockpit=(()=>{
   const cash=Utility.wallet(host,[...host.querySelectorAll('.network')],nodes.menu);
   const ports=Utility.services(host,nodes);
   nodes.strip.append(FlightStatus.strip);
+  const matchesMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const signal=tubeField(host,matchesMotion);
   let previousChart='',previousFaces='!!',which='time',last=null,prevCode='',prevShip='';
-  const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last));
+  const ident=host.querySelector('.ship-ident'),english=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
+  const identity=Utility.popup(host,'ship-info',english()?'Ship identity':'舰船识别',english()?'':'SHIP ID');
+  ident.setAttribute('role','button');ident.setAttribute('aria-haspopup','dialog');ident.tabIndex=0;
+  ident.onclick=()=>{
+   const s=last?.ship;if(!s)return;
+   const r=roleInfo(s),en=english();
+   const lines=[en?'':s.nameZh,s.nameEn||s.name,en?s.manufacturer:[brands[code(s)]?.[1],s.manufacturer].filter(Boolean).join(' / '),
+    [en||r.raw===r.full?'':r.full,r.raw].filter(Boolean).join(' · '),capacityText(s,en)];
+   identity.body.replaceChildren(...lines.filter(Boolean).map((line,i)=>Object.assign(document.createElement(i?'div':'strong'),{textContent:line})));
+   if(window.ShipAtlas){
+    const open=document.createElement('button');
+    open.type='button';open.className='sl-from-helm';open.textContent=en?'Decks & weapons  ↗':'舰内导览与武备  ↗';
+    open.onclick=()=>{identity.close();window.ShipAtlas.open(s,{map:last?.location?.map})};
+    identity.body.append(open)
+   }
+   identity.panel.hidden=false;identity.panel.querySelector('button').focus({preventScroll:true})
+  };
+  ident.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ident.click()}};
+  let shortId,fitTick;
+  let roleSignature='';
+  function fitRole(){
+   const e=nodes['ship-role'],ship=last?.flags?.hasVehicle?last.ship:null;
+   if(!e?.clientWidth)return;
+   const en=english(),k=code(ship),sig=[prevShip,e.clientWidth,e.clientHeight,host.clientHeight,en].join('|');
+   if(sig===roleSignature)return;
+   roleSignature=sig;
+   e.style.removeProperty('font-size');
+   if(!ship){set('ship-role',en?'STAR LATITUDE   /   FLIGHT':'STAR LATITUDE   /   飞行仪表');return}
+   const role=roleInfo(ship);
+   const maker=brands[k]?.[2]||ship.manufacturer||'';
+   const brand=!en&&brands[k]?[brands[k][1],maker].join(' '):maker;
+   const cap=capacityText(ship,en);
+   const both=!en&&role.cn!==role.en?[role.cn,role.en].filter(Boolean).join(' '):role.en;
+   const desc=en?role.en:role.cn,first=en?role.primaryEn:role.primary;
+   const pack=(...p)=>p.filter(Boolean).join('  ·  ');
+   const choices=[pack(brand,both,cap),pack(maker,both,cap),pack(maker,desc,cap),pack(desc,cap),pack(first,cap),pack(desc),pack(first),...(!desc?[pack(maker,cap)]:[])];
+   // Measure the real line after the power button, network badges and
+   // font have settled. Never abbreviate a ship role to a clipped prefix.
+   for(const str of new Set(choices.filter(Boolean))){
+    set('ship-role',str);
+    if(e.scrollWidth<=e.clientWidth)return
+   }
+   set('ship-role',first||desc||maker||cap||'—');
+   if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.max(9,parseFloat(getComputedStyle(e).fontSize)*.98*e.clientWidth/e.scrollWidth)+'px'
+  }
+  const fitName=()=>{
+   fitRole();
+   if(!shortId||!nodes.ship.clientWidth)return;
+   const {cn,model,shortZh,shortEn,tag,suffix,label}=shortId;
+   const bases=english()?[model,shortEn]:[label,shortZh+' / '+shortEn,shortZh,shortEn];
+   const extra=suffix;
+   const names=extra?[...bases.slice(0,2).map(x=>x+' · '+suffix),...(!english()?[shortZh+' · '+tag]:[]),...bases.slice(2).map(x=>x+' · '+suffix)]:bases;
+   const e=nodes.ship;e.style.removeProperty('font-size');
+   for(const n of new Set(names)){set('ship',n);if(e.scrollWidth<=e.clientWidth)return}
+   set('ship',(english()?shortEn:shortZh)+(suffix?' · '+suffix:''));
+   if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.max(.84,Number.parseFloat(getComputedStyle(e).fontSize)/Number.parseFloat(getComputedStyle(ident).fontSize)*e.clientWidth/e.scrollWidth*.98)+'em'
+  };
+  new ResizeObserver(()=>{cancelAnimationFrame(fitTick);fitTick=requestAnimationFrame(fitName)}).observe(ident);
+  document.fonts?.ready?.then?.(()=>{roleSignature='';fitName()});
+  const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame));
   let mapMode='auto';
+  const chartJourney=SectorChart.flightTrack();
   const expanded=SectorChart.buildView();
   nodes.map.tabIndex=0;nodes.map.setAttribute('role','button');nodes.map.title='点开星系全图、空间站和星门';
-  nodes.map.onclick=()=>expanded.open(nodes.map);
+  nodes.map.onclick=e=>{
+    if(e.detail>0){nodes.map.setAttribute('data-pointer-open','');nodes.map.blur()}
+    else nodes.map.removeAttribute('data-pointer-open');
+    expanded.open(nodes.map)
+   };
   nodes.map.onkeydown=e=>{if([' ','Enter'].includes(e.key))nodes.map.click()};
+  let lastRoute='';
+  function routeLabel(q){
+   const full=String(q?.dest||last?.location?.map?.destName||(english()?'Unknown destination':'目的地未知'));
+   const node=nodes.destination,w=node.parentElement.clientWidth;
+   const sig=[full,w,english(),host.clientHeight].join('|');if(!w||lastRoute===sig)return;
+   lastRoute=sig;node.title=full;node.setAttribute('aria-label',full);
+   const short=full.replace(/人民服务(?:空间)?站\s*[·-]?\s*/g,'人民站 · ').replace(/people['’]?s service station\s+/ig,'PSS ');
+   const candidates=[...new Set([full,short,short.split(/\s+\/\s+/)[english()?1:0]].filter(Boolean))];
+   node.style.removeProperty('font-size');
+   const natural=parseFloat(getComputedStyle(node).fontSize);
+   for(const name of candidates){
+    node.textContent=name;node.style.removeProperty('font-size');
+    const fit=Math.min(1,(w-2)/Math.max(1,node.scrollWidth));
+    if(fit<.78&&name!==candidates.at(-1))continue;
+    if(fit<1)node.style.fontSize=Math.max(natural*.78,natural*fit*.99)+'px';
+    if(node.scrollWidth<=w+1)return;
+   }
+   // Keep identifying endings visible even on a narrow secondary screen.
+   const units=Array.from(node.textContent);
+   for(let n=units.length-1;n>=4;n--){
+    node.textContent=units.slice(0,Math.ceil(n*.48)).join('')+'…'+units.slice(-Math.floor(n*.52)).join('');
+    if(node.scrollWidth<=w+1)break;
+   }
+  }
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{lastRoute='';if(last?.quantum?.state==='TRAVELING')routeLabel(last.quantum)}).observe(nodes.destination.parentElement);
   function setQuantum(q){
    const time=which==='time';
-   set('destination',q.dest||'目的地未知 / UNKNOWN');
+   routeLabel(q);
    set('qtitle',time?'距量子结束还剩':'距目的地还剩');
    set('qenglish',time?'QUANTUM TRAVEL · TIME REMAINING':'QUANTUM TRAVEL · DISTANCE REMAINING');
    set('qvalue',time?eta(q.etaSeconds):gm(q.remainingM));
@@ -113,7 +579,7 @@ const Cockpit=(()=>{
    set('distance',Number.isFinite(dist)?(reason==='quantum'?'剩余 / DTG ':'参考 / EST ≈ ')+(dist>=1e9?gm(dist)+' GM':num(dist/1000,1)+' km'):nav?'距离待定 / NO RANGE':'');
   }
   let damage=null;
-  const matchesMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+
   const hit=(el,t,layer=false)=>{
    if(!el)return;
    const previous=Number(el.dataset.hitAt);
@@ -152,11 +618,14 @@ const Cockpit=(()=>{
    }
   }
   function update(input,stale=false,still=false){
-   last=stale?null:input;
+   steadyFrame=still;motion.steady(still);last=stale?null:input;
    feet.update(last,stale);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
    const mx=String(k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([m?.ship?.name,m?.ship?.nameEn,m?.ship?.className].join(' ')));
+   const tube=industrial(k)&&!still&&!matchesMotion?.matches&&!FlightStatus.threat(m)&&!(Number.isFinite(m?.defense?.hull)&&m.defense.hull<15)?'on':'off';
+   if(host.dataset.tube!==tube)host.dataset.tube=tube;
+   signal(tube==='on');
    if(host.dataset.mx!==mx)host.dataset.mx=mx;
    if(host.dataset.gatac!==family)host.dataset.gatac=family;
    if(k!==prevCode){
@@ -165,20 +634,20 @@ const Cockpit=(()=>{
     if(logo(k))nodes.logo.src=logo(k);else nodes.logo.removeAttribute('src');
     set('monogram',brands[k]?.[2]||'M');
    }
-   const sys=[ship?.name,ship?.role,ship?.cargoScu,k,ship?.manufacturer].join('|');
+   const sys=[ship?.name,ship?.nameZh,ship?.nameEn,ship?.role,ship?.cargoScu,k,ship?.manufacturer,english()].join('|');
    if(sys!==prevShip){
     prevShip=sys;
-    set('ship',shipName(ship)||'等待飞船 / STANDBY');
-    const role=String(ship?.role||'').split(' / ')[0],zh=roles[role]||'';
-    const parts=[brands[k]?brands[k][1]+' '+brands[k][2]:ship?.manufacturer,zh?zh+' '+role:'',Number.isFinite(ship?.cargoScu)?'额定 / CAP '+ship.cargoScu+' SCU':''];
-    host.querySelector('.ship-ident').dataset.brief=[brands[k]?.[2]||ship?.manufacturer,Number.isFinite(ship?.cargoScu)?ship.cargoScu+' SCU':zh||role].filter(Boolean).join('   /   ');
-    set('ship-role',ship?parts.filter(Boolean).join('  ·  '):'STAR LATITUDE   /   飞行仪表');
+    identity.close();shortId=ship?shortNames(ship):null;
+    ident.setAttribute('aria-label',ship?(english()?ship.nameEn||ship.name:shipName(ship)):'STANDBY');
+    ident.tabIndex=ship?0:-1;
+    if(!shortId)set('ship',english()?'STANDBY':'等待飞船 / STANDBY');
+    roleSignature='';fitName();
    }
    set('server',num(m?.telemetry?.serverFps,1));set('ping',num(m?.telemetry?.ping));
-   const combat=FlightStatus.combat(m)&&!['MINING','SALVAGE'].includes(m?.context?.op),travel=!!ship&&m.quantum?.state==='TRAVELING';
-   const mode=travel?'量子 / QT':!ship?'待机 / IDLE':combat?'战斗 / SCM':FlightStatus.preflight(m)?'飞行准备 / PREP':'巡航 / NAV';
+   const combat=FlightStatus.combat(m),travel=!!ship&&m.quantum?.state==='TRAVELING';
+   const mode=travel?'量子 / QT':!ship?'待机 / IDLE':combat?'战斗 / SCM':FlightStatus.preflight(m)?'飞行准备 / PREP':m?.context?.op==='QUANTUM_NAVIGATION'?'量子导航 / QNAV':'巡航 / NAV';
    set('mode',mode);
-   nodes.destination.onclick=()=>expanded.open(nodes.map);
+   nodes.destination.onclick=()=>{nodes.map.setAttribute('data-pointer-open','');expanded.open(nodes.map)};
    if(host.dataset.phase!==mode)host.dataset.phase=mode;
    hide('flight',travel);hide('quantum',!travel);hide('map',travel&&!desktop&&host.clientWidth>host.clientHeight);
    host.classList.toggle('qt',travel);
@@ -210,21 +679,32 @@ const Cockpit=(()=>{
    expanded.update(s,k,!m||FlightStatus.threat(m)||m.defense?.hull<=10&&m.defense?.hull!=null||travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3);
    const nearest=map.level==='site'||!!map.site;
    const surface=nearest&&(m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||m?.flags?.landed||map.site==='Area18'&&Number.isFinite(f?.altitude)&&f?.radarAltitude<=5000);
-   const local=!travel&&(mapMode==='site'&&nearest||mapMode==='auto'&&surface);
+   const quiet=!!(still||matchesMotion?.matches||!m||!ship||FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10);
+   const {focus,arrived}=chartJourney(s,m,performance.now(),quiet);
    const flat=mapMode==='flat';
-   const key=[k,s.key,s.body?.name,local,flat,s.place,map.origin,map.destination,Number.isFinite(map.progress)].join('/');
+   const scene=mapMode==='auto'&&!travel&&focus;
+   const local=!travel&&!scene&&(mapMode==='site'&&nearest||mapMode==='auto'&&surface);
+   const key=[k,s.key,s.body?.name,local,flat,scene?scene.name:s.place,scene?.kind,scene?.body,scene?.site,scene&&quiet,map.origin,map.destination,Number.isFinite(map.progress),travel,english()].join('/');
+   const overview=scene&&(scene.kind==='moon'||scene.kind==='family'||scene.kind==='planet'||scene.kind==='surface'||scene.kind==='station');
    if(previousChart!==key){
     previousChart=key;
-    set('system',local?(map.site==='Area18'?'十八区 / AREA18':(s.body?.zh||'站点')+' / '+(s.body?.name||'SITE').toUpperCase()):s.sys?s.sys.zh+' / '+s.sys.en.toUpperCase():'星图 / SYSTEM');
-    set('projection',local?'站点 / SITE  ⇄':flat?'俯视 / XY  ⇄':'简报 / NAV  ⇄');
-    nodes.orbits.innerHTML=SectorChart.draw(s,k==='drak',flat,local);
-    if(s.sys&&!matchMedia('(prefers-reduced-motion: reduce)').matches)nodes.orbits.firstElementChild?.animate([{opacity:.42,transform:'scale(.92)'},{opacity:1,transform:'scale(1)'}],{duration:410,easing:'cubic-bezier(.2,.78,.32,1)'});
+    const group=overview?s.sys?.planets.find(p=>p.name===scene.body):null;
+    const groupZh=group?.zh,groupEn=group?.name==='Delamar'?'LEVSKI':group?.name.toUpperCase();
+    set('system',group?(english()?groupEn:groupZh+' / '+groupEn):local?(map.site==='Area18'?'十八区 / AREA18':(s.body?.zh||'站点')+' / '+(s.body?.name||'SITE').toUpperCase()):s.sys?s.sys.zh+' / '+s.sys.en.toUpperCase():'星图 / SYSTEM');
+    set('projection',local?'站点 / SITE  ⇄':flat?'俯视 / XY  ⇄':scene?'局部 / LOCAL  ⇄':'简报 / NAV  ⇄');
+    SectorChart.remember(nodes.orbits,s,local);
+    if(!scene||!SectorChart.orbital(nodes.orbits,s,scene,k,quiet)){
+     nodes.orbits.innerHTML=SectorChart.draw(s,k==='drak',flat,local);
+     if(s.sys&&!quiet&&!arrived)nodes.orbits.firstElementChild?.animate([{opacity:.68,transform:'scale(.97)'},{opacity:1,transform:'scale(1)'}],{duration:310,easing:'cubic-bezier(.2,.78,.32,1)'});
+    }
     if(!s.sys)nodes.orbits.textContent='等待星系数据 / NO SYSTEM DATA';
     set('location-label',travel?'航向 / TO':map.level==='site'?'站点 / SITE':map.level==='moon'?'卫星 / MOON':'当前区域 / AREA');
    }
    SectorChart.move(nodes.orbits,map.progress);
    const name=travel?[map.destZh,map.destName||m.quantum.dest]:[map.zh,s.place||s.body?.name];
-   set('position',Utility.placeName(s.key||map.system,name[1],name[0])||'位置未知 / UNKNOWN');
+   const fullPlace=Utility.placeName(s.key||map.system,name[1],name[0])||'位置未知 / UNKNOWN';
+   const label=travel&&desktop&&fullPlace.length>32?(english()?name[1]:name[0])||fullPlace:fullPlace;
+   set('position',label);if(nodes.position.title!==fullPlace)nodes.position.title=fullPlace;
    const progress=Number.isFinite(map.progress)?Math.round(100*map.progress):null;
    hide('progress',!travel||progress==null);
    if(travel&&progress!=null){
@@ -236,6 +716,10 @@ const Cockpit=(()=>{
    hide('objective',!task);
    if(task)set('objective','◇  任务 / OBJ   '+String(objective).slice(0,140));
    pages.update(m,travel,combat);
+   if(arrived&&!local){
+    if(k==='drak'&&!scene)nodes.orbits.firstElementChild?.animate?.([{clipPath:'inset(0 0 93% 0)',opacity:.66},{clipPath:'inset(0)',opacity:1}],{duration:470,easing:'cubic-bezier(.2,.7,.23,1)'});
+    else SectorChart.unfoldMini(nodes.orbits,k,0,k==='drak'?520:k==='orig'?1700:k==='gama'?1550:1380);
+   }
    damageFeedback(m,ship,faces,still,travel);
    service(m?.location?.service,ship);
    ports.update(m,travel,combat);
@@ -250,5 +734,5 @@ const Cockpit=(()=>{
   }
   return {update,feet};
  }
- return {mount,code,logo,brands,shipName};
+ return {mount,code,logo,brands,shipName,shortNames,roleInfo,industrial,motion};
 })();

@@ -103,6 +103,22 @@ public final class MainActivity extends Activity {
     private TextView label(String text,int sp,int color){
         TextView v=new TextView(this);v.setText(text);v.setTextSize(sp);v.setTextColor(color);v.setGravity(Gravity.CENTER);v.setLineSpacing(dp(3),1f);return v;
     }
+    // Keep the name and version together. Narrow screens shrink this label before breaking a word.
+    private TextView singleLabel(String text,int minimum,int maximum,int color){
+        TextView v=label(text,maximum,color);
+        v.setMaxLines(1);
+        v.setHorizontallyScrolling(false);
+        v.setAutoSizeTextTypeUniformWithConfiguration(minimum,maximum,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        return v;
+    }
+    private String installedVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(PackageManager.NameNotFoundException ex){return "";}
+    }
+    private int installedCode(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}
+        catch(PackageManager.NameNotFoundException ex){return 0;}
+    }
     private TextView button(String title,boolean primary,Runnable click){
         TextView b=label(title,16,primary?DARK:AQUA);
         GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(9));bg.setStroke(dp(1),primary?AQUA:0xff326174);
@@ -118,16 +134,16 @@ public final class MainActivity extends Activity {
         LinearLayout wrap=new LinearLayout(this);wrap.setGravity(Gravity.CENTER);wrap.setPadding(dp(20),dp(20),dp(20),dp(20));wrap.setOrientation(LinearLayout.VERTICAL);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);
         ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.sl);box.addView(icon,dp(82),dp(82));
-        TextView logo=label("STAR LATITUDE",19,AQUA);logo.setLetterSpacing(.19f);row(box,logo,10);
+        TextView logo=singleLabel("STAR LATITUDE",11,19,AQUA);logo.setLetterSpacing(.19f);row(box,logo,10);
         row(box,label(tr("连接飞行仪表","Connect instruments"),25,INK),26);
-        row(box,label(tr("在电脑端开启手机输出，再扫描星纬配对码。\n仅连接你信任的私人网络。","Start mobile output on your PC and scan its code.\nUse a trusted private network."),14,DUST),12);
+        row(box,label(tr("电脑开启手机输出后，扫描配对码。\n请连接可信的同一局域网。","Start mobile output on your PC and scan its code.\nUse a trusted private network."),14,DUST),12);
         row(box,button(tr("扫描配对码","Scan pairing code"),true,this::scan),24);
         row(box,button(tr("粘贴配对链接","Paste pairing link"),false,this::paste),10);
         CheckBox check=new CheckBox(this);check.setText(tr("曲面保护 · 按键向内收","Curved edges · Inset controls"));check.setTextSize(15);check.setTextColor(INK);check.setChecked(curve);
         check.setOnCheckedChangeListener((v,b)->{curve=b;getPreferences(MODE_PRIVATE).edit().putBoolean("curve",b).apply();fit();});row(box,check,14);
         TextView privacy=label(tr("本地扫码　 ·　使用说明与隐私　 ↗","Local scan   ·   Help and privacy  ↗"),13,DUST);
         privacy.setPadding(0,dp(12),0,dp(12));privacy.setOnClickListener(v->about());row(box,privacy,6);
-        row(box,label("0.2.1   /   ANDROID BETA 04",11,0xff7093a5),2);
+        row(box,singleLabel(tr("安卓客户端","Android")+"  ·  "+installedVersion(),8,12,0xff98b3bf),2);
         wrap.addView(box,new LinearLayout.LayoutParams(F,W));scroll.addView(wrap,new ScrollView.LayoutParams(F,W));
         root.addView(scroll,new FrameLayout.LayoutParams(F,F));
         wrap.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -184,7 +200,7 @@ public final class MainActivity extends Activity {
         WebSettings settings=v.getSettings();settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(false);
         settings.setGeolocationEnabled(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5");
+        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5 StarLatitudeDevice/6 StarLatitudeBuild/"+installedCode());
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);settings.setUseWideViewPort(true);settings.setTextZoom(100);
         if(Build.VERSION.SDK_INT>=29)settings.setForceDark(WebSettings.FORCE_DARK_OFF);
         CookieManager.getInstance().setAcceptCookie(false);
@@ -196,7 +212,10 @@ public final class MainActivity extends Activity {
                 return !allowed(r.getUrl())||!"/".equals(r.getUrl().getPath());
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r){
-                if(allowed(r.getUrl())&&r.getMethod().equals("GET"))return TouchIdentity.intercept(origin,r);
+                if(allowed(r.getUrl())&&r.getMethod().equals("GET")){
+                    if(DeviceReport.PATH.equals(r.getUrl().getEncodedPath()))return DeviceReport.request(MainActivity.this,view,r,chinese,origin);
+                    return TouchIdentity.intercept(origin,r);
+                }
                 return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",java.util.Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));
             }
             @Override public void onPageFinished(WebView view,String value){if(view==web){view.clearHistory();fullScreen();fit();}}

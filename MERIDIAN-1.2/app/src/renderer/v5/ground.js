@@ -1,4 +1,4 @@
-// Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
+// Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
 const GroundNav=(()=>{
  const {nets,lines,match,route,locate}=FootRoutes;
@@ -247,34 +247,31 @@ const GroundNav=(()=>{
    const sys=fresh?.location?.map?.system||'';
    window.FieldAtlas?.open(hit||(/pyro/i.test(sys)?'check':/nyx/i.test(sys)?'qv':'onyx'));
   };
-  q('.sl-crew-show').onclick=()=>window.ShipAtlas?.open(null,{map:fresh?.location?.map});
-  // The seat feed sometimes drops the ship before the player stands up.
-  // Keep that gap off the ground map. Once standing, explicitly offer both guides.
-  let recentShip=null,confirmedWalk=false;
-  const selectMap=el('div','foot-select');
-  selectMap.hidden=true;
-  selectMap.innerHTML='<header><small>STAR LATITUDE　 /　 MAPS</small><strong></strong></header><div><button type="button" data-map="ship"><span></span><b></b><small></small></button><button type="button" data-map="ground"><span></span><b></b><small></small></button></div>';
-  host.append(selectMap);
-  const frame=q('.walk-frame'),deckBtn=selectMap.querySelector('[data-map=ship]'),footBtn=selectMap.querySelector('[data-map=ground]');
-  function mapChoice(show){
-   selectMap.hidden=!show;frame.hidden=show;
-   if(!show)return;
-   const en=!!window.StarDisplay?.en;
-   const tr=(a,b)=>en?b:a;
-   const at=fresh?.location?.map;
-   const room=recentShip||{};
-   const pair=(a,b)=>!a||en?b||a:!b||a===b?a:a+' / '+b;
-   const city=FootRoutes.resolve([at?.stationId,at?.place,at?.zh,at?.city].filter(Boolean),at?.system);
-   txt(selectMap.querySelector('strong'),tr('选择导览','Choose a map'));
-   txt(deckBtn.firstChild,'01   /   DECKS');
-   txt(deckBtn.querySelector('b'),tr('舰内导览','Ship decks'));
-   txt(deckBtn.lastChild,pair(room.nameZh,room.nameEn||room.name)||tr('按船型查看','Browse ships'));
-   txt(footBtn.firstChild,'02   /   TRANSIT');
-   txt(footBtn.querySelector('b'),tr('步行地图','On foot'));
-   txt(footBtn.lastChild,pair(at?.zh||city?.zh,at?.place||city?.en)||tr('选择站点','Browse locations'));
+  // An empty vehicle feed often precedes ON_FOOT. Don't reopen the atlas on
+  // each update. Returning to the foot map stays effective until reseating.
+  let recentShip=null,confirmedWalk=false,outsideSince=null,seatArea='';
+  const decks=()=>window.ShipAtlas;
+  q('.sl-crew-show').onclick=()=>decks()?.open(recentShip,{map:fresh?.location?.map,fromSeat:!!recentShip});
+  function forgetSeat(){
+   if(decks()?.fromSeat)decks().close();
+   recentShip=null;confirmedWalk=false;outsideSince=null;seatArea='';
   }
-  deckBtn.onclick=()=>window.ShipAtlas?.open(recentShip,{map:fresh?.location?.map});
-  footBtn.onclick=()=>{confirmedWalk=true;mapChoice(false);if(fresh)update(fresh,false);else draw()};
+  function areaGuide(m){
+   const area=m.location?.walkingArea;
+   if(!confirmedWalk){
+    confirmedWalk=true;
+    if(decks()?.hasInterior(recentShip)&&!decks()?.visible)
+     decks().open(recentShip,{map:m.location?.map,fromSeat:true});
+   }
+   if(area==='hangar')seatArea='hangar';
+   if(area!=='public'||seatArea==='public'){outsideSince=null;return}
+   const now=performance.now();
+   outsideSince??=now;
+   if(now-outsideSince>=650){
+    seatArea='public';
+    if(decks()?.fromSeat)decks().close()
+   }
+  }
   const wallet=Utility.wallet(host,[...host.querySelectorAll('.walk-net')],q('.day-mode'),true);
   const find=Utility.popup(host,'walk-find','站点搜索','SEARCH'),actions=Utility.popup(host,'gesture-panel','表情与动作','EMOTES'),contract=Utility.popup(host,'mission-panel','任务详情','TRACKED CONTRACT');
   const input=el('input');input.type='search';input.placeholder='搜中文名或英文名 / Search';input.autocomplete='off';input.setAttribute('aria-label','搜索目的地');
@@ -420,7 +417,7 @@ const GroundNav=(()=>{
     const b=el('button');b.dataset.gesture=key;b.append(el('span','',gestures[key][0]),el('small','',gestures[key][1]));
     b.onclick=()=>send(key);actions.body.append(b);
    }
-   txt(actions.foot,m.control?.locked?'在电脑托盘允许本次手机触控后可用。':permitted.length?'点按一次，执行一个动作 / TAP ONCE':'座位或角色状态不支持此动作');
+   txt(actions.foot,m.control?.locked?'在电脑配对页允许触控后可用。':permitted.length?'点按一次，执行一个动作 / TAP ONCE':'座位或角色状态不支持此动作');
   };
   q('.gesture-show').onclick=()=>{actions.panel.hidden=false};
   q('.walk-quest').onclick=()=>{
@@ -447,26 +444,25 @@ const GroundNav=(()=>{
    }
   };
   function update(m,stale){
-   if(stale||!m||m.context?.game!=='IN_GAME'||m.context?.motion==='EVA'){recentShip=null;confirmedWalk=false;mapChoice(false)}
-   else if(m.flags?.hasVehicle&&m.ship){recentShip=m.ship;confirmedWalk=false;mapChoice(false)}
-   const walk=!!(!stale&&m&&!m.flags?.hasVehicle&&m.context?.game==='IN_GAME'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk)));
+   if(stale||!m||m.context?.game!=='IN_GAME'||m.context?.motion==='EVA'||m.source==='demo'&&m.demoStop)forgetSeat();
+   else if(m.flags?.hasVehicle&&m.ship){
+    if(decks()?.fromSeat)decks().close();
+    recentShip=m.ship;confirmedWalk=false;outsideSince=null;seatArea=m.location?.walkingArea||'';
+   }
+   const walk=!!(!stale&&m&&!m.flags?.hasVehicle&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk)));
    if(!walk){
-    if(!selectMap.hidden)mapChoice(false);
     if(!host.hidden){
      window.FieldAtlas?.close();host.removeAttribute('data-map-full');host.hidden=true;actions.close();find.close();contract.close();wallet.update(null,true);lastPlace='';fresh=null;manualCity=false;net=null;origin=null;target=null;
     }
     return false;
    }
    host.hidden=false;fresh=m;
-   if(recentShip&&!confirmedWalk&&window.ShipAtlas){
-    mapChoice(true);theme();return true
-   }
-   if(!selectMap.hidden)mapChoice(false);
+   if(recentShip&&m.flags?.onFoot&&m.context?.motion!=='SEATED'&&!m.context?.turret)areaGuide(m);
    const loc=m.location?.map||{},c=m.contract||{},v=m.vitals||{};
    const h=[loc.stationId,loc.id,loc.city,...(m.location?.hierarchy||[]),loc.site,loc.place,loc.zh].filter(Boolean);
    const place=h.join(' / '),signature=loc.system+'|'+place+'|'+c.title+'|'+c.objective;
    if(signature!==lastPlace){
-    const detected=FootRoutes.resolve(h,loc.system,c.title);
+    const detected=(m?.source==='demo'&&nets[m.demoStop])||FootRoutes.resolve(h,loc.system,c.title);
     // Keep the selected map through a lift transition without inventing an indoor fix.
     const shelter=!detected&&net?.station&&(!loc.system||loc.system===net.station.system)&&
       h.every(z=>/^(?:(?:Nyx|Stanton|Pyro)(?:SolarSystem| System)?|尼克斯|派罗|斯坦顿|基格(?:小行星带)?|Keeger (?:Belt )?Cluster|(?:Main )?(?:Hall|Concourse|Lobby)|(?:Hangar )?Elevators?|Hangars?(?:[ _-]*\d+)?|ASOP(?: Lobby| Terminal)?|机库(?:大厅)?|主?大厅|电梯)$/i.test(z));
