@@ -192,14 +192,14 @@ test('require a stable tag, same project and authentic signature on the release 
 })
 test('unread markers survive an upgrade until the specific topic changes',t=>{
  const dir=temp(t),f=path.join(dir,'updates.json')
- fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['guide','updates','armory','foot','unknown']}}))
+ fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['guide','updates','armory','foot','chart','unknown']}}))
  const a=stateStore(dir)
- // 0.4.5 refreshed armory, while foot still has its 0.4.3 content.
- assert.deepEqual([...a.read],['foot'])
+ // 0.4.5 refreshed armory and 0.4.6 changed foot. The chart is unchanged.
+ assert.deepEqual([...a.read],['chart'])
  assert.ok(!a.read.has('armory'))
  assert.equal(a.seen('fly'),true)
  const again=stateStore(dir)
- assert.ok(again.read.has('fly'));assert.ok(again.read.has('foot'));assert.ok(!again.read.has('armory'))
+ assert.ok(again.read.has('fly'));assert.ok(again.read.has('chart'));assert.ok(!again.read.has('foot'));assert.ok(!again.read.has('armory'))
  assert.ok(!again.read.has('updates'));assert.ok(again.seen('updates'))
  assert.ok(stateStore(dir).read.has('updates'))
 })

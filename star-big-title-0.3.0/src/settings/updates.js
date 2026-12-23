@@ -122,9 +122,9 @@ export function updates({api,z,flash,ready=()=>true}){
   $('up-checked').textContent=checked.join('  ·  ')
   let note=z('每次启动对照 GitHub 主分支和正式发布版。只有通过验证的 Windows 版本才能在这里安装。','Startup checks main and stable releases. Only verified Windows releases can be installed here.')
   if(available){
-   note=data.enabled?z('已验证更新清单签名。重启前会核对下载包和全部文件，并在同一目录旁保留旧版本。','Manifest verified. The package and its files are checked before restart. The preceding build is kept alongside the application.'):z('当前为源码运行或非完整安装目录，请在发布页下载完整包。','Install the complete release to enable in-app updates.')
+   note=data.enabled?z('选择「本次不更新」，下次打开星纬还会提醒。确认更新后，星纬会下载并校验安装包，在原位置更新、重启，旧版保留在旁边。','Choose “Not this time” to be reminded when you reopen the app. On confirmation, Star Latitude downloads, verifies, updates in place and restarts. A backup stays next to the app.'):z('当前为源码运行或非完整安装目录，请在发布页下载完整包。','Install the complete release to enable in-app updates.')
   }else if(diff){
-   note=z('版本号相同，程序不会自动覆盖。要切换到公开版，请保留原目录，从下方发布页下载完整包，退出旧版后解压到新目录。','Same version number, different builds. To switch, keep the original folder, download the public ZIP below, exit the app and extract into a new folder.')
+   note=z('本机与公开版的构建编号不同，当前无需操作。有更高版本时，可直接在星纬内更新并重启。','Same version, different build. No action needed. When a higher version is available, update and restart here.')
   }else if(data.state==='matched'){
    note=isNew?z('签名清单与本机构建一致。主分支有变化，暂未发布更高版本的安装包。','Your build matches the signed release. Main has changed, but no newer installer has been published.'):
     z('已核对签名清单，本机与公开版的构建编号一致。','The local build ID matches the signed release manifest.')
@@ -179,8 +179,17 @@ export function updates({api,z,flash,ready=()=>true}){
  }
  $('up-check').onclick=async()=>receive(await api.updateCheck())
  $('up-later').onclick=()=>sheet.close()
- $('up-install').onclick=async()=>{if(offer()&&!data.busy)await api.updateInstall($('up-source').value,data.manifest.tag)}
+ $('up-install').onclick=async()=>{
+  const tag=offer()?.tag
+  if(!tag||data.busy)return
+  const answer=await api.updateInstall($('up-source').value,tag)
+  if(answer==='later'&&offer()?.tag===tag&&sheet.open)sheet.close()
+ }
  $('up-close').onclick=()=>sheet.close()
+ api.onUpdateReopen?.(()=>{
+  offered.clear()
+  reconsider()
+ })
  api.onUpdate?.(receive)
  api.updateState?.().then(receive)
  return {marks,topic,read,draw,consider}

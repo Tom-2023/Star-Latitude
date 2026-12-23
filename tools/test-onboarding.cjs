@@ -20,17 +20,17 @@ async function inspect(browser){
    return
   }
   let rows=[]
-  let next, data={phase:'idle',error:'',version:'0.4.5',ui:'zh',titleX:20,titleY:64,titleWidth:85,detailScale:100,mode:'both',sound:false,volume:50,titleStyle:'engineering',titleTiming:'short',titleSide:'left',desktopPage:'auto',accepted:false,first:true,display:{w:1920,h:1080,dpr:1},pixelShift:true,boot:-1,language:'zh',custom:[],hasContact:true};
+  let next, data={phase:'idle',error:'',version:'0.4.6',ui:'zh',titleX:20,titleY:64,titleWidth:85,detailScale:100,mode:'both',sound:false,volume:50,titleStyle:'engineering',titleTiming:'short',titleSide:'left',desktopPage:'auto',accepted:false,first:true,display:{w:1920,h:1080,dpr:1},pixelShift:true,boot:-1,language:'zh',custom:[],hasContact:true};
   window.settings={state:async()=>({...data}),listen:f=>next=f,change:(k,v)=>{if(k==='language')data.ui=v;data[k]=v;next({...data})},previewSound(){},adjustVolume(){},licenses:async()=>''};
   window.latitude={accountHistory:async()=>({state:'ready',sessions:rows}),clearAccountHistory:async()=>{rows=[];return true},outputs:async()=>({devices:2,paired:true,phone:true,live:false,link:'off'}),panels:async which=>{window.launch=which;return true},download:async(k)=>{if(k==='stop'){window.stopped=true;return true}return {network:'127.0.0.1',versionName:'0.2.1-beta.7',modules:Array(33).fill(0).map((_,i)=>Array.from({length:33},(_,j)=>((i*43+j*59+i*j)%7)>3)),choices:[{address:'127.0.0.1',name:'Loopback'}],expires:Date.now()+600000}},showConnect(){},proceed:async k=>{if(k!=='本软件完全免费')return false;data.first=false;data.accepted=true;next({...data});return true}};
-  const msg={version:'0.4.5',history:[{version:'0.4.5',date:'2026-12-23',changes:[['fix','balance','查看账单','Bill sharing']]}],head:'0000000',current:'1111111',source:'same',read:[],events:[],state:'no-release',enabled:true}
+  const msg={version:'0.4.6',history:[{version:'0.4.6',date:'2026-12-23',changes:[['fix','balance','查看账单','Bill sharing']]}],head:'0000000',current:'1111111',source:'same',read:[],events:[],state:'no-release',enabled:true}
   window.events=[]
-  window.compareBuild=(state,extra={})=>sendState({...msg,state,latest:'v0.4.5',checked:Date.now(),
+  window.compareBuild=(state,extra={})=>sendState({...msg,state,latest:'v0.4.6',checked:Date.now(),
     current:'1111111',releaseCommit:state==='matched'?'1111111':'2222222',source:'different',...extra})
-  Object.assign(window.latitude,{onUpdate:f=>window.sendState=f,updateState:async()=>msg,ready:async()=>true,
-   updateSeen:async k=>true,external:async k=>{events.push(k);return true},updateInstall:async(...x)=>events.push(x),
+  Object.assign(window.latitude,{onUpdate:f=>window.sendState=f,onUpdateReopen:f=>window.reopenUpdates=f,updateState:async()=>msg,ready:async()=>true,
+   updateSeen:async k=>true,external:async k=>{events.push(k);return true},updateInstall:async(...x)=>{events.push(x);return window.decline?'later':true},
    updatePolicy:async allowMirror=>({...msg,allowMirror}),updateCheck:async()=>msg})
-  window.offer=(tag='v0.4.6',state='available',other={})=>sendState({...msg,state,latest:tag,
+  window.offer=(tag='v0.4.7',state='available',other={})=>sendState({...msg,state,latest:tag,
     manifest:{tag,version:tag.slice(1),date:'本地演示',changes:[['new','fly','从导航面板查看舱图和武备','Open decks and loadout'],['fix','balance','账单示例与剪贴板说明','Statement examples']]},...other})
  })
  await open('star-big-title-0.3.0/src/settings/index.html')
@@ -69,14 +69,15 @@ async function inspect(browser){
   if(pin==='map'){await page.locator('[data-pin=map]').evaluate(n=>n.scrollIntoView({block:'center'}));await snap('pin-display')}
  }
  await page.click('#pages [data-page=connect]')
- await page.evaluate(()=>{offer('v0.4.6','invalid');offer('v0.4.6','unsigned');offer('v0.4.6','no-release')})
+ await page.evaluate(()=>{offer('v0.4.7','invalid');offer('v0.4.7','unsigned');offer('v0.4.7','no-release')})
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.evaluate(()=>compareBuild('different-build'))
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.click('#revision')
  assert.match(await text('#update-summary'),/同版本，构建不同/)
  assert.match(await text('#up-remote'),/1111111.*2222222/)
- assert.match(await text('#up-msg'),/不会自动覆盖/)
+ assert.match(await text('#up-msg'),/直接在星纬内更新/)
+ assert.doesNotMatch(await text('#up-msg'),/解压|发布页/)
  assert.equal(await page.locator('#update-sheet .sl-intro-video svg').evaluate(el=>getComputedStyle(el).fill),'none')
  assert.ok(!await page.locator('#up-install').isVisible())
  await page.evaluate(()=>compareBuild('matched'))
@@ -91,19 +92,30 @@ async function inspect(browser){
  await page.click('#bulletin');await page.evaluate(()=>offer())
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.keyboard.press('Escape');await page.waitForSelector('#update-sheet[open]')
+ assert.equal(await text('#up-later'),'本次不更新')
+ assert.match(await text('#up-msg'),/下次打开/)
+ assert.equal(await page.locator('#update-sheet footer .ref:visible').count(),0)
  await snap('update-offer')
  await page.click('#up-later');await page.evaluate(()=>offer())
  assert.ok(!await page.locator('#update-sheet').isVisible())
  assert.deepEqual(await page.evaluate(()=>window.events),['featureVideo'])
+ await page.evaluate(()=>reopenUpdates())
+ await page.waitForSelector('#update-sheet[open]')
+ await page.evaluate(()=>window.decline=true)
+ await page.click('#up-install')
+ await page.waitForSelector('#update-sheet',{state:'hidden'})
+ await page.evaluate(()=>{window.decline=false;offer()})
+ await wait(80)
+ assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.click('#revision')
  for(const value of ['CNB','GitHub','auto']){
   await page.selectOption('#up-source',value);await page.click('#up-install')
-  assert.deepEqual(await page.evaluate(()=>events.at(-1)),[value,'v0.4.6'])
+  assert.deepEqual(await page.evaluate(()=>events.at(-1)),[value,'v0.4.7'])
  }
  await page.click('#up-close')
- await page.evaluate(()=>offer('v0.4.7'));await page.waitForSelector('#update-sheet[open]');await page.click('#up-later')
+ await page.evaluate(()=>offer('v0.4.8'));await page.waitForSelector('#update-sheet[open]');await page.click('#up-later')
  await page.click('#pages [data-page=setup]')
- await page.evaluate(()=>offer('v0.4.8'));await wait(100)
+ await page.evaluate(()=>offer('v0.4.9'));await wait(100)
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await tap('connect');await wait(175)
  assert.equal(await page.evaluate(()=>document.activeElement.id),'secret')

@@ -1,5 +1,9 @@
 # 下载、更新与回退 · Windows x64
 
+## 已安装 0.4.5
+
+退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.6 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
+
 ## 第一次使用或从 04b 升级
 
 1. 在 [星纬正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest) 下载名称以 `-win-x64.zip` 结尾的文件和同名 `.zip.sha256`。GitHub 自动生成的 Source code 包只含源码。
@@ -8,21 +12,20 @@
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.5-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.6-win-x64.zip'
 ```
 
-## 0.4.5 更新
+## 0.4.6 热修
 
 - [国内下载](https://cnb.cool/star-latitude/app/-/releases) 提供同一版本的 Windows 完整包。核对下载文件名、发布标签和 SHA-256。若首选渠道不可达，可由更新器尝试镜像。签名不符时停止。
-- Windows 完整包附安卓 0.2.1-beta.7。安卓用户在电脑教程扫码覆盖安装，iPhone 和 iPad 用户继续用 Safari。安装码与配对码分开。
-- 同版本的 0.4.5 群测版不会触发跨版本自动升级。请保留旧目录，将完整包解压到新目录，退出旧版后从新目录启动。
+- 安卓继续使用 0.2.1-beta.7。已装这一版无需再次安装。新设备可在电脑教程中扫码安装。iPhone 和 iPad 继续用 Safari。安装码与配对码分开。
 
 ## 之后的版本
 
 - 电脑端启动并完成首次确认后检查版本，运行中约每 30 分钟复查。休眠后如已到检查时间，唤醒时补查。点首页版本栏可看功能视频、版本、检查时间和更新记录。主分支变更与可安装版本分开显示，单独提交源码不会触发安装。
-- 版本号相同也会核对签名清单里的构建编号。提示「同版本，构建不同」时，本机可能是较早的测试构建，程序不会覆盖。需切换到公开版时，请保留旧目录，在面板下方打开 GitHub 或国内站，下载完整包并单独解压。缺少本机构建编号或无法核验清单时，界面会说明哪一步尚未核对。
+- 版本号相同也会核对签名清单里的构建编号。提示「同版本，构建不同」时，本机可能是较早的测试构建，程序不会覆盖。下一次有更高版本时，照常通过软件内更新。缺少本机构建编号或无法核验清单时，界面会说明哪一步尚未核对。
 - 自 0.4.4 起，GitHub 接口[限制请求](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)时，程序会记住可重试时间。即使重新启动也会等到该时间之后再查源码。这时仍可点「检查更新」，程序会从[最新正式发布链接](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)读取签名清单。无法访问源码接口时，不会显示源码一致。限流结束后可再次点击检查，或在下次启动时核对。0.4.3 若已受限，等网络恢复或手动安装 0.4.4。
-- 检测到更新且签名清单通过校验时，控制台在前台空闲时弹出公告。首次引导、其他对话框和输入中会暂缓。选择「稍后」后，同一次运行内该版本不会反复弹窗，仍可从版本栏打开。下载可选自动、GitHub 或国内 CNB。指定来源失败时不会私自换站。
+- 检测到更新且签名清单通过校验时，控制台在前台空闲时弹出公告。首次引导、其他对话框和输入中会暂缓。选择「本次不更新」后，当次不再自动提醒同一版本，仍可从版本栏主动更新。重启软件或关到托盘再打开会再次提醒。切换窗口、最小化再还原不会重复弹出。下载可选自动、GitHub 或国内 CNB。指定来源失败时不会私自换站。
 - 点「更新并重启」并确认，才下载并核对大小与 SHA-256。清单签名、版本、项目、包名或来源不符都会停止。请在退出游戏后更新，手机与平板会短时断开。
 - 更新先在同级目录完整解压，核对文件清单，再退出应用并替换文件夹。旧版保留在旁边的 `Star-Latitude-backup-版本-编号`。新控制台与仪表模块未正常启动时，更新器会尝试恢复并重新打开旧程序。请预留压缩包、新程序与备份需要的磁盘空间。
 - 目录里有额外文件、链接、权限不足或文件被占用时会停止。保留个人资料，将正式 ZIP 解压到新的空目录。离线或 GitHub 限流不会阻止继续使用已安装的版本。
@@ -43,6 +46,8 @@ $check.ExitCode
 
 ## English
 
-Download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. From 0.4.4 the stable release link also works during API rate limits. Retry the source check after the displayed time or on the next launch. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
+If you already use 0.4.5, open the version button, check for updates and confirm Update and restart. In 0.4.6, Not this time defers the offer until you relaunch or reopen from the tray.
+
+For a new install, download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. From 0.4.4 the stable release link also works during API rate limits. Retry the source check after the displayed time or on the next launch. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
 
 Exit the game before updating. Keep personal files out of the installation directory. A previous installation is retained alongside the upgraded folder. If the new application fails its startup check, the updater tries to restore the previous version. You can also quit and open the executable from the backup. User profiles are separate from the application backup.

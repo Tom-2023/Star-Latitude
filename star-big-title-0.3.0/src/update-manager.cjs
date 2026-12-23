@@ -162,10 +162,10 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
    const v=manifest.version
    const where=channel==='auto'?'':channel==='CNB'?(zh?'国内 CNB':'CNB'):'GitHub'
    const answer=await dialog.showMessageBox(window,{type:'question',defaultId:0,cancelId:0,
-    buttons:zh?['稍后','更新并重启']:['Later','Update and restart'],
+    buttons:zh?['本次不更新','更新并重启']:['Not this time','Update and restart'],
     title:'Star Latitude',message:zh?(where?'从 '+where+' ':'')+'更新星纬至 '+v+'？':'Update Star Latitude to '+v+(where?' via '+where:'')+'?',
     detail:zh?'星纬会关闭并重启。已配对仪表将暂时断开。公开版使用文字厂标和可分发资料，旧版目录保留在旁边。':'Displays will disconnect during restart. Public builds include text badging and redistributable data. A backup remains alongside the app.'})
-   if(answer.response!==1)return false
+   if(answer.response!==1)return 'later'
    if(busy())flag('game')
    mark('download')
    await stageUpdate({root,source,engine,manifest,busy,mark,channel,progress:(step,percent)=>{progress={step,percent};send()},exit:()=>app.quit()})

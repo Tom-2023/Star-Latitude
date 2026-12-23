@@ -1,4 +1,4 @@
-# Local hotfix · MERIDIAN changes since 0.4.5
+# 0.4.6 · Pilot 04d · MERIDIAN hotfix
 
 - Device-specific permission selection and verification on Done in `panel-session.cjs`, `touch-consent.cjs` and the pairing view.
 - Report the verified APK version through `companion-download.cjs`.

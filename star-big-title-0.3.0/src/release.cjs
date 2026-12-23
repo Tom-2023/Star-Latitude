@@ -229,6 +229,10 @@ function create() {
   win.on('close', event => {
     if (!quitting) {
       event.preventDefault()
+      // Closing to the tray ends this visit. Minimizing and switching windows do not.
+      if(win.isVisible())win.once('show',()=>{
+        if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('update-reopen')
+      })
       downloads?.stop();win.hide()
     }
   })

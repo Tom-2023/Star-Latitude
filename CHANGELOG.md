@@ -2,6 +2,25 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.4.6 · 2026-12-23
+
+### 新增 · Added
+
+- **updates** 发现可安装的签名新版时弹出更新说明。选「本次不更新」，下次打开控制台会再提醒。确认后自动下载、校验、原位更新并重启，保留旧版备份。 Verified updates now open with release notes. Choose Not this time to be reminded on reopening. Confirm to download, verify, update in place, keep a backup and restart.
+- **interiors** 手机导航栏新增「舱图」，可从驾驶座查看已收录的甲板、炮位与武备，再返回原面板。 Open Decks from the phone navigation bar to see available deck plans, mounts and loadouts, then return to the previous panel.
+- **fly** 电脑副屏可自动切页，也可常驻量子、巡航、战斗或星图。重新上座恢复选择，紧急警报优先。 Let the secondary display follow flight mode or pin Quantum, Cruise, Combat or Map. Return to the selected view on reseating. Urgent alerts take priority.
+
+### 修复 · Fixed
+
+- **boot** 修复部分工业风仪表开机闪黑、短暂丢帧后跳回待机和离座后偶尔丢失船型的问题。 Fixed a black flash at startup on some industrial dashboards, unexpected standby on brief dropouts and occasional loss of the ship model after leaving the seat.
+
+### 调整 · Changed
+
+- **updates** 支持自动选择下载源，也可指定 GitHub 或国内 CNB。启动、运行中及唤醒后按检查间隔核对新版，区分源码变更和同版本不同构建。 Choose automatic downloads, GitHub or CNB. Check at startup, periodically and when due after wake. Distinguish source changes from different builds of one release.
+- **foot** 在可以走动的船内离座，机库中先显示舱图，确认到达大厅等公共区域后转步行导航。单座战机离座直接看当地导航，右上角仍可手动切换。 When leaving a walkable ship seat in the hangar, see decks first and local directions in confirmed public areas. Cockpit-only fighters go straight to local navigation. Switch manually at the top right.
+- **pairing** 首次引导和教程补充游戏内中英文遥测设置。已核验的新设备默认选中「始终允许」，在电脑点「完成」后生效。可改只读、仅本次、30 天或撤销。安卓 beta.7 无需重装。 Onboarding now shows in-game telemetry settings in both languages. Verified new devices default to Always only on PC confirmation. Choose read-only, this session or 30 days, or revoke access. No Android beta.7 reinstall is needed.
+- **balance** 点服务器 FPS 或延迟 PING 切换余额，点「明细」查看 aUEC 记录。教程展示如何复制明细或汇总，再从剪贴板粘贴分享。 Tap FPS or PING to show your balance, then Details for the aUEC history. The guide shows how to copy a statement or summary and paste it to share.
+
 ## 0.4.5 · 2026-12-23
 
 ### 新增 · Added

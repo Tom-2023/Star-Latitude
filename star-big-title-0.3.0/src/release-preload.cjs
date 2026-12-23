@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('latitude', {
   updateInstall: (channel,tag)=>ipcRenderer.invoke('update-install',channel,tag),
   updateSeen: k=>ipcRenderer.invoke('update-seen',k),
   onUpdate: cb=>ipcRenderer.on('update-changed',(_,info)=>cb(info)),
+  onUpdateReopen: cb=>ipcRenderer.on('update-reopen',()=>cb()),
   ready: ()=>ipcRenderer.invoke('settings-ready'),
   accountHistory: ()=>ipcRenderer.invoke('account-history'),
   clearAccountHistory: ()=>ipcRenderer.invoke('clear-account-history'),

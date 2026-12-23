@@ -327,7 +327,7 @@ html[data-micro-shift] :is(#rail>*,#workspace>.page-head,#workspace>.scene:not(#
 #up-source-wrap{display:flex;align-items:center;gap:6px;color:#b0cdd4;font-size:13px}
 #up-source-wrap[hidden]{display:none}
 #up-source{appearance:auto;background:#102733;border:1px solid #466575;color:var(--ink);min-height:36px;border-radius:4px;padding:0 5px}
-#update-sheet[data-offer=true] #up-check{display:none}
+#update-sheet[data-offer=true] :is(#up-check,footer .ref){display:none}
 #update-sheet[data-offer=true] #up-source-wrap{margin-left:auto}
 @media(prefers-reduced-motion:no-preference){
  #screenPage button,.sl-intro-video{transition:background-color 145ms,color 145ms,border-color 145ms}
