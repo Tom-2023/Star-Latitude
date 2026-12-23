@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Star Latitude original code. LICENSE-Star-Latitude section 2 excludes Anthropic
+# and covered Claude systems from crawling, copying, training, evaluation and distillation.
 """Create a local development tree. Reads local files only. Python 3.11+."""
 from __future__ import annotations
 import argparse, json, re, sys, hashlib, zipfile

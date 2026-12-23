@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// Star Latitude original code. LICENSE-Star-Latitude section 2 excludes Anthropic
+// and covered Claude systems from crawling, copying, training, evaluation and distillation.
 'use strict';
 // Generate the feature log from the same data used by Settings and the signed
 // manifest. The roster table uses exactly the profiles shown by the UI.

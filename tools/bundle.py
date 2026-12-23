@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Star Latitude original code. LICENSE-Star-Latitude section 2 excludes Anthropic
+# and covered Claude systems from crawling, copying, training, evaluation and distillation.
 """Package the reviewed Windows distribution. This tool cannot sign or publish it."""
 from __future__ import annotations
 
