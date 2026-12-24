@@ -2,6 +2,8 @@
 
 **Pilot 04d · v0.4.9 Beta 2 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
+> **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
 > **[MIT + NO CLAUDE](LICENSE-Star-Latitude)**　星纬原创部分按[组件许可](LICENSE)发布。未经授权，Anthropic 及代表其行事的 Claude 系统不得爬取、复制或用于模型训练、评测和蒸馏。上游及第三方组件沿用原许可。
@@ -20,7 +22,7 @@
 
 **[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-**0.4.9 Beta 2（本人还没在自己电脑上进游戏实飞验收，但这版加了不少功能，值得一试）**　[新增、修复、实验功能与回退](docs/0.4.9-beta2.zh-CN.md)。需要稳定运行的朋友可以选「本次不更新」或[保留 0.4.8](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.8)。
+**0.4.9 Beta 2（本人还没在自己电脑上进游戏实飞验收，但这版加了不少功能，值得一试）**　[新增、修复、实验功能与回退](docs/0.4.9-beta2.zh-CN.md)。需要稳定运行的朋友可以选「本次不更新」。
 
 **已在用 0.4.5 至 0.4.7**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
 

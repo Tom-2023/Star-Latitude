@@ -6,6 +6,12 @@
 >
 > **数据**　程序目录备份不包含全部个人资料。建议退出后先自行备份 `%APPDATA%\Star Latitude` 与 `%APPDATA%\Star Latitude Instruments`，保存在本人电脑上，勿上传。0.4.9 首次正常启动时会尝试另存现有控制台、标题和显示设置到 `%APPDATA%\Star Latitude\Rollback\before-0.4.9`。这份设置快照不含口令、账单和手机浏览器数据。回退程序时不用清空或覆盖这些目录。
 
+## 推荐的旧版本
+
+> **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+
+如果已安装其他版本，请从托盘退出，下载旧版完整包并解压到新目录。保留原安装目录和已备份的设置。启动时选「本次不更新」。[查看 0.4.6 的文件校验与版本说明](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.6)。
+
 ## 已安装 0.4.5 至 0.4.8
 
 退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.9 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
