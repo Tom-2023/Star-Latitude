@@ -494,6 +494,19 @@ const Cockpit=(()=>{
   const signal=tubeField(host,matchesMotion);
   let previousChart='',previousFaces='!!',which='time',last=null,prevCode='',prevShip='';
   const ident=host.querySelector('.ship-ident'),english=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
+  // Keep the ship name's identity popup. The maker badge opens the current deck directly.
+  if(!desktop && window.ShipAtlas){
+   const mark=host.querySelector('.brand-mark'),shortcut=document.createElement('button');
+   shortcut.className='sl-phone-deck';shortcut.type='button';
+   shortcut.setAttribute('aria-haspopup','dialog');
+   shortcut.title=english()?'Decks, cargo and weapons':'舰内导览 · 配载与武备';
+   shortcut.setAttribute('aria-label',shortcut.title);
+   shortcut.innerHTML='<span aria-hidden="true">'+(english()?'DECK':'舰内')+' ↗</span>';
+   shortcut.onclick=()=>{
+    if(last?.ship)window.ShipAtlas.open(last.ship,{map:last.location?.map,fromHelm:true})
+   };
+   mark.append(shortcut)
+  }
   const identity=Utility.popup(host,'ship-info',english()?'Ship identity':'舰船识别',english()?'':'SHIP ID');
   ident.setAttribute('role','button');ident.setAttribute('aria-haspopup','dialog');ident.tabIndex=0;
   ident.onclick=()=>{

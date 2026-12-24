@@ -272,3 +272,12 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
 .sl-brief.sb-v2 .sb-head button[data-cmd=voice]{font-size:min(1.22cqw,2.4cqh);min-width:0;padding:0 .85em;letter-spacing:0;white-space:nowrap;margin-left:0}
 .sl-brief.sb-v2 .sb-head button[data-cmd=voice][aria-pressed=true]{color:#ade8c5}
 @container (max-aspect-ratio:5/4){.sl-brief.sb-v2 .sb-captions[data-who]{--sb-size:min(3.36cqw,2.01cqh);gap:.4cqh}}
+
+/* Paired phones keep the existing maker artwork and its entrance motion. */
+.cockpit[data-unit=phone] .brand-mark .sl-phone-deck{position:absolute;inset:0;z-index:1;display:grid;align-items:end;justify-items:center;overflow:visible;padding:0;border:0;background:none;color:var(--accent,currentColor);font:inherit;cursor:pointer;touch-action:manipulation}
+.sl-phone-deck span{transform:translateY(28%);padding:.11em .36em;border-radius:.35em;color:var(--accent,#9de3ef);background:var(--bg,#0a1a24);box-shadow:inset 0 0 0 1px currentColor;font:600 clamp(9px,1.25vmin,14px)/1.15 "Microsoft YaHei",sans-serif;white-space:nowrap}
+.sl-phone-deck:active span{transform:translateY(28%) scale(.93)}
+.ship-ident:has(.sl-phone-welcome) #phone-ship-role{display:none!important}
+.ship-ident .sl-phone-welcome{color:var(--accent,currentColor);font:600 clamp(11px,2.7vmin,18px)/1.1 "Microsoft YaHei",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.sl-phone-welcome{animation:sl-phone-greet 3.2s ease both}.sl-phone-deck span{transition:transform .15s ease}}
+@keyframes sl-phone-greet{0%,100%{opacity:0}10%,85%{opacity:1}}

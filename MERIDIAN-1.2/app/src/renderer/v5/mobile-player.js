@@ -4,6 +4,30 @@
  c.hidden=true;quiet=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const root=document.getElementById('phone-dashboard'),display=Cockpit.mount(root,{demo:showcase,desktop:window.latitudeUnit==='desktop'});
  let latest=null,receivedAt=-Infinity,visible=false,steady=false,timer=null,demoStart=null,reported='',seq=null;
+ // A phone paired after the boot window should not replay a full-screen startup.
+ let greeted='',notice=null;
+ function welcomeOnJoin(m){
+  if(window.latitudeUnit!=='phone'||showcase||!m)return;
+  const s=m.flags?.hasVehicle&&m.ship;
+  if(!s?.name){greeted='';notice?.remove();return}
+  const role=CrewStation.role(m),id=[Cockpit.code(s),s.className||s.name,role].join('/');
+  const pref=window.latitudePrefs?.greeting;
+  const unsafe=FlightStatus.threat(m)||m.quantum?.state==='TRAVELING'||(Number.isFinite(m.defense?.hull)&&m.defense.hull<15);
+  if(unsafe||!pref||pref.mode==='off'||window.StarDisplay?.boot===0||greeted!==id)notice?.remove();
+  if(greeted===id||ShipBoot.presenting)return;
+  greeted=id;
+  if(unsafe||window.StarDisplay?.boot===0||(!steady&&!quiet&&!(m.bootAt&&m.timestamp-m.bootAt>1900)))return;
+  const text=CrewStation.welcome(pref,role,!!window.StarDisplay?.en,m.bootAt);
+  if(!text)return;
+  const line=document.createElement('div');notice=line;
+  line.className='sl-phone-welcome';line.textContent=text;line.setAttribute('role','status');
+  const label=root.querySelector('.ship-ident');
+  if(!label)return;
+  label.append(line);
+  const fit=Math.min(1,label.clientWidth/Math.max(1,line.scrollWidth));
+  if(fit<1)line.style.fontSize=Math.max(10,parseFloat(getComputedStyle(line).fontSize)*fit)+'px';
+  setTimeout(()=>line.remove(),3200)
+ }
  function render(){
   if(!visible||document.hidden)return;
   const now=performance.now();
@@ -30,6 +54,7 @@
   const idle=Departure.update(!ship&&!document.querySelector('.ground-nav:not([hidden])'),m);
   root.hidden=idle||!ship;
   ShipBoot.update(m,!fresh,steady||quiet,now);
+  welcomeOnJoin(m);
   FlightStatus.update(m,!fresh,steady||quiet);
   EmergencyWarning.update(m,!fresh,steady||quiet);
   window.__monitorStats={id:traveling?'quantum':ship?'cruise':'clock',home:traveling?'quantum':ship?'flight':'standby',stale:!fresh,mode:showcase?'demo':'live',fps:10};
