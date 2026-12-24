@@ -16,8 +16,20 @@ const CrewStation=(()=>{
   ['engineer',/(?:^|[^a-z])engineer(?:ing)?(?=[^a-z]|$)|工程(?:座|席|椅|位|操作|控制|师)/]
  ];
  const seated=m=>!!(m?.context&&!m.flags?.onFoot&&!['EVA','ON_FOOT'].includes(m.context.motion)&&(!m.context.game||m.context.game==='IN_GAME'));
+ // Use the local actor's station only. An engineering room, a ship name
+ // or a nearby object's spawn/error message is not a panel interaction.
+ function terminal(x){
+  if(!x||x.turret||!['ON_FOOT','SEATED'].includes(x.motion)||
+     (x.role&&!['CREW','UNSPECIFIED'].includes(x.role)))return false;
+  if(x.engineeringTerminal===true)return true;
+  const label=String(x.seatName||'').slice(0,80).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
+  if(/passenger|pilot|bunk|bed|turret|乘客|驾驶|炮塔/i.test(label))return false;
+  return /\b(?:engineering|engine room) (?:control )?(?:screen|terminal|console|panel|station)\b|(?:工程|引擎舱)(?:控制)?(?:终端|面板|屏幕|屏|台)/i.test(label)
+ }
  function hint(x){
-  if(x?.role!=='CREW'||x?.motion!=='SEATED')return '';
+  if(x?.motion!=='SEATED')return '';
+  if(terminal(x))return 'engineer';
+  if(x.role!=='CREW')return '';
   if(hints.some(([id])=>id===x.specialist))return x.specialist;
   const n=String(x.seatName||'').slice(0,80).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();
   if(/(?:^|\W|_)(?:passenger|bunk|ladder|toilet|bed|co[\W_]?pilot)(?=[^a-z]|$)|乘客|床位|副驾/.test(n))return '';
@@ -60,6 +72,6 @@ const CrewStation=(()=>{
   const label=[title,nick].filter(Boolean).join(' ');
   return en?'Welcome aboard'+(label?', '+label:''):'欢迎'+(nick?' '+nick:'')+seat+'登舰'
  }
- return {jobs,hint,role,seated,badge,welcome,tubeConsole}
+ return {jobs,hint,terminal,role,seated,badge,welcome,tubeConsole}
 })();
 if(typeof module!=='undefined')module.exports=CrewStation;

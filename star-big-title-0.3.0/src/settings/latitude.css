@@ -417,7 +417,7 @@ html[data-micro-shift] :is(#rail>*,#workspace>.page-head,#workspace>.scene:not(#
 #alerts [data-route][aria-pressed=true]{background:#295757;color:#b6fff5}
 #alerts [data-route=off][aria-pressed=true]{color:#f1f9ff;background:#284252}
 #alerts [data-audition]{color:var(--teal);border-radius:5px;border:1px solid #305560}
-#alerts button:hover{background:#173542}
+
 @media(max-width:1010px){#alerts .aw-list section{gap:.7em;padding:11px 13px}#alerts .aw-desc{padding:12px 13px}#alerts .aw-list{margin-top:.85em}#alerts .aw-list small{max-width:38em}#alerts button{padding:.52em .7em}#alerts .aw-desc{gap:.8em}#alerts label{gap:.55em}}
 @media(prefers-reduced-motion:no-preference){
  #alerts button{transition:color 140ms,background 140ms,transform 120ms}

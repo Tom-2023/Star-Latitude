@@ -232,3 +232,22 @@ dialog.sl-field{border:0;outline:none;--sf-fg:#ecf7fc;--sf-a:#87eee4;--sf-d:#a5c
 .sl-field [data-tool=lang]{flex:none;white-space:nowrap}
 .sl-field .sf-floors,.sl-field .sf-status{scroll-snap-type:x proximity}
 .sl-field .sf-floors [data-layer],.sl-field [data-step]{scroll-snap-align:start}
+
+/* Keep deck and engineering controls together in both orientations. */
+.ground-nav .walk-title .sl-walk-tools{display:flex;align-items:center;gap:.44em;flex:none;grid-area:2/3/3/4}
+.ground-nav .sl-walk-tools button{font-size:.91em;padding:.52em .7em}
+.ground-nav .sl-walk-eng{color:var(--accent)}
+.ground-nav .sl-walk-monitor>section{width:min(95%,58em)}
+.sl-walk-monitor .sl-walk-source{font-weight:600;color:var(--accent);margin-bottom:.8em}
+.sl-walk-monitor .sl-walk-readings{display:flex;gap:.5em 1.4em;flex-wrap:wrap;margin-top:.8em;color:var(--label)}
+.sl-walk-monitor .sl-bus-grid>div svg{grid-row:1}
+.sl-walk-monitor .sl-bus-grid strong{font-size:.9em}
+.sl-walk-monitor footer{font-size:.88em;color:var(--soft)}
+@container(max-aspect-ratio:6/5){
+ .ground-nav .walk-title .sl-walk-tools button{padding:.3em .5em;min-height:2.45em;font-size:.86em}
+ .ground-nav .sl-walk-tools small{display:none}
+ .sl-walk-monitor .sl-bus-grid strong{grid-column:2}
+}
+@container(max-width:540px){
+ .sl-atlas[data-from-seat=true] .sl-head:has(.sl-deck-eng) .sl-emblem{display:none}
+}

@@ -252,6 +252,15 @@ const GroundNav=(()=>{
   let recentShip=null,confirmedWalk=false,outsideSince=null,outside=false;
   const decks=()=>window.ShipAtlas;
   const crew=q('.sl-crew-show');
+  const pair=el('div','sl-walk-tools'),eng=el('button','sl-walk-eng');
+  eng.type='button';eng.setAttribute('aria-haspopup','dialog');
+  eng.innerHTML=window.StarDisplay?.en?'ENG':'工程 <small>ENG</small>';
+  eng.title=window.StarDisplay?.en?'Engineering':'引擎舱工程监控';
+  crew.before(pair);pair.append(crew,eng);
+  const monitor=Engineering.walkPanel(host,eng,()=>{
+   if(decks()?.fromSeat)decks().close();
+   actions.close();find.close();contract.close();
+  });
   crew.title='切换到舰船舱图与武备 / Decks & weapons';
   crew.onclick=()=>{
    // A deliberate choice in a confirmed public area is not undone on the next frame.
@@ -486,8 +495,10 @@ const GroundNav=(()=>{
     if(decks()?.fromSeat)decks().close();
     recentShip=m.ship;confirmedWalk=false;outsideSince=null;outside=false;
    }
-   const walk=!!(!stale&&m&&!m.flags?.hasVehicle&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk)));
+   const terminal=CrewStation.terminal(m?.context);
+   const walk=!!(!stale&&m&&(!m.flags?.hasVehicle||(m.flags.onFoot&&terminal))&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk||terminal)));
    if(!walk){
+    monitor.update(null,false);
     outsideSince=null;
     if(!host.hidden){
      window.FieldAtlas?.close();host.removeAttribute('data-map-full');host.hidden=true;actions.close();find.close();contract.close();wallet.update(null,true);source='';nodeBefore=null;lastPlace='';fresh=null;manualCity=false;net=null;origin=null;target=null;
@@ -497,6 +508,7 @@ const GroundNav=(()=>{
    host.hidden=false;fresh=m;
    if(m.flags?.onFoot&&m.context?.motion!=='SEATED'&&!m.context?.turret)areaGuide(m);
    else outsideSince=null;
+   monitor.update(m,terminal);
    const loc=m.location?.map||{},c=m.contract||{},v=m.vitals||{};
    const h=[loc.stationId,loc.id,loc.city,...(m.location?.hierarchy||[]),loc.site,loc.place,loc.zh].filter(Boolean);
    const place=h.join(' / '),signature=loc.system+'|'+place+'|'+c.title+'|'+c.objective;
@@ -538,7 +550,10 @@ const GroundNav=(()=>{
    theme();wallet.update(m,false);listActions(m);
    return true;
   }
-  return {update};
+  return {update,get instrumentShip(){
+   if(host.hidden||outside||!recentShip)return null;
+   return decks()?.fromSeat||!q('.sl-walk-monitor').hidden?recentShip:null
+  }};
  }
  return {mount};
 })();

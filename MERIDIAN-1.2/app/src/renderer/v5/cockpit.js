@@ -370,18 +370,18 @@ const Cockpit=(()=>{
  // gain changes and defocused, curved bands affect all controls at once.
  // Keep layout, readability, pointer coordinates and warning layers intact.
  function tubeField(host,matchesMotion){
-  let canvas,ctx,frame,scheduled=0,stamp=-1,last=0,active=false,seed=11877;
+  let glass,canvas,ctx,frame,scheduled=0,stamp=-1,last=0,active=false,seed=11877;
   const hash=i=>{let x=Math.imul(i,1597334677);x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))/2147483648};
   function noise(p){const i=Math.floor(p),v=p-i;return hash(i)+(hash(i+1)-hash(i))*v*v*(3-2*v)}
   function draw(now){
    scheduled=0;
-   if(!active||!host.isConnected||host.hidden||document.hidden||matchesMotion?.matches){
-    canvas.hidden=true;return;
+   if(!active||!host.isConnected||document.hidden||matchesMotion?.matches){
+    glass.hidden=true;return;
    }
    scheduled=requestAnimationFrame(draw);
    if(now-last<39&&stamp>=0)return;
    last=now;
-   const size=host.clientWidth>host.clientHeight?0:1;
+   const size=glass.clientWidth>glass.clientHeight?0:1;
    if(size!==stamp){
     stamp=size;canvas.width=size?128:240;canvas.height=size?240:128;
     frame=ctx.createImageData(canvas.width,canvas.height);
@@ -405,20 +405,23 @@ const Cockpit=(()=>{
     }
    }
    ctx.putImageData(frame,0,0);
-   canvas.hidden=false;
+   glass.hidden=false;
   }
   return enabled=>{
    active=enabled;
    if(!enabled){
     if(scheduled)cancelAnimationFrame(scheduled);
-    scheduled=0;if(canvas&&!canvas.hidden)canvas.hidden=true;
+    scheduled=0;if(glass&&!glass.hidden)glass.hidden=true;
     return;
    }
-   if(scheduled||document.hidden||host.hidden)return;
+   if(scheduled||document.hidden)return;
    if(!canvas){
     canvas=document.createElement('canvas');canvas.className='sl-phosphor-field';
-    canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
-    ctx=canvas.getContext('2d');if(ctx)host.append(canvas);
+    // Command, gunner, deck and atlas are body siblings of the cockpit.
+    // Keep one non-interactive signal layer below alerts, even across page changes.
+    glass=document.createElement('div');glass.className='sl-crt';glass.hidden=true;
+    glass.setAttribute('aria-hidden','true');glass.append(canvas);
+    ctx=canvas.getContext('2d');if(ctx)document.body.append(glass);
    }
    if(ctx)scheduled=requestAnimationFrame(draw);
   }
@@ -685,7 +688,7 @@ const Cockpit=(()=>{
    const height=altitudeReading(f,ship?.nameEn||ship?.name||ship?.className);
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
    const mx=String(k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([m?.ship?.name,m?.ship?.nameEn,m?.ship?.className].join(' ')));
-   const tube=industrial(k)&&!still&&!matchesMotion?.matches?'on':'off';
+   const tube=industrial(ship?k:code(feet.instrumentShip))&&!still&&!matchesMotion?.matches?'on':'off';
    if(host.dataset.tube!==tube)host.dataset.tube=tube;
    signal(tube==='on');
    if(host.dataset.mx!==mx)host.dataset.mx=mx;

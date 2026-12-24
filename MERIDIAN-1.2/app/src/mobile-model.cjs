@@ -23,7 +23,7 @@ function gauges(){
    miningHeads:array(m.miningHeads,8).filter(n=>Number.isInteger(n)&&n>=0&&n<14),
    flags:pick(m.flags,'hasVehicle landed shieldPowered onFoot spooled'),
    reports:array(m.reports,14).map(z=>pick(z,'id code maker t')),
-   context:{...(CrewStation.hint(m.context)?{specialist:CrewStation.hint(m.context)}:{}),...(gunner(m)?pick(m.context,'seatName'):{}),power:pick(m.context?.power,'main engine shield weapon cooling life gravity sensors shieldGen emitters'),...pick(m.context,'lastTool pcHour hud lights vtol game role motion op turret kind gear door doorLock armistice landedKnown menuOpen missileKnown'),
+   context:{...(CrewStation.terminal(m.context)?{engineeringTerminal:true}:{}),...(CrewStation.hint(m.context)?{specialist:CrewStation.hint(m.context)}:{}),...(gunner(m)?pick(m.context,'seatName'):{}),power:pick(m.context?.power,'main engine shield weapon cooling life gravity sensors shieldGen emitters'),...pick(m.context,'lastTool pcHour hud lights vtol game role motion op turret kind gear door doorLock armistice landedKnown menuOpen missileKnown'),
     lamps:pick(m.context?.lamps,'misl prox pwr thr shld cool qdrv wpn radr hit')},
    flight:{...pick(m.flight,'speedMps heading masterMode altitude radarAltitude vsi gForce gPeak'),
     boost:pick(m.flight?.boost,'engaged critical output reserves'),ifcs:pick(m.flight?.ifcs,'coupled gSafe cruise esp proximity')},

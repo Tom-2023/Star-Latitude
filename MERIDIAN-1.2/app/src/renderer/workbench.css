@@ -479,7 +479,14 @@ body[data-device=mobile] #word{color:#91e4d8}
  }
  .ship-boot[data-tube=on] .boot-logo{filter:brightness(0) invert(1) drop-shadow(-1px 0 0 #e575337a) drop-shadow(1px 0 .1em #ffe58164) drop-shadow(0 0 .45em #ffad4b45)}
  .ship-boot[data-tube=on] .sl-phosphor{pointer-events:none;animation:slLineLock 2.37s steps(1,end) -.19s infinite}
- .cockpit>.sl-phosphor-field{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+ body>.sl-crt{position:fixed;inset:0;z-index:5;pointer-events:none;user-select:none;overflow:hidden}
+ body>.sl-crt[hidden]{display:none}
+ .sl-crt>.sl-phosphor-field{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+ body:has(>.sl-atlas:not([hidden]))>.sl-crt{z-index:6}
+ body:has(>.map-detail.atlas:not([hidden]))>.sl-crt{z-index:24}
+ .sl-crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#160c0300 0 2.4px,#120c0620 2.8px 3.45px)}
+ body[data-maker=drak]>.sl-crt::after{background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px)}
+ body:has(>.sl-crt:not([hidden])) :is(.cockpit .instrument,.sl-crew-console.brand-surface)::after{content:none!important}
  .cockpit[data-tube=on]:not([data-maker=drak]) .instrument::after,
  .ship-boot[data-tube=on]:not([data-maker=drak]) .boot-face::after{
    content:"";inset:0;position:absolute;pointer-events:none;
@@ -502,7 +509,7 @@ body[data-device=mobile] #word{color:#91e4d8}
  69%{clip-path:inset(35% 0 62%);transform:translateX(-.11em);opacity:.46}
  71%{clip-path:inset(52% 0 46%);transform:translateX(.09em);opacity:.22}
 }
-@media (prefers-reduced-motion: reduce){.sl-phosphor-field{display:none!important}}
+@media (prefers-reduced-motion: reduce){.sl-crt,.sl-phosphor-field{display:none!important}}
 
 /* One aggregate signal, two deliberately directional controls. */
 .cockpit .flight-status>[data-key=door][role=group]{

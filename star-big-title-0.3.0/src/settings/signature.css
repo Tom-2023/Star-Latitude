@@ -248,9 +248,9 @@ html[data-skin=glass] :is(#rail, #hero,.scene section,.scene .aw-desc,.scene .aw
  box-shadow:var(--rim)
 }
 html[data-skin=glass] #rail{border-radius:30px;background:radial-gradient(ellipse 94% 17% at var(--ice-x,33%) var(--ice-y,-4%),var(--ice-glow),transparent),var(--ice-plate);backdrop-filter:var(--sl-lens,blur(0px)) saturate(108%) blur(5px)}
-html[data-skin=glass] #hero{border-radius:29px;background:radial-gradient(ellipse 38% 67% at var(--ice-x,26%) var(--ice-y,-5%),var(--ice-glow),transparent),var(--ice-plate);
+html[data-skin=glass] #hero{border-radius:29px;background:radial-gradient(ellipse 42% 82% at var(--ice-x,26%) var(--ice-y,-5%),var(--ice-glow),transparent),var(--ice-plate);
  backdrop-filter:var(--sl-lens,blur(0px)) saturate(116%) blur(1.9px)}
-html[data-skin=glass][data-tone=graphite] :is(#rail,#hero){border-color:transparent;box-shadow:var(--rim);background:radial-gradient(ellipse 51% 66% at var(--ice-x,14%) var(--ice-y,-3%),var(--ice-glow),transparent),var(--ice-plate)}
+html[data-skin=glass][data-tone=graphite] :is(#rail,#hero){border-color:transparent;box-shadow:var(--rim);background:radial-gradient(ellipse 42% 82% at var(--ice-x,14%) var(--ice-y,-3%),var(--ice-glow),transparent),var(--ice-plate)}
 html[data-skin=glass] #rail .sl-plate{
  border:none;background:linear-gradient(158deg,#f6fdffe0 -60%,#d3ebff36 65%,#cae5ed67);
  box-shadow:inset 4px 5px 8px -7px #f0faffde,inset -6px -4px 9px -7px #3f749d4d,0 5px 15px -4px #38546c38;
@@ -300,7 +300,7 @@ html[data-skin=glass][data-glass-choice=planet] .sl-glacier{display:none}
 html[data-skin=glass][data-glass-choice=planet] body:before{content:"";display:block;position:fixed;inset:-8px;pointer-events:none;z-index:-1;transform:none;opacity:1;background:linear-gradient(110deg,#030d18a8,#0c1c2944 64%,#14223729),url(nyx-1.webp) 50% 46% /cover no-repeat;filter:blur(3px);mask:none}
 html[data-skin=glass][data-glass-choice=planet]{--ice-plate:#08131b87;--ice-glow:#b8ecff31;--ice-blur:6px;--rim:inset 2px 8px 15px -14px #9ecbd673,inset -2px -9px 14px -10px #11233240,0 8px 26px -14px #0005}
 html[data-skin=glass][data-glass-choice=planet] #rail{background:#0716227d}
-html[data-skin=glass][data-glass-choice=planet] #hero{background:linear-gradient(102deg,#071522a1,#17344447)}
+html[data-skin=glass][data-glass-choice=planet] #hero{background:radial-gradient(ellipse 42% 82% at var(--ice-x,26%) var(--ice-y,-5%),var(--ice-glow),transparent),linear-gradient(102deg,#071522a1,#17344447)}
 html[data-skin=glass][data-glass-choice=planet] :is(h1,h2,.scene p,label,.window-bar){text-shadow:0 1px 4px #0309147d}
 html[data-skin=glass] #sl-colors button[data-tone=auto]:before{background:linear-gradient(106deg,#c8deee 50%,#454954 50%)}
 html[data-skin=glass] #sl-colors button[data-tone=planet]:before{background:radial-gradient(ellipse at 30% 26%,#bff9ee,#547faa 36%,#172738 70%)}
@@ -552,5 +552,51 @@ html[data-skin=glass] #revision.update-alert{color:var(--sheet-link)}
 html[data-skin=glass] #setup .walk-audio{background:var(--sheet-veil);border-radius:19px}
 html[data-skin=glass] #setup .walk-stage :is(.walk-audio p,.walk-step p){color:var(--sheet-ink)}
 html[data-skin=glass] :is(#setup .walk-audio,#guide #topic) button.secondary{background:var(--sheet-cta);border-radius:999px;color:var(--sheet-on);padding:10px 16px;border:none;box-shadow:var(--sheet-sheen)}
-html[data-skin=glass] #alerts .aw-help{color:var(--sheet-link)}
+html[data-skin=glass] #workspace #alerts .aw-help{color:var(--sheet-link);border-radius:14px}
 @container(max-width:680px){#setup .walk-stage:has(.walk-audio){grid-template-columns:1fr}}
+
+/* Glass preset tracks and layout cards share the active palette. */
+html[data-skin=glass] #ranges>div>div{
+ height:7px;overflow:hidden;border-radius:999px;
+ background:color-mix(in srgb,var(--ink) 17%,transparent);
+ box-shadow:inset 0 1px 2px #05162522;
+}
+html[data-skin=glass] #ranges i{
+ position:relative;border-radius:inherit;
+ background:color-mix(in srgb,var(--teal) 54%,transparent);
+}
+html[data-skin=glass] #ranges i::after{
+ content:"";position:absolute;right:0;top:0;height:100%;border-radius:inherit;
+ width:max(7px,100% - var(--low));background:var(--teal);
+ box-shadow:inset 0 1px 2px #ffffff42;
+}
+html[data-skin=glass] #workspace #panelEdition .sl-versions button{
+ border:0;border-radius:18px;background:var(--lake);box-shadow:var(--rim);
+ color:var(--ink);text-shadow:none;transition:transform .17s ease,box-shadow .17s ease;
+}
+html[data-skin=glass] #workspace #panelEdition .sl-versions button[aria-pressed=true]{
+ color:var(--glass-on);background:linear-gradient(125deg,#ffffff10,transparent 65%),var(--glass-active);
+ box-shadow:inset 0 2px 6px #ffffff21,0 4px 14px #07192b1a;
+}
+html[data-skin=glass] #workspace #panelEdition .sl-versions button :is(small,b){
+ color:inherit;text-shadow:none;opacity:1;
+}
+html[data-skin=glass] #workspace #panelEdition .sl-versions button:active{transform:scale(.985)}
+html[data-skin=glass][data-tone=graphite] #hero{--ice-glow:#d7edff32}
+/* Always change ink and surface together, including the inline audio guide. */
+#alerts{--aw-hover:#235560;--aw-text:#f2ffff;--aw-row:#133340;--aw-name:#f1fcff;--aw-detail:#cde5f0}
+html[data-skin=briefing] #alerts{--aw-hover:#594423;--aw-text:#fff0ce;--aw-row:#292922;--aw-name:#fff1ce;--aw-detail:#e2dac6}
+html[data-skin=glass] #alerts{--aw-hover:#cee7f1;--aw-text:#0b3549;--aw-row:#e3f1f8e8;--aw-name:#092c40;--aw-detail:#224a5b}
+html[data-skin=glass][data-tone=graphite] #alerts{--aw-hover:#425960;--aw-text:#f1fcff;--aw-row:#253139ec;--aw-name:#f3fbff;--aw-detail:#d0e2e9}
+html[data-skin=glass][data-glass-choice=planet] #alerts{--aw-hover:#335a71;--aw-text:#f5fcff;--aw-row:#162b3de8;--aw-name:#effaff;--aw-detail:#d1e7f5}
+#workspace #alerts .aw-help{padding:8px 12px;box-sizing:border-box;border-radius:9px}
+html[data-skin=glass] #workspace #alerts :is(.aw-list section,.aw-tabs button,[data-audition]){border-radius:14px}
+html #workspace #alerts .aw-list section:is(:hover,:focus-within){background:var(--aw-row);color:var(--aw-name)}
+html #workspace #alerts .aw-list section:is(:hover,:focus-within) b{color:var(--aw-name)}
+html #workspace #alerts .aw-list section:is(:hover,:focus-within) small{color:var(--aw-detail)}
+html #workspace #alerts button:enabled:not([aria-pressed=true]):is(:hover,:focus-visible){
+ background:var(--aw-hover);color:var(--aw-text);text-shadow:none;
+}
+html #workspace #alerts button:enabled:is(:hover,:focus-visible) span{color:inherit}
+html #workspace #alerts button[aria-pressed=true]:hover{box-shadow:inset 0 0 0 2px currentColor}
+html #workspace #alerts button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}

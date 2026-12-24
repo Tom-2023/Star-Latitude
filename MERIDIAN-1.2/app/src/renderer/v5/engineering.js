@@ -140,6 +140,70 @@ const Engineering=(()=>{
   }
   return {update,open,close:sheet.close,get snapshot(){return watched}}
  }
- return {groups,inspect,tracker,mount}
+ // Separate from cockpit alarms. Never keep a last ship's readings on foot.
+ function walkPanel(host,button,onOpen){
+  const sheet=Utility.popup(host,'sl-walk-monitor',z('工程监控','Engineering'),z('只读','READ ONLY'));
+  const make=(tag,cls,parent)=>{
+   const e=document.createElement(tag);e.className=cls;parent.append(e);return e
+  };
+  const info=make('div','sl-walk-source',sheet.body),board=make('div','sl-bus-grid',sheet.body);
+  const tiles=groups.map(([id,key,zh,en,path])=>{
+   const tile=make('div','',board);tile.dataset.bus=id;
+   tile.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><b>'+z(zh,en)+'</b><strong></strong>';
+   return {tile,value:tile.lastElementChild}
+  });
+  const vitals=make('div','sl-walk-readings',sheet.body);
+  const metrics=[['health','健康','HP','%'],['oxygen','血氧','O₂','%'],['heartRate','心率','BPM',''],['envTemp','环境温度','ENV','°C']];
+  const readings=metrics.map(()=>make('span','',vitals));
+  const put=(node,v)=>{if(node.textContent!==v)node.textContent=v};
+  const back=sheet.panel.querySelector('header button');
+  if(window.StarDisplay?.en)back.textContent='Back ×';
+  let current=null,edge=null,shown=false,automatic=false;
+  function paint(){
+   // Vehicle switches are meaningful only on an explicitly linked frame.
+   const linked=current.flags?.hasVehicle&&current.ship;
+   const rows=inspect(linked?current:null);
+   const any=rows.some(r=>r.state!=='unknown');
+   put(info,any?(linked.nameZh||linked.name||z('舰船系统','Ship systems')):
+    z('步行中，游戏暂未回传舰船系统数据','On foot. Ship telemetry unavailable.'));
+   rows.forEach((row,i)=>{
+    const {tile,value}=tiles[i];
+    if(tile.dataset.level!==row.state)tile.dataset.level=row.state;
+    put(value,label(row.state))
+   });
+   metrics.forEach(([key,zh,en,unit],i)=>{
+    const n=current.vitals?.[key],span=readings[i];
+    span.hidden=!Number.isFinite(n);
+    if(!span.hidden)put(span,z(zh,en)+'  '+(key==='envTemp'?n.toFixed(1):Math.round(n))+unit)
+   });
+   put(sheet.foot,any?z('仅显示当前回传的供电与故障状态','Live power and faults only'):
+    z('无回传不代表停机。进入可回传数据的席位后可查看系统状态。','Missing data does not mean OFF. Use a linked seat for system readings.'))
+  }
+  function open(auto){
+   if(!current)return;
+   onOpen();automatic=auto;sheet.panel.hidden=false;paint();
+   if(typeof Cockpit!=='undefined')Cockpit.motion?.page(sheet.body)
+  }
+  button.onclick=()=>open(false);
+  function update(m,signal){
+   current=m;
+   if(!m){edge=null;shown=automatic=false;sheet.close();return}
+   const now=performance.now(),sample=m.frameSeq??m.timestamp??m;
+   if(edge?.signal!==signal)edge={signal,sample,at:now};
+   if(edge.sample!==sample&&now-edge.at>=(signal?180:650)){
+    if(!signal){
+     if(automatic)sheet.close();
+     shown=automatic=false
+    }else if(!shown&&!m.context?.menuOpen&&!document.hidden){
+     // Never reopen a dismissed panel on every telemetry tick.
+     shown=true;
+     if(sheet.panel.hidden&&!host.querySelector('.util-popup:not([hidden])'))open(true)
+    }
+   }
+   if(!sheet.panel.hidden)paint()
+  }
+  return {update}
+ }
+ return {groups,inspect,tracker,mount,walkPanel}
 })();
 if(typeof module!=='undefined')module.exports=Engineering;

@@ -59,3 +59,27 @@ test('camera varies depth, projected scale and azimuth together',()=>{
  const turned=project([70,100,0],{...cam,cos:0,sin:1})
  assert.ok(turned.x<500);assert.notEqual(turned.depth,far.depth)
 })
+test('engineering terminal requires actor evidence, never a room, contract or fault',()=>{
+ const crew=require(v5+'crew-station.js')
+ const send=gauges()
+ const context={game:'IN_GAME',motion:'ON_FOOT',role:'UNSPECIFIED'}
+ const m={flags:{onFoot:true},context,location:{hierarchy:['Engineering Screen']},contract:{title:'Engineering panel'}}
+ for(const seatName of [undefined,'Engineering Room','Engineering Room Door','引擎舱','Engine Room','Engineering console passenger']){
+  context.seatName=seatName
+  assert.equal(crew.terminal(context),false)
+  assert.equal(crew.terminal(send(m).context),false)
+ }
+ for(const seatName of ['SoftLock_EngineeringScreen_Drak','引擎舱控制面板','Engineering Terminal']){
+  context.seatName=seatName
+  const result=send(m)
+  assert.equal(crew.terminal(context),true)
+  assert.equal(crew.terminal(result.context),true)
+  assert.equal(result.context.seatName,undefined)
+  assert.equal(crew.role(result),'')
+ }
+ for(const x of [{role:'PILOT'},{turret:true},{motion:'EVA'}])
+  assert.equal(crew.terminal({...context,...x}),false)
+ const seated={flags:{hasVehicle:true},ship:{name:'Drake Ironclad'},context:{...context,motion:'SEATED'}}
+ assert.equal(crew.role(seated),'engineer')
+ assert.equal(crew.role(send(seated)),'engineer')
+})

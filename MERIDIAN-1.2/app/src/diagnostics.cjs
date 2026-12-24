@@ -1,5 +1,6 @@
 // Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
+const CrewStation=require('./renderer/v5/crew-station.js');
 const FlightPower=require('./renderer/v5/flight-power.js');
 // Local-only support log. Positive selection of typed fields, never a raw object.
 const fs=require('node:fs'),path=require('node:path');
@@ -124,6 +125,7 @@ function diagnostics(profile,clock=Date.now,batched=false){
   if(batched||debug)perf.frame(m,debug,now,lag);
   if(lag>0)lag=0;
   const gear={kind:safe(x.kind),role:safe(x.role),mode:safe(x.op),locomotion:safe(x.motion),game:safe(x.game),menu:!!x.menuOpen,maker:safe(m.ship?.makerKey),
+   stationNamed:!!x.seatName,engineeringTerminal:CrewStation.terminal(x),
    landed:m.flags?.landed,vehicle:!!m.flags?.hasVehicle,shipClass:safe(m.ship?.className),system:safe(map?.system),level:safe(map?.level),quantum:safe(m.quantum?.state),
    gear:safe(x.gear),door:safe(x.door),lock:safe(x.doorLock),vtol:safe(x.vtol),coupled:m.flight?.ifcs?.coupled===true,
    standby:FlightPower.standby(m),pwr:safe(x.lamps?.pwr),thr:safe(x.lamps?.thr),radar:safe(x.lamps?.radr),qdrive:safe(x.lamps?.qdrv),missile:safe(x.lamps?.misl),buttons:(m.control?.keys||[]).map(safe).filter(Boolean).sort(),
