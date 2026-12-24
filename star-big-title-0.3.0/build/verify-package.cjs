@@ -11,7 +11,7 @@ function check(dir){
  const packed=new Set(listPackage(archive).map(v=>v.replaceAll('\\','/').replace(/^\/+/,'')))
  const expected=new Set(['build/generated/runner.json','src/update-public.pem','src/update-notes.json','src/links.json',
   'src/settings/index.html','src/settings/bundle.js','src/settings/style.css','src/settings/latitude.css','src/settings/skins.css','src/settings/signature.css','src/settings/mark.svg',
-  'src/settings/app.ico','src/settings/LICENSES.txt','src/overlay.html','src/overlay.js','src/overlay.css','src/layout.js',
+  'src/settings/app.ico','src/settings/nyx-1.webp','src/settings/LICENSES.txt','src/overlay.html','src/overlay.js','src/overlay.css','src/layout.js',
   'src/title-motion.js','src/title-face.js','src/title-themes.css','src/arrival.wav','src/cinematic-hit-04.wav','src/cinematic-04-short.wav','src/cinematic-04-long.wav','src/cinematic-classic-04-short.wav','src/cinematic-classic-04-long.wav','src/tactical-04-short.wav','src/tactical-04-long.wav','src/title-grains.js',
   'sdk/LICENSE','sdk/NOTICE'])
  for(const file of fs.readdirSync(path.join(home,'src')))if(file.endsWith('.cjs'))expected.add('src/'+file)

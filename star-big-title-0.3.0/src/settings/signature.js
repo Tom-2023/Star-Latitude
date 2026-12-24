@@ -320,6 +320,17 @@ function startup(){
    const a=el.animate(frames,{duration:ms,delay,fill:'both',easing:curve})
    records.push(a);return a
   }
+  const seed=glass?'.066':tac?'.105':'.073'
+  const sweep=tac?'6px':glass?'46%':'28px'
+  const midY=glass?42:43
+  const windowAt=(x,y,round)=>'inset('+Math.max(0,midY-y)+'% '+(50-x)+'% '+Math.max(0,100-midY-y)+'% '+(50-x)+'% round '+round+')'
+  // Reveal the surface from the drawn meridians, then let the UI take its place.
+  const r=100*Number(seed)
+  play(sky,[{clipPath:windowAt(r*.22,r*.32,sweep),opacity:0},
+   {clipPath:windowAt(r,r*1.52,sweep),opacity:1,offset:.2},
+   {clipPath:windowAt(11,19,glass?'39%':sweep),opacity:1,offset:.46},
+   {clipPath:windowAt(49,54,glass?'14%':sweep),opacity:1,offset:.87},
+   {clipPath:windowAt(50,60,'0px'),opacity:1}],mid-90,0,'cubic-bezier(.4,.08,.18,1)')
   const run=glass?830:tac?551:729
   Array.from(wires.children).forEach((path,i)=>{
    const pair=i<2,odd=i%2
@@ -336,8 +347,8 @@ function startup(){
    }
    if(i===8)play(path,[{fill:'transparent'},{fill:getComputedStyle(stage).getPropertyValue('--trace-lit').trim()}],304,750)
   })
-  play(disc,[{transform:glass?'scale(.948,.827)':'scale(.955)'},{transform:glass?'scale(.997,1.023)':'scale(1.0)',offset:.37},{transform:'none',offset:.63},{transform:'scale(1.11)'}],mid+335,0,'ease-in-out')
-  play(disc,[{opacity:1},{opacity:0}],345,mid-80,'ease-in')
+  play(disc,[{transform:glass?'scale(.36,.33)':'scale(.48)'},{transform:glass?'scale(.99,1.04)':'scale(1.0)',offset:.37},{transform:'none',offset:.63},{transform:'scale(1.11)'}],mid+335,0,'ease-in-out')
+  play(disc,[{opacity:1,scale:1},{opacity:0,scale:glass?1.64:1.23}],410,mid-92,'cubic-bezier(.35,0,.65,1)')
   play(star,[{opacity:0,transform:'translate(70px,-49px)'},{opacity:1,transform:'translate(43px,-15px)',offset:.45},{opacity:1,transform:'none'}],535,486,'cubic-bezier(.3,.65,.34,1)')
   play(grid,[{opacity:0},{opacity:tac ? .73 : glass ? .13 : .24,offset:.58},{opacity:tac ? .52 : .09}],run,105)
   if(tac)play(grid,[{transform:'rotate(-15deg)'},{transform:'rotate(0deg)'}],798,10)
@@ -345,6 +356,8 @@ function startup(){
     {opacity:1,transform:'none',letterSpacing:'.08em',offset:.38},
     {opacity:1,transform:'none',letterSpacing:'.08em',offset:.74},
     {opacity:0,transform:'translateY(-3px)',letterSpacing:'.14em'}],mid-210,430,'linear')
+  const base=css('console')
+  if(base)play(base,[{opacity:0,transform:'scale(.966)'},{opacity:0,offset:.65},{opacity:1,transform:'none'}],length,0,'linear')
   const done=play(sky,[{opacity:1},{opacity:0}],590,mid,'cubic-bezier(.6,.06,.25,1)')
   done.finished.then(()=>{if(take===turn)reset()},()=>{})
   return mid+85
@@ -355,8 +368,19 @@ export function signature(plate){
  const update=optics(plate),show=instruments(css('hero')),begin=startup()
  const adaptive=()=>{if(document.documentElement.dataset.skin==='glass')update()}
  reduce.addEventListener('change',adaptive)
+ const refreshClock=()=>{
+  const d=document.documentElement.dataset
+  if(d.skin!=='glass'||d.glassChoice!=='auto'||document.hidden)return
+  const h=new Date().getHours(),tone=(h<7||h>=19)?'graphite':'mist'
+  if(d.tone!==tone){d.tone=tone;adaptive()}
+ }
+ setInterval(refreshClock,60000)
+ document.addEventListener('visibilitychange',refreshClock)
  return {set(mode,tone,zh){
-  document.documentElement.dataset.tone=tone
+  const root=document.documentElement
+  root.dataset.glassChoice=tone
+  const hour=new Date().getHours()
+  root.dataset.tone=(tone==='graphite'||tone==='planet'||tone==='auto'&&(hour<7||hour>=19))?'graphite':'mist'
   const choice=css('sl-colors')
   choice.hidden=mode!=='glass'
   choice.setAttribute('aria-label',zh?'玻璃配色':'Glass tint')

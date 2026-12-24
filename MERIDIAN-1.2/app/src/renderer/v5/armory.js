@@ -32,7 +32,7 @@ const SLArmory=(()=>{
   };
   const profiles=()=>{q('.sa-profiles').innerHTML='<div class="sa-book"><label class="sa-code">'+l('武备预设','LOADOUT')+
     '<select data-arm-config aria-label="'+l('切换武备预设','Choose a loadout')+'">'+library.book.map(p=>opt(p.id,profileName(p),library.current().id)).join('')+'</select></label>'+
-    btn('clone',l('＋ 另存为','＋ Save as'))+btn('rename',l('管理','Manage'))+'</div>'+
+    btn('clone',l('＋ 另存为','＋ Save as'))+btn('rename',l('管理','Manage'))+(library.book.length>1||library.current().name||Object.keys(library.current().fits).length?btn('drop',l('删除','Delete'),'sa-risk'):'')+'</div>'+
     '<div class="sa-signature"><i></i><span role="status">'+esc(notice||(!library.saved?l('本机存储不可用，仅本次有效','Temporary · storage unavailable'):library.skipped?l('部分旧版挂点已变化，待复核','Check changed mounts'):l('本机自动保存','Auto-save · local')))+'</span></div>'};
   const popup=(task='')=>{
    const area=q('.sa-pop');action=task;area.hidden=!task;
@@ -41,9 +41,9 @@ const SLArmory=(()=>{
    const heading=clone?l('另存预设','Save a copy'):edit?l('管理预设','Manage loadout'):task==='drop'?l('删除预设','Remove loadout'):l('恢复出厂武备','Restore stock guns');
    area.innerHTML='<form aria-label="'+heading+'"><b>'+heading+'</b>'+
     (edit?'<label>'+l('名称','Name')+'<input data-arm-name autocomplete="off" maxlength="34" required placeholder="'+l('例如　英仙座 · 护航','e.g. Perseus · Escort')+'" value="'+(clone?'':esc(profileName(item)))+'"></label>':
-    '<p>'+esc(profileName(item))+' · '+(task==='drop'?l('删除后无法恢复','This cannot be undone'):l('仅重置这一份预设','Only this loadout will change'))+'</p>')+
-    '<small class="sa-warning" role="alert"></small><div class="sa-row">'+(task==='rename'?btn('restore',l('恢复标配','Restore stock'))+(library.book.length>1?btn('drop',l('删除','Delete'),'sa-risk'):''):'')+
-    '<i></i>'+btn('cancel',l('取消','Cancel'))+'<button type="submit" class="sa-apply">'+l('确认','Confirm')+'</button></div></form>';
+    '<p>'+esc((model.ship?.zh||model.ship?.name||model.ship?.id||'')+' · '+profileName(item))+' · '+(task==='drop'?l('删除后无法恢复，其余预设保留','Only this preset will be removed'):l('仅重置这一份预设','Only this loadout will change'))+'</p>')+
+    '<small class="sa-warning" role="alert"></small><div class="sa-row">'+(task==='rename'?btn('restore',l('恢复标配','Restore stock'))+(library.book.length>1||item.name||Object.keys(item.fits).length?btn('drop',l('删除','Delete'),'sa-risk'):''):'')+
+    '<i></i>'+btn('cancel',l('取消','Cancel'))+'<button type="submit" class="sa-apply">'+(task==='drop'?l('确认删除','Delete preset'):l('确认','Confirm'))+'</button></div></form>';
    const focus=q('input',area)||q('[data-sa=cancel]',area);
    focus.focus({preventScroll:true});focus.select?.()
   };
@@ -139,9 +139,9 @@ const SLArmory=(()=>{
   root.onsubmit=e=>{
    e.preventDefault();
    if(!action)return;
-   const ok=action==='restore'?library.reset():action==='drop'?library.drop():library.write(q('[data-arm-name]').value,action==='clone');
-   if(!ok){q('.sa-warning').textContent=l('请使用未重复的名字，最多保留 100 份。','Choose a unique name. Limit 100 loadouts.');return}
-   notice='';popup();profiles();summary();index=-1
+   const ok=action==='restore'?library.reset():action==='drop'?library.drop(true):library.write(q('[data-arm-name]').value,action==='clone');
+   if(!ok){q('.sa-warning').textContent=action==='drop'?l('存储异常或配置已改变，请重开后核对','Storage or loadout changed. Reopen to check.'):l('请使用未重复的名字，最多保留 100 份。','Choose a unique name. Limit 100 loadouts.');return}
+   notice=action==='drop'?l('已删除预设','Loadout deleted'):'';popup();profiles();summary();index=-1
   };
   root.onclick=e=>{
    const el=e.target.closest('[data-sa]');

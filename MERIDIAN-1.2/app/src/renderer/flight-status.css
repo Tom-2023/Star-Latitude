@@ -1253,3 +1253,122 @@ body>canvas.sl-facets,body>canvas.sl-scan{display:block!important}
 .cockpit .battle-data>.sl-counter-controls button:is(:active,[data-state=wait],[data-state=sent],[data-state=changed]):not([data-state=disabled]){
  color:var(--base);background:var(--ink);border-color:var(--ink)}
 .cockpit .battle-data>.sl-counter-controls button:disabled[data-state=disabled]{color:var(--soft);border-color:var(--soft);background:var(--shade);opacity:.84}
+/* 049: manufacturer-specific flight tapes. Readings, interaction bounds
+   and the critical alert plane never move when the telemetry refreshes. */
+#phone-monogram,.boot-fallback{color:var(--accent);height:100%}
+#phone-monogram svg,.boot-fallback svg{display:block;width:100%;height:100%}
+.boot-fallback:has(svg){width:100%}
+#phone-heading small,#phone-bearing{font-size:inherit;font-weight:inherit}
+
+@container (min-aspect-ratio: 6/5){
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics{gap:1.55cqw}
+}
+:where(html:not([data-instruments=simple])) .cockpit #phone-heading{display:inline-flex;align-items:baseline;gap:.55em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-bearing{font:600 1.32em/1 var(--digits);font-variant-numeric:tabular-nums;color:var(--ink)}
+:where(html:not([data-instruments=simple])) .cockpit .ticks{position:relative;isolation:isolate}
+:where(html:not([data-instruments=simple])) .cockpit .flight-tape:not([data-bearing=""]) .ticks i{display:block;position:absolute;left:var(--bearing,50%);top:0;transform:translate(-50%,-24%);width:.73em;height:.95em;background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%)}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics>div{min-width:0}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .readout{gap:.27em;width:100%;min-width:0;container-type:inline-size}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics b{--readout-max:48cqw}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics b[data-columns="4"]{--readout-max:36cqw}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics b[data-columns="5"]{--readout-max:29cqw}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics b[data-columns="6"]{--readout-max:24cqw}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics b[data-columns="7"]{--readout-max:20cqw}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-page=home],[data-page=flight]) .network b{font-size:1.37em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .fuel-pair{font-size:.89em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .meter b{font-size:1.41em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .meter i{margin-top:.25em}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=crus],[data-maker=anvl]) #phone-flight .meter i{margin-inline:.15em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .meter span{font-size:1em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics .readout span{flex:none;color:var(--label)}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics #phone-altitude-panel{padding-inline-start:.82em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight{padding-block:.7cqh}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics .readout b{font-size:min(var(--readout-max),18.6cqh)}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics #phone-speed.long{font-size:min(var(--readout-max),15.5cqh)}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics #phone-altitude{font-size:min(var(--readout-max),15.9cqh)}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics .readout span{font-size:.96em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics .metric-label{font-size:.87em}
+:where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics{gap:1.15cqw}
+@container(max-aspect-ratio:6/5){
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics .readout b{font-size:min(var(--readout-max),7.3cqh)}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics #phone-speed.long{font-size:min(var(--readout-max),6.65cqh)}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics #phone-altitude{font-size:min(var(--readout-max),6.68cqh)}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .kinematics{gap:3cqw}
+ :where(html:not([data-instruments=simple])) .cockpit .flight-tape{font-size:.76em}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight{padding-block:.2em}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .meter b{font-size:1.23em}
+ :where(html:not([data-instruments=simple])) .cockpit:is([data-page=home],[data-page=flight]) .network b{font-size:1.21em}
+}
+/* Drake: three stacked instrument slots and an actual heading pointer. */
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight{grid-template-rows:minmax(0,2.35fr) minmax(0,.77fr) auto;gap:.23em;padding-block:.28em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics{gap:.25em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics>div{min-height:0;padding:.02em .55em;grid-template-columns:35% minmax(0,1fr)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics .readout :is(b,#phone-altitude,#phone-speed.long){font-size:min(var(--readout-max),10.1cqh);letter-spacing:-.04em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .flight-tape{position:relative;color:var(--accent);padding:0 .54em 0 29%;margin-left:.7em;gap:.5em;border:1px solid var(--line);font-size:1em;background:var(--sub);min-width:0}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .flight-tape::before{content:'';position:absolute;left:-.75em;width:.23em;background:var(--accent);height:100%}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] .hdg-caption{position:absolute;left:.53em;top:50%;transform:translateY(-50%);font-size:.93em;line-height:1}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] .hdg-caption::before{content:'';display:inline-block;height:1.35em;width:.54em;vertical-align:middle;margin-right:.53em;background:repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 22%)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] .hdg-caption small{font-size:.78em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-bearing{font:600 min(2.6cqw,4.95cqh)/1 Consolas,monospace;min-width:4.2ch;text-align:right}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .sl-g-read{font-size:.93em;margin-right:.1em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .meter i{margin-top:.18em;height:.43em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .meter b{font-size:1.22em}
+@container(max-aspect-ratio:6/5){
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight{gap:.14em;padding:.2em 0 .27em}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics{gap:.15em;border-left-width:.22em}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics .readout :is(b,#phone-altitude,#phone-speed.long){font-size:min(var(--readout-max),4.65cqh)}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .kinematics .metric-label{font-size:.83em}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-flight .metric-label small{display:inline;margin-left:.43em}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=drak] #phone-bearing{font-size:min(5cqw,2.58cqh)}
+}
+/* Each profile retains its own transition phase in cockpit.motion. */
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] .kinematics>div{position:relative;border:0;padding:.34em .72em;background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 13%,transparent),transparent 94%);clip-path:polygon(0 .63em,.63em 0,100% 0,100% calc(100% - .68em),calc(100% - .68em) 100%,0 100%)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] .kinematics>div:before{content:'';position:absolute;inset:0 auto 0 0;width:.19em;background:var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] #phone-flight #phone-altitude-panel{border:none;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] #phone-flight #phone-speed{font-size:min(var(--readout-max),18.2cqh)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] .flight-tape{color:var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=aegs],[data-maker=anvl],[data-maker=espr],[data-maker=tmbl]) .flight-tape{grid-row:1;padding:.34em .45em;border-block:1px solid var(--line);color:var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=aegs] #phone-flight .kinematics{align-items:stretch}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=aegs] #phone-flight .kinematics>div{display:flex;flex-direction:column-reverse;justify-content:space-between;gap:.12em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=aegs] .metric-label{letter-spacing:.12em;text-transform:uppercase}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=anvl] .kinematics>div{padding-left:.55em;border-left:.2em solid var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=anvl] .flight-tape>.ticks{order:2}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=orig],[data-maker=krig],[data-maker=banu]) #phone-flight .kinematics>div{display:flex;flex-direction:column;align-items:center;border:0;padding:0}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] #phone-flight .flight-tape{border-radius:2em;background:linear-gradient(90deg,transparent,var(--line),transparent);padding:.4em .7em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] #phone-flight .kinematics{align-items:stretch}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] #phone-flight .readout{flex:1;align-items:baseline;margin:auto;display:flex;align-self:center;justify-content:center}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] #phone-flight .kinematics #phone-altitude{font-size:min(var(--readout-max),15.7cqh)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] .ticks i{border-radius:50%}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=crus] #phone-flight .kinematics{align-items:stretch}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=crus] #phone-flight .kinematics>div{display:flex;flex-direction:column;justify-content:space-between;border:none;border-top:2px solid var(--accent);border-radius:.94em .94em 0 0;background:linear-gradient(180deg,var(--line),transparent 90%);padding:.3em .6em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=crus] #phone-flight .flight-tape{border-radius:2em;padding:.25em .8em;background:var(--line);color:var(--ink)}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=cnou],[data-maker=tmbl],[data-maker=argo],[data-maker=grin],[data-maker=grey]) .fuel-pair{grid-row:1}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=argo],[data-maker=grin]) .metric-label{position:relative;padding-left:1.6em}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=argo],[data-maker=grin]) .metric-label::before{content:'';position:absolute;left:0;top:15%;width:1.1em;height:72%;background:repeating-linear-gradient(120deg,var(--accent) 0 .17em,transparent .17em .32em)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=argo] #phone-flight .kinematics{align-items:stretch}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=argo] .kinematics>div{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,var(--line),transparent);padding:.4em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=grin] .flight-tape{border-inline-start:.25em solid var(--accent);padding-inline:.55em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=cnou] .spd-block{border-left:.2em solid var(--accent);padding-left:.7em;background:linear-gradient(100deg,var(--line),transparent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=misc] .kinematics{align-items:stretch}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=misc] .kinematics>div{display:flex;flex-direction:column;justify-content:space-between;padding-block:.3em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=misc] .metric-label{background:linear-gradient(90deg,var(--line),transparent);padding:.2em .56em;border-top-left-radius:.55em}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=mrai] #phone-flight .flight-tape,:where(html:not([data-instruments=simple])) .cockpit[data-maker=krig] .flight-tape{grid-row:1}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=mrai] #phone-flight .kinematics{transform:skew(-5deg);margin-inline:.4em;padding:0 .56em;border-inline:.18em solid var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=tmbl] #phone-flight .kinematics>div{border-bottom:.17em solid var(--line)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=tmbl] .flight-tape{grid-row:2}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=krig] .kinematics>div{border-block-start:1px solid var(--accent)!important}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=banu] .fuel-pair{grid-row:2}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=banu] .flight-tape{border-inline:2px solid var(--accent);padding-inline:1em}
+:where(html:not([data-instruments=simple])) .cockpit:is([data-maker=xnaa],[data-maker=espr],[data-maker=vncl]) #phone-flight .kinematics>div{border-inline:none;padding:0 .48em;background:linear-gradient(110deg,var(--line),transparent);clip-path:polygon(.5em 0,100% 0,100% calc(100% - .8em),calc(100% - .8em) 100%,0 100%,0 1em)}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=xnaa] .flight-tape{flex-direction:row-reverse;grid-row:1}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=espr] #phone-flight .readout{justify-content:flex-end}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=vncl] .fuel-pair{grid-row:1}
+:where(html:not([data-instruments=simple])) .cockpit[data-maker=grey] .flight-tape{order:2;color:var(--accent);border-bottom:1px dashed var(--line)}
+@container(max-aspect-ratio:6/5){
+ :where(html:not([data-instruments=simple])) .cockpit:is([data-maker=rsi],[data-maker=crus],[data-maker=orig],[data-maker=argo],[data-maker=misc]) #phone-flight .kinematics>div{padding-block:.08em}
+ :where(html:not([data-instruments=simple])) .cockpit[data-maker=rsi] #phone-flight #phone-speed,:where(html:not([data-instruments=simple])) .cockpit[data-maker=orig] #phone-flight .kinematics #phone-altitude{font-size:min(var(--readout-max),7cqh)}
+ :where(html:not([data-instruments=simple])) .cockpit #phone-flight .flight-tape{padding-block:.08em}
+}
+@media(prefers-reduced-motion:no-preference){
+ :where(html:not([data-instruments=simple])) .cockpit .ticks i{transition:opacity .18s ease-out}
+}

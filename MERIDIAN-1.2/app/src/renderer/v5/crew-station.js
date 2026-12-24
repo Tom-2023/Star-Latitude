@@ -23,12 +23,25 @@ const CrewStation=(()=>{
   if(/(?:^|\W|_)(?:passenger|bunk|ladder|toilet|bed|co[\W_]?pilot)(?=[^a-z]|$)|乘客|床位|副驾/.test(n))return '';
   const hits=hints.filter(([,rule])=>rule.test(n));return hits.length===1?hits[0][0]:''
  }
+ // The presence of a missile rack, missile mode or payload alone is not a seat.
+ function tubeConsole(ship){
+  const names=[ship?.className,ship?.nameEn,ship?.name,ship?.nameZh].filter(Boolean);
+  for(const raw of names){
+   const n=String(raw).toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'');
+   if(/^(?:rsi|robertsspaceindustries)?(?:polaris|北极星)$/.test(n))return 'polaris';
+   if(/^(?:rsi|robertsspaceindustries)?(?:perseus|英仙座)$/.test(n))return 'perseus';
+   if(/^(?:aegs|aegis|aegisdynamics)?(?:idris|伊德里斯)m$/.test(n))return 'idrism'
+  }
+  return ''
+ }
  function role(m){
   if(!seated(m))return '';
   const x=m.context;
   if(x.op==='TURRET'||x.role==='GUNNER'||(x.turret===true&&x.role!=='PILOT'&&x.motion==='SEATED'))return 'gunner';
   if(!m.flags?.hasVehicle||!m.ship)return '';
-  return hint(x)||(x.role==='PILOT'?'pilot':'')
+  const seat=hint(x);
+  if(seat==='torpedo'&&!tubeConsole(m.ship))return '';
+  return seat||(x.role==='PILOT'?'pilot':'')
  }
  function badge(job,english=false){
   const [,label,d]=jobs[job]||jobs.pilot;
@@ -47,6 +60,6 @@ const CrewStation=(()=>{
   const label=[title,nick].filter(Boolean).join(' ');
   return en?'Welcome aboard'+(label?', '+label:''):'欢迎'+(nick?' '+nick:'')+seat+'登舰'
  }
- return {jobs,hint,role,seated,badge,welcome}
+ return {jobs,hint,role,seated,badge,welcome,tubeConsole}
 })();
 if(typeof module!=='undefined')module.exports=CrewStation;

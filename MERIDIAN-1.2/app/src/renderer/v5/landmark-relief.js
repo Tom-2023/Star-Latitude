@@ -780,7 +780,12 @@ const LandmarkRelief=(()=>{
  }
  const icons=new Map();
  function icon(key,mono=false){
-  if(!['checkmate','orbituary','ruin','people','breaker','dream','seraphim'].includes(key))return null;
+  if(key==='qvx'&&typeof SLStrikeDirector!=='undefined'&&typeof SLStrikeDirector.icon==='function'){
+   const label=key+':'+mono;
+   if(!icons.has(label))icons.set(label,SLStrikeDirector.icon(mono));
+   return icons.get(label)
+  }
+  if(!['checkmate','orbituary','ruin','people','breaker','dream','seraphim','hex','tressler','everus','baijini','kareah','jericho','gundo'].includes(key))return null;
   const tag=key+':'+mono;
   if(!icons.has(tag))icons.set(tag,build(key,mono,null,null,true));
   return icons.get(tag)

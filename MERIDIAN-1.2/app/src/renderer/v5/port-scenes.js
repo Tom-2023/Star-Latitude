@@ -27,6 +27,7 @@ const PortScenes=(()=>{
  };
  function site(name){
   if(!name||typeof name!=='string')return null;
+  if(/^(?:grim[ _-]?hex|六角湾|格里姆黑克斯)$/i.test(name))return ['hex','六角湾','Grim HEX','YELA','station','#efac68'];
   if(Object.hasOwn(aliases,name))name=aliases[name];
   if(Object.hasOwn(sites,name))return sites[name];
   if(Object.hasOwn(special,name))return special[name];
@@ -40,9 +41,9 @@ const PortScenes=(()=>{
   if(/^PYAM-/.test(q.name))k=/SUPVISR/.test(q.name)?'supervisor':/FARSTAT/.test(q.name)?'ruin':'rockbase';
   if(/^Wikelo Emporium/.test(q.name))k='emporium';
   if(/^Lazarus Transport Hub/.test(q.name))k='hub';
-  if(!['olp','onyx','seraphim','dream','orbituary','ruin','breaker','people'].includes(k)||(/^PYAM-/.test(q.name)))return null;
+  if(!['olp','onyx','seraphim','everus','baijini','tressler','dream','orbituary','ruin','breaker','people'].includes(k)||(/^PYAM-/.test(q.name)))return null;
   const station=['Station','Orbital Station','RestStop','AsteroidBase','Gateway','Comm Array'].includes(q.type)||k==='hex';
-  return [k,q.zh||q.name,q.name,(q.body||q.system).toUpperCase(),k==='olp'?'platform':k==='onyx'?'rock':station?'station':'surface',q.system==='pyro'?'#ffab66':q.system==='nyx'?'#9dddf4':'#c2eaff']
+  return [k,k==='seraphim'?'赤天使空间站':q.zh||q.name,q.name,(q.body||q.system).toUpperCase(),k==='olp'?'platform':k==='onyx'?'rock':station?'station':'surface',q.system==='pyro'?'#ffab66':q.system==='nyx'?'#9dddf4':'#c2eaff']
  }
  const tau=Math.PI*2,cl=v=>Math.max(0,Math.min(1,v)),smooth=v=>cl(v)**2*(3-2*cl(v));
  const rnd=n=>{let x=Math.sin(21.987*n+7.578)*1784.49;return x-Math.floor(x)};

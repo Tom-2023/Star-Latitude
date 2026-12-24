@@ -10,18 +10,25 @@ const { watchReplayKey } = require('./replay-key.cjs')
 
 const alertPolicy=require('./alert-policy.cjs')
 const flightWarnings=alertPolicy.driver(soundEvent)
-let alarmSettings
+let alarmSettings,alertBank,activeRoutes,desktopClip
 function soundEvent(packet){
  if(!packet||packet.live!=='stop'&&(!alarmSettings?.alertVolume||quitting||!approved))return false
- const cue={key:packet.key,volume:alarmSettings?.alertVolume||0,variant:packet.variant,...(packet.step!=null?{step:packet.step}:{}),...(packet.live?{live:packet.live,id:packet.id}:{})}
+ const volume=packet.live==='stop'?0:alertBank.adjust(packet.key,alarmSettings.alertVolume)
+ if(packet.live!=='stop'&&volume<=0)return false
+ const pcm=volume>0&&alertBank.clip(packet.key)
+ const cue={key:packet.key,volume,variant:packet.variant,...(pcm?{pcm}:{}),...(packet.step!=null?{step:packet.step}:{}),...(packet.live?{live:packet.live,id:packet.id}:{})}
  if(packet.output==='phone')return !!instruments?.alertPhone?.(cue)
  if(packet.output!=='computer'||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
+ if(pcm&&cue.live==='keep'){
+  if(desktopClip?.id===cue.id&&desktopClip.pcm===pcm)cue.pcm=true
+  else desktopClip={id:cue.id,pcm}
+ }else desktopClip=null
  win.webContents.send('flight-alert',cue)
  return true
 }
 function watchWarnings(raw){
  if(!alarmSettings?.alertVolume)return
- try{flightWarnings.tick(raw,alarmSettings.alerts)}
+ try{flightWarnings.tick(raw,activeRoutes)}
  catch{flightWarnings.clear();support.mark('warning-unavailable')}
 }
 const product = 'Star Latitude'
@@ -95,7 +102,7 @@ function state() {
 
 function windowPalette(){
   const {theme,glassTone}=suite.read()
-  if(theme==='glass')return glassTone==='graphite'?{color:'#242526',symbolColor:'#f4f4f4',height:44}:{color:'#e2f0f2',symbolColor:'#203949',height:44}
+  if(theme==='glass')return (glassTone==='graphite'||glassTone==='planet'||(glassTone==='auto'&&(new Date().getHours()<7||new Date().getHours()>=19)))?{color:'#242526',symbolColor:'#f4f4f4',height:44}:{color:'#e2f0f2',symbolColor:'#203949',height:44}
   return {color:theme==='briefing'?'#0c1419':'#09151f',symbolColor:'#dce4ed',height:44}
 }
 function refresh() {
@@ -242,6 +249,8 @@ function create() {
   prefs = preferences(dir, app.getPreferredSystemLanguages()[0] || app.getLocale())
   suite=latitude.settings(dir, app.getPreferredSystemLanguages()[0] || app.getLocale(),prefs)
   alarmSettings=suite.read()
+  alertBank=require('./alert-clips.cjs').open(dir)
+  activeRoutes=alertBank.active(alarmSettings.alerts)
   let meta
   try{meta=latitude.panelModule(app.isPackaged).companion?.()}catch{support.mark('companion-meta-unavailable')}
   androidUpdate=require('./companion-update.cjs').companionUpdate({dir,folder:bundleRoot,meta,first:suite.read().first,log:code=>support.mark(code)})
@@ -289,6 +298,7 @@ function create() {
   function applySound(volume = prefs.value.volume) {
     overlay.setVolume(prefs.value.sound ? volume / 100 : 0)
   }
+  overlay.setTitleMix(alertBank.titleMix())
   applySound()
   function handle(channel, fn) {
     ipcMain.handle(channel, (event,...args) => {
@@ -411,7 +421,22 @@ function create() {
   })
   screen.on('display-metrics-changed',()=>{if(!quitting)refresh()})
   handle('licenses',() => require('node:fs/promises').readFile(path.join(__dirname,'settings','LICENSES.txt'),'utf8'))
-  handle('preview-sound',() => overlay.previewSound())
+  handle('preview-sound',style => {
+    if(style!==undefined&&!require('./alert-clips.cjs').titleKeys.includes(style))return false
+    if(!prefs.value.sound||!alertBank.adjust(style||prefs.value.titleStyle,prefs.value.volume))return false
+    overlay.previewSound(style);return true
+  })
+  handle('alert-clips',()=>alertBank.list())
+  handle('alert-clip',(key,field,value)=>{
+    if(!approved)return false
+    const next=alertBank.change(key,field,value)
+    if(next){
+     if(require('./alert-clips.cjs').titleKeys.includes(key))overlay.setTitleMix(alertBank.titleMix())
+     activeRoutes=alertBank.active(alarmSettings.alerts)
+     if((key==='missile'||key==='qtDisconnect')&&(field==='clip'||value===0))flightWarnings.release()
+    }
+    return next
+  })
   handle('try-alert',(key,variant)=>{
    if(!approved||!alertPolicy.order.includes(key))return false
    const output=alarmSettings.alerts[key]==='phone'?'phone':'computer'
@@ -436,6 +461,7 @@ function create() {
     if(key==='alerts'||key==='alertVolume'){
       const previous=alarmSettings
       alarmSettings=suite.read()
+      activeRoutes=alertBank.active(alarmSettings.alerts)
       if(!alarmSettings.alertVolume||previous?.alerts?.missile!==alarmSettings.alerts.missile||previous?.alerts?.qtDisconnect!==alarmSettings.alerts.qtDisconnect)flightWarnings.release()
       if(!alarmSettings.alertVolume||!Object.values(alarmSettings.alerts).includes('computer'))win.webContents.send('flight-alert',null)
     }

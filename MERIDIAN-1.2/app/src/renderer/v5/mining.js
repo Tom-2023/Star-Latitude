@@ -69,7 +69,7 @@ const MinePanel=(()=>{
   calc.innerHTML='<div class="mc-logbar mc-identity"></div><div class="mc-fields">'+form('质量 MASS · kg','mass','','扫描值')+form('抗性 RES · %','res','','0–100')+form('不稳定 INST','inst','','扫描值')+sel('扫描时已生效','scan')+sel('贴片 GADGET','patch')+sel('矿头 LASER','head')+'</div><div class="mc-limit-scan"></div><div class="mc-tip"></div><details class="mc-details"><summary>对比贴片方案 / GADGETS</summary><div class="mc-chart"></div></details>';
   fit.innerHTML='<div class="mc-config"><div class="mc-plan">'+sel('配装船型　SHIP','fitShip')+'<span></span></div><div class="mc-presets">'+sel('船型预设 PRESET','id')+
    '<label>预设名称 NAME<input type="text" data-f="presetName" placeholder="输入名称" maxlength="24" autocomplete="off"></label>'+
-   '<button class="mc-copy">另存为</button><button class="mc-store">保存预设</button></div>'+
+   '<button class="mc-copy">另存为</button><button class="mc-store">保存预设</button><button class="mc-drop" type="button" disabled>删除</button></div>'+
    '<div class="mc-mounts" role="group" aria-label="矿位" hidden></div>'+sel('选择矿头 LASER','fithead')+
    '</div><div class="mc-fittings"></div><div class="mc-res-tools">'+form('扫描抗性 RES · %','simres','','0–100')+sel('扫描时已生效','simscan')+'</div><div class="mc-explain"></div><details class="mc-details"><summary>手调功率与矿头表 / SPECS</summary><div class="mc-fields">'+form('矿头满功率 W','w','')+form('矿头抗性 ±%','mod','')+form('制作功率 ±%','buff','0')+'</div><div class="mc-specs"></div></details>';
   const scanLine=el('span'),scanMounts=el('div','mc-mounts');
@@ -441,6 +441,8 @@ const MinePanel=(()=>{
    if(!team)explain.append(el('p','mc-basis',window.StarDisplay?.en?'SCMINER · Rated power at full throttle. Active modules use the checked slots only. No live beam reading.':'SCMINER · 按满档配置计算，非实测。主动附件仅计入勾选的模拟效果。'));
    specs.replaceChildren(table(['矿头 / HEAD','功率 W','抗性','槽位','绿区'],db.heads.map(([w,r,n,g],j)=>[laserNames[j],w,signed(r)+'%',n,signed(g)+'%'])));
    q('.mc-store').disabled=saving||!hull;
+   q('.mc-drop').disabled=saving||!hull||!configs.some(c=>c.id===num('id')&&(c.rev||0)===revision);
+   q('.mc-drop').textContent=loc('删除','Delete');
    q('.mc-copy').disabled=saving||!hull||!nextId||num('id')===nextId;
   }
   function area(i){
@@ -542,12 +544,13 @@ const MinePanel=(()=>{
    return preset({id,name,rev:copy?0:revision,...rig[0],simSlots,...(rig.length===3?{selected,wings:rig.slice(1),crew:team,beams}:{})})
   }
   async function sync(row=null){
-   if(saving||planned&&row&&!row.preset)return;
+   if(saving||planned&&row&&!row.preset&&!row.removePreset)return;
    const token=epoch,key='mining-demo-'+hull;
    saving=true;
    if(row?.preset)stamp=loc('正在保存预设…','Saving preset…');
+   else if(row?.removePreset)stamp=loc('正在删除预设…','Removing preset…');
    else if(row)feedback.textContent='正在记录…';
-   if(row?.preset)fit.inert=calc.inert=true;
+   if(row?.preset||row?.removePreset)fit.inert=calc.inert=true;
    render();
    try{
     let reply;
@@ -556,6 +559,12 @@ const MinePanel=(()=>{
       const next=[row.preset,...configs.filter(a=>a.id!==row.preset.id)];
       try{localStorage.setItem(key,JSON.stringify(next))}catch{throw Error('disk')}
       configs=JSON.parse(localStorage.getItem(key)||'[]').map(preset).filter(Boolean)
+     }
+     else if(row?.removePreset){
+      const items=JSON.parse(localStorage.getItem(key)||'[]').map(preset).filter(Boolean);
+      if(!items.some(c=>c.id===row.removePreset.id&&c.name===row.removePreset.name&&(c.rev||0)===row.removePreset.rev))throw Error('conflict');
+      const next=items.filter(a=>a.id!==row.removePreset.id);
+      localStorage.setItem(key,JSON.stringify(next));configs=JSON.parse(localStorage.getItem(key)).map(preset).filter(Boolean)
      }
      else if(row?.undo===rows[0]?.at&&row?.undo)rows.shift();
      else if(row){const a=record(row,locations,Date.now());if(!a)throw Error('invalid');rows.unshift(a)}
@@ -573,7 +582,13 @@ const MinePanel=(()=>{
     if(reply?.error==='conflict'){configs=reply.configs;presets(num('id'))}
     if(reply?.error||!reply?.rows)throw Error(reply?.error||'offline');
     rows=planned?[]:reply.rows;configs=reply.configs||[];
-    if(row?.preset){
+    if(row?.removePreset){
+     if(configs.some(c=>c.id===row.removePreset.id))throw Error('disk');
+     draftBank.delete(bankKey());changedGear=false;restored=false;applySaved();
+     stamp=loc('已删除 · ','Removed · ')+(row.removePreset.name||('#'+row.removePreset.id));
+     feedback.textContent=stamp;
+    }
+    else if(row?.preset){
      const p=configs.find(c=>c.id===row.preset.id);
      if(!p||JSON.stringify(preset({...p,rev:0}))!==JSON.stringify(preset({...row.preset,rev:0})))throw Error('disk');
      presets(p.id);revision=p.rev||0;input('presetName').value=p.name||'';
@@ -606,6 +621,28 @@ const MinePanel=(()=>{
   }
   q('.mc-store').onclick=()=>savePreset(false);
   q('.mc-copy').onclick=()=>savePreset(true);
+  const confirmDrop=el('dialog','mc-confirm');
+  panel.append(confirmDrop);
+  const dismissDrop=()=>{if(confirmDrop.open)confirmDrop.close()};
+  q('.mc-drop').onclick=()=>{
+   const match=configs.find(c=>c.id===num('id'));if(!match||saving||confirmDrop.open)return;
+   const token=epoch,key=hull,removePreset={id:match.id,rev:match.rev||0,name:match.name||''};
+   const name=removePreset.name||heads[match.head]||('#'+match.id);
+   const title=el('strong','',loc('删除矿头预设？','Delete this mining preset?'));
+   const target=el('p','',(planned?.zh||source||hull)+'   /   '+name);target.translate=false;
+   const detail=el('p','',loc('只删除这一份预设。其他船的配置和实采记录会保留。','Other ships, presets and mining logs will be kept.'));
+   const cancel=el('button','',loc('取消','Cancel')),apply=el('button','mc-confirm-drop',loc('确认删除','Delete preset'));
+   cancel.type=apply.type='button';cancel.onclick=dismissDrop;
+   apply.onclick=()=>{
+    if(!confirmDrop.open)return;
+    dismissDrop();
+    if(token!==epoch||key!==hull||saving||panel.hidden||page!==1||num('id')!==match.id)return;
+    void sync({hull:key,removePreset})
+   };
+   confirmDrop.replaceChildren(title,target,detail,cancel,apply);
+   confirmDrop.showModal();cancel.focus({preventScroll:true})
+  };
+  new MutationObserver(()=>{if(panel.hidden)dismissDrop()}).observe(panel,{attributes:true,attributeFilter:['hidden']});
   q('.mc-undo').onclick=()=>{if(rows.length)sync({undo:rows[0].at})};
   for(const btn of q('.mc-save').querySelectorAll('[data-result]'))btn.onclick=()=>{
    const draft={...read(),result:btn.dataset.result};
@@ -682,7 +719,7 @@ const MinePanel=(()=>{
    const target=planned?.key||live
    const ids=planned?[]:m.miningHeads||MiningCore.match(m.weapons?.list)
    if(id!==source||hull!==target){
-    rows=[];epoch++;source=id;hull=target;
+    dismissDrop();rows=[];epoch++;source=id;hull=target;
     matched=ids;changedGear=false;restored=false;configs=[];presets();pinned=false;stamp='';
     defaultHead=/prospector/i.test(id)?0:MiningCore.stationCount(hull)===3?1:/golem/i.test(id)&&!/golem[\s_]*ox/i.test(id)?12:/hy[uū]n/i.test(id)?13:2;
     showRig();

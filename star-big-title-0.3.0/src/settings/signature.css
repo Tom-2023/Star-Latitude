@@ -166,6 +166,14 @@ html[data-skin=glass] #alerts :is(.aw-desc,.aw-list){border:1px solid var(--glas
 html[data-skin=glass] #alerts .aw-list section{border:0;background:none;box-shadow:none;border-radius:0;border-bottom:1px solid var(--glass-seam)}
 html[data-skin=glass] #alerts .aw-list section:last-child{border-bottom:0}
 html[data-skin=glass] #alerts .aw-list b{color:var(--ink)}
+html[data-skin=glass] #alerts button:is([data-edit-sound],[data-import],[data-reset],[role=switch]):hover{background:var(--glass-solid);color:var(--ink)}
+html[data-skin=glass] #alerts button[role=switch][aria-checked=true] i{background:var(--glass-active)}
+html[data-skin=glass] #alerts button[role=switch] i::before{background:var(--glass-on);box-shadow:0 1px 3px #020a1625}
+html[data-skin=glass] #alerts button[role=switch][aria-checked=false] i::before{background:var(--ink)}
+html[data-skin=glass] #alerts .aw-clip small{color:var(--dim)}
+html[data-skin=glass] #feedback{background:var(--glass-solid);color:var(--ink);box-shadow:0 8px 22px #0b1c291f}
+html[data-skin=glass] #alerts button[data-edit-sound]{color:var(--teal);background:var(--glass-tint)}
+
 html[data-skin=glass] #alerts [role=group]{border:1px solid var(--glass-seam);background:transparent;border-radius:14px;overflow:hidden}
 html[data-skin=glass] #alerts button[data-route]{color:var(--ink);border-color:var(--glass-seam)}
 html[data-skin=glass] #alerts button[data-route=off][aria-pressed=true]{background:var(--glass-solid);color:var(--dim)}
@@ -272,4 +280,119 @@ html[data-skin=glass] :focus-visible{outline:2px solid var(--teal);outline-offse
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  html[data-skin=glass] .sl-glacier{display:none}
  html[data-skin=glass] :is(#rail,#hero,.scene section,.scene .aw-desc,.scene .aw-list,.scene .author,.scene .walk-stage,dialog,#rail .sl-plate){backdrop-filter:none!important;background:var(--glass-solid)!important}
+}
+
+
+/* Aperture follows the trace. The optical edge is drawn entirely by displaced light. */
+html[data-skin=glass] .sl-start{
+ --trace:#fdfefe;--trace-alt:#edf7ff;--trace-lit:white;--trace-pin:#fafcff;
+ color:#f6fcff;text-shadow:0 1px 8px #173b61a6}
+html[data-skin=glass][data-tone=graphite] .sl-start{
+ --trace:#080a0d;--trace-alt:#111315;--trace-lit:#060607;--trace-pin:#0e1115;
+ color:#131619;text-shadow:0 1px 5px #e6efff55}
+html[data-skin=glass] .sl-signal small{color:inherit;font-family:"Segoe UI Variable Text","Microsoft YaHei UI",sans-serif}
+html[data-skin=glass] .sl-start-sky{background:radial-gradient(ellipse at 49% 45%,#637f9c 0%,#879fb1 27%,#b9cfde 60%,#e5dfdc)}
+html[data-skin=glass][data-tone=graphite] .sl-start-sky{background:radial-gradient(ellipse at 50% 44%,#9b9fa6 0%,#777b83 24%,#393d42 51%,#141518 84%)}
+html[data-skin=glass] .sl-trace{filter:drop-shadow(0 2px 5px #2550714c)}
+html[data-skin=glass][data-tone=graphite] .sl-trace{filter:none}
+html[data-skin=glass][data-glass-choice=planet] body{background:#101b24}
+html[data-skin=glass][data-glass-choice=planet] .sl-glacier{display:none}
+html[data-skin=glass][data-glass-choice=planet] body:before{content:"";display:block;position:fixed;inset:-8px;pointer-events:none;z-index:-1;transform:none;opacity:1;background:linear-gradient(110deg,#030d18a8,#0c1c2944 64%,#14223729),url(nyx-1.webp) 50% 46% /cover no-repeat;filter:blur(3px);mask:none}
+html[data-skin=glass][data-glass-choice=planet]{--ice-plate:#08131b87;--ice-glow:#b8ecff31;--ice-blur:6px;--rim:inset 2px 8px 15px -14px #9ecbd673,inset -2px -9px 14px -10px #11233240,0 8px 26px -14px #0005}
+html[data-skin=glass][data-glass-choice=planet] #rail{background:#0716227d}
+html[data-skin=glass][data-glass-choice=planet] #hero{background:linear-gradient(102deg,#071522a1,#17344447)}
+html[data-skin=glass][data-glass-choice=planet] :is(h1,h2,.scene p,label,.window-bar){text-shadow:0 1px 4px #0309147d}
+html[data-skin=glass] #sl-colors button[data-tone=auto]:before{background:linear-gradient(106deg,#c8deee 50%,#454954 50%)}
+html[data-skin=glass] #sl-colors button[data-tone=planet]:before{background:radial-gradient(ellipse at 30% 26%,#bff9ee,#547faa 36%,#172738 70%)}
+html[data-skin=glass] #sl-colors button[data-tone] {box-shadow:none; font-weight:550}
+html[data-skin=glass] #sl-colors button[data-tone][aria-pressed=true]{box-shadow:0 2px 7px #0d213835}
+html[data-skin=glass] :is(#rail,#hero,.scene section){border:0}
+@media (max-height:690px){html[data-skin=glass] #sl-colors button{font-size:10.5px;min-height:19px;line-height:1.1}html[data-skin=glass] #rail .rail-bottom{gap:4px}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){html[data-skin=glass][data-glass-choice=planet] body:before{display:none}}
+
+/* Output switches · local controls. Qyin Liquid Glass 3.0.1, Qyin24, track.js
+   (MIT, see NOTICE). Keep a single button, separate press and value motion. */
+.sl-switch,html[data-skin=glass] .outputs .device-row .stop-device{display:none}
+html[data-skin=glass] .outputs .device-row .device{
+ display:grid;grid-template-columns:23px minmax(0,1fr) auto;grid-template-rows:1fr;grid-auto-rows:auto;
+ padding:5px 7px;gap:0 9px;align-items:center;line-height:1.24;border-radius:17px;position:relative;
+ color:var(--ink);transition:background .25s ease;cursor:pointer
+}
+html[data-skin=glass] .outputs .device-row .device>i{grid-column:1;grid-row:1/-1;justify-self:center;align-self:center}
+html[data-skin=glass] .outputs .device-row .device>span{grid-column:2;grid-row:1;min-width:0;font-weight:600}
+html[data-skin=glass] .outputs .device-row .device>small{grid-row:2;grid-column:2;font-size:11px;justify-self:start;margin:1px 0 0}
+html[data-skin=glass] .outputs .device-row .device>small[hidden]{display:none}
+html[data-skin=glass] .outputs .device-row .device:has(small:not([hidden])){grid-template-rows:auto auto;align-content:center}
+html[data-skin=glass] .outputs .device[role=switch] .sl-switch{
+ --travel:24px;--track:rgba(40,80,105,.155);--gloss:rgba(255,255,255,.7);
+ grid-column:3;grid-row:1/-1;align-self:center;
+ display:block;width:54px;height:30px;border-radius:99px;position:relative;pointer-events:none;
+ background-color:var(--track);background-image:linear-gradient(155deg,rgba(255,255,255,.13),transparent 68%);
+ box-shadow:inset 0 1px 4px #102b431f,inset 0 -1px 3px #edffff59,0 2px 4px #5362740a;
+ transition:background-color .32s cubic-bezier(.18,.78,.24,1)
+}
+html[data-skin=glass][data-tone=graphite] .outputs .device[role=switch] .sl-switch{--track:#a9bdce35;--gloss:#ecfbff91}
+html[data-skin=glass] .outputs .device[aria-checked=true] .sl-switch{background-color:#119a8c}
+html[data-skin=glass][data-tone=graphite] .outputs .device[aria-checked=true] .sl-switch{background-color:#1aaa9b}
+html[data-skin=glass] .outputs .device .sl-switch em{
+ position:absolute;inset:3px auto auto 3px;width:24px;height:24px;border-radius:999px;
+ background:radial-gradient(ellipse at 18% 11%,#ffffffed,transparent 57%),linear-gradient(153deg,#f6ffffdd,#dcf4f7c4 64%,#ffffffed);
+ backdrop-filter:blur(3px) saturate(1.55);box-shadow:0 1px 3px #0f2c4240,0 3px 9px #16334529,inset -2px -2px 3px var(--gloss),inset 1px 1px 2px #fff;
+ transform:translateX(0);transition:transform .43s cubic-bezier(.17,1.37,.31,1),filter .22s
+}
+html[data-skin=glass] .outputs .device[aria-checked=true] .sl-switch em{transform:translateX(var(--travel))}
+html[data-skin=glass] .outputs .device:active .sl-switch em{scale:1.19 1.045}
+html[data-skin=glass] .outputs .device[aria-busy=true] .sl-switch em{animation:sl-switch-pending 1.25s ease-in-out infinite}
+@keyframes sl-switch-pending{0%,100%{scale:1 1}50%{scale:1.21 .96;filter:brightness(1.15)}}
+@media(max-width:1020px){
+ html[data-skin=glass] .outputs .device-row .device{gap:0 5px;padding-inline:2px}
+ html[data-skin=glass] .outputs .device[role=switch] .sl-switch{scale:.9;transform-origin:right}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-skin=glass] .outputs .device .sl-switch,html[data-skin=glass] .outputs .device .sl-switch em{animation:none!important;transition:none!important;scale:1!important}
+}
+
+/* Align labels to the physical center. Keep both glyphs and carets
+   inside the straight portion of each rounded control. */
+html[data-skin=glass] #rail .rail-bottom{container-type:inline-size}
+html[data-skin=glass] #rail #bulletin{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:0;
+ width:100%;text-align:center;line-height:1.25;color:var(--ink);
+ padding-inline:26px;isolation:isolate;white-space:nowrap
+}
+html[data-skin=glass] #rail #bulletin::after{
+ position:absolute;right:13px;inset-block:0;display:grid;place-items:center;
+ font:600 14px/1 'Segoe UI Symbol','Segoe UI',sans-serif;color:var(--teal);margin:0
+}
+html[data-skin=glass] :is(#rail,#workspace,dialog) select:not([multiple]),html[data-skin=glass] select:not([multiple]){
+ appearance:none;
+ --caret-gap:13px;
+ background:
+ linear-gradient(45deg,transparent 42%,currentColor 43% 62%,transparent 63%) right calc(var(--caret-gap) + 4px) center /5px 5px no-repeat,
+ linear-gradient(-45deg,transparent 42%,currentColor 43% 62%,transparent 63%) right var(--caret-gap) center /5px 5px no-repeat,
+ var(--ice-plate);
+ padding-inline:14px 31px
+}
+html[data-skin=glass] #rail select:is(#sl-skin,#lang){
+ display:block;width:100%;line-height:1.25;box-sizing:border-box;
+ padding-inline:25px;text-align:center;text-align-last:center
+}
+html[data-skin=glass] #rail :is(#bulletin,#sl-skin,#lang){
+ font-size:clamp(12px,9.4cqi,14px);font-weight:550;min-inline-size:0
+}
+html[data-skin=glass] #rail .sl-theme-line,html[data-skin=glass] #rail [for=lang]{padding-inline:6px}
+html[data-skin=glass] #rail #sl-reveal{padding-inline:3px;gap:5px;border-radius:8px}
+html[data-skin=glass] #rail #sl-reveal:hover{color:var(--ink);background:var(--glass-tint)}
+html[data-skin=glass] #rail .release-code{text-align:center}
+html[data-skin=glass] #rail #sl-colors button{padding-inline:3px}
+html[data-skin=glass]:lang(en) #rail :is(#bulletin,#sl-skin,#lang){font-size:clamp(10.5px,7.6cqi,13px);letter-spacing:0}
+@container (max-width:148px){
+ html[data-skin=glass] #rail #bulletin{padding-inline:22px}
+ html[data-skin=glass] #rail #bulletin::after{right:10px}
+ html[data-skin=glass] #rail select:is(#sl-skin,#lang){padding-inline:21px;--caret-gap:10px}
+ html[data-skin=glass] #rail .sl-theme-line{padding-inline:3px}
+ html[data-skin=glass] #rail .sl-theme-line :is(label,button){font-size:11px}
+}
+@media (forced-colors:active){
+ html[data-skin=glass] :is(#rail,#workspace,dialog) select:not([multiple]),html[data-skin=glass] select:not([multiple]){appearance:auto;background:Canvas;padding-right:4px}
 }

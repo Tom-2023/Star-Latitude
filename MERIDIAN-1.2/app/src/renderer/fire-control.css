@@ -1,4 +1,4 @@
-/* Star Latitude · readonly turret instruments */
+/* Star Latitude · seat-specific fire control */
 .sl-fire.brand-surface{z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2.4vh;padding:max(2.4vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(2.8vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));background:radial-gradient(ellipse at 84% 43%,var(--sub),transparent 63%),linear-gradient(130deg,var(--shade),var(--base));font-size:clamp(11px,min(1.72vw,3.72vh),47px)}
 .sl-fire *{box-sizing:border-box;min-width:0;margin:0}
 .sl-fire .fc-top,.sl-fire .fc-bottom{display:flex;align-items:center;gap:1.3em}
@@ -42,3 +42,26 @@
 }
 @media(max-height:340px) and (min-aspect-ratio:5/4){.sl-fire .fc-info{gap:.2em;font-size:.92em}.sl-fire .fc-metrics{padding:.32em 0}}
 @media(prefers-reduced-motion:reduce){.sl-fire .fc-rail button{transition:none}}
+/* The seat determines the frame. Only actions returned by the game get an arrow. */
+.sl-fire .fc-stack{grid-template-rows:auto minmax(3.4em,1fr) auto;gap:.45em}
+.sl-fire :is(.fc-info,.fc-stack){min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sl-fire .fc-telemetry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3em;padding-top:.3em;border-top:1px solid var(--line)}
+.sl-fire .fc-toggle{border:1px solid var(--line);background:color-mix(in srgb,var(--accent) 5%,var(--base));color:var(--ink);text-align:left;font:inherit;padding:.26em .55em;min-height:2.65em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sl-fire .fc-toggle small,.sl-fire .fc-toggle strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.18}
+.sl-fire .fc-toggle small{color:var(--soft);font-weight:530;font-size:.76em;letter-spacing:.032em}
+.sl-fire .fc-toggle strong{font-weight:630;font-size:1.03em}
+.sl-fire .fc-toggle:disabled{opacity:1;cursor:default}
+.sl-fire .fc-toggle[data-value=on]{background:linear-gradient(108deg,color-mix(in srgb,var(--accent) 21%,var(--base)),color-mix(in srgb,var(--accent) 5%,var(--base)));color:var(--accent);box-shadow:inset .18em 0 var(--accent)}
+.sl-fire .fc-toggle[data-value=na]{color:var(--soft);background:transparent}
+.sl-fire .fc-toggle:enabled:active{background:var(--accent);color:var(--base)}
+.sl-fire[data-maker=rsi] :is(.fc-toggle,.fc-rail button){clip-path:polygon(.45em 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%,0 .45em)}
+.sl-fire[data-maker=orig] :is(.fc-toggle,.fc-rail button){border-radius:.7em}
+.sl-fire[data-maker=drak] .fc-toggle[data-value=on]{border-left:.3em solid var(--accent)}
+.sl-fire .fc-toggle[aria-busy=true]{color:var(--amber);border-color:var(--amber)}
+.sl-fire .fc-info{justify-content:flex-start;padding-block:1em}
+.sl-fire .fc-info .fc-condition{margin-top:auto}
+.sl-fire .fc-info .fc-metrics{margin-block:.32em}
+.sl-fire .fc-aux{display:flex;gap:.7em;flex-wrap:wrap;font-size:.89em;color:var(--accent);padding-top:.35em}
+.sl-fire .fc-aux span{font-variant-numeric:tabular-nums}
+.sl-fire .fc-aux small{font-weight:510;color:var(--soft)}
+@media(max-aspect-ratio:5/4){.sl-fire .fc-main{grid-template-rows:minmax(0,1.24fr) minmax(0,1fr)}.sl-fire .fc-telemetry{font-size:.91em}.sl-fire .fc-info{font-size:.9em;padding-block:.45em;gap:.24em}}

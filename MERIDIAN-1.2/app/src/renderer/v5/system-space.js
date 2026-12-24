@@ -152,6 +152,7 @@ const SystemSpace=(()=>{
    old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;
    old.getContext('2d').drawImage(canvas,0,0);started=performance.now()
   }
+  let satellites=[];
   function update(s,sel,src,style,places,gateways){
    data=s;source=src;selected=sel;maker=style;mono=maker==='drak';
    const parent=sel?.type==='Moon'?sel.body:sel?.type==='Planet'?sel.name:null;
@@ -161,18 +162,30 @@ const SystemSpace=(()=>{
    const css=getComputedStyle(root);
    const val=(key,fallback)=>css.getPropertyValue(key).trim()||fallback;
    tint=val('--accent','#86e1da');ink=val('--ink','#deeffb');faint=val('--soft','#99b2c6');
-   if(id!==stamp){backup();reset(false);stamp=id}
+   if(id!==stamp){backup();reset(false);recentBearings.clear();stamp=id}
    group=center||null;
    origin=vector(group)||[0,0,0];
    entries=(group?[...family,...(parent==='Pyro V'?[point(s.key,'Pyro IV')]:[])]:[
     ...s.sys.planets.map(p=>point(s.key,p.name)||p),...gateways]).filter(Boolean);
+   const orbitalKeys={'Everus Harbor':'everus','Baijini Point':'baijini','Port Tressler':'tressler','Seraphim Station':'seraphim','Grim HEX':'hex','Ruin Station':'ruin','Orbituary':'orbituary'};
+   const hosts=new Set([...entries,group].filter(Boolean).map(p=>p.name));
+   const icons=typeof LandmarkRelief!=='undefined'&&LandmarkRelief;
+   satellites=places.filter(p=>hosts.has(p.body)&&Object.hasOwn(orbitalKeys,p.name))
+    .map(p=>({p,stamp:icons&&icons.icon(orbitalKeys[p.name],mono)})).filter(p=>p.stamp);
+   canvas.dataset.orbitals=satellites.map(a=>a.p.name).join('|');
+   // Stations at Lagrange points and in asteroid belts have independent coordinates.
+   if(!group)for(const p of places){
+    if(!/^(?:People's Service Station |QV Breaker Station |Checkmate$|Starlight Service Station$)/.test(p.name)||!vector(p))continue;
+    if(!entries.some(b=>b.name===p.name))entries.push(p)
+   }
    const realPoint=p=>p&&point(s.key,p.name)||p;
    if(sel&&!group&&!entries.some(p=>p.name===sel.name)&&vector(sel)&&!sel.body)entries.push(sel);
    const nearest=p=>!p?null:(entries.find(e=>e.name===p.name)||entries.find(e=>e.name===p.body)||group||s.body);
    hot=nearest(sel||realPoint(source));
    entries=entries.filter(p=>vector(p)?.every(Number.isFinite)).map(p=>{
     const pos=minus(vector(p),origin);
-    return {p,pos,r:dist(pos),rho:Math.hypot(pos[0],pos[1]),gate:!!p.jump,planet:!!palettes[p.name]}
+    const stampKey=/^People's Service Station /.test(p.name)?'people':/^QV Breaker Station /.test(p.name)?'breaker':p.name==='Checkmate'?'checkmate':null;
+    return {p,pos,badge:stampKey&&icons&&icons.icon(stampKey,mono),r:dist(pos),rho:Math.hypot(pos[0],pos[1]),gate:!!p.jump,planet:!!palettes[p.name]}
    }).filter(o=>o.r>0);
    maxDist=Math.max(1,...entries.map(o=>o.r));
    canvas.dataset.scope=group?.name||s.key;
@@ -235,7 +248,37 @@ const SystemSpace=(()=>{
   function stroke(a,b,col,alpha=1,w=1){
    g.save();g.globalAlpha*=alpha;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.restore()
   }
+  // Labels are offset for legibility; planets retain the original survey coordinates.
+  // At the zoomed-out scale a station and its host can be less than a pixel apart.
+  const recentBearings=new Map();
+  function orbitalMarks(occupied,ordered,w,h,face){
+   if(!satellites.length)return;
+   const blocks=rect=>occupied.some(b=>b[0]<rect[2]&&b[1]<rect[3]&&b[2]>rect[0]&&b[3]>rect[1]);
+   for(const {p,stamp} of satellites){
+    const host=ordered.find(body=>body.p.name===p.body);
+    if(!host)continue;
+    const size=Math.max(26,Math.min(face*2.82,Math.min(w,h)*.114)),r=size/2;
+    const offset=host.rad+r+6;
+    const prior=recentBearings.get(p.name);
+    const angles=[...new Set([prior,-1.24,-1.9,-.76,-2.38,-Math.PI/2,-.29,-2.85,0,Math.PI,.66,2.48,1.57])];
+    for(const a of angles){
+     if(a==null)continue;
+     const c=Math.cos(a),s=Math.sin(a),x=host.x+c*offset,y=host.y+s*offset;
+     const box=[x-r,y-r*.58,x+r,y+r*.58];
+     if(box[0]<2||box[1]<2||box[2]>w-2||box[3]>h-2||blocks(box))continue;
+     recentBearings.set(p.name,a);occupied.push(box);
+     const radius=host.rad+4;
+     g.save();g.globalAlpha*=.42;g.lineWidth=.9;g.strokeStyle=tint;
+     g.beginPath();g.arc(host.x,host.y,radius,a-.82,a+.82);g.stroke();g.restore();
+     stroke({x:host.x+c*radius,y:host.y+s*radius},{x,y},tint,.63,.85);
+     g.drawImage(stamp,x-r,y-size*.272,size,size*.544);
+     disc(x+size*.21,y-size*.073,1.12,mono?tint:ink,.9);
+     hits.push({p,x,y,rad:r*.66,label:box});break
+    }
+   }
+  }
   function sphere(h,frameTime){
+   if(h.badge){const size=h.rad*2.72;g.drawImage(h.badge,h.x-size/2,h.y-size*.272,size,size*.544);return}
    const {x,y,rad:r,p}=h;
    const palette=palettes[p.name],star=h.center&&!group;
    const outline=mono||unsurveyed(p.name);
@@ -334,6 +377,7 @@ const SystemSpace=(()=>{
    points=entries.map(o=>({...o,...project(o.pos,cam)}));
    for(const a of points){
     a.rad=clamp((a.gate?6:group?7:/^(Crusader|Pyro V|Nyx III)$/.test(a.p.name)?11:8)*scale*mag*a.k/cam.scale,3.25,42);
+    if(a.badge)a.rad=clamp(a.rad*1.3,8,24);
     a.chosen=!!hot&&hot.name===a.p.name;
     a.here=a.p.name===(source?.body||source?.name)||a.p.name===source?.name;
    }
@@ -387,12 +431,13 @@ const SystemSpace=(()=>{
    const used=hits.map(a=>[a.x-a.rad-3,a.y-a.rad-3,a.x+a.rad+3,a.y+a.rad+3]);
    used.push([0,0,Math.min(.53*w,220),Math.min(40,h*.22)],[w-rail.offsetWidth-6,h-rail.offsetHeight-5,w,h]);
    const ordered=hits.slice().sort((a,b)=>Number(!!b.chosen)-Number(!!a.chosen)||Number(!!b.here)-Number(!!a.here)||Number(!!a.gate)-Number(!!b.gate));
+   orbitalMarks(used,ordered,w,h,face);
    g.textBaseline='middle';
    const textAlpha=g.globalAlpha;
    for(const a of ordered){
     g.globalAlpha=textAlpha*smooth(clamp((phase-((a.chosen||a.here) ? .22 : .37))/.57,0,1));
     if(a.center&&!group)continue;
-    const name=lang(a.p.zh,a.p.name)||a.p.name;
+    const name=(lang(a.p.zh,a.p.name)||a.p.name).replace(/^(?:People's Service Station|人民服务空间站) /,lang('人民站 ','PSS ')).replace(/^(?:QV Breaker Station|QV碎岩站) BRK-/,'BRK-');
     const str=a.gate&&!window.StarDisplay?.en?name.replace(/星?门(站)?$/,'')+'星门':name;
     const size=a.gate?face*.86:face;
     g.font=(a.chosen?'700 ':'540 ')+size+'px "Microsoft YaHei UI",sans-serif';

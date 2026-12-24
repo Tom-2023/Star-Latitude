@@ -27,11 +27,63 @@ const tooling={
 };
 const walks=['agree','angry','atease','attention','blah','bored','bow','burp','cheer','chicken','clap','come','cry','dance','disagree','failure','flex','flirt','gasp','gloat','greet','laugh','launch','point','rude','salute','sit','sleep','smell','taunt','threaten','wait','wave','whistle'];
 const gestures={wipe:'visor_wipe',...Object.fromEntries(walks.map(k=>[k,'emote_'+k]))};
+// Commands here can only change display or fire-pattern settings. Never shoot,
+ // target, deploy ordnance or transfer a player to another seat.
+ const gunView=require('../renderer/v5/fire-control.js').active;
+ const gunOptions={
+ "fcstagger": [
+  "staggeredFire",
+  "v_weapon_staggered_fire_on",
+  "v_weapon_staggered_fire_off"
+ ],
+ "fclight": [
+  "lightAmplification",
+  "v_light_amplification_on",
+  "v_light_amplification_off"
+ ],
+ "fcgimbal": [
+  "gimbalsLocked",
+  "v_weapon_gimbals_state_set_locked",
+  "v_weapon_gimbals_state_set_unlocked"
+ ],
+ "fclag": [
+  "useLagPips",
+  "v_weapon_pip_set_lag",
+  "v_weapon_pip_set_lead"
+ ],
+ "fcsingle": [
+  "useSinglePips",
+  "v_weapon_pip_combination_type_set_single",
+  "v_weapon_pip_combination_type_set_combined_weapon_group"
+ ],
+ "fcline": [
+  "precisionLines",
+  "v_weapon_pip_prec_line_on",
+  "v_weapon_pip_prec_line_off"
+ ],
+ "fcfade": [
+  "useFadingPips",
+  "v_weapon_pip_fade_on",
+  "v_weapon_pip_fade_off"
+ ]
+};
+ function gunMap(model,available){
+  const x=model.context,out={};
+  if(!model.flags?.hasVehicle||x.motion!=='SEATED'||x.game!=='IN_GAME'||x.menuOpen!==false||model.weapons?.available===false||model.quantum?.state==='TRAVELING')return out;
+  for(const [k,[field,on,off]] of Object.entries(gunOptions)){
+   const value=model.weapons?.[field];
+   if(typeof value!=='boolean'||k==='fclight'&&!x.turret)continue;
+   const request=value?off:on;
+   if(available.has(request))out[k]=request;
+  }
+  return out
+ }
 function commandMap(model,available){
  const x=model?.context;
  if(x?.game==='IN_GAME'&&x.menuOpen===false&&model.flags?.onFoot&&!model.flags.hasVehicle&&x.motion==='ON_FOOT'){
   return Object.fromEntries(Object.entries(gestures).filter(([,name])=>available.has(name)));
  }
+ if(gunView(model))return gunMap(model,available);
  if(!model?.flags?.hasVehicle||x?.role!=='PILOT'||x.game!=='IN_GAME'||x.menuOpen)return {};
  const moves=new Set(['DEPLOYING','RETRACTING']);
  const binary=(v,on,off)=>v===on?true:v===off?false:null;
@@ -96,7 +148,8 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   const now=clock(), ship=m.flags.hasVehicle?(m.ship?.className||m.ship?.name||''):m.flags.onFoot?'@foot':'';
   if(owner!==link.client){reset();discover(link)}
   if(ship!==shipId||now-latest>1600){awaiting=null;mark++;shipId=ship;since=now}
-  const station=ship+'|'+m.context?.op+'|'+m.context?.role;
+  const station=[ship,m.context?.op,m.context?.role,m.context?.seatName].join('|');
+  if(station!==slot)mark++;
   if(slot!==station||now-latest>1600){lastTool='';slot=station}
   if(lastTool)m.context.lastTool=lastTool;
   // A click spanning liftoff or a power transition must not turn into the opposite operation.

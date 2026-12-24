@@ -60,9 +60,11 @@ const SectorChart=(()=>{
   if(/^(levski|列夫斯基|利夫斯基)$/i.test(s))return 'levski';
   if(/seraphim|[炽赤]天使/i.test(s))return 'seraphim';
   if(/CRU[\s_-]*L1\b|ambitious dream|雄心伟梦/i.test(s))return 'ambitious';
+  if(/QV[ _-]*Extraction|QV.*(?:采掘|提取|萃取|开采)|Tactical Strike Group/i.test(s))return 'qvx';
   if(/QV Breaker|QV.*碎岩|QV.*破碎/i.test(s))return 'breaker';
   if(/orbituary|轨道讣闻|轨道讣告/i.test(s))return 'orbituary';
   if(/ruin station|废墟空间站/i.test(s))return 'ruin';
+  if(/grim[ _-]?hex|六角湾|格里姆黑克斯/i.test(s))return 'hex';
   if(/baijini|拜基尼/i.test(s))return 'baijini';
   if(/everus|埃弗勒斯|埃弗鲁斯/i.test(s))return 'everus';
   if(/tressler|特雷斯勒/i.test(s))return 'tressler';
@@ -162,11 +164,8 @@ const SectorChart=(()=>{
   const key=stationType(name);return key==='ambitious'?'dream':key
  }
  function stationArt(name){
-  const stamp=typeof LandmarkRelief!=='undefined'&&typeof document!=='undefined'&&LandmarkRelief.icon?.(stampOf(name),document.body?.dataset?.maker==='drak');
-  if(stamp){
-   if(!stamp.smallURL)stamp.smallURL=stamp.toDataURL('image/png');
-   return '<image x="-60" y="-33" width="120" height="66" href="'+stamp.smallURL+'"/>'
-  }
+  // This path is embedded in SVG under img-src self. Detailed miniatures use a canvas.
+  if(/grim[ _-]?hex|六角湾/i.test(name))return '<path fill="none" stroke="currentColor" stroke-width="3" d="M-45 -2 -27 -22 3 -26 33 -15 47 4 20 25 -12 23 -41 12Z M-23 -6h35v12h-35Z M-9 8v22 M16 -19v-12 M24 11h25"/>';
   const figure=stationDesign(name);
   if(figure)return stationSVG(figure);
   const hull=(d,opacity=1)=>'<path fill="'+ink+'" opacity="'+opacity+'" d="'+d+'"/>';
@@ -493,6 +492,8 @@ const SectorChart=(()=>{
    g.restore()
   }
   const stationName=hub?.[3]||focus.site||focus.name,design=stationDesign(stationName);
+  const mission=stampOf(stationName)==='qvx';
+  if(mission)art.dataset.overlay='mission-schematic';
   const stamp=typeof LandmarkRelief!=='undefined'&&LandmarkRelief.icon?.(stampOf(stationName),mono);
   // Convert once on a location change, never allocate paths in the frame loop.
   const outlines=design?.paths.map(([d,fill,edge,width,alpha])=>[new Path2D(d),fill,edge,width,alpha]);
@@ -546,10 +547,51 @@ const SectorChart=(()=>{
    }
    dot(0,-21,1.9,gold);g.restore()
   }
+  // A decorative mission diagram. No input, proximity data or live enemy tracks.
+  function scanner(cx,cy,r,t){
+   const cursor=t*5-Math.PI*.5;
+   orbit(cx,cy,r,r,.0,.26,[1.4,5]);
+   for(const k of [0,1,2]){
+    const a=-t+k*tau/3;
+    orbit(cx,cy,r+4,r+4,0,.58,[],a,a+.38,tint,1.3);
+    orbit(cx,cy,r+4,r+4,0,.31,[],a+.44,a+.54,tint,1.3)
+   }
+   orbit(cx,cy,r-2,r-2,0,.7,[],cursor-.66,cursor,white,1.4);
+   dot(cx+(r-2)*Math.cos(cursor),cy+(r-2)*Math.sin(cursor),1.8,white,.92)
+  }
+  function qvPatrol(t){
+   const x=129,y=98,R=81,scan=t*5-Math.PI*.5,blue=mono?'#8fcbf7':'#79c7ff',red='#ff645e';
+   scanner(x,y,R,t);
+   orbit(x,y,R-14,R-14,0,.16,[4,5]);
+   for(let i=0;i<13;i++){
+    const a=scan-i*.036;
+    g.save();g.beginPath();g.arc(x,y,R-3,a-.036,a+.002);g.lineTo(x,y);g.fillStyle=tint;g.globalAlpha=.125*(1-i/13)**2;g.fill();g.restore()
+   }
+   stroke([[x,y],[x+(R-3)*Math.cos(scan),y+(R-3)*Math.sin(scan)]],tint,.43,.92);
+   dock(x,y+1.7*Math.sin(2*t),1.61,t*2);
+   const tracks=[[3.95,61],[4.23,71],[5.76,70],[.29,65],[.66,74],[1.62,70]];
+   for(const [i,[a,d]] of tracks.entries()){
+    const b=a+.104*Math.sin(t*(2+i%2)+i),r=d+2.4*Math.sin(t*3+i);
+    const u=x+r*Math.cos(b),v=y+r*Math.sin(b);
+    const pulse=Math.exp(-3*((scan-b+tau*2)%tau));
+    dot(u,v,6+4*pulse,red,.09+.23*pulse);dot(u,v,2.25+pulse,red,.83+.17*pulse);
+    if(pulse>.12)orbit(u,v,12-7*pulse,12-7*pulse,0,pulse*.89,[],0,tau,red,1.1)
+   }
+   const sx=48+2*Math.sin(t*2),sy=114+3*Math.cos(t*2);
+   stroke([[sx-3,sy-5],[sx-21,sy-25],[6,sy-25]],blue,.8,1.15);
+   g.save();g.translate(sx,sy);g.rotate(-.32);g.strokeStyle=blue;g.fillStyle='#296cae';g.lineWidth=1.4;
+   g.beginPath();for(const [u,v] of [[15,0],[4,4],[-8,4],[-12,7],[-11,-7],[-8,-4],[4,-4]])g.lineTo(u,v);
+   g.closePath();g.fill();g.stroke();stroke([[-10,0],[8,0]],blue,1,1);g.restore();
+   g.save();g.textAlign='left';g.fillStyle=blue;g.font='600 13px "Microsoft YaHei UI",sans-serif';g.fillText(en?'IDRIS':'宁静号',7,sy-30,46);g.restore();
+   title(233,92,focus.zh,focus.name,true,19,208+extra);
+   stroke([[235,132],[395+extra,132]],tint,.36);
+   g.save();g.fillStyle=tint;g.globalAlpha=.91;g.font='600 12px "Microsoft YaHei UI",sans-serif';
+   g.fillText(en?'TSG  /  SCHEMATIC':'战术示意  /  TSG',235,151,181+extra);g.restore()
+  }
   function moonGroup(t){
    const moons=focus.moons,x=127,y=105;
    for(let j=moons.length-1;j>=0;j--)orbit(x,y,65+j*12,25+j*7,-.37,.29);
-   world(x,y,43,t);
+   world(x,y,43,t);scanner(x,y,50,t);
    for(let j=0;j<moons.length;j++){
     const a=j*2.39+t,rx=65+j*12,ry=25+j*7;
     const dx=rx*Math.cos(a),dy=ry*Math.sin(a);
@@ -579,8 +621,9 @@ const SectorChart=(()=>{
    g.setTransform(k,0,0,k,w/2-(224+extra*.19)*k+(mono?0:66*n*k),h/2-103*k);
    if(!mono)for(let i=0;i<61;i++)dot(hash(i+46)*448,hash(3*i)*202,.43+hash(i)*.48,tint,.16+.26*hash(i+73));
    if(family){moonGroup(ph);return}
+   if(deep&&mission){qvPatrol(ph);return}
    if(deep){
-    const r=76;
+    const r=76;scanner(128,104,85,ph);
     for(const a of [-1,1])orbit(128,104,r,r*.35,a*.44,.47,[6,6]);
     orbit(128,104,84,84,0,.53,[2,9]);dock(128,104,design?1.93:2.1,ph);
     title(237,104,focus.zh,focus.name,true,18,205+extra);return
@@ -588,7 +631,7 @@ const SectorChart=(()=>{
    const cx=145,cy=106,r=hub?66:71;
    const theta=-.19,station=kind==='station'||!!focus.station;
    orbit(cx,cy,136,41,theta,.56,[],Math.PI,tau);
-   world(cx,cy,r,ph);
+   world(cx,cy,r,ph);scanner(cx,cy,r+9,ph);
    orbit(cx,cy,136,41,theta,.75,[],0,Math.PI);
    const angle=ph*2+.67;
    dot(cx+133.5*Math.cos(angle)+7.74*Math.sin(angle),cy-25.7*Math.cos(angle)+40.3*Math.sin(angle),2.5,tint,.92);

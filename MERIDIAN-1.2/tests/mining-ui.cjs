@@ -232,6 +232,32 @@ const fixture={version:'5.0',at:1,heads:core.heads.map((_,i)=>[1000+10*i,-10,i==
    await page.setViewportSize({width,height});await snap('planned-'+width);
   }
   assert.deepEqual(errors,[]);assert.deepEqual(calls,[]);
+  const beforeDelete=stored();
+  const removeFit=async cancel=>{
+   await page.waitForTimeout(460);
+   await fit('.mc-drop').click();
+   await sl('.mc-confirm').waitFor();
+   if(cancel)await snap('confirm');
+   await sl(cancel?'.mc-confirm button:first-of-type':'.mc-confirm-drop').click();
+   await page.waitForTimeout(520)
+  };
+  await removeFit(true);assert.deepEqual(stored(),beforeDelete);
+  await removeFit(false);assert.equal((stored().mole||[]).some(x=>x.id===planned.id),false);
+  assert.deepEqual(stored().prospector,beforeDelete.prospector);
+  journal=miningLog(dir);await page.reload();await planner();
+  assert.notEqual(await f('presetName').inputValue(),planned.name);
+  assert.equal(await f('fitShip').inputValue(),'mole');
+  await set('fitShip','prospector');await page.waitForTimeout(490);
+  for(let j=0;j<beforeDelete.prospector.length;j++)await removeFit(false);
+  assert.equal(stored().prospector,undefined);assert(await fit('.mc-drop').isDisabled());
+  assert.equal(await f('presetName').inputValue(),'');
+  await sl('.mc-tabs [data-tool="2"]').click();
+  for(const [w,h] of [[844,390],[667,375],[1340,600],[390,844],[320,693]]){
+   await page.setViewportSize({width:w,height:h});await snap('filters-'+w);
+   const boxes=await page.locator('.mc-filters label:visible').evaluateAll(ns=>ns.map(n=>[n.scrollWidth-n.clientWidth,n.querySelector('select').getBoundingClientRect().top]));
+   if(w>h)assert.equal(new Set(boxes.map(z=>z[1])).size,1);
+   assert(boxes.every(b=>b[0]<=2),JSON.stringify([w,boxes]));
+  }
   console.log('Mining UI passed. Ships:',Object.keys(stored()),'presets:',packets.filter(x=>x.kind==='preset').length);
  }catch(e){
   if(snaps&&page)await page.screenshot({path:path.join(snaps,'mine-error.png')}).catch(()=>{});

@@ -28,6 +28,7 @@ const Cockpit=(()=>{
   return {cn,model,tag,suffix,label,shortZh:cn.replace(/^星际枪骑兵/,'枪骑兵').replace(/(F7\S+) (?:超级)?大黄蜂 /,'$1 ').replace(/^星座 /,'')||model,
     shortEn:callsign&&model.length>17?model.replace(/(?:Super )?Hornet /,''):model};
  }
+ const unmarked='<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 16V6h12m28 0h12v10M6 32v10h12m28 0h12V32M32 8l13 27-13-6-13 6z"/><path d="M32 19v8M8 24h9m30 0h9"/></svg>';
  const shipName=s=>s?.nameZh?s.nameZh+'  /  '+(s.nameEn||s.name):s?.name||'';
  const logo=k=>brands[k]?.[0]?new URL('../logos/logo-'+brands[k][0]+'.svg',base).href:'';
  const roles={
@@ -429,7 +430,7 @@ const Cockpit=(()=>{
   host.classList.add('cockpit');host.dataset.unit=desktop?'desktop':'phone';
   host.innerHTML=`<div class="instrument">
     <header class="flight-head">
-     <span class="brand-mark"><img id="phone-logo" hidden alt=""><span id="phone-monogram">M</span></span>
+     <span class="brand-mark"><img id="phone-logo" hidden alt=""><span id="phone-monogram" aria-hidden="true">${unmarked}</span></span>
      <div class="ship-ident"><strong id="phone-ship"></strong><div id="phone-ship-role"></div></div>
      <div class="mode-tag" id="phone-mode"></div>
      <div class="flight-network"><div class="network"><span>服务器 <small>FPS</small></span><b id="phone-server"></b></div>
@@ -442,7 +443,7 @@ const Cockpit=(()=>{
        <div class="spd-block"><div class="metric-label">速度 <small>VELOCITY</small></div><div class="readout"><b id="phone-speed"></b><span>m/s</span></div></div>
        <div id="phone-altitude-panel"><div class="metric-label"><span id="phone-altitude-label"></span> <small id="phone-altitude-key">AGL</small></div><div class="readout"><b id="phone-altitude"></b><span id="phone-altitude-unit"></span></div></div>
       </div>
-      <div class="flight-tape"><span class="sl-g-read" id="phone-overload"></span><div class="ticks"></div><span id="phone-heading"></span></div>
+      <div class="flight-tape"><span class="sl-g-read" id="phone-overload"></span><div class="ticks"><i aria-hidden="true"></i></div><span id="phone-heading"><span class="hdg-caption">航向 <small>HDG</small></span> <b id="phone-bearing"></b></span></div>
       <div class="fuel-pair">`+meter('h2','氢燃料','H₂')+meter('qf','量子燃料','QF')+`</div>
      </section>
      <section id="phone-quantum" hidden>
@@ -680,7 +681,7 @@ const Cockpit=(()=>{
     prevCode=k;document.body.dataset.maker=host.dataset.maker=k;
     hide('logo',!logo(k));hide('monogram',!!logo(k));
     if(logo(k))nodes.logo.src=logo(k);else nodes.logo.removeAttribute('src');
-    set('monogram',brands[k]?.[2]||'M');
+
    }
    const sys=[ship?.name,ship?.nameZh,ship?.nameEn,ship?.role,ship?.cargoScu,k,ship?.manufacturer,english()].join('|');
    if(sys!==prevShip){
@@ -700,11 +701,24 @@ const Cockpit=(()=>{
    {
     set('speed',num(f?.speedMps));
     nodes.speed.classList.toggle('long',nodes.speed.textContent.length>3);
+    // Width classes change only at digit boundaries. Never measure the DOM on a telemetry tick.
+    for(const [el,value] of [[nodes.speed,nodes.speed.textContent],[nodes.altitude,height.value]]){
+     const digits=String(value).replace('.','').length;
+     const width=digits>6?'7':digits>5?'6':digits>4?'5':digits>3?'4':'3';
+     if(el.dataset.columns!==width)el.dataset.columns=width;
+    }
     hide('altitude-panel',!ship);
     set('altitude-label',english()?'':height.key==='ALT'?'海拔':'离地高度');
     set('altitude-key',height.key);set('altitude',height.value);set('altitude-unit',height.unit);
     const heading=FlightStatus.heading(f?.heading);
-    set('heading','航向  HDG   '+heading);
+    set('bearing',heading);
+    const bearing=Number.isFinite(f?.heading)?((Math.round(f.heading)%360+360)%360)/360:null;
+    const tape=nodes.heading.parentElement;
+    const dir=bearing===null?'':(100*bearing).toFixed(2)+'%';
+    if(tape.dataset.bearing!==dir){
+     tape.dataset.bearing=dir;
+     if(dir)tape.style.setProperty('--bearing',dir);else tape.style.removeProperty('--bearing')
+    }
     FlightStatus.gIndicator(nodes.overload,f,sys);
     measure('h2',ship?m.resources?.h2:null);measure('qf',ship?m.resources?.qf:null);
    }
@@ -787,5 +801,5 @@ const Cockpit=(()=>{
   }
   return {update,feet};
  }
- return {mount,code,logo,brands,shipName,shortNames,roleInfo,industrial,motion};
+ return {mount,code,logo,brands,unmarked,shipName,shortNames,roleInfo,industrial,motion};
 })();

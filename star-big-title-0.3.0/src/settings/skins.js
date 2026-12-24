@@ -114,15 +114,15 @@ export function appearance(prefs){
  btn.onclick=()=>reveal(true)
  $('sl-colors').addEventListener('click',ev=>{
   const tone=ev.target.closest('[data-tone]')?.dataset.tone
-  if(tone&&tone!==root.dataset.tone)prefs.change('glassTone',tone)
+  if(tone&&tone!==root.dataset.glassChoice)prefs.change('glassTone',tone)
  })
  return {move,apply(next){
   const theme=['glass','briefing'].includes(next.theme)?next.theme:'orbit'
   const changed=last!==theme
   if(changed){last=theme;root.dataset.skin=theme}
   if(sel.value!==theme)sel.value=theme
-  const tone=next.glassTone==='graphite'?'graphite':'mist'
-  if(root.dataset.tone!==tone&&last==='glass'&&started&&!reduced())document.body.animate([{opacity:.93},{opacity:1}],{duration:175})
+  const tone=['graphite','planet','auto'].includes(next.glassTone)?next.glassTone:'mist'
+  if(root.dataset.glassChoice!==tone&&last==='glass'&&started&&!reduced())document.body.animate([{opacity:.93},{opacity:1}],{duration:175})
   mark.set(theme,tone,next.ui==='zh')
   btn.title=next.ui==='zh'?'重播当前风格入场动效':'Replay the current entrance'
   if(changed||(!started&&next.accepted)){const first=!started&&next.accepted;started=!!next.accepted;reveal(first)}

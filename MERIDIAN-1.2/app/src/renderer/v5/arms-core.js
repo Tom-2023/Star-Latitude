@@ -187,7 +187,29 @@ const SLArms=(()=>{
   };
   return {ref,read,update,choose,write,current,get book(){return book},get saved(){return ok},get skipped(){return skipped},
    reset(){current().fits={};return save()},
-   drop(){if(book.length<2)return false;book=book.filter(b=>b.id!==active);active=book[0].id;return save()}}
+   drop(confirmedLast=false){
+    if(book.length===1&&(!confirmedLast||(!current().name&&!Object.keys(current().fits).length)))return false;
+    const next=book.filter(b=>b.id!==active);
+    // The empty slot is a local editing canvas, not another persisted preset.
+    try{
+     const fresh=storage.getItem(key);
+     if(!fresh)return false;
+     {
+      const entry=JSON.parse(fresh);
+      if(entry.active!==active||JSON.stringify(entry.book)!==JSON.stringify(book))return false;
+     }
+     const serialized=next.length?JSON.stringify({schema:1,build:data.build,active:next[0].id,book:next}):null;
+     if(serialized===null&&storage.removeItem){
+      storage.removeItem(key);
+      if(storage.getItem(key)!=null)return false
+     }else{
+      const value=serialized||JSON.stringify({schema:1,build:data.build,book:[]});
+      storage.setItem(key,value);
+      if(storage.getItem(key)!==value)return false
+     }
+    }catch{ok=false;return false}
+    book=next.length?next:[{id:1,name:'',fits:{}}];active=book[0].id;ok=true;return true
+   }}
  }
  return {data,guns,compatible,list,tone,resolve,station,desc,decorate,open,keyFor}
 })();

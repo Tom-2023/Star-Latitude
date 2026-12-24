@@ -140,6 +140,24 @@ class MobileHost{
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
    res.end(JSON.stringify(require('./mining-reference.cjs').read()));return
   }
+  if(req.url==='/v5/strike-voice.mp3'&&this.listening&&this.accept(req)&&this.active&&req.socket.remoteAddress===this.peerIp){
+   const file=path.join(dir,'v5/strike-voice.mp3'),range=req.headers.range;
+   fs.stat(file,(error,st)=>{
+    if(error||!st.isFile()||!this.active||req.socket.remoteAddress!==this.peerIp){res.writeHead(404);res.end();return}
+    const size=st.size,r=/^bytes=(\d*)-(\d*)$/.exec(range||'');
+    const start=r?(r[1]?Number(r[1]):Math.max(0,size-Number(r[2]))):0;
+    const end=r?.[1]&&r[2]?Math.min(size-1,Number(r[2])):size-1;
+    if(range&&(!r||!Number.isSafeInteger(start)||start>end||end>=size)){
+     res.writeHead(416,{'Content-Range':'bytes */'+size});res.end();return
+    }
+    const stream=fs.createReadStream(file,{start,end});
+    res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());
+    res.writeHead(r?206:200,{'Content-Type':'audio/mpeg','Content-Length':end-start+1,'Accept-Ranges':'bytes',
+     ...r?{'Content-Range':'bytes '+start+'-'+end+'/'+size}:{},'Cache-Control':'private, no-store',
+     'Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'});
+    stream.pipe(res)
+   });return
+  }
   const asset=allowed.get(req.url);
   if(!asset||!this.listening||!this.accept(req)){res.writeHead(404,{Connection:'close'});res.end();return}
   if(asset==='v5/feed.js'&&!this.state().demo){res.writeHead(404);res.end();return}
@@ -151,7 +169,7 @@ class MobileHost{
     'Referrer-Policy':'no-referrer','Cache-Control':asset.endsWith('.ttf')?'private, max-age=3600':'no-store',
     'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY',
     'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy':"default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' ws://"+this.net.address+":"+this.port});
+    'Content-Security-Policy':"default-src 'none'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' ws://"+this.net.address+":"+this.port});
    data.pipe(res)
   })
  }
@@ -195,7 +213,7 @@ class MobileHost{
     if(!this.ticket()?.replacement){this.dismissRequest();this.pin=null}
     this.kick(4001);this.session.until=Infinity
    }else{ws.close(4003);return}
-   this.peer=ws;this.idle=true;
+   this.peer=ws;this.peerIp=ip;this.idle=true;this.clipSession=null;
    this.session.verified='';
    const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
    let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
@@ -321,13 +339,24 @@ class MobileHost{
   // An on-demand history or map response can exceed the normal telemetry backlog.
   // Drop transient frames only while this one requested snapshot drains.
   if(p.bufferedAmount>65536){
-   if(this.historyWrite===p&&type==='telemetry'&&p.bufferedAmount<524288)return;
-   p.terminate();return
+   if(this.historyWrite===p&&p.bufferedAmount<524288){
+    if(type==='telemetry')return;
+    if(type==='flight-alert'&&value?.live==='keep'&&value.id===this.clipSession)return;
+    // Keep acknowledgements, revoke and stop messages in order while draining.
+   }else{p.terminate();return}
+
+  }
+  // Send the full mono sample only on the first frame of a warning. Its
+  // lease can be refreshed every 320 ms without retransmitting a recording.
+  if(type==='flight-alert'){
+   if(value?.live==='keep'&&value.pcm&&this.clipSession===value.id)value={...value,pcm:true};
+   this.clipSession=value?.live==='keep'&&value.pcm?value.id:null
   }
   const payload=JSON.stringify([type,value]);
-  if(type==='ledger'||type==='sites'){
+  if(type==='ledger'||type==='sites'||(type==='flight-alert'&&typeof value?.pcm==='string')){
    this.historyWrite=p;
-   p.send(payload,()=>{if(this.historyWrite===p)this.historyWrite=null});
+   const write=this.lastSnapshot={};
+   p.send(payload,()=>{if(this.historyWrite===p&&this.lastSnapshot===write)this.historyWrite=null});
   }else p.send(payload)
  }
  frame(m){

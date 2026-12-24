@@ -16,7 +16,7 @@ const nav=[
  ['connect','连接与启动','Connect','CONTROL','M3 12h5l3-8 3 16 3-8h4'],
  ['titles','地点大字','Location titles','ARRIVALS','M3 7V4h18v3M12 4v16m-4 0h8'],
  ['displays','副屏与动画','Displays','INSTRUMENTS','M3 5h18v12H3zM8 21h8m-4 0v-4M6 13h3l2-5 2 6 2-3h3'],
- ['alerts','告警音效','Alert sounds','AUDIO','M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'],
+ ['alerts','音频设置','Audio settings','AUDIO','M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'],
  ['guide','功能介绍','Field guide','FIELD GUIDE','M12 6c-3-2-6-2-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'],
  ['setup','使用教程','Tutorial','FIRST STEPS','M3 4h18v16H3zM7 9h3m-3 5h3m3-5h4m-4 5h4'],
  ['credits','来源与署名','Credits','SOURCES','M5 8V4h14v16H5V8m4 0h6m-6 4h6m-6 4h3']
@@ -540,26 +540,76 @@ function editor(){
   prefs.change('titleWidth',LatitudeLayout.clamp(state.titleWidth+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1)*(e.shiftKey?5:1),20,98))
  }
 }
+// Keep a single button and keyboard target. Glass motion follows the displayed
+// state, as in Qyin24's track.js. Only the panel host can commit that state.
+let panelTask=null,outputRevision=0
+function showOutputMode(){
+ const glass=document.documentElement.dataset.skin==='glass'
+ for(const row of document.querySelectorAll('.outputs .device-row')){
+  const el=row.querySelector('.device'),status=row.querySelector('small')
+  if(!el.querySelector('.sl-switch')){
+   const track=document.createElement('b');track.className='sl-switch'
+   track.setAttribute('aria-hidden','true');track.append(document.createElement('em'));el.append(track)
+  }
+  const on=row.dataset.active==='true',busy=panelTask?.row===row
+  if(glass){
+   el.setAttribute('role','switch')
+   el.setAttribute('aria-checked',String(on))
+   el.setAttribute('aria-busy',String(busy))
+   el.setAttribute('aria-disabled',String(!!panelTask||!row.hasAttribute('data-active')))
+   status.hidden=!(row.dataset.for==='phone'&&on||row.dataset.partial==='true')
+  }else{
+   for(const k of ['role','aria-checked','aria-busy','aria-disabled'])el.removeAttribute(k)
+   status.hidden=false
+  }
+ }
+}
+function finishPanelTask(task){
+ if(!task||task!==panelTask)return
+ clearTimeout(task.timer);panelTask=null;showOutputMode()
+}
+async function performOutputSwitch(el){
+ if(panelTask||el.getAttribute('aria-disabled')==='true')return
+ const row=el.closest('.device-row'),open=row.dataset.active!=='true'
+ if(!row.hasAttribute('data-active'))return
+ const cmd=open?el.dataset.launch:row.querySelector('.stop-device').dataset.launch
+ const task={row,open};panelTask=task;outputRevision++;showOutputMode()
+ const fail=()=>{
+  if(panelTask!==task)return
+  finishPanelTask(task)
+  flash(z('设备尚未确认切换，请检查仪表或托盘。','No confirmation. Check the display or tray.'))
+  refreshOutputs()
+ }
+ task.timer=setTimeout(fail,6500)
+ try{
+  if(!(await api.panels(cmd))){fail();return}
+  if(task!==panelTask)return
+  for(const ms of [0,360,790,1490,2580,4150,5900])setTimeout(()=>{if(panelTask===task)refreshOutputs()},ms)
+ }catch{fail()}
+}
 let checking=false
 async function refreshOutputs(){
  if(checking||!state?.accepted||document.hidden)return
  checking=true
  try{
-  const report=await api.outputs()
-  if(!report)return
+  const before=outputRevision,report=await api.outputs()
+  if(!report||before!==outputRevision)return
   walkthrough?.status(report)
   showAndroidUpdate(report)
   const {right,phone,paired,link,live}=report
   for(const [key,open] of Object.entries({right,phone,dual:right&&phone})){
    const row=document.querySelector('.device-row[data-for="'+key+'"]')
    if(!row)continue
-   row.dataset.active=String(open)
+   row.dataset.active=String(!!open)
+   row.dataset.partial=String(key==='dual'&&!!phone!==!!right)
+   if(panelTask?.row===row&&panelTask.open===!!open)finishPanelTask(panelTask)
    row.querySelector('.stop-device').disabled=key==='dual'?!(phone||right):!open
    const msg=row.querySelector('small')
    const enabled=key==='phone'?(report.devices===2?z('2 台在线','2 online'):paired?z('已配对','Paired'):z('待扫码','Scan QR')):z('已开启','On')
    const content=open?enabled:(key==='dual'&&(phone||right)?z('单屏','One on'):z('已关闭','Off'))
    if(msg.textContent!==content)msg.textContent=content
   }
+  showOutputMode()
   const on=right||phone
   const needs=on&&(link==='waiting_auth'||link==='auth_error')
   const info=$('panel-link')
@@ -720,6 +770,7 @@ function init(){
   if(t){if(page!=='guide'||b.closest('#update-notes')){$('filter').value='';filter();navigate('guide')}showTopic(t)}
   if(open&&!(await api.external(open)))flash(z('链接不可用，请检查本机浏览器。','Unable to open link in browser.'))
   if(launch){
+   if(document.documentElement.dataset.skin==='glass'&&b.matches('.outputs .device-row .device')){await performOutputSwitch(b);return}
    if(launch==='configure'){navigate('connect');$(state.phase==='idle'?'secret':'action')?.focus();flash(z('首页连接一次，大字和两块仪表共用。','One connection for titles and both displays.'));return}
    if(!(await api.panels(launch)))flash(z('请使用包含仪表模块的完整安装目录。','Use the complete distribution with the Instruments folder.'))
    else{
@@ -762,6 +813,7 @@ export function present(next){
  if(state?.mode!==next.mode)selectedCard=null
  state=next;zh=state.ui==='zh'
  skins.apply(next)
+ showOutputMode()
  renderWarnings?.(state)
  $('title-side').hidden=state.titleStyle==='original';
  for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))

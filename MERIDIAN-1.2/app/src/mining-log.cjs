@@ -24,12 +24,33 @@ function miningLog(profile,clock=Date.now){
   }
   rows=rows.slice(0,300)
  }catch{}
+ function writeConfig(next,backup=false){
+  try{
+   const text=JSON.stringify(next);
+   if(Buffer.byteLength(text)>=4194304)return 'full';
+   if(backup&&fs.existsSync(presets))fs.copyFileSync(presets,presets+'.before-delete');
+   fs.writeFileSync(presets+'.tmp',text);fs.renameSync(presets+'.tmp',presets);
+   fittings=Object.assign(Object.create(null),next);return ''
+  }catch{return 'disk'}
+ }
  function log(item,hull='',db=null){
   const key=/^[a-z0-9]{1,45}$/.test(hull)?hull:'';
   const configs=key&&fittings[key]||[];
   const view=()=>({rows:rows.slice(0,100),configs:fittings[key]||[]});
   if(!item)return view();
   const now=clock();
+  if(Object.hasOwn(item,'removePreset')){
+   const spec=item.removePreset;
+   if(readFailed)return {error:'disk'};
+   if(!key||item.hull!==key||!Number.isInteger(spec?.id)||spec.id<1||spec.id>99||!Number.isSafeInteger(spec.rev)||spec.rev<0||
+      Object.keys(item).some(k=>!['plan','hull','removePreset'].includes(k)))return {error:'invalid'};
+   const existing=configs.find(a=>a.id===spec.id);
+   if(!existing||(existing.rev||0)!==spec.rev||spec.name!==(existing.name||''))return {...view(),error:'conflict'};
+   const updated={...fittings,[key]:configs.filter(c=>c.id!==spec.id)};
+   if(!updated[key].length)delete updated[key];
+   const error=writeConfig(updated,true);
+   return error?{error}:{...view(),ok:true,removed:spec.id}
+  }
   if(item.preset){
    const p=preset(item.preset);
    if(readFailed)return {error:'disk'};
@@ -39,12 +60,7 @@ function miningLog(profile,clock=Date.now){
    if((p.rev||0)!==(saved?.rev||0))return {...view(),error:'conflict'};
    p.rev=(p.rev||0)+1;
    const next={...fittings,[key]:[p,...configs.filter(a=>a.id!==p.id)].slice(0,99)};
-   try{
-    const text=JSON.stringify(next);
-    if(Buffer.byteLength(text)>=4194304)return {error:'full'};
-    fs.writeFileSync(presets+'.tmp',text);fs.renameSync(presets+'.tmp',presets);fittings=Object.assign(Object.create(null),next)
-   }
-   catch{return {error:'disk'}}
+   const error=writeConfig(next);if(error)return {error};
    return {...view(),ok:true}
   }
   if(now-last<680)return {error:'fast'};
@@ -69,13 +85,13 @@ function miningLog(profile,clock=Date.now){
   // explicit roster keys can be used, and only for reading/saving a preset.
   if(item&&Object.hasOwn(item,'plan')){
    if(typeof item.plan!=='string'||!shipKey(model.ship)||!plannedHulls().some(p=>p.key===item.plan)||
-     Object.keys(item).some(k=>!['plan','hull','preset'].includes(k)))return {error:'invalid'};
-   if(!item.preset&&Object.keys(item).length!==1)return {error:'invalid'};
-   const reply=log(item.preset?item:null,item.plan,db)
+     Object.keys(item).some(k=>!['plan','hull','preset','removePreset'].includes(k)))return {error:'invalid'};
+   if(!item.preset&&!item.removePreset&&Object.keys(item).length!==1)return {error:'invalid'};
+   const reply=log(item.preset||item.removePreset?item:null,item.plan,db)
    if(reply?.rows)reply.rows=[]
    return reply
   }
-  if(item&&!item.preset&&model.context?.op!=='MINING')return {error:'mode'};
+  if(item&&!item.preset&&!item.removePreset&&model.context?.op!=='MINING')return {error:'mode'};
   const hull=shipKey(model.ship);
   if(!hull&&model.context?.op!=='MINING')return {error:'offline'};
   return log(item,hull,db)

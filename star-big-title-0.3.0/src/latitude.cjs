@@ -32,7 +32,7 @@ function settings(dir,locale,prefs){
    if(layoutOk(l)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
   }
   if(['orbit','glass','briefing'].includes(s.theme))cfg.theme=s.theme;
-  if(['mist','graphite'].includes(s.glassTone))cfg.glassTone=s.glassTone;
+  if(['mist','graphite','auto','planet'].includes(s.glassTone))cfg.glassTone=s.glassTone;
   if(page(s.desktopPage))cfg.desktopPage=s.desktopPage;
   if(page(s.phonePage))cfg.phonePage=s.phonePage;
   cfg.alerts=audio.sanitize(s.alerts);
@@ -72,7 +72,7 @@ function settings(dir,locale,prefs){
    const greeting=normalizeWelcome(value);
    return ['off','seat','custom'].includes(value?.mode)&&(greeting.mode!=='custom'||greeting.lines.length>0)&&save({greeting})
   }
-  if(key==='glassTone')return ['mist','graphite'].includes(value)&&save({glassTone:value});
+  if(key==='glassTone')return ['mist','graphite','auto','planet'].includes(value)&&save({glassTone:value});
   if(key==='theme')return ['orbit','glass','briefing'].includes(value)&&save({theme:value});
   if(key==='titlesEnabled')return typeof value==='boolean'&&save({titlesEnabled:value});
   if(key==='entranceChoice'){

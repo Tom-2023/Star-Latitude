@@ -156,8 +156,8 @@ const FlightDeck=(()=>{
    const moving=['DEPLOYING','RETRACTING'].includes(x[key]);
    const phase=expected.has(key)||powerPending(key)||key==='door'&&[...expected.keys()].some(k=>k.startsWith('door'))||moving?'pending':(held.get(key)||0)>now&&typeof lit!=='boolean'?'sent':lit===true?'on':lit===false?'off':Object.hasOwn(states,key)?'unknown':'tap';
    if(b.dataset.state!==phase){b.dataset.state=phase;if(['on','off'].includes(phase))b.setAttribute('aria-pressed',String(phase==='on'));else b.removeAttribute('aria-pressed')}
-   if(deploy(key)||doors.has(key)||key==='coupled'){
-    const busy=String(phase==='pending');
+   if(deploy(key)||doors.has(key)||key==='coupled'||['atc','cargo','dock'].includes(key)){
+    const busy=String(phase==='pending'||phase==='sent'&&['atc','cargo','dock'].includes(key));
     if(b.getAttribute('aria-busy')!==busy)b.setAttribute('aria-busy',busy);
     if(b.dataset.hold!==String(steady))b.dataset.hold=String(steady);
    }
@@ -246,7 +246,7 @@ const FlightDeck=(()=>{
   try{
    const code=await window.monitor.press(k,m.control.token);
    if(unit!==lastShip||expected.get(k)!==request)return;
-   if(code==='OK'){request.accepted=true;if(Object.hasOwn(auxiliary,k))notice('cmd'+k,prev,true);if(!power)held.set(k,performance.now()+950);if(typeof old!=='boolean'&&!doors.has(k)&&!deploy(k)&&k!=='coupled')expected.delete(k)}
+   if(code==='OK'){request.accepted=true;if(Object.hasOwn(auxiliary,k))notice('cmd'+k,prev,true);if(!power)held.set(k,performance.now()+(['atc','cargo','dock'].includes(k)?2550:950));if(typeof old!=='boolean'&&!doors.has(k)&&!deploy(k)&&k!=='coupled')expected.delete(k)}
    else {expected.delete(k);if(doors.has(k))gateStatus='failed';notice(Object.hasOwn(words,code)?code:'UNAVAILABLE',prev,true);}
   }catch{if(expected.get(k)===request){expected.delete(k);if(doors.has(k))gateStatus='failed';notice('UNAVAILABLE',prev,true)}}finally{waiting=false;render()}
  }
@@ -325,5 +325,5 @@ const FlightDeck=(()=>{
  }
  const enabled=(m,k)=>(k!=='ready'||FlightStatus.launchKey(m)==='ready')&&!doorGuard(m,k)&&(!!demoTap||m?.control?.keys?.includes(k)===true);
  const state=(k,lit)=>movement(k)||expected.has(k)||powerPending(k)?'pending':(held.get(k)||0)>performance.now()?'sent':lit===true?'on':lit===false?'off':'unknown';
- return {connect,update,notice,guardGesture,demo:fn=>{demoTap=fn},show,press,launch,enabled,state};
+ return {connect,update,notice,guardGesture,holdStill:()=>steady,demo:fn=>{demoTap=fn},show,press,launch,enabled,state};
 })();

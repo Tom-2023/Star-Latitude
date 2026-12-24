@@ -73,7 +73,7 @@ The original licenses of these components remain in force. Individual name adapt
 
 ## 公开版范围 / Distribution
 
-本仓库未附带游戏商标图、厂商白色标志、商业音频、画面、个人日志、口令、二维码或签名私钥。发布签名公钥用于验证更新清单。默认构建生成文字标识。可从上游 MERIDIAN 源码包按校验值恢复 OFL 字体。Windows 发布包包含这些字体。Barlow、Inter、Manrope 字体各自的 OFL 文本在 [licenses](MERIDIAN-1.2/app/licenses) 中。星纬独立部分采用 [MITNC-1.0](LICENSE-Star-Latitude)，参照 [the-shop/mitnc](https://github.com/the-shop/mitnc)。边界详见 [许可索引](LICENSE)。
+源码构建不附带游戏原始厂徽包、个人日志、口令、二维码或签名私钥。发布签名公钥用于验证更新清单。默认构建生成文字标识。可从上游 MERIDIAN 源码包按校验值恢复 OFL 字体。Windows 发布包包含这些字体。Barlow、Inter、Manrope 字体各自的 OFL 文本在 [licenses](MERIDIAN-1.2/app/licenses) 中。星纬独立部分采用 [MITNC-1.0](LICENSE-Star-Latitude)，参照 [the-shop/mitnc](https://github.com/the-shop/mitnc)。边界详见 [许可索引](LICENSE)。
 
 ## 0.4.5 · Pilot 04d
 
@@ -99,4 +99,12 @@ B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.
 
 ### 尼克斯战术打击群与站点视图
 
-航线、舱门和兵力为星纬绘制的任务示意，不能代替本次合约、实地标志或实时雷达。章节依据 [任务记录](https://api.star-citizen.wiki/missions/tactical-strike-group-needed?version=4.8.1-LIVE.11952564)、[Citizen Starter Guide 的实拍及攻略](https://citizen-starter-guide.com/tactical-strike-groups-guide/)、[CCU Ladder](https://cculadder.com/guides/tactical-strike-group/) 与 [玩家实录](https://www.bilibili.com/video/BV1NJ9rBFEmN/)。各站外观参考 [Star Citizen Wiki](https://starcitizen.tools/Orbituary) 对应站点页面。图形与转场由星纬自行绘制。
+航线、舱门和兵力为星纬绘制的任务示意，不能代替本次合约、实地标志或实时雷达。章节依据 [任务记录](https://api.star-citizen.wiki/missions/tactical-strike-group-needed?version=4.8.1-LIVE.11952564)、[Citizen Starter Guide 的实拍及攻略](https://citizen-starter-guide.com/tactical-strike-groups-guide/)、[CCU Ladder](https://cculadder.com/guides/tactical-strike-group/) 与 [玩家实录](https://www.bilibili.com/video/BV1NJ9rBFEmN/)。各站外观参考 [Star Citizen Wiki](https://starcitizen.tools/Orbituary) 对应站点页面。图形与转场由星纬自行绘制。星球背景图片来源为 [RSI 旅行指南](https://robertsspaceindustries.com/en/comm-link/transmission/21475-Travelers-Guide-To-The-Galaxy-Nyx-I)。
+
+## 0.4.9 Beta 2 · 资料与界面参考
+
+- 感谢 [原子软糖At](https://www.bilibili.com/video/BV1J8QSBqEpy/) 的[玻璃效果示例](https://gitee.com/greyd097/yzrt/tree/master/)（GPL-2.0，视觉参考）和 [青音iin](https://www.bilibili.com/video/BV1bcUazkEgy/) 的 [Qyin Liquid Glass](https://github.com/Qyin24/qyin-liquid-glass/tree/cb2d2fd71c240a2d9c618d133fa09758c95f2398)（MIT，交互与动效思路）。本项目独立实现控制台，不将这两套示例当作发行依赖。
+- 可选星球背景取自 [RSI · Traveler’s Guide to the Galaxy, Nyx I](https://robertsspaceindustries.com/en/comm-link/transmission/21475-Travelers-Guide-To-The-Galaxy-Nyx-I)。Windows 包中随附经校验的原版厂标。未包含厂标的源码构建可通过 `tools/prepare.py --maker-art <MERIDIAN厂标目录>` 导入匹配的文件。相关商标及美术权利归原权利人所有。
+- 商店参考数据来自 [UEX Corp](https://uexcorp.space/) 的 [API 2.0](https://uexcorp.space/api/documentation/)。此独立玩家项目与 UEX 无隶属关系。感谢社区贡献者。报价以每条记录的时间为准，缺记录不代表不售卖。大宗商品附有记录库存时以 SCU 标示。离线重建可运行 `python tools/station-stock.py <JSON目录>`，目录中需要 terminals、vehicles_purchases_prices_all、vehicles_rentals_prices_all、commodities_prices_all、items_prices_all 五份同名 .json 快照。
+- 外部货梯单独参考[斯坦顿玩家记录](https://www.reddit.com/r/starcitizen/comments/1tt1r6u/)和[派罗 SCANZ 跑货记录](https://scanz.space/news/guides/scanz-red-wind-rep-rookie-master)。并非所有站点都已验证，普通货梯、装卸终端与外部货梯不能混用。
+- 战术打击群为玩家制作的流程示意，非实时战斗数据。使用项目创作者提供的英文录音和独立制作的应答音效。未附带游戏影片或官方音轨。

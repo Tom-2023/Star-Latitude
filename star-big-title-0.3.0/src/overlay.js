@@ -36,19 +36,42 @@ function prepareGrains() {
     const buffer = audio.createBuffer(1,pcm.length/2,24000)
     const data = buffer.getChannelData(0)
     for (let i=0; i<data.length; i++) data[i] = ((pcm.charCodeAt(i*2) | pcm.charCodeAt(i*2+1)<<8)<<16>>16) / 32768
-    bus = audio.createGain()
+    if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
     bus.gain.value = arrival.volume
-    bus.connect(audio.destination)
     grains = buffer
     if (audio.state==='suspended') audio.resume().catch(()=>{})
   } catch { grains = null }
 }
-window.titles.onVolume(volume => {
-  for (const voice of voices) voice.volume = volume
+let masterVolume=0,mix={},playingStyle=null
+function refreshVolume(){
+  const key=playingStyle||appearance.titleStyle
+  const slot=mix[key]
+  const volume=slot?.on===false?0:masterVolume*(slot?.level??100)/100
+  for (const voice of voices) voice.volume=volume
   if (!volume) stopAll()
-  else if (appearance.titleStyle==='military') prepareGrains()
-  if (bus) bus.gain.value = volume
+  else if (key==='military'&&!slot?.pcm) prepareGrains()
+  if (bus) bus.gain.value=volume
+}
+window.titles.onVolume(volume=>{masterVolume=volume;refreshVolume()})
+window.titles.onTitleMix?.(next=>{
+  if(playingStyle&&mix[playingStyle]?.pcm!==next[playingStyle]?.pcm)stopAll()
+  mix=next;refreshVolume()
 })
+function imported(pcm){
+  try{
+    audio ||= new AudioContext({latencyHint:'interactive'})
+    if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
+    bus.gain.value=arrival.volume
+    const src=atob(pcm),buffer=audio.createBuffer(1,src.length/2,16000),data=buffer.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=((src.charCodeAt(i*2)|src.charCodeAt(i*2+1)<<8)<<16>>16)/32768
+    const node=audio.createBufferSource()
+    node.buffer=buffer;node.connect(bus)
+    node.onended=()=>{hits.delete(node);node.disconnect()}
+    hits.add(node)
+    if(audio.state==='suspended')audio.resume().catch(()=>{})
+    node.start()
+  }catch{console.warn('Unable to play custom title sound')}
+}
 function playKeys() {
   const keys = [...(container.querySelectorAll?.('.brief-key') || [])]
     .filter(k=>k.textContent.trim()).map(k=>parseInt(k.style.getPropertyValue('--hit'),10))
@@ -90,22 +113,25 @@ function trigger(voice) {
     if (error.name !== 'AbortError') console.warn('Unable to play arrival sound',error.name)
   })
 }
-function playSound(preview=false) {
+function playSound(preview=false,style=appearance.titleStyle) {
   stopAll()
+  playingStyle=style
+  refreshVolume()
   if (!arrival.volume) return
+  if (mix[style]?.pcm) return imported(mix[style].pcm)
   const speed = appearance.titleTiming==='long'?'long':'short'
-  if (appearance.titleStyle==='military') {
+  if (style==='military') {
     if (preview || appearance.motionC!=='new' || !playKeys()) trigger(cues['tactical-04-'+speed])
     return
   }
-  if (appearance.titleStyle!=='cinematic') return trigger(arrival)
+  if (style!=='cinematic') return trigger(arrival)
   trigger(impact)
   {
     const stem = appearance.motionB==='new'?'cinematic':'cinematic-classic'
     trigger(cues[stem+'-04-'+speed])
   }
 }
-window.titles.onPreview(()=>playSound(true))
+window.titles.onPreview(style=>playSound(true,style))
 
 window.titles.onZoomTime((id,ms) => {
   if (active?.id !== id || !active.zoomMs) return
@@ -162,7 +188,9 @@ function layout() {
 }
 window.addEventListener('resize', layout)
 window.titles.onAppearance(value => {
+  if(appearance.titleStyle!==value.titleStyle){stopAll();playingStyle=null}
   appearance = value
+  refreshVolume()
   if (appearance.titleStyle==='military' && arrival.volume) prepareGrains()
   container.dataset.style = appearance.titleStyle
   if(active)TitleFace.apply(container,active,appearance)

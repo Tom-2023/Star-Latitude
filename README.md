@@ -1,6 +1,6 @@
 # 星纬 · Star Latitude
 
-**Pilot 04d · v0.4.8 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04d · v0.4.9 Beta 2 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -18,9 +18,9 @@
 
 [▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.8/Star-Latitude-0.4.8-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.8/Star-Latitude-0.4.8-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-**0.4.8 测试版 · 建议慎重更新**　五种席位、三维星图、货舱试装、多人采矿和三套界面。[完整说明与回退方法](docs/0.4.8-preview.zh-CN.md)。需要稳定运行可选「本次不更新」。
+**0.4.9 Beta 2（本人还没在自己电脑上进游戏实飞验收，但这版加了不少功能，值得一试）**　[新增、修复、实验功能与回退](docs/0.4.9-beta2.zh-CN.md)。需要稳定运行的朋友可以选「本次不更新」或[保留 0.4.8](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.8)。
 
 **已在用 0.4.5 至 0.4.7**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
 
@@ -41,7 +41,7 @@
 - [地点大字 B](星纬-地点大字B审阅.html) 可比较长短地名的留白与阴影。
 - [星纬-三大星系站点核对.html](星纬-三大星系站点核对.html) 可查本版地点样本和载具索引。分层图、功能舱索引与资料卡分别统计。
 
-公开包使用文字厂标、精简版地点索引、自绘示意和获许可的提示音。未分发游戏截图、厂徽、商业行情或全量第三方数据库。在「功能介绍 → 本地站点资料」可按需联网补充地点表，另可单独同步矿业资料。缺少可核对的数据时，不用模拟值代替实测值。已收录地名不代表能显示室内平面，能否弹出标题还取决于实际到站信号。
+Windows 版附带厂标、地点索引、星图示意和提示音。商店价格与库存来自 [UEX Corp](https://uexcorp.space/) 的历史记录，出发前请在游戏里确认。在「功能介绍 → 本地站点资料」可按需联网补充地点表，另可单独同步矿业资料。缺少可核对的数据时，不用模拟值代替实测值。已收录地名不代表能显示室内平面，能否弹出标题还取决于实际到站信号。
 
 ## 桌面构建
 

@@ -235,7 +235,8 @@ const Utility=(()=>{
    const quiet=!!FlightStatus.threat(m);
    if(tools.inert!==quiet){tools.inert=quiet;if(quiet)sheet.close()}
    n.service.dataset.quiet=String(quiet);
-   const here=pilot&&(airport||m?.control?.keys?.includes('atc'));
+   // Undefined as DOMTokenList.toggle's optional force inverts the class once per frame.
+   const here=pilot&&(airport||m?.control?.keys?.includes('atc')===true);
    onPad=parked;
    const command=FlightStatus.launchKey(m);
    const on=command==='power',off=command==='ready',engine=command==='engine';
@@ -277,7 +278,11 @@ const Utility=(()=>{
     b.title=k==='atc'?(en()?'Request ATC. Wait for in-game clearance.':'呼叫空管，以游戏内实际许可为准') :'';
     b.setAttribute('aria-disabled',String(!enabled));
     const phase=FlightDeck.state(k);
-    b.dataset.state=phase;b.disabled=phase==='pending'||phase==='sent';
+    if(b.dataset.state!==phase)b.dataset.state=phase;
+    const pending=phase==='pending'||phase==='sent';
+    b.disabled=pending;
+    if(b.getAttribute('aria-busy')!==String(pending))b.setAttribute('aria-busy',String(pending));
+    b.dataset.hold=String(FlightDeck.holdStill());
     put(b.firstChild,phase==='sent'?'已发送':phase==='pending'?'发送中':k==='atc'?'申请起降':k==='dock'?'申请对接':'申请装卸区');
    }
    guide.hidden=false;put(guide,en()?'GUIDE ↗':'地勤指引 ↗');

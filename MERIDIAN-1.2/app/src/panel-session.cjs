@@ -32,7 +32,7 @@ const readDisplay=()=>{
  const greeting=normalizeWelcome(settings.greeting);
  if(greeting.mode==='off'){greeting.nickname='';greeting.lines=[]}
  if(greeting.mode==='seat')greeting.lines=[];
- return {instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ return {instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto','planet'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;

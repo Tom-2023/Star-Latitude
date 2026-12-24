@@ -689,7 +689,7 @@ const ShipBoot=(()=>{
    axis.innerHTML='<svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet" fill="none" stroke="var(--accent)"><path d="'+hex+'" stroke-width=".7" class="xian-halo"/><path d="M0 79H68L98 40H132 M0 85H65L96 126H127 M400 79H332L302 40H268 M400 85H335L304 126H273" class="xian-links"/><path d="M0 82H64M336 82H400" stroke="var(--tip)" stroke-width="2.1"/></svg>';
   }else axis.textContent='';
   icon.hidden=!logo;fallback.hidden=!!logo;
-  if(logo)icon.src=logo;else{icon.removeAttribute('src');fallback.textContent=Cockpit.brands[k]?.[2]||'STAR LATITUDE'}
+  if(logo)icon.src=logo;else{icon.removeAttribute('src');fallback.innerHTML=Cockpit.unmarked}
   name.textContent=Cockpit.shipName(ship);footer.textContent=['orig','mrai'].includes(k)?name.textContent:'仪表联机  /  TELEMETRY LINK';
   const maker=Cockpit.brands[k];
   brand.textContent=[maker?.[1],ship.manufacturer||maker?.[2]].filter(Boolean).join('   /   ');

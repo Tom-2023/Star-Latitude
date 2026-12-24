@@ -1,4 +1,4 @@
-// Star Latitude · fire-control instrument. Display only. No game commands.
+// Star Latitude · fire-control instrument. Live seat settings only. No firing or targeting.
 'use strict';
 const FireControl=(()=>{
  const fold=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/\b(laser|ballistic|energy)\b/g,'').replace(/[^a-z0-9\u3400-\u9fff]/g,'');
@@ -42,12 +42,119 @@ const FireControl=(()=>{
    const row=deck('div','',metrics);labels.push(deck('small','',row));nums.push(deck('b','',row))
   }
   const powerStatus=deck('div','fc-condition',aside),link=deck('div','fc-missing',aside);
+  const defense=deck('div','fc-aux',aside);
   const foot=deck('footer','fc-bottom',box),lamp=deck('span','',foot),caption=deck('span','',foot);
   document.body.append(box);
   let sel=0,sig='',seatSig='',last=null,find;
   const en=()=>!!window.StarDisplay?.en;
   const lang=(cn,us)=>en()?us:cn;
   const text=(s,max=100)=>String(s||'').trim().slice(0,max);
+  const toggles=[
+ [
+  "fcstagger",
+  "staggeredFire",
+  "交替射击",
+  "STAGGER"
+ ],
+ [
+  "fclight",
+  "lightAmplification",
+  "微光增强",
+  "LIGHT AMP"
+ ],
+ [
+  "fcgimbal",
+  "gimbalsLocked",
+  "万向节锁定",
+  "GIMBAL LOCK"
+ ],
+ [
+  "fclag",
+  "useLagPips",
+  "预瞄方向",
+  "PIP TYPE"
+ ],
+ [
+  "fcsingle",
+  "useSinglePips",
+  "单一预瞄点",
+  "SINGLE PIP"
+ ],
+ [
+  "fcline",
+  "precisionLines",
+  "精确线",
+  "PREC. LINE"
+ ],
+ [
+  "fcfade",
+  "useFadingPips",
+  "预瞄点渐隐",
+  "PIP FADE"
+ ],
+ [
+  "fcmag",
+  "magnifiedUi",
+  "瞄准放大",
+  "MAGNIFIED"
+ ],
+ [
+  "fcconv",
+  "fallbackConvergenceDistance",
+  "备用交汇",
+  "CONV. FALLBACK"
+ ]
+];
+  const consoleBar=deck('div','fc-telemetry',main);
+  const buttons=new Map();
+  let pending=null,receipt=0,armed=null;
+  for(const [key,field]of toggles){
+   const button=deck('button','fc-toggle',consoleBar);
+   button.type='button';button.dataset.fc=key;
+   deck('small','',button);deck('strong','',button);
+   buttons.set(key,button);
+   const arm=()=>{armed={key,seat:seatSig,before:last?.weapons?.[field],stamp:last?.control?.token}};
+   button.onpointerdown=arm;
+   button.onpointercancel=()=>{armed=null};
+   button.onkeydown=e=>{if(!e.repeat&&(e.key===' '||e.key==='Enter'))arm()};
+   button.onclick=async e=>{
+    const press=armed||(!e.detail?{key,seat:seatSig,before:last?.weapons?.[field],stamp:last?.control?.token}:null);armed=null;
+    if(!press||!press.stamp||press.key!==key||!canChange(last,key)||press.seat!==seatSig||press.before!==last?.weapons?.[field]||document.hidden||pending)return;
+    const q=pending={key,field,before:press.before,until:performance.now()+3900};
+    receipt=0;showOptions();let answer;
+    try{answer=await window.monitor.press(key,press.stamp)}catch{answer='FAILED'}
+    if(pending!==q)return;
+    if(answer!=='OK'){pending=null;brief(lang('操作未执行，请在游戏内核对','No change · check in game'))}
+    showOptions()
+   }
+  }
+  function canChange(m,k){
+   return !demo&&!!m&&active(m)&&!!window.monitor?.press&&!!m.control?.token&&!m.control?.locked&&m.control?.keys?.includes(k)===true
+  }
+  function brief(msg){put(link,msg);receipt=performance.now()+2960}
+  function showOptions(){
+   if(!last||box.hidden)return;
+   const data=last.weapons?.available===false?null:last.weapons;
+   if(pending){
+    const val=data?.[pending.field];
+    if(typeof val==='boolean'&&val!==pending.before){pending=null;brief(lang('设置已回传','Update confirmed'))}
+    else if(performance.now()>pending.until){pending=null;brief(lang('未收到新状态，请核对','No confirmation'))}
+   }
+   const activeButtons=!!data&&toggles.some(([key])=>canChange(last,key));
+   if(!pending&&performance.now()>=receipt)put(link,activeButtons?lang('带箭头可调 · 其余仅显示','Arrow = adjustable · others read only'):lang('当前席位只读 · — 表示未回传','Read only · — not reported'));
+   if(pending)put(link,lang('等待设置回传…','Awaiting telemetry…'));
+   for(const [key,field,zh,us] of toggles){
+    const button=buttons.get(key),v=data?.[field],known=typeof v==='boolean',ok=known&&canChange(last,key),busy=pending?.key===key;
+    const flag=known?(key==='fclag'?(v?lang('后导','LAG'):lang('前导','LEAD')):v?lang('开','ON'):lang('关','OFF')):'—';
+    put(button.firstChild,lang(zh,us));put(button.lastChild,busy?'…':flag+(ok?' ↗':''));
+    const state=known?(v?'on':'off'):'na';
+    if(button.dataset.value!==state)button.dataset.value=state;
+    const enabled=ok&&!pending;
+    if(button.disabled===enabled)button.disabled=!enabled;
+    if(button.getAttribute('aria-busy')!==String(busy))button.setAttribute('aria-busy',String(busy));
+    if(button.getAttribute('aria-pressed')!==String(v))known?button.setAttribute('aria-pressed',String(v)):button.removeAttribute('aria-pressed')
+   }
+  }
   const label=w=>w?.name&&w.name!=='UNNAMED WEAPON'?text(w.name):lang('未识别武器','Unidentified weapon');
   const status=w=>!w?lang('无当前数据','No current data'):w.powered===false?lang('未供电','OFFLINE'):w.ready===true?lang('就绪','READY'):w.ready===false?lang('未就绪','NOT READY'):lang('未回传','UNREPORTED');
   const band=w=>w?.powered===false?'off':w?.ready===true?'ready':'wait';
@@ -64,7 +171,7 @@ const FireControl=(()=>{
    metric(2,lang('弹速 m/s','m/s'),g?.speed);
    put(powerStatus,status(w)+(w?.preset===true?lang('   /   当前编组','   /   ACTIVE GROUP'):w?.preset===false?lang('   /   组外','   /   OUT OF GROUP'):''));
    powerStatus.dataset.state=band(w);
-   put(link,lang('单炮热量和弹量未回传','Heat and ammunition not reported'));
+   showOptions();
    put(caption,lang('单炮参数来自本地武器库','Reference data')+'   /   '+SLArms.data.build)
   }
   rail.addEventListener('click',e=>{
@@ -75,6 +182,7 @@ const FireControl=(()=>{
   });
   function update(m,k,quiet){
    if(!active(m)){
+    pending=armed=null;receipt=0;
     if(!box.hidden){
      box.hidden=true;host.inert=false;rail.replaceChildren();sig=seatSig='';last=null
     }
@@ -90,19 +198,28 @@ const FireControl=(()=>{
    const {context:x,weapons}=m;
    const group=weapons?.available===false?null:weapons;
    const ws=Array.isArray(group?.list)?group.list.slice(0,96):[];
-   const seatId=[text(x.seatName),text(m.ship?.name),x.role].join('|');
-   const tag=JSON.stringify([seatId,!!x.turret,group?.groupIndex,group?.preset,group?.staggeredFire,ws,x.lamps?.wpn,x.lamps?.cool,en()]);
+   const seatId=[text(x.seatName),text(m.ship?.name),x.role,x.op].join('|');
+   if(seatSig!==seatId){pending=armed=null;receipt=0}
+   showOptions();
+   const tag=JSON.stringify([seatId,!!x.turret,group?.groupIndex,group?.preset,group?.staggeredFire,group?.countermeasures,ws,x.lamps?.wpn,x.lamps?.cool,en()]);
    if(sig===tag)return true;sig=tag;
    find??=lookup(SLArms.guns);
    const count=ws.filter(w=>w.preset===true&&w.powered!==false&&w.ready===true).length,activeCount=ws.filter(w=>w.preset===true).length;
    if(seatSig!==seatId||sel>=ws.length){sel=Math.max(0,ws.findIndex(w=>w.preset===true));rail.scrollTop=0;seatSig=seatId}
    put(source,(demo?lang('演示 · ','DEMO · '):'')+lang('炮位火控   /   FIRE CONTROL','FIRE CONTROL'));
    put(seat,text(x.seatName,80)||lang('未回传座位名','Seat not reported'));seat.title=seat.textContent;
-   put(cfgTitle,lang('编组','PRESET')+(typeof group?.staggeredFire==='boolean'?(group.staggeredFire?lang(' · 交替射击',' · STAGGER'):lang(' · 同步射击',' · SYNC')):lang(' · 交替 —',' · STAGGER —')));
+   put(cfgTitle,lang('当前编组','ACTIVE GROUP'));
    put(preset,text(group?.preset,72)||(Number.isInteger(group?.groupIndex)?'#'+(group.groupIndex+1):'—'));preset.title=preset.textContent;
    put(total,activeCount?count+' / '+activeCount:'—');
    put(readyLabel,lang('组内就绪','GROUP READY'));
-   put(listHead,lang('挂载武器   /   WEAPONS','WEAPONS')+'   ·   '+String(ws.length).padStart(2,'0'));
+   defense.replaceChildren();
+   for(const [kind,cn]of [['DECOY','干扰弹'],['NOISE','造声场']]){
+    const cells=(group?.countermeasures||[]).filter(d=>d.type===kind&&Number.isFinite(d.amount)&&d.amount>=0);
+    if(!cells.length)continue;
+    const badge=deck('span','',defense);deck('small','',badge,lang(cn,kind)+'  ');deck('b','',badge,String(cells.reduce((n,d)=>n+d.amount,0)))
+   }
+   defense.hidden=!defense.childElementCount;
+   put(listHead,lang('本席武器   /   WEAPONS','SEAT WEAPONS')+'   ·   '+String(ws.length).padStart(2,'0'));
    if(!ws.length){rail.replaceChildren();deck('p','fc-empty',rail,lang('等待当前座位的武器列表','Waiting for the seat weapon list'))}
    else{
     rail.querySelector('.fc-empty')?.remove();while(rail.childElementCount>ws.length)rail.lastElementChild.remove();

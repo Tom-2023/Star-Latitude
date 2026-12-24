@@ -2,9 +2,111 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "edition": "Pilot 04d",
   "history": [
+    {
+      "version": "0.4.9",
+      "date": "2026-12-24",
+      "changes": [
+        [
+          "change",
+          "start",
+          "【测试版 · 请慎重更新】0.4.9 Beta 2（本人还没在自己电脑上进游戏实飞验收，但这版加了不少功能，值得一试）。正在跑货、挖矿或组队的朋友，先把这趟飞完。选「本次不更新」可以跳过这次提醒。",
+          "TEST BUILD · 0.4.9 Beta 2 has not had a personal in-game flight test by the maintainer. Finish your current session first. Choose Not this time to defer."
+        ],
+        [
+          "change",
+          "updates",
+          "【回退】先备份设置。在线升级后想换回旧版，请从托盘完全退出星纬，打开原安装目录的上一级，在 Star-Latitude-backup-… 里运行 Star Latitude.exe。手动安装请解压到新目录并保留原版。程序备份不含全部个人数据，别清空用户目录。",
+          "Back up preferences first. To roll back an online update, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder. Extract manual downloads to a fresh folder. Keep the previous build and user data."
+        ],
+        [
+          "new",
+          "chart",
+          "星纬第一段任务简报来了。尼克斯的「战术打击群」加入舰队态势、三路入口、核心与护送动画，配英文旁白和中英字幕。可以先在任务地点预览。",
+          "Preview the Tactical Strike Group briefing in Nyx, with fleet movements, three approaches, a core cutaway and escort, English voice-over and bilingual captions."
+        ],
+        [
+          "new",
+          "chart",
+          "在星图里切换斯坦顿、派罗和尼克斯。行星旁常驻轨道站标记，六角湾可单独打开。50 个地点加入 UEX 商店记录，可按店名、舰船、租赁、武器、弹药、配件和商品查询。",
+          "Browse Stanton, Pyro and Nyx, with orbital station markers, a dedicated Grim HEX entry and UEX shop reports for 50 locations, including ships, rentals, weapons, ammunition, components and trade."
+        ],
+        [
+          "new",
+          "title",
+          "音频设置里可以单独开关 A、B、C、D 四款地点标题音效。可分别调整提示音音量、试听和换用本地音频。",
+          "Toggle the sounds of all four arrival styles individually. Adjust cue levels, preview them and select local audio."
+        ],
+        [
+          "change",
+          "fly",
+          "18 家厂商的增强版仪表重新分配了空间，速度、高度更醒目。起落架、舱门、门锁、耦合、垂直起降和空管申请在等回传时，按钮会跟随厂商配色轻亮。",
+          "Rebalanced enhanced layouts across 18 manufacturers. Speed and altitude are more prominent. Pending aircraft and ATC actions use a subtle manufacturer-specific pulse."
+        ],
+        [
+          "change",
+          "boot",
+          "控制台调整了液态玻璃、显示设备拨钮、公告文字和箭头间距。感谢原子软糖At（BV1J8QSBqEpy）和青音iin（BV1bcUazkEgy）分享效果与实现思路，项目及许可见 SOURCES.md。",
+          "Refined glass controls, toggles and spacing. Design references by 原子软糖At (BV1J8QSBqEpy) and 青音iin (BV1bcUazkEgy) are linked in SOURCES.md."
+        ],
+        [
+          "fix",
+          "chart",
+          "修正部分站点配图缺失、停机位提示频繁闪动，以及部分厂商标志退回字母的问题。",
+          "Fixed missing station thumbnails, flickering pad indicators and some manufacturer marks falling back to lettering."
+        ],
+        [
+          "fix",
+          "mine",
+          "采矿、武备预设支持确认后删除。调整矿区丰度筛选栏，避免中英文换行挤歪下拉框。",
+          "Delete mining and loadout presets with confirmation. Bilingual mining filters now line up."
+        ],
+        [
+          "fix",
+          "armory",
+          "按可核实的席位筛选鱼雷操作页，补充鱼雷中文名称。炮手页优先展示当前可识别的炮位和武器。",
+          "Restricted torpedo stations to supported roles, added Chinese torpedo names and prioritized the identified gun position and weapons."
+        ],
+        [
+          "change",
+          "chart",
+          "【实验】自动简报不要求先接合约。保持地点标题开启，量子结束后识别到尼克斯 QV 提取站，标题播完才尝试播放。副屏优先全屏，只有手机时在小窗播放。手动预览标题、其他 QV 站、缺失到站信号或紧急告警可能不触发。敌我标记和路线为演示。",
+          "EXPERIMENTAL · No contract is required. A recent quantum trip, a recognized Nyx QV Extraction Station arrival and completion of the enabled arrival title are needed. The secondary display takes priority. Phone-only playback stays in the map. Routes and contacts are illustrative."
+        ],
+        [
+          "change",
+          "interiors",
+          "【实验】货格、混装和超量提示按已知尺寸试算，同型参考与改装船可能有偏差。不会自动核完所有合约货量。商店价格、库存是社区历史记录，外部货梯未核实的会注明。请以现场终端为准。",
+          "EXPERIMENTAL · Cargo packing uses known dimensions, not an automatic total of all contracts. Variant layouts can differ. Shop prices and stock are historical reports. Check lifts and prices in game."
+        ],
+        [
+          "change",
+          "mine",
+          "【实验】矿头组合、配件功率、可裂质量和所需席位为估算，矿物分布可能过期。多人协同、采集模式和高度回传还需要实飞反馈。",
+          "EXPERIMENTAL · Mining power, mass and crew figures are estimates. Vein reports can age. Multicrew, extraction mode and altitude need in-game checks."
+        ],
+        [
+          "change",
+          "fly",
+          "【实验】自动切页、炮位识别和故障提示依赖游戏回传。缺字段时可能认不准席位，也无法知道全船谁在岗。按钮亮起只表示正在等结果。电源、舱门、起落架和空管许可请看游戏确认。",
+          "EXPERIMENTAL · Page, seat and fault detection depend on telemetry. Occupancy can be unknown. A pending light does not confirm power, doors, gear or ATC clearance."
+        ],
+        [
+          "change",
+          "title",
+          "【实验】手机后台、静音和系统自动播放限制可能影响提醒。部分 iPhone 的短音尾声仍需验证。简报与告警只作辅助，火警试听不代表已接入真实火警。",
+          "EXPERIMENTAL · Mobile background, mute and autoplay policies can affect cues. Short iPhone audio tails need testing. The fire preview does not imply live fire detection."
+        ],
+        [
+          "change",
+          "feedback",
+          "这周 Pro 100 的额度被咱折腾见底了，先歇三天。三天后看反馈和额度，再安排修复和新功能。碰上 Bug，告诉我开的什么船、坐哪儿、点了什么，记得把口令和个人信息打码。",
+          "The weekly Pro 100 budget is spent. Taking a three-day break, then reviewing reports and available capacity. Please include ship, seat and steps to reproduce, with private details removed."
+        ]
+      ]
+    },
     {
       "version": "0.4.8",
       "date": "2026-12-24",

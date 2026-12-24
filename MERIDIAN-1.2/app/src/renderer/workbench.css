@@ -106,11 +106,20 @@
 .ship-boot[data-maker=drak] .boot-rails{animation-duration:calc(var(--speed)*.7)}
 .mine-calc .mc-report{display:flex;flex-direction:column;justify-content:center}
 @container(max-aspect-ratio:6/5){.mine-calc .mc-chart table,.mine-calc .mc-records table{white-space:normal;line-height:1.32}.mc-page td,.mc-page th{overflow-wrap:anywhere}}
-.mc-filters{grid-template-columns:1.02fr 1.16fr 1.13fr .89fr 1.25fr}
+.mc-filters{grid-template-columns:1fr 1.02fr 1.16fr 1.05fr 1.15fr;align-items:end}
+.mine-calc .mc-filters>label{min-width:0;white-space:nowrap;line-height:1.3;font-size:clamp(.7em,1.68cqw,.94em)}
+.mine-calc .mc-filters>label>select{min-width:0;width:100%;display:block;text-overflow:ellipsis;font-size:1.05em;height:2.54em;padding-inline:.47em .2em}
+@container(max-aspect-ratio:6/5){.mine-calc .mc-filters>label{font-size:clamp(.75em,3.42cqw,1em)}}
 .mc-map table button{padding:.24em .6em;color:var(--accent)}
 @container(max-aspect-ratio:6/5){.mc-filters{grid-template-columns:1fr 1fr}.mc-filters label:first-child{grid-column:auto}.mc-filters label:last-child{grid-column:1/-1}}
 .mc-config,.mc-identity{display:grid;min-width:0;gap:.52em;grid-template-columns:minmax(0,1fr)}
-.mc-presets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;align-items:end;gap:.42em}
+.mine-calc .mc-drop,.mine-calc .mc-confirm-drop{color:var(--danger,#ff8977);border-color:currentColor;background:transparent}
+.mine-calc .mc-confirm{max-width:min(92vw,30em);max-height:85dvh;overflow:auto;margin:auto;padding:1.28em;color:var(--ink);background:var(--base);border:1px solid var(--line);font:inherit;box-shadow:0 1.2em 5em #0009;text-align:left}
+.mine-calc .mc-confirm p{margin:.75em 0;line-height:1.45;overflow-wrap:anywhere}
+.mine-calc .mc-confirm strong{font-size:1.24em}
+.mine-calc .mc-confirm button{width:48%;margin-right:2%;min-height:2.6em}
+.mine-calc .mc-confirm::backdrop{background:#01080fbd}
+.mc-presets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto auto;align-items:end;gap:.42em}
 .mc-presets button{white-space:nowrap;min-height:2.46em}
 .mine-calc .mc-presets .mc-store{color:var(--base);background:var(--accent);border-color:var(--accent);font-weight:700}
 .mc-presets input,.mc-presets select,.mc-config>label select{min-width:0;text-overflow:ellipsis}
@@ -578,23 +587,27 @@ body[data-device=mobile] #word{color:#91e4d8}
 /* Keep the aircraft's own surface, including its CRT layer, during feedback.
    Only the requested switch breathes. Never flash the whole controls panel. */
 :is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true] {
-  --sl-hold-a:color-mix(in srgb,var(--hue) 52%,#070b0f);
-  --sl-hold-b:color-mix(in srgb,var(--hue) 28%,#030508);
-  background:var(--sl-hold-a)!important;
-  color:color-mix(in srgb,var(--accent) 50%,white)!important;
-  border-color:color-mix(in srgb,var(--accent) 72%,white)!important;
-  opacity:1!important;
+  --sl-pulse-a:var(--accent,#7accea);
+  --sl-pulse-b:var(--amber,#ffc867);
+  background:color-mix(in srgb,var(--base,#08121b) 81%,var(--sl-pulse-a))!important;
+  border-color:color-mix(in srgb,var(--sl-pulse-a) 76%,var(--line))!important;
+  color:var(--ink,#e4f6ff)!important;
+  box-shadow:inset 0 -.2em 0 var(--sl-pulse-a);
+  opacity:1!important;transform:none!important;
 }
+:is(.cockpit,.control-pad)[data-maker=drak] {--sl-signal:#ff843c}
+:is(.cockpit,.control-pad)[data-maker=argo] {--sl-signal:#ffcd65}
+:is(.cockpit,.control-pad)[data-maker=cnou] {--sl-signal:#fc9449}
+:is(.cockpit,.control-pad)[data-maker=gama] {--sl-signal:#b391fc}
 :is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true] :is(b,small,strong,span){color:inherit!important}
 @media(prefers-reduced-motion:no-preference) {
   :is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true]:not([data-hold=true]){
-    animation:sl-await-echo 1.07s ease-in-out infinite!important;
-    background:linear-gradient(135deg,var(--sl-hold-a),var(--sl-hold-b))!important
+    animation:sl-await-echo 1.65s ease-in-out infinite!important;
   }
 }
 @keyframes sl-await-echo {
-  0%,100%{box-shadow:inset 0 -.16em 0 color-mix(in srgb,var(--accent) 28%,#151b22);filter:brightness(.82)}
-  54%{box-shadow:inset 0 -.24em 0 var(--accent),inset 0 0 1.5em color-mix(in srgb,var(--accent) 24%,transparent);filter:brightness(1.1)}
+  0%,100%{box-shadow:inset 0 -.23em 0 var(--sl-pulse-a),inset 0 0 0 12em color-mix(in srgb,var(--sl-pulse-a) 16%,transparent)}
+  50%{box-shadow:inset 0 -.23em 0 var(--sl-signal,var(--sl-pulse-b)),inset 0 0 0 12em color-mix(in srgb,var(--sl-signal,var(--sl-pulse-b)) 36%,transparent)}
 }
 
 
@@ -614,3 +627,18 @@ body[data-device=mobile] #word{color:#91e4d8}
 .mine-calc .mc-mounts button[data-firing][data-firing=no][aria-pressed=true]{background:var(--shade);color:var(--ink);outline:1px solid var(--accent);outline-offset:-1px}
 .mine-calc .mc-mounts button[data-firing=no] small{opacity:.78}
 .mine-calc .mc-mounts button[data-firing=yes]:not([aria-pressed=true]){box-shadow:inset 0 -2px 0 var(--accent)}
+
+
+/* Inspecting another system never writes the telemetry map. */
+.map-detail.atlas .atlas-right{grid-template-rows:auto 2.64em minmax(0,1fr)}
+.nav-galaxies{display:grid;gap:.32em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.map-detail.atlas .nav-region{position:relative;display:flex;align-items:center;justify-content:center;line-height:1.2;min-width:0;min-height:2.36em;white-space:nowrap;font-size:.91em;padding:.2em .25em;transition:color .16s,background-color .16s}
+.map-detail.atlas .nav-region[aria-pressed=true]{color:var(--base,#08121b);background:var(--accent)}
+.map-detail.atlas .nav-region[data-here=true]::after{content:"";height:.17em;width:28%;position:absolute;bottom:.19em;background:currentColor;opacity:.88}
+.atlas .nav-inspect .atlas-art canvas{width:100%;height:auto;max-height:5.35em;display:block;object-fit:contain}
+.atlas .stock-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:.38em}
+.atlas .stock-pick :is(select,input){font:inherit;font-size:.88em;color:var(--ink);background:color-mix(in srgb,var(--accent) 9%,transparent);border:1px solid var(--line);padding:.55em .32em;box-sizing:border-box;min-width:0;width:100%;border-radius:.12em}
+.atlas .stock-pick option{color:white;background:#132032}
+.atlas .stock-items .atlas-quote{grid-template-columns:minmax(0,1fr) auto}
+.atlas .stock-items .atlas-quote strong{font-size:1.06em}
+.atlas .stock-items .atlas-quote small{font-size:.81em}

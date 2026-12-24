@@ -133,7 +133,8 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
     hideAutomatic() { if (!replaying) hide() },
     setAppearance: appearance => {duration=schedule(appearance).total*1000;send('appearance',appearance)},
     setVolume: volume => send('sound-volume',volume),
-    previewSound: () => send('preview-sound'),
+    setTitleMix: mix => send('title-mix',mix),
+    previewSound: style => send('preview-sound',style),
   }
 }
 module.exports = { createOverlay }

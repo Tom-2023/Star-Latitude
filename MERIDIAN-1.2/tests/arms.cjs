@@ -82,6 +82,21 @@ test('saved copies, per barrel changes, paired guns, rename, erase and reload ar
  r.choose(2);assert.ok(r.reset());assert.equal(r.read(a,2),g);
  assert.ok(r.drop());assert.ok(!r.drop());assert.equal(r.current().name,'A舰')
 });
+test('only the confirmed UI path may delete the last named copy; stale tabs and read-only stores fail safely',()=>{
+ for(const nativeRemove of [false,true]){
+  const data=new Map(),s=memory(data);
+  if(nativeRemove)s.removeItem=k=>data.delete(k);
+  const a=A.open(main(),s);
+  assert.equal(a.drop(true),false);assert.ok(a.write('Watch',false));
+  const stale=A.open(main(),s);
+  assert.equal(a.drop(),false);assert.ok(a.drop(true));
+  assert.equal(A.open(main(),s).current().name,'');
+  assert.equal(stale.drop(true),false);assert.equal(stale.current().name,'Watch');
+  assert.ok(a.write('Second watch',false));
+  s.removeItem=()=>{};
+  assert.equal(a.drop(true),false);assert.equal(a.current().name,'Second watch')
+ }
+});
 test('tampered, invalid and unavailable storage do not prevent local inspection',()=>{
  const s=memory();s.setItem(A.keyFor('perseus'),JSON.stringify({active:4,book:[{id:4,name:'test',fits:{invalid:'xx'}}]}));
  const r=A.open(main(),s);assert.equal(r.skipped,1);

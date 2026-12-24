@@ -5,7 +5,6 @@
 from __future__ import annotations
 import argparse, json, re, sys, hashlib, zipfile
 from pathlib import Path, PurePosixPath
-from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 TITLE = ROOT / 'star-big-title-0.3.0'
@@ -70,21 +69,51 @@ def private_data(path):
     print('Restored', len(pairs), 'checked tables for personal use. Do not commit private data.')
 
 
-def marks():
-    # Neutral text identifiers. No game artwork is downloaded or copied.
-    for key, value in hashes('text-marks.json').items():
+def marks(source=None, verify=False):
+    """Use the approved v1 glyphs for both displays. Never overwrite other artwork."""
+    manifest = hashes('maker-hashes.json')
+    if set(manifest) != set(hashes('text-marks.json')):
+        raise ValueError('Incomplete maker manifest')
+    # This neutral instrument symbol is used only for a source-only checkout.
+    neutral = (b'<svg viewBox="0 0 72 60" xmlns="http://www.w3.org/2000/svg">'
+               b'<g fill="none" stroke="white" stroke-width="3">'
+               b'<path d="M6 21V8h15 M51 8h15v13 M6 39v13h15 M51 52h15V39"/>'
+               b'<path d="M21 40L36 15 51 40 36 35Z"/></g></svg>\n')
+    pairs, correct = [], 0
+    for key, expected in manifest.items():
         if not re.fullmatch('[a-z0-9-]+', key):
-            raise ValueError('Unexpected text mark key')
-        markup = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 64">'
-                  '<text x="70" y="45" text-anchor="middle" fill="#fff" '
-                  'font-family="Arial,sans-serif" font-size="37" font-weight="bold">'
-                  + escape(value) + '</text></svg>\n')
-        for directory in (RENDER/'logos', TITLE/'src/data'):
-            dest = checked_dest(directory/('logo-'+key+'.svg'))
-            dest.parent.mkdir(exist_ok=True, parents=True)
-            if not dest.exists():
-                dest.write_text(markup, encoding='utf8')
-    (PANEL/'assets').mkdir(exist_ok=True)
+            raise ValueError('Unexpected maker key')
+        filename = 'logo-'+key+'.svg'
+        paths = [checked_dest(root/filename) for root in (RENDER/'logos', TITLE/'src/data')]
+        def valid(path):
+            return path.is_file() and not path.is_symlink() and path.stat().st_size <= 100000 and hashlib.sha256(path.read_bytes()).hexdigest() == expected
+        if verify:
+            if not all(map(valid, paths)):
+                raise ValueError('Missing or incorrect maker artwork: '+key)
+            continue
+        if source is not None:
+            origin = source/filename
+            if not valid(origin):
+                raise ValueError('Unverified or missing source artwork: '+filename)
+        else:
+            origin = next((p for p in paths if valid(p)), None)
+        if origin:
+            correct += 1
+        raw = origin.read_bytes() if origin else neutral
+        for dest in paths:
+            if dest.exists():
+                previous = dest.read_bytes()
+                if previous == raw:
+                    continue
+                if previous != neutral and not (b'<text x="70"' in previous and b'font-family="Arial,sans-serif"' in previous and len(previous)<300):
+                    raise ValueError('Keep custom mark, review before replacing: '+filename)
+            pairs.append((dest,raw))
+    if not verify:
+        install_assets(pairs)
+        (PANEL/'assets').mkdir(exist_ok=True)
+        print('Matched original maker pairs:',correct,'/',len(manifest))
+    else:
+        print('Verified maker artwork in both displays:',len(manifest))
 
 
 def electron(path):
@@ -117,6 +146,8 @@ if __name__ == '__main__':
     parser.add_argument('--panel-zip', type=Path, help='Optional upstream MERIDIAN 1.2 source archive')
     parser.add_argument('--electron-zip', type=Path, help='Optional official Electron Windows x64 archive after npm ci')
     parser.add_argument('--personal-reference', type=Path, help='Optional private copy of the 04c development tree')
+    parser.add_argument('--maker-art', type=Path, help='Local authorised original logo directory (all 20 SVG files)')
+    parser.add_argument('--verify-marks', action='store_true', help='Check both manufacturer directories without rewriting them')
     args = parser.parse_args()
     if args.electron_zip:
         electron(args.electron_zip)
@@ -126,5 +157,4 @@ if __name__ == '__main__':
         upstream(args.panel_zip, 'MERIDIAN-1.2')
     if args.personal_reference:
         private_data(args.personal_reference)
-    marks()
-    print('Prepared local text marks. No network requests.')
+    marks(args.maker_art, args.verify_marks)

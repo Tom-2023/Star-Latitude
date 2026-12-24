@@ -84,6 +84,7 @@ export function updates({api,z,flash,ready=()=>true}){
     const line=add(sec,'div',''),item=add(line,'span',kind==='new'?z('新增','New'):kind==='fix'?z('修复','Fix'):z('改进','Update'))
     item.className='change-'+kind
     if(zh.startsWith('【测试版')){line.classList.add('sl-beta-warning');item.textContent=z('注意','Notice')}
+    if(zh.startsWith('【实验')){item.textContent=z('实验','Beta');line.classList.add('sl-beta-feature')}
     if(entry!==latest&&kind!=='baseline'){
      const b=add(line,'button',z(zh,en));b.dataset.topic=key;b.onclick=()=>sheet.close()
     }else add(line,'p',z(zh,en))

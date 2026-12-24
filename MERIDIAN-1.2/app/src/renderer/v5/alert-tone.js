@@ -12,6 +12,9 @@ const StarAlert=(()=>{
  }
  function audio(key,variant){
   const data=bank[sample(key,variant)];if(!data)return null;
+  return decode(data)
+ }
+ function decode(data){
   const pcm=atob(data),buf=new Float32Array(pcm.length/2);
   for(let i=0;i<buf.length;i++){
    const n=pcm.charCodeAt(2*i)|(pcm.charCodeAt(2*i+1)<<8);
@@ -52,7 +55,7 @@ const StarAlert=(()=>{
  }
  function player(onBlock=()=>{}){
   let ctx,active,leased=0,serial=0,flightId=0,endTimer=null;
-  const clips=new Map();
+  const clips=new Map();let retained=null;
   function open(){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return null;
@@ -89,8 +92,8 @@ const StarAlert=(()=>{
    item.source.stop(t+1.03);
    clearTimeout(endTimer);endTimer=setTimeout(()=>{if(item===active)stop()},1080)
   }
-  async function play(key,volume,explicit=false,variant,id=0,step){
-   if(!available(key,variant)||!Number.isFinite(volume)||volume<=0)return false;
+  async function play(key,volume,explicit=false,variant,id=0,step,custom){
+   if(!keys.includes(key)||!custom&&!available(key,variant)||!Number.isFinite(volume)||volume<=0)return false;
    if(id&&id===flightId&&active?.leased){refresh(id,volume);return true}
    if(id&&id===leased&&!active)return true;
    stop();
@@ -102,10 +105,11 @@ const StarAlert=(()=>{
     if(serial!==ticket)return false;
     if(performance.now()-at>500){flightId=0;return false}
     const repeat=!!id&&key==='missile';
-    const name=sample(key,variant)+(repeat?':loop':'');let buf=clips.get(name);
+    const name=sample(key,variant)+(repeat?':loop':'');let buf=custom?null:clips.get(name);
     if(!buf){
-     const data=audio(key,variant);
-     buf=ctx.createBuffer(1,data.length,16000);buf.copyToChannel(repeat?data:shaped(key,data),0);clips.set(name,buf)
+     const data=custom?decode(custom):audio(key,variant);
+     buf=ctx.createBuffer(1,data.length,16000);buf.copyToChannel(custom||repeat?data:shaped(key,data),0);
+     if(!custom)clips.set(name,buf)
     }
     const source=ctx.createBufferSource(),amp=ctx.createGain();
     source.buffer=buf;source.loop=repeat;
@@ -120,17 +124,24 @@ const StarAlert=(()=>{
     const item={source,amp,leased:!!id};
     source.onended=()=>{source.disconnect();attack?.disconnect();amp.disconnect();if(active===item){active=null;flightId=0;clearTimeout(endTimer)}};
     active=item;
-    if(key==='qtTicks'&&[0,1,2].includes(step))source.start(0,step,.255);
+    if(!custom&&key==='qtTicks'&&[0,1,2].includes(step))source.start(0,step,.255);
     else source.start();
     refresh(id,volume);return true
    }catch{if(ticket===serial)stop();onBlock();return false}
   }
   function hear(packet,explicit=false){
-   if(!packet){leased=0;return stop()}
-   if(packet.live==='stop'){if(packet.id===flightId)stop();if(packet.id===leased)leased=0;return}
+   if(!packet){leased=0;retained=null;return stop()}
+   if(packet.live==='stop'){if(packet.id===retained?.id)retained=null;if(packet.id===flightId)stop();if(packet.id===leased)leased=0;return}
    const id=packet.live==='keep'&&['missile','qtDisconnect'].includes(packet.key)&&Number.isSafeInteger(packet.id)&&packet.id>0?packet.id:0;
    if(flightId&&!id&&packet.key!=='eject')return;
-   return play(packet.key,packet.volume,explicit,packet.variant,id,packet.step)
+   let custom=packet.pcm;
+   if(custom===true){
+    if(!id||retained?.id!==id||retained.key!==packet.key)return;
+    custom=retained.pcm
+   }
+   if(custom&& (typeof custom!=='string'||custom.length>426668))return;
+   if(id)retained=custom?{id,key:packet.key,pcm:custom}:null;
+   return play(packet.key,packet.volume,explicit,packet.variant,id,packet.step,custom)
   }
   return {enable,stop,play,hear,ready:()=>ctx?.state==='running'}
  }
