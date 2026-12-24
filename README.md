@@ -4,7 +4,7 @@
 
 > **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
-**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
+**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -45,6 +45,18 @@
 ## 界面预览
 
 下面是星纬客户端和移动仪表的界面截图，点图可以放大。读数、位置、交易和席位来自演示数据。想自己试，打开电脑端 **副屏与动画 → 换船预览 → 分类选看**。
+
+### 战术打击群 · QV 提取站
+
+[![尼克斯战术打击群任务简报，舰队进入 QV 提取站外围](docs/showcase/qv-briefing.webp)](https://www.bilibili.com/video/BV1irSWzKEcB/)
+
+[▶ 战术打击群 · B 站观看](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[下载客户端简报 MP4](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.10/Star-Latitude-QV-Briefing.mp4)
+
+星纬第一段任务简报，约 1 分 31 秒，英文旁白配中英字幕。从解围、进入三道闸门、摧毁核心，到掩护撤离，先跟队友把路线过一遍。B 站保留投稿原片，下载版采用客户端修订字幕。
+
+**离线试看**　副屏与动画 → 换船预览 → 分类选看 → 地图 → 任务与副本 → 战术打击群 → 行动简报。无需先接合约。
+
+**实机触发仍在测试**　打开地点标题，量子抵达尼克斯 QV 提取站并被识别后，星纬会在标题播完时尝试播放。图中的敌我位置、增援和航线仅作示意，请以游戏内合约和现场情况为准。
 
 ### 巡航与战斗
 
