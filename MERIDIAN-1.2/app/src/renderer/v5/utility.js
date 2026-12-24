@@ -229,7 +229,12 @@ const Utility=(()=>{
    // The SDK lists callable actions even beyond approach range. Keep a manual
    // request available in SCM as well as NAV, with no promise of authorization.
    const airport=!!(named||m?.location?.localService||x.armistice===true||parked||x.gear==='DEPLOYED');
-   const pilot=ship&&x.role==='PILOT'&&!travel&&!FlightStatus.threat(m);
+   // A transient threat must not resize the entire pilot panel. Keep the
+   // service controls registered and suspend input until the alert clears.
+   const pilot=ship&&x.role==='PILOT'&&!travel;
+   const quiet=!!FlightStatus.threat(m);
+   if(tools.inert!==quiet){tools.inert=quiet;if(quiet)sheet.close()}
+   n.service.dataset.quiet=String(quiet);
    const here=pilot&&(airport||m?.control?.keys?.includes('atc'));
    onPad=parked;
    const command=FlightStatus.launchKey(m);

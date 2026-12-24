@@ -40,8 +40,26 @@ const FlightPages=(()=>{
   power.innerHTML='<div class="power-grid">'+Object.entries(primary).map(([k,a])=>'<button data-circuit="'+k+'"><span>'+a[0]+' <small>'+a[1]+'</small></span><strong>—</strong><i></i></button>').join('')+'</div><div class="feed-bus"><i></i><small>系统状态　SYSTEMS</small><i></i></div><div class="circuit-leds">'+Object.entries(secondary).map(([k,a])=>'<div data-led="'+k+'"><i></i><span>'+a[0]+'</span><small>'+a[1]+'</small></div>').join('')+'</div>';
   n.map.before(rail);rail.append(bar,n.map,power,forecast);
   n.map.querySelector('.map-head').hidden=true;
+  // Share the original four guarded circuits. There is only one owner and one
+  // click handler per circuit, including while the combat sheet is open.
+  const isEn=()=>!!window.StarDisplay?.en;
+  const circuits=Utility.popup(host,'combat-power',isEn()?'Power':'电源管理','POWER');
+  const powerKey=document.createElement('button');powerKey.type='button';powerKey.className='combat-power-key';powerKey.hidden=true;
+  powerKey.setAttribute('aria-haspopup','dialog');powerKey.title=isEn()?'Open power panel':'打开电源面板';
+  powerKey.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 1 4 11h5l-1 8 8-11h-6z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/></svg>'+(isEn()?'PWR':'电源');
+  bar.append(powerKey);
+  circuits.foot.textContent=isEn()?'Main · Engines · Weapons · Shields    /    Other circuits are read only':'主电、引擎、武器、护盾可切换　·　其余系统仅显示状态';
+  if(isEn())circuits.panel.querySelector('header button').textContent='Back  ×';
+  powerKey.onclick=()=>{
+   if(powerKey.hidden||powerKey.disabled||page!=='combat'||!lastModel?.flags?.hasVehicle)return;
+   showTabs(false);circuits.panel.hidden=false;render();
+  };
   const combat=document.createElement('section');combat.className='battle-data';
-  combat.innerHTML='<div class="battle-top"><span>防御 <small>DEFENSE</small></span><small class="battle-mode"></small></div><div class="battle-body"><div class="shield-scan"></div><div class="battle-ammo"><div><span>热诱弹 <small>DECOY</small></span><b>—</b></div><div><span>干扰场 <small>NOISE</small></span><b>—</b></div></div></div><div class="battle-low"></div>';
+  combat.innerHTML='<div class="battle-top"><span>防御 <small>DEFENSE</small></span><small class="battle-preset"></small><small class="battle-mode"></small></div><div class="battle-body"><div class="shield-scan"></div><div class="battle-ammo"><div><span>热诱弹 <small>DECOY</small></span><b>—</b></div><div><span>噪声场 <small>NOISE</small></span><b>—</b></div></div></div><div class="battle-low"></div>';
+  const simple=()=>document.documentElement.dataset.instruments==='simple';
+  let simpleBefore=simple();
+  const compactTape=document.createElement('div');compactTape.className='sl-old-tape battle-low';combat.append(compactTape);
+  const battleTape=FlightStatus.ribbon(combat.querySelector('.battle-low'));
   const cargo=document.createElement('section');cargo.className='cargo-data';
   cargo.innerHTML='<div class="cargo-stats"><div><span>额定货舱 <small>CAPACITY</small></span><strong></strong></div><div><span>运输目标 <small>OBJECTIVES</small></span><strong></strong></div></div><div class="cargo-progress"><i></i></div><div class="cargo-job"><small>跟踪任务 / CONTRACT</small><b></b><span></span></div><div class="cargo-stop"></div>';
   rail.before(combat,cargo);host.append(tabs);
@@ -50,7 +68,14 @@ const FlightPages=(()=>{
   const end=document.createElement('div');end.className='cargo-end';cargo.append(end);end.append(cargo.querySelector('.cargo-stop'),loader);
   const job=cargo.querySelector('.cargo-job'),detail=Utility.popup(host,'job-detail','跟踪任务','CONTRACT');
   job.setAttribute('role','button');job.tabIndex=0;job.title='展开完整任务 / DETAILS';
-  job.onclick=()=>{const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}};
+  job.onclick=()=>{const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}
+    const tag=[c.title,c.objective,c.giver].join(' '),target=/tactical strike|战术打击|战术小队|gabe windell/i.test(tag)?'tsg':window.FieldAtlas?.match(tag);
+    if(target&&window.FieldAtlas){
+     const open=document.createElement('button');open.type='button';open.className='sl-job-brief';
+     open.textContent=window.StarDisplay?.en?(target==='tsg'?'▶  Strike briefing':'Open mission map'):(target==='tsg'?'▶　战术打击群 · 行动简报':'查看任务地图');
+     open.onclick=()=>{detail.close();FieldAtlas.open(target,{brief:true})};detail.body.append(open)
+    }
+   };
   end.firstChild.onclick=()=>job.click();
   job.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();job.click()}};
   const showTabs=visible=>{const opening=visible&&tabs.hidden;tabs.hidden=!visible;if(opening)Cockpit.motion?.page(tabs);n.mode.setAttribute('aria-expanded',String(!!visible))};
@@ -70,21 +95,59 @@ const FlightPages=(()=>{
   const view=(p,manual=true)=>{
    if(manual&&previousPin!=='auto')override=true;
    if(!pages.includes(p)&&p!=='work')return;
-   showTabs(false);page=p;side=p==='combat'||p==='flight'?'power':'nav';
+   showTabs(false);page=p;side=p==='flight'||p==='combat'&&simple()?'power':'nav';
    if(manual)render();
   };
   const ops=Operations.mount(host,()=>view('home'));
   const work=document.createElement('button');work.dataset.page='work';work.hidden=true;tabs.append(work);
   const station=bar.appendChild(document.createElement('button'));station.className='ops-reopen';station.hidden=true;station.onclick=()=>view('work');
   for(const b of tabs.children)b.onclick=()=>view(b.dataset.page);
+  const engineering=Engineering.mount(host,combat,tabs,()=>{showTabs(false);circuits.close()});
   const resume=document.createElement('button');
   resume.className='resume-page';resume.hidden=true;
   resume.onclick=()=>{override=false;phase='';showTabs(false);render()};
-  if(desktop)tabs.append(resume);
-  for(const b of bar.querySelectorAll('button[data-view]'))b.onclick=()=>{side=b.dataset.view;render()};
+  tabs.append(resume);
+  const lock=document.createElement('label'),picker=document.createElement('select'),pinLabel=document.createElement('span')
+  lock.className='sl-panel-lock';lock.append(pinLabel,picker);tabs.append(lock)
+  picker.setAttribute('aria-label','常驻页面 / Pinned view')
+  const choices=[["auto","自动切页","Auto"],["cruise","巡航","Cruise"],["quantum","量子导航","Quantum"],["combat","战斗","Combat"],["map","星图","Star map"],["cargo","货运","Cargo"],["mining","采矿助手","Mining"],["salvage","打捞","Salvage"]]
+  let optionLang='',pendingPin=false,pinMessage=0
+  const en=()=>!!window.StarDisplay?.en
+  function displayPin(requested,sample){
+   lock.hidden=sample||typeof window.monitor?.pinView!=='function'
+   if(lock.hidden)return
+   const lang=en()?'en':'zh'
+   if(lang!==optionLang){
+    optionLang=lang;picker.replaceChildren()
+    for(const [key,name,label] of choices){
+     const opt=document.createElement('option');opt.value=key;opt.textContent=en()?label:name;picker.append(opt)
+    }
+   }
+   if(!pendingPin&&picker.value!==requested)picker.value=requested
+   if(!pinMessage)write(pinLabel,en()?'Pin page':'常驻页面')
+  }
+  picker.onchange=async()=>{
+   if(pendingPin||!lastModel?.flags?.hasVehicle||lastModel.source==='demo'||!window.monitor?.pinView)return
+   pendingPin=picker.disabled=true
+   let ok=false
+   try{ok=await window.monitor.pinView(picker.value)}catch{}
+   clearTimeout(pinMessage)
+   if(ok){
+    override=false;phase='';pinMessage=0
+    host.dataset.desktopPage=picker.value;showTabs(false)
+   }else{
+    picker.value=previousPin;write(pinLabel,en()?'Retry':'保存失败')
+    pinMessage=setTimeout(()=>{pinMessage=0;write(pinLabel,en()?'Pin page':'常驻页面')},2200)
+   }
+   pendingPin=picker.disabled=false;render()
+  };
+  for(const b of bar.querySelectorAll('button[data-view]'))b.onclick=()=>{
+   if(page==='combat'&&!simple()){if(b.dataset.view==='nav')n.map.click();return}
+   side=b.dataset.view;render()
+  };
   if(!desktop){
    host.addEventListener('touchstart',e=>{
-    if(page==='work'||e.touches.length!==1||e.target.closest('button,[data-key]')){drag=null;return}
+    if(page==='work'||e.touches.length!==1||e.target.closest('button,[data-key],select,input,.util-popup,.flight-pages')){drag=null;return}
     drag={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()};
    },{passive:true});
    host.addEventListener('touchend',e=>{
@@ -114,7 +177,9 @@ const FlightPages=(()=>{
    const ammo=combat.querySelectorAll('.battle-ammo b');
    write(ammo[0],num(count('DECOY')));write(ammo[1],num(count('NOISE')));
    write(combat.querySelector('.battle-mode'),m?.flight?.masterMode||'—');
-   write(combat.querySelector('.battle-low'),'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+height.compact+'　·　'+(m?.weapons?.preset||'武器 / WEAPONS'));
+   write(combat.querySelector('.battle-preset'),m?.weapons?.preset||'');
+   if(simple())write(compactTape,'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+height.compact+'　·　'+(m?.weapons?.preset||'武器 / WEAPONS'));
+   else battleTape(m?.flight,height,m?.ship?.className||m?.ship?.name);
   }
   function freight(m){
    const state=FlightDeck.state('cargo');
@@ -135,44 +200,66 @@ const FlightPages=(()=>{
    write(cargo.querySelector('.cargo-job span'),c.objective||'目标未提供 / NO OBJECTIVE');
    write(cargo.querySelector('.cargo-stop'),m?.quantum?.dest?'量子 / QT   '+m.quantum.dest:'任务详情 / DETAILS  ↗');
   }
-  function update(m,travel,fight,pin='auto',height){
-   const working=['SALVAGE','MINING'].includes(m?.context?.op)&&!travel&&!FlightStatus.threat(m);
-   const next=!m?.flags?.hasVehicle?'none':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':m?.context?.op==='QUANTUM_NAVIGATION'?'route':'cruise';
+  function update(m,travel,fight,pin='auto',height,still=false){
+   if(simpleBefore!==simple()){
+    simpleBefore=simple();circuits.close();
+    if(page==='combat')side=simpleBefore?'power':'nav'
+   }
+   const threat=FlightStatus.threat(m);
+   const working=['SALVAGE','MINING'].includes(m?.context?.op)&&!travel&&!threat;
+   const next=!m?.flags?.hasVehicle?'none':threat?'threat':travel?'qt':working?m.context.op:FlightStatus.preflight(m)?'preflight':fight?'combat':m?.context?.op==='QUANTUM_NAVIGATION'?'route':'cruise';
    const identity=[m?.ship?.name,m?.ship?.nameEn,m?.ship?.role,m?.ship?.nameZh].join(' ');
-   const native=working?next:/salvag|vulture|reclaimer|fortune|打捞/i.test(identity)?'SALVAGE':/mining|prospector|mole|golem|arrastra|hy[uū]n|采矿/i.test(identity)?'MINING':'';
-   const capable=!!(m?.flags?.hasVehicle&&native&&!travel&&!FlightStatus.threat(m));
-   work.hidden=!capable;station.hidden=!working||page==='work';
-   if(capable)write(work,native==='MINING'?'采矿 MINING':'打捞 SALVAGE');
-   if(working){write(work,next==='MINING'?'采矿 MINING':'打捞 SALVAGE');write(station,work.textContent)}
-   if(!capable&&page==='work')view('home',false);
-   const requested=desktop&&m?.flags?.hasVehicle?pin:'auto';
+   const natural=working?next:/salvag|vulture|reclaimer|fortune|打捞/i.test(identity)?'SALVAGE':/mining|prospector|mole|golem(?![ _-]*ox)|arrastra|hy[uū]n|采矿/i.test(identity)?'MINING':'';
+   const requested=m?.flags?.hasVehicle&&m.source!=='demo'&&choices.some(a=>a[0]===pin)?pin:'auto';
    const changed=next!==phase||requested!==previousPin;
    if(changed)override=false;
    const fixed=override?'auto':requested;
+   const pinnedWork=fixed==='mining'||fixed==='salvage'
+   const native=pinnedWork?fixed.toUpperCase():natural
+   const capable=!!(m?.flags?.hasVehicle&&native&&(!travel||pinnedWork)&&!threat);
+   const urgent=!!m&&(threat||(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)||
+     (travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3));
    if(changed){
-    if(fixed!=='auto')view(fixed==='combat'?'combat':'home',false);
+    if(threat&&!travel)view('combat',false)
+    else if(fixed!=='auto')view(pinnedWork&&capable?'work':fixed==='combat'||fixed==='cargo'?fixed:'home',false);
     else if(working)view('work',false);
     else view(next==='combat'?'combat':'home',false);
     phase=next;previousPin=requested;
    }
-   host.dataset.pin=fixed;
-   resume.hidden=requested==='auto';
-   if(!resume.hidden)write(resume,window.StarDisplay?.en?'Pinned view':'常驻页');
-   const urgent=!!m&&(FlightStatus.threat(m)||(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)||
-     (travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3));
+   if(page==='work'&&!capable)view('home',false)
+   work.hidden=!capable;station.hidden=!working||page==='work';
+   if(capable)write(work,native==='MINING'?'采矿 MINING':'打捞 SALVAGE');
+   if(working)write(station,work.textContent);
+   displayPin(requested,m?.source==='demo')
+   host.dataset.pin=threat?'auto':fixed;
+   resume.hidden=requested==='auto'||!override;
+   if(!resume.hidden)write(resume,window.StarDisplay?.en?'Resume pinned':'返回常驻页');
+   if(urgent)showTabs(false);
+   engineering.update(m,page==='combat',urgent,still);
    for(const key of cabinKeys){
     key.hidden=!m?.flags?.hasVehicle||!m.ship||!window.ShipAtlas||(key.parentElement!==bar&&host.clientWidth<=host.clientHeight);
     key.disabled=urgent;
    }
    if(m?.source==='demo'&&m.demoRun!==lastModel?.demoRun&&m.demoPage)view(m.demoPage,false);
    if(page!=='cargo'||lastModel?.contract?.title!==m?.contract?.title)detail.close();
-   lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native,height);host.dataset.page=page;host.dataset.view=side;
+   lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native,height,{planning:pinnedWork&&(!working||native!==m.context.op),urgent});host.dataset.page=page;host.dataset.view=side;
    for(const b of tabs.children)b.setAttribute('aria-current',String(b.dataset.page===page));
-   for(const b of bar.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===side));
+   const enriched=page==='combat'&&!simple();
+   if(enriched){
+    side=host.dataset.view='nav';
+    if(power.parentElement!==circuits.body)circuits.body.append(power)
+   }else if(power.parentElement!==rail)rail.insertBefore(power,forecast);
+   powerKey.hidden=!enriched;
+   powerKey.disabled=urgent||!m?.flags?.hasVehicle;
+   if(powerKey.hidden||powerKey.disabled||m?.context?.menuOpen||host.inert)circuits.close();
+   for(const b of bar.querySelectorAll('[data-view]')){
+    b.hidden=enriched&&b.dataset.view==='power';
+    b.setAttribute('aria-pressed',String(b.dataset.view===side))
+   }
    const inQ=(fixed==='quantum'||fixed==='auto'&&travel)&&page==='home';
    rail.hidden=onDuty||inQ&&!desktop&&host.clientWidth>host.clientHeight;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
-   n.map.hidden=side!=='nav';power.hidden=side==='nav';combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
+   n.map.hidden=side!=='nav';power.hidden=side==='nav'&&(page!=='combat'||circuits.panel.hidden);combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
    const visible=onDuty?native:inQ?'qt':page;
    const right=rail.hidden?'':side;
    if(shown&&m?.flags?.hasVehicle&&!FlightStatus.threat(m)&&!(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)){
@@ -181,11 +268,11 @@ const FlightPages=(()=>{
     if(right&&right!==instrument&&shown!=='qt')Cockpit.motion?.page(side==='power'?power:n.map,changed?1:0)
    }
    shown=m?.flags?.hasVehicle?visible:'';instrument=right;
-   write(bar.firstElementChild,side==='power'?(travel||m?.context?.op==='QUANTUM_NAVIGATION'?'量子 / QT':fight?'战斗 / SCM':'巡航 / NAV'):n.system.textContent);
+   write(bar.firstElementChild,side==='power'?(travel||m?.context?.op==='QUANTUM_NAVIGATION'?'量子 / QT':fight?'战斗 / SCM':'巡航 / NAV'):page==='combat'?(n.system.textContent.split(/ *\/ */)[isEn()?1:0]||n.system.textContent):n.system.textContent);
    if(onDuty){n.mode.textContent=native==='MINING'?'采矿 / MINE':'打捞 / SALV';return false}
    if(!combat.hidden)battle(m,height);if(!cargo.hidden)freight(m);
    const p=m?.context?.power||{};
-   if(side==='power'){
+   if(!power.hidden){
     for(const b of shortcuts){
      const key=b.dataset.circuit,prop=key==='power'?'main':key,lit=key==='power'?FlightPower.supply(m):p[prop],s=FlightDeck.state(key,lit);
      b.dataset.state=s;
@@ -208,7 +295,7 @@ const FlightPages=(()=>{
    }
    return inQ;
   }
-  return {update,unpinMap(){if(previousPin==='map')override=true}};
+  return {update,engineering,tabs,hideMenu(){showTabs(false);circuits.close()},unpinMap(){if(previousPin==='map')override=true}};
  }
  return {mount,phases};
 })();

@@ -8,6 +8,8 @@ const valid = {
   ui: v => ['en','zh'].includes(v),
   sound: v => typeof v === 'boolean',
   quantumZoom: v => typeof v === 'boolean',
+  motionB: v => v === 'classic'||v === 'new',
+  motionC: v => v === 'classic'||v === 'new',
   titleTiming: v => v === 'short'||v === 'long',
   titleStyle: v => typeof v === 'string' && Object.hasOwn(styleOptions,v),
   volume: v => Number.isInteger(v) && v >= 0 && v <= 100,

@@ -16,8 +16,8 @@ function session(){
  }
  return {state,x,raw,next,policyState}
 }
-test('five routes default off, validate and reject unknown output',()=>{
- assert.deepEqual(Object.values(policy.blank()),Array(5).fill('off'))
+test('all routes default off, validate and reject unknown output',()=>{
+ assert.deepEqual(Object.values(policy.blank()),Array(policy.order.length).fill('off'))
  assert.ok(policy.valid(all))
  for(const v of [null,[],{}, {...all,system:'both'}, {...all,anything:'phone'}])assert.ok(!policy.valid(v))
  const safe=policy.sanitize({eject:'music',missile:'phone'})
@@ -69,18 +69,115 @@ test('terrain advisory requires continuous valid descent, airborne, positive hei
 test('proximity, serious faults only, no warning on foot or at the menu',()=>{
  const {state,next,x,raw}=session()
  state.annunciators.wpn='ANNUNCIATOR_STATE_MINOR_ON';assert.equal(next(0),undefined)
- state.annunciators.prox=on;assert.equal(next(300).key,'proximity')
- state.annunciators={cool:on};assert.equal(next(2000).key,'system')
+ state.annunciators.prox=on;assert.equal(next(300,{...all,traffic:'off'}).key,'proximity')
+ state.annunciators={cool:on};assert.equal(next(2000,{system:'computer'}).key,'system')
  state.health=0;x.locomotion='ACTOR_LOCOMOTION_STATE_ON_FOOT';assert.equal(next(4000),undefined)
  x.locomotion='ACTOR_LOCOMOTION_STATE_SEATED';raw.game.menuOpen=true;assert.equal(next(6000),undefined)
  raw.game.menuOpen=false;raw.game.state='GAME_STATE_LOADING';assert.equal(next(7000),undefined)
 })
 test('title B and C waveform lengths keep pace with both entrance speeds',()=>{
- for(const stem of ['cinematic','tactical'])for(const speed of ['short','long']){
-  const w=require('fs').readFileSync(require('path').join(__dirname,'../src',stem+'-03-'+speed+'.wav'))
+ for(const stem of ['cinematic','cinematic-classic','tactical'])for(const speed of ['short','long']){
+  const w=require('fs').readFileSync(require('path').join(__dirname,'../src',stem+'-04-'+speed+'.wav'))
   assert.equal(w.toString('ascii',0,4),'RIFF')
   assert.equal(w.readUInt32LE(24),48000);assert.equal(w.readUInt16LE(22),1)
   const offset=w.indexOf('data')+8
-  assert.equal((w.length-offset)/96000,speed==='short'?1.84:3.34)
+  assert.equal((w.length-offset)/96000,speed==='short'?(stem==='tactical'?1.84:2.53):3.34)
  }
+})
+test('loop lease is renewed by fresh warning frames, stopped on loss, and never renewed by replay',()=>{
+ const result=[],d=policy.driver(p=>result.push(p))
+ const v={className:'RSI_Polaris',health:.92,annunciators:{misl:on}}
+ const tick=(t,id,extra={})=>d.tick({header:{sequence:String(id)},vehicle:{state:v},game:{state:'GAME_STATE_IN_GAME',...extra}},all,t)
+ tick(1,1);tick(230,2);tick(450,2);assert.equal(result.length,1)
+ tick(451,3);tick(815,4)
+ assert.deepEqual(result.map(r=>[r.live,r.id]),[['keep',1],['keep',1],['keep',1]])
+ v.annunciators.misl='OFF';tick(821,5);assert.equal(result.at(-1).live,'stop')
+ v.annunciators.misl=on;tick(3422,6);assert.equal(result.at(-1).id,2)
+ tick(3490,7,{menuOpen:true});assert.equal(result.at(-1).live,'stop')
+ tick(3790,8);d.clear();assert.equal(result.at(-1).live,'stop')
+})
+test('hull warning cuts off a live missile recording without delayed resumption',()=>{
+ const cues=[],d=policy.driver(c=>cues.push(c))
+ const state={className:'ORIG_400i',health:.72,annunciators:{misl:on}}
+ const tick=n=>d.tick({vehicle:{state},header:{sequence:n}},all,n*345)
+ tick(1);state.health=.09;tick(2);tick(3);state.health=.14;tick(4)
+ assert.deepEqual(cues.map(a=>[a.key,a.live]),[['missile','keep'],['missile','stop'],['eject',undefined]])
+ assert.equal(cues.at(-1).variant,'civil')
+ assert.equal(policy.variant({className:'ORIG_325a'}),'combat')
+ assert.equal(policy.variant({className:'ORIG_350r'}),'combat')
+})
+
+test('title and panel expose identical warning names and keep old preferences',()=>{
+ const tones=require('../../MERIDIAN-1.2/app/src/renderer/v5/alert-tone.js')
+ assert.deepEqual(tones.keys,policy.order)
+ const old=policy.sanitize({system:'phone',eject:'computer'})
+ assert.equal(old.shieldAlarm,'phone')
+ assert.equal(old.traffic,'off')
+ assert.equal(policy.sanitize({...old,shieldAlarm:'off'}).shieldAlarm,'off')
+ assert.ok(tones.audio('atcCall','triple').length>tones.audio('atcCall','double').length)
+ assert.ok(tones.audio('atcCall','double').length>tones.audio('atcCall','short').length)
+})
+test('size aware cabin audition and migration never invent a received clearance',()=>{
+ const {shipProfile}=require('../../MERIDIAN-1.2/app/src/telemetry/ship-profile.cjs')
+ for(const [name,tier] of [['600i Touring','double'],['600i Explorer','double'],['890 Jump','triple'],['Arrow','short']]){
+  assert.equal(policy.chimeSize(shipProfile({name})),tier,name)
+ }
+ assert.equal(policy.chimeSize(),'unknown')
+ const {state,next}=session()
+ state.annunciators={wpn:on,pwr:on};state.health=.2
+ assert.equal(next(100,{fire:'computer',atcCall:'computer'}),undefined)
+})
+test('independent severe-fault routes remain disabled when explicitly turned off',()=>{
+ const {state,next}=session()
+ state.annunciators={pwr:on}
+ assert.equal(next(0,{...all,powerAlarm:'off'}),undefined)
+ state.annunciators={wpn:on}
+ assert.deepEqual(next(890,{...all,weaponAlarm:'phone'}),{key:'weaponAlarm',output:'phone'})
+ state.annunciators={prox:on}
+ assert.equal(next(2700).key,'traffic')
+})
+test('rate, altitude and short time to ground use held samples only',()=>{
+ const {state,next}=session(),i=state.flight.instruments
+ Object.assign(i,{radarAltitude:430,altitude:870,verticalSpeedIndicator:-29})
+ next(0);assert.equal(next(179),undefined)
+ assert.equal(next(180).key,'sink')
+ i.radarAltitude=105;next(890);assert.equal(next(1040).key,'terrain')
+ i.radarAltitude=48;next(1190);assert.equal(next(1340).key,'pull')
+ i.radarAltitude=0;next(2100);assert.equal(next(2300),undefined)
+})
+function probe(){
+ const out=[],driver=policy.driver(c=>out.push(c)),{state,raw}=session()
+ let seq=0
+ const tick=(time,settings=all,id=++seq)=>{raw.header.sequence=id;driver.tick(raw,settings,time)}
+ return {state,raw,tick,out,driver}
+}
+test('vehicle controls stay quiet on startup, motion, replay, unsupported fields and ship swap',()=>{
+ const {state,tick,out}=probe(),k=state.flight.state
+ const gear='VEHICLE_COMPONENT_DEPLOYMENT_STATE_'
+ k.gear=gear+'DEPLOYED';state.doors={openState:'DOOR_OPEN_STATE_CLOSED'}
+ tick(0);k.gear=gear+'RETRACTING';tick(400)
+ k.gear=gear+'RETRACTED';tick(450,all,2)
+ assert.equal(out.length,0)
+ tick(600);tick(850)
+ state.doors.openState='DOOR_OPEN_STATE_OPENED';tick(1180)
+ state.doors.openState='DOOR_OPEN_STATE_CLOSED';tick(2260)
+ state.className='CRUS_A2';state.doors.openState='DOOR_OPEN_STATE_OPENED';tick(2940)
+ state.flight.settings={ifcsCoupled:{enabled:false,active:false}};tick(3390)
+ state.flight.settings.ifcsCoupled={enabled:true,active:true};tick(3450)
+ assert.deepEqual(out.map(x=>x.key),['gearUp','doorOpen','doorShut'])
+})
+test('disconnect ends before three ticks, missed frames never queue, interrupted jump stops',()=>{
+ const {state,tick,out}=probe()
+ state.className='ORIG_600i_Touring'
+ const q=state.quantumTravel={state:'QUANTUM_TRAVEL_STATE_TRAVELING'}
+ const at=(eta,t)=>{q.etaSeconds=eta;tick(t)}
+ at(7.02,10);at(6.72,340);at(6.43,620);at(6.2,832)
+ at(3.03,4000);at(2.95,4090);at(2,5000);at(.98,6020);at(1.1,6120)
+ assert.equal(out[0].variant,'civil')
+ assert.deepEqual(out.map(x=>x.live||x.step),['keep','keep','stop',0,1,2])
+ q.state='OFF';tick(6250);q.state='QUANTUM_TRAVEL_STATE_TRAVELING';at(6.63,8420)
+ q.state='OFF';tick(8790)
+ assert.equal(out.at(-1).live,'stop')
+ q.state='QUANTUM_TRAVEL_STATE_TRAVELING';at(1.93,10020);at(2.95,10030)
+ assert.deepEqual(out.filter(x=>x.key==='qtTicks').map(x=>x.step),[0,1,2,1])
 })

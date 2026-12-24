@@ -67,7 +67,7 @@ const MinePanel=(()=>{
   const laserNames=heads.map((n,i)=>headCN[i]+' / '+n);
   const patchNames=patches.map((n,i)=>patchCN[i]+' / '+(i?n:'None'));
   calc.innerHTML='<div class="mc-logbar mc-identity"></div><div class="mc-fields">'+form('质量 MASS · kg','mass','','扫描值')+form('抗性 RES · %','res','','0–100')+form('不稳定 INST','inst','','扫描值')+sel('扫描时已生效','scan')+sel('贴片 GADGET','patch')+sel('矿头 LASER','head')+'</div><div class="mc-limit-scan"></div><div class="mc-tip"></div><details class="mc-details"><summary>对比贴片方案 / GADGETS</summary><div class="mc-chart"></div></details>';
-  fit.innerHTML='<div class="mc-config"><div class="mc-presets">'+sel('船型预设 PRESET','id')+
+  fit.innerHTML='<div class="mc-config"><div class="mc-plan">'+sel('配装船型　SHIP','fitShip')+'<span></span></div><div class="mc-presets">'+sel('船型预设 PRESET','id')+
    '<label>预设名称 NAME<input type="text" data-f="presetName" placeholder="输入名称" maxlength="24" autocomplete="off"></label>'+
    '<button class="mc-copy">另存为</button><button class="mc-store">保存预设</button></div>'+
    '<div class="mc-mounts" role="group" aria-label="矿位" hidden></div>'+sel('选择矿头 LASER','fithead')+
@@ -130,7 +130,89 @@ const MinePanel=(()=>{
 
   option(input('people'),-1,'自定义…');input('custom').parentElement.hidden=true;
   let hull='',origin='待确认',configs=[],manual=false,changedGear=false,matched=[],restored=false;
+  const plans=MiningCore.plannedHulls(),shipChoice=input('fitShip')
+  let planned=null,actual='',lastModel=null,lastRegion='',observing=false,draftBank=new Map()
+  const bankKey=()=> (demo?'demo:':'live:')+hull
+  const saveDraft=()=>{
+   if(!changedGear||!hull||saving)return
+   const current=configKey()
+   if(current)draftBank.set(bankKey(),current)
+  }
+  function setChoices(m,live){
+   actual=live;planned=null
+   shipChoice.replaceChildren()
+   const name=m.ship?.nameZh||m.ship?.nameEn||m.ship?.name||live||'—'
+   option(shipChoice,'',loc('本船 · ','Current · ')+name)
+   for(const x of plans)if(x.key!==live)option(shipChoice,x.key,x.zh+' / '+x.name)
+   if(!demo&&!plans.some(x=>x.key===live)&&live){
+    let prev
+    try{prev=localStorage.getItem('sl-miner-for-'+live)}catch{}
+    planned=plans.find(x=>x.key===prev)||null
+   }
+   shipChoice.value=planned?.key||''
+  }
+  shipChoice.addEventListener('change',()=>{
+   if(saving||!lastModel){shipChoice.value=planned?.key||'';return}
+   const next=plans.find(x=>x.key===shipChoice.value)||null
+   if(next===planned)return
+   saveDraft();planned=next
+   if(!demo&&actual)try{localStorage.setItem('sl-miner-for-'+actual,planned?.key||'')}catch{}
+   context(lastModel,lastRegion)
+  })
   let rig=[],selected=0,nextId=1,defaultHead=2,revision=0,epoch=0;
+  // Slot selection edits one fit. Beam selection is independent, including
+  // simultaneous port and starboard operation without the central laser.
+  let team=false,beams=7;
+  const simulators=[fit,calc].map((owner,index)=>{
+   const bar=el('div','mc-pilot-mode'),mode=el('div','mc-pilot-switch');
+   mode.setAttribute('role','group');mode.setAttribute('aria-label',locate('操控模式','Crew mode'));
+   for(const [k,label] of [[false,locate('单人操控','Solo')],[true,locate('多人操控','Crew')]]){
+    const b=el('button','',label);b.type='button';b.dataset.crew=String(k);
+    b.onclick=()=>{
+     if(saving||team===k)return;
+     team=k;changedGear=true;stamp='';origin=loc('未保存','Unsaved');render()
+    };mode.append(b)
+   }
+   const grid=el('div','mc-beams');
+   for(const j of [1,0,2]){
+    const b=el('button');b.type='button';b.dataset.beam=String(j);
+    b.onclick=()=>{
+     if(saving||!team)return;
+     const next=beams^(1<<j);
+     if(!next){stamp=loc('请至少保留一束激光','Select at least one beam');note();return}
+     beams=next;changedGear=true;stamp='';origin=loc('未保存','Unsaved');render()
+    };
+    grid.append(b)
+   }
+   bar.append(mode,grid);bar.hidden=true;
+   const slots=index?scanMounts:q('.mc-config .mc-mounts');
+   slots.before(bar);return {bar,mode,grid,owner}
+  });
+  function locate(a,b){return window.StarDisplay?.en?b:a}
+  const maskNames=bits=>[1,0,2].filter(n=>bits&(1<<n)).map(mountName).join(' + ');
+  function modeUI(idx){
+   const {bar,mode,grid,owner}=simulators[idx];
+   bar.hidden=rig.length!==3;grid.hidden=!team;
+   owner.dataset.crew=String(team);
+   if(bar.hidden)return;
+   for(const button of mode.children)button.setAttribute('aria-pressed',String(button.dataset.crew===String(team)));
+   for(const button of grid.children){
+    const n=Number(button.dataset.beam),on=!!(beams&(1<<n));
+    button.setAttribute('aria-pressed',String(on));
+    button.setAttribute('aria-label',loc('参与合采 · ','Include beam · ')+mountName(n));
+    button.textContent=(on?'✓ ':'＋ ')+mountName(n)
+   }
+  }
+  function rigNow(){return rig.map((slot,n)=>n===selected?slotDraft():slot)}
+  function restoreSwitches(item){
+   for(const [n,slot] of rig.entries()){
+    slot.enabled=slot.parts.map((p,k)=>MiningCore.active(p)&&!!(item?.simSlots?.[n]&(1<<k)));
+    const [w,r,len]=db.heads[slot.head];
+    if(!slot.custom){slot.w=w;slot.mod=r}
+    slot.parts=Array.from({length:len},(_,k)=>slot.parts[k]||0)
+   }
+   team=rig.length===3&&item?.crew===true;beams=rig.length===3?item?.beams||7:1
+  }
   const mountName=n=>loc(['中央','左舷','右舷'][n],['Centre','Port','Starboard'][n]);
   const partList=()=>[...q('.mc-fittings').querySelectorAll('select')].map(e=>Number(e.value));
   const partsFor=()=>db.heads[num('head')][2];
@@ -142,7 +224,7 @@ const MinePanel=(()=>{
   function presets(id){
    const s=input('id');s.replaceChildren();
    for(const item of configs){
-    option(s,item.id,String(item.id).padStart(2,'0')+' · '+(item.name||heads[item.head]));
+    option(s,item.id,String(item.id).padStart(2,'0')+' · '+(item.name||heads[item.head])+(item.crew?loc(' · 多人',' · Crew'):''));
     s.lastElementChild.translate=false
    }
    nextId=Array.from({length:99},(_,i)=>i+1).find(i=>!configs.some(c=>c.id===i));
@@ -175,6 +257,7 @@ const MinePanel=(()=>{
    const initial=detected?matched[0]:defaultHead;
    rig=[item?MiningCore.mount(item):blankSlot(initial)];
    if(multi)rig.push(...(item?.wings?.map(MiningCore.mount)||[blankSlot(initial),blankSlot(initial)]));
+   restoreSwitches(item);
    selected=multi?item?.selected||0:0;
    revision=item?.rev||0;
    input('presetName').value=item?.name||'';
@@ -186,7 +269,7 @@ const MinePanel=(()=>{
    if(saving||selected===n||!rig[n])return;
    const current=slotDraft();
    if(!MiningCore.mount(current)){stamp=loc('请先检查当前矿头数值','Check current laser settings');note();return}
-   rig[selected]=current;selected=n;
+   rig[selected]=current;selected=n;changedGear=true;origin=loc('未保存','Unsaved');
    loadHead(rig[n].head,rig[n]);stamp='';render()
   }
   function drawMounts(group){
@@ -200,7 +283,10 @@ const MinePanel=(()=>{
     const n=Number(b.dataset.mount),i=n===selected?slotDraft():rig[n];
     const w=MiningCore.fitted(db,i,i.parts)?.nominal;
     b.firstChild.textContent=mountName(n)+' · '+loc(headCN[i.head],heads[i.head]);
-    b.lastChild.textContent=watts(w);b.title=laserNames[i.head]+' · '+watts(w);
+    b.lastChild.textContent=team?(!((1<<n)&beams)?loc('不参与','Standby'):watts(w)):watts(w);
+    b.dataset.firing=team?(beams&(1<<n)?'yes':'no'):'solo'
+    b.title=laserNames[i.head]+' · '+watts(w);
+    b.setAttribute('aria-label',loc('编辑','Edit ')+mountName(n)+' · '+b.title+' · '+b.lastChild.textContent);
     b.setAttribute('aria-pressed',String(n===selected));b.disabled=saving
    }
   }
@@ -217,6 +303,9 @@ const MinePanel=(()=>{
   }
   function note(){
    const updated=new Date(db.at).toLocaleString('sv-SE').slice(0,16);
+   shipChoice.disabled=saving
+   panel.dataset.planning=String(!!planned)
+   q('.mc-plan span').textContent=planned?loc('仅配装规划','Planning only'):loc('本船配装','Current ship')
    status.textContent=stamp||[origin+' · 手输扫描值',source+' · '+origin,'SCMINER '+db.version+' · '+updated+(db.hosts?'':loc(' · 待更新',' · Update needed')),demo?'预览 · 记录仅本次有效':'记录保存在电脑上'][page];
    update.hidden=demo||![1,2].includes(page)||!window.monitor?.miningData;
    action.textContent=['实采记录 ↗','返回扫描','返回扫描','下一块'][page];
@@ -227,7 +316,49 @@ const MinePanel=(()=>{
   const watts=v=>Number.isFinite(v)?number(v,2)+' W':'—';
   const line=i=>laserNames[i.head]+' · '+watts(calcW(i)?.nominal)+' · '+i.slots+' 槽';
   const loc=(zh,en)=>window.StarDisplay?.en?en:zh;
+  function groupLimits(i){
+   const ore=value('res').trim()?i:{...i,res:0},rows=rigNow();
+   const trial=MiningCore.combined(db,ore,rows,beams),wrap=el('div','mc-limit mc-team');
+   const h=el('div','mc-limit-head',loc('合采估算　','Group estimate　')+maskNames(beams));
+   wrap.append(h);
+   if(!trial?.active){wrap.append(el('p','',loc('请核对所选矿头、配件和抗性（0–100%）','Check selected lasers, modules and resistance (0–100%)')));return wrap}
+   const totals=el('div','mc-mass-values');
+   for(const [label,tag,w,lim] of [[loc('常驻','Fitted'),'fitted',trial.nominalW,trial.nominal],[loc('激活后','Active'),'active',trial.activeW,trial.checked&&trial.active]]){
+    if(!lim)continue;
+    const cell=el('div'),value=el('b','',watts(w)),mass=el('b','','≈ '+number(lim.kg)+' kg');
+    value.dataset.watts=tag;mass.dataset.limit=tag;mass.dataset.kg=lim.kg;
+    cell.append(el('small','',label+' · '+loc('抗性 ','RES ')+number(lim.resistance,2)+'%'),value,mass);totals.append(cell)
+   }
+   wrap.append(totals);
+   if(!value('res').trim())wrap.append(el('p','',loc('未填抗性，仅显示零抗性理论上限。','Enter a resistance. Showing ideal zero-resistance limits.')));
+   else if(i.mass>0&&i.mass<=1e8){
+    const delta=trial.active.kg-i.mass,viable=delta>=0;
+    const left=el('div','mc-outcome',(viable?loc('估算余量 ','Headroom '):loc('超出估算 ','Over limit '))+number(Math.abs(delta),2)+' kg');
+    left.dataset.over=String(!viable);wrap.append(left);
+    const best=MiningCore.smallestSet(db,i,rows,beams);
+    if(best)wrap.append(el('p','mc-crew-est',loc('所选矿位至少 ','Minimum ')+best.count+loc(' 席　',' seats · ')+maskNames(best.mask)))
+   }
+   if([1,2,4].includes(i.scan))wrap.append(el('p','',loc('扫描值已含激光效果。切换矿位组合后请重填抗性。','This scan includes beam effects. Rescan after changing beams.')));
+   const summary=el('div','mc-beam-list');
+   for(const n of [1,0,2]){
+    if(!(beams&(1<<n)))continue;
+    const a=rows[n],z=MiningCore.fitted(db,a,a.parts,a.enabled);
+    const details=a.parts.map((p,k)=>p&&(!MiningCore.active(p)||a.enabled?.[k])?modules[p].split(' / ')[window.StarDisplay?.en?1:0]||modules[p]:'').filter(Boolean);
+    const row=el('div');row.append(el('span','',mountName(n)+' · '+loc(headCN[a.head],heads[a.head])),el('b','',watts(z?.withActive)));
+    if(details.length)row.append(el('small','',details.join(' + ')));
+    summary.append(row)
+   }
+   wrap.append(summary);
+   const why=el('details','mc-why');why.open=showRule;
+   why.ontoggle=()=>{if(why.isConnected)showRule=why.open};
+   why.append(el('summary','',loc('计算条件与来源','Assumptions & sources')),
+    el('p','',loc('同一矿石、满功率同时命中。各矿头按自己的配件与模拟激活状态计算后相加，修正抗性逐束乘算，贴片只计一次。质量 ≈ 合计功率 × 5 × (1 − 有效抗性)。','All selected lasers on one rock at full power. Sum fitted watts, multiply resistance modifiers per beam, apply one gadget. Mass ≈ power × 5 × (1 − effective resistance).')),
+    el('p','',loc('仅作配装推算。未测实际功率、距离或激活时长。已包含矿头的扫描值不推算最少矿位。','Estimate only. No live power, range or uptime. A scan including lasers cannot predict other combinations.')),
+    el('p','','SCMINER 5.0 · Citadel SC · ryden54'));
+   wrap.append(why);return wrap
+  }
   function limits(i){
+   if(team)return groupLimits(i);
    const empty=value('res').trim()==='';
    // Empty input is only a theoretical zero-resistance ceiling. A wrong value has no output.
    const trial=MiningCore.fracture(db,empty?{...i,res:0}:i,partList(),sim());
@@ -276,14 +407,17 @@ const MinePanel=(()=>{
   }
   let showRule=false;
   function scanning(i){
+   modeUI(1);
    q('.mc-limit-scan').replaceChildren(limits(i));
-   scanLine.textContent=source+'　'+line(i);drawMounts(scanMounts);
+   scanLine.textContent=source+'　'+(team?loc('合采 · 点下方矿位调整矿头','Select a station to edit its laser'):line(i));drawMounts(scanMounts);
    const p=db.patches[i.patch-1];
    tip.textContent=p?patchNames[i.patch]+'　抗性 '+signed(p[0])+'%　不稳定 '+signed(p[1])+'%　绿区宽度 '+signed(p[2])+'%':'按扫描当时的状态填写。游戏未公开精确碎矿公式，请按游戏充能条操作。';
    chart.replaceChildren(table(['贴片方案 / GADGET','抗性','不稳定','绿区宽度'],db.patches.map(([m,j,g],k)=>[patchNames[k+1],signed(m)+'%',signed(j)+'%',signed(g)+'%'])));
   }
   function equipmentPage(i){
+   modeUI(0);
    drawMounts(q('.mc-config .mc-mounts'));
+   input('fithead').parentElement.firstChild.nodeValue=rig.length===3?loc('正在编辑 · ','Editing · ')+mountName(selected):loc('选择矿头 LASER','Laser');
    const [b,r,j,t,c]=db.surge,parts=partList();
    const z=calcW(i),active=parts.some(MiningCore.active),recalc=sim();
    const preview=el('div','mc-wattage');
@@ -291,7 +425,7 @@ const MinePanel=(()=>{
     const box=el('span'),value=el('b','',watts(n));value.dataset.watts=tag;
     box.append(el('small','',caption),value);preview.append(box)
    }
-   explain.replaceChildren(preview,limits(i));
+   if(team)explain.replaceChildren(limits(i));else explain.replaceChildren(preview,limits(i));
    const details=[];
    for(const [k,id] of parts.entries()){
     const s=q('[data-sim="'+k+'"]');
@@ -302,9 +436,9 @@ const MinePanel=(()=>{
     const green=id>=2&&id<=19?db.passive[id-2][1]:null;
     details.push(modules[id]+'　'+pct+(green?'　绿区 '+signed(green)+'%':'')+(applied?'':'　· OFF'))
    }
-   explain.append(el('p','',details.length?details.join('　 /　 '):'按实船选择附件，无自动配件清单。中文名含用途译名。'));
+   if(!team)explain.append(el('p','',details.length?details.join('　 /　 '):'按实船选择附件，无自动配件清单。中文名含用途译名。'));
    if(parts.includes(1))explain.append(el('p','','电涌 / Surge × '+parts.filter(a=>a===1).length+'　抗性 '+r+'%　不稳定 +'+j+'%　'+t+' 秒 · '+c+' 次/枚'));
-   explain.append(el('p','mc-basis',window.StarDisplay?.en?'SCMINER · Rated power at full throttle. Active modules use the checked slots only. No live beam reading.':'SCMINER · 按满档配置计算，非实测。主动附件仅计入勾选的模拟效果。'));
+   if(!team)explain.append(el('p','mc-basis',window.StarDisplay?.en?'SCMINER · Rated power at full throttle. Active modules use the checked slots only. No live beam reading.':'SCMINER · 按满档配置计算，非实测。主动附件仅计入勾选的模拟效果。'));
    specs.replaceChildren(table(['矿头 / HEAD','功率 W','抗性','槽位','绿区'],db.heads.map(([w,r,n,g],j)=>[laserNames[j],w,signed(r)+'%',n,signed(g)+'%'])));
    q('.mc-store').disabled=saving||!hull;
    q('.mc-copy').disabled=saving||!hull||!nextId||num('id')===nextId;
@@ -381,9 +515,11 @@ const MinePanel=(()=>{
 
   function journal(i){
    const ok=MiningCore.valid(i),surges=partList().filter(a=>a===1).length;
-   q('.mc-logbar').textContent=labels[i.method]+'　'+(i.site?display(i.site):'未选地点')+'　'+(ok?number(i.mass,2)+' kg · '+heads[i.head]+' · 已选电涌 '+surges+' 枚':'请先在矿石扫描页填质量、抗性、不稳定性');
-   q('.mc-undo').disabled=!rows.length||saving;
-   for(const b of q('.mc-save').querySelectorAll('[data-result]'))b.disabled=!ok||saving;
+   log.querySelector('.mc-logbar').textContent=labels[i.method]+'　'+(i.site?display(i.site):'未选地点')+'　'+(ok?number(i.mass,2)+' kg · '+heads[i.head]+' · 已选电涌 '+surges+' 枚':'请先在矿石扫描页填质量、抗性、不稳定性');
+   const readOnly=!!planned||!observing&&!demo
+   if(readOnly)log.querySelector('.mc-logbar').textContent=loc('仅查阅 · 请切回本船并进入采矿模式后记录','Read only · return to the active ship in mining mode to log a rock')
+   q('.mc-undo').disabled=readOnly||!rows.length||saving;
+   for(const b of q('.mc-save').querySelectorAll('[data-result]'))b.disabled=readOnly||!ok||saving;
    const same=rows.filter(r=>(!r.method||r.method===i.method)&&r.hull===hull&&r.head===i.head&&r.fit===i.fit&&r.patch===i.patch);
    stats.textContent='同船型、矿头、附件与贴片　'+Object.entries(outcome).map(([k,v])=>v+' '+same.filter(a=>a.result===k).length).join('　');
    if(i.boost>surges)stats.textContent='所开电涌超过已选数量。请先去矿头配置调整附件。';
@@ -402,10 +538,11 @@ const MinePanel=(()=>{
    const id=copy?nextId:num('id');
    let name=value('presetName').trim();
    if(copy&&name&&configs.some(c=>c.name===name))name=name.slice(0,20).trimEnd()+' '+id;
-   return preset({id,name,rev:copy?0:revision,...rig[0],...(rig.length===3?{selected,wings:rig.slice(1)}:{})})
+   const simSlots=rig.map(a=>a.parts.reduce((out,p,k)=>a.enabled?.[k]&&MiningCore.active(p)?out|(1<<k):out,0));
+   return preset({id,name,rev:copy?0:revision,...rig[0],simSlots,...(rig.length===3?{selected,wings:rig.slice(1),crew:team,beams}:{})})
   }
   async function sync(row=null){
-   if(saving)return;
+   if(saving||planned&&row&&!row.preset)return;
    const token=epoch,key='mining-demo-'+hull;
    saving=true;
    if(row?.preset)stamp=loc('正在保存预设…','Saving preset…');
@@ -418,27 +555,38 @@ const MinePanel=(()=>{
      if(row?.preset){
       const next=[row.preset,...configs.filter(a=>a.id!==row.preset.id)];
       try{localStorage.setItem(key,JSON.stringify(next))}catch{throw Error('disk')}
-      configs=next
+      configs=JSON.parse(localStorage.getItem(key)||'[]').map(preset).filter(Boolean)
      }
      else if(row?.undo===rows[0]?.at&&row?.undo)rows.shift();
      else if(row){const a=record(row,locations,Date.now());if(!a)throw Error('invalid');rows.unshift(a)}
      else try{configs=(JSON.parse(localStorage.getItem(key)||'[]')).map(preset).filter(Boolean)}catch{throw Error('disk')}
      reply={rows:rows.slice(0,100),configs}
-    }else reply=await window.monitor?.mineLog?.(row);
+    }else{
+     const data=planned?{...row,plan:planned.key}:row
+     reply=await window.monitor?.mineLog?.(data)
+     if(!row&&reply?.error==='fast'&&token===epoch){
+      await new Promise(resolve=>setTimeout(resolve,382))
+      if(token===epoch)reply=await window.monitor?.mineLog?.(data)
+     }
+    }
     if(token!==epoch)return;
     if(reply?.error==='conflict'){configs=reply.configs;presets(num('id'))}
     if(reply?.error||!reply?.rows)throw Error(reply?.error||'offline');
-    rows=reply.rows;configs=reply.configs||[];
+    rows=planned?[]:reply.rows;configs=reply.configs||[];
     if(row?.preset){
      const p=configs.find(c=>c.id===row.preset.id);
-     if(!p)throw Error('disk');
+     if(!p||JSON.stringify(preset({...p,rev:0}))!==JSON.stringify(preset({...row.preset,rev:0})))throw Error('disk');
      presets(p.id);revision=p.rev||0;input('presetName').value=p.name||'';
-     origin='已保存预设 '+p.id;stamp=(demo?loc('演示 · ','Demo · '):'')+origin+' · '+(p.wings?loc('3 个矿位','3 lasers'):source);
-     changedGear=false;feedback.textContent='';restored=true;
+     origin='已保存预设 '+p.id;stamp=(demo?loc('演示 · ','Demo · '):'')+origin+' · '+(p.name||source)+(p.crew?' · '+maskNames(p.beams):loc(' · 单人',' · Solo'));
+     draftBank.delete(bankKey());changedGear=false;feedback.textContent='';restored=true;
      if(page===1)body.scrollTop=0
     }
     else if(row)feedback.textContent=row.undo?'已撤销最近一条':(demo?'演示 · ':'本机已记 · ')+outcome[row.result]+'　'+new Date(rows[0].at).toLocaleTimeString('en-GB');
-    else if(!changedGear)applySaved();
+    else if(!changedGear){
+     const draft=draftBank.get(bankKey())
+     if(draft){presets(draft.id);showRig(draft);changedGear=true;origin=loc('未保存草稿','Unsaved draft')}
+     else applySaved()
+    }
     else presets(num('id'));
    }catch(e){
     if(token!==epoch)return;
@@ -467,6 +615,7 @@ const MinePanel=(()=>{
   };
   body.addEventListener('input',e=>{
    const k=e.target.dataset.f;
+   if(k==='fitShip')return
    if(k==='res'||k==='scan')input('sim'+k).value=value(k);
    if(k==='simres'||k==='simscan')input(k.slice(3)).value=value(k);
    stamp='';feedback.textContent='';
@@ -474,6 +623,7 @@ const MinePanel=(()=>{
     const p=configs.find(a=>a.id===num('id'));showRig(p);
     changedGear=!p;if(!p)origin='新预设 · 待保存';
    }
+   if(e.target.hasAttribute('data-sim')){changedGear=true;origin=loc('模拟激活 · 未保存','Simulation · unsaved')}
    if(k==='presetName'){changedGear=true;origin='未保存';note();return}
    if(['head','fithead','w','mod','buff'].includes(k)||e.target.hasAttribute('data-component')){
     changedGear=true;origin='手动装配 · 未保存';
@@ -519,12 +669,20 @@ const MinePanel=(()=>{
    }catch{}
   }
   function context(m,k){
-   const sample=m.source==='demo';
-   if(sample!==demo){rows=[];demo=sample;pinned=false;feedback.textContent='';source=''}
-   const id=m.ship?.nameEn||m.ship?.name||m.ship?.className||'';
-   const ids=m.miningHeads||MiningCore.match(m.weapons?.list);
-   if(id!==source||hull!==MiningCore.shipKey(m.ship)){
-    epoch++;source=id;hull=MiningCore.shipKey(m.ship);
+   const sample=m.source==='demo',live=MiningCore.shipKey(m.ship)
+   lastModel=m;lastRegion=k
+   const mining=m.context?.op==='MINING'
+   if(observing!==mining){observing=mining;if(page===3&&!panel.hidden)render()}
+   if(sample!==demo||live!==actual||!shipChoice.options.length){
+    saveDraft()
+    rows=[];demo=sample;pinned=false;feedback.textContent='';source=''
+    setChoices(m,live)
+   }
+   const id=planned?.name||m.ship?.nameEn||m.ship?.name||m.ship?.className||''
+   const target=planned?.key||live
+   const ids=planned?[]:m.miningHeads||MiningCore.match(m.weapons?.list)
+   if(id!==source||hull!==target){
+    rows=[];epoch++;source=id;hull=target;
     matched=ids;changedGear=false;restored=false;configs=[];presets();pinned=false;stamp='';
     defaultHead=/prospector/i.test(id)?0:MiningCore.stationCount(hull)===3?1:/golem/i.test(id)&&!/golem[\s_]*ox/i.test(id)?12:/hy[uū]n/i.test(id)?13:2;
     showRig();

@@ -50,9 +50,14 @@ The original licenses of these components remain in force. Individual name adapt
 ## 音效 / Audio
 
 - A、D 沿用上游 Star Big Title 的合成提示音 `arrival.wav`，见其[第三方声明](star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt)。
-- B 地点大字以纸张掠过、短促机械音衔接出场。C 战术简报的打字颗粒跟随字幕出现顺序。长短版使用 [Mildly Useless](https://mildlyuseless.com/) 的 [UI Typing Tick](https://mildlyuseless.com/res/ui-typing-tick)、[Paper Swipe](https://mildlyuseless.com/res/foley-paper-swipe) 等八条 CC0 音源。原页、直链与校验值见 [素材表](tools/title-cc0.json)。混制脚本见 [render-title-sounds.py](tools/render-title-sounds.py)。
-- 导弹来袭、弹射提示、近地、接近障碍物和系统故障采用本项目编写的 [合成音序](MERIDIAN-1.2/app/src/renderer/v5/alert-tone.js)。只参考了 [DCS F/A-18C 手册](https://www.digitalcombatsimulator.ru/upload/iblock/ea9/lxf69u2uk1fhqq7ndb55z9egzabe8hdg/DCS%20FA-18C%20Early%20Access%20Guide%20EN.pdf#page=70) 对不同警示节奏的区分。没有采录战机或游戏告警。
-- 旧版 3C 的两个长短版本（02，保留于版本库）使用 [Anonimski · IBM M2](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg)（CC0）、[russiandoll · Computer keyboard](https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg)（公有领域）和 [Qvantor · Chisper](https://qvantor.itch.io/glitch-sfx-digital-glitches-stutters-errors-static)（CC0）。对录音做了截取、频率调整和分层混音。原始素材各自的[公有领域贡献条件](https://creativecommons.org/publicdomain/zero/1.0/)不因整合改变。
+- 早期试听稿 B 地点大字以纸张掠过、短促机械音衔接出场。C 战术简报的打字颗粒跟随字幕出现顺序。长短版使用 [Mildly Useless](https://mildlyuseless.com/) 的 [UI Typing Tick](https://mildlyuseless.com/res/ui-typing-tick)、[Paper Swipe](https://mildlyuseless.com/res/foley-paper-swipe) 等八条 CC0 音源。原页、直链与校验值见 [素材表](tools/title-cc0.json)。混制脚本见 [render-title-sounds.py](tools/render-title-sounds.py)。
+- 告警采用[实录节选](MERIDIAN-1.2/app/src/renderer/v5/warning-audio.js)，并独立标明来源。各片段只作游戏提示，分配给哪种情况由星纬决定，不代表某机型的原始告警含义。
+  - 来袭、接近：[美国空军 F-16 座舱记录，1991-01-19](https://commons.wikimedia.org/wiki/File:USAF_F-16_dodging_6_Iraqi_SAM_launches_on_January_19,_1991.webm) 194.688 秒和 151.377 秒起。美国政府作品，公有领域。
+  - 弹射提示：[美国海军 T-45C HUD 记录 210919-N-N0436-1001](https://commons.wikimedia.org/wiki/File:210919-N-N0436-1001_T-45C_Crash_HUD_Video.webm) 71.520 秒起，无人声片段。美国政府作品，公有领域。
+  - 地形：[Airplane warning · OutofPhaze](https://freesound.org/people/OutofPhaze/sounds/412197/)，DHC-6 客机通话系统直录，6.04 秒起，CC0。
+  - 系统故障：[General quarters](https://commons.wikimedia.org/wiki/File:General_quarters.ogg)，美国海军警铃节选，公有领域。
+- [独立民航音频](MERIDIAN-1.2/app/src/renderer/v5/cabin-audio.js) 来自 [FlyByWire Simulations A32NX Wwise](https://github.com/flybywiresim/a32nx-wwise) 的 evachorncockpit.wav、pullup.wav、mastercaution.wav、masterwarning.wav。裁切、电平调整、单声道 16 kHz 转码，主告警按原录音连播三次。原文件与这些改编段均按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 署名、非商业性使用、相同方式共享。与星纬代码分别授权。没有空客或 FlyByWire 的授权背书。
+- 旧 C 版的两个长短版本（02，保留于版本库）使用 [Anonimski · IBM M2](https://commons.wikimedia.org/wiki/File:IBM_M2_sound.ogg)（CC0）、[russiandoll · Computer keyboard](https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg)（公有领域）和 [Qvantor · Chisper](https://qvantor.itch.io/glitch-sfx-digital-glitches-stutters-errors-static)（CC0）。对录音做了截取、频率调整和分层混音。原始素材各自的[公有领域贡献条件](https://creativecommons.org/publicdomain/zero/1.0/)不因整合改变。
 - The previous tactical cue layers trimmed keyboard recordings and short digital effects with EQ and timing changes. The source recordings remain CC0 or public domain. No recorded in-game soundtrack or movie audio is included.
 
 ## 空港和星图 / Spaceports and system view
@@ -78,3 +83,20 @@ The original licenses of these components remain in force. Individual name adapt
 
 - Ironclad and Ironclad Assault. Independently drawn diagrams informed by Citizen Starter Guide https://citizen-starter-guide.com/star-citizen-ship-interiors/ and Star Citizen Wiki https://starcitizen.tools/Ironclad_Assault .
 - Station icons. Locally drawn with references to https://starcitizen.tools/Seraphim_Station and https://robertsspaceindustries.com/roadmap/release-view/1502-Peoples-Service-Stations .
+
+## 0.4.8 机内提示与标题声音 / Cockpit & title audio
+
+本页记录 [新增音频](MERIDIAN-1.2/app/src/renderer/v5/flight-audio.js) 的出处。音源来自模拟器或录音作者，触发逻辑为星纬的游戏提示。空管批准与独立火警暂时只可试听。星纬的组件使用说明不限制以下原作者许可范围内的使用。
+
+| 用途 | 作者和音源 | 处理与许可 |
+|---|---|---|
+| 下降率、拉起、接近、旅游船退出前奏、客舱、舱门、门锁和起落架提示 | [FlyByWire Simulations · A32NX Wwise](https://github.com/flybywiresim/a32nx-wwise/tree/b4c58ff3875ef00b61a680ccbb35acc4bcebc2ef/sound/Originals/SFX) 的 sinkrate、pullup、TrafficTraffic、apdisengage、cabincrewbell、cabincrewbell1、cabincrewbell3、2chimes | 节选、淡入淡出、调平及重采样。前奏重复一次，分别用作单音与双音广播、锁、耦合、垂直起降。原片段及改编音频均按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。 |
+| 运输机退出前奏 | [FlightGear 737-800 / Apdisco.wav](https://github.com/soitanen/737-800/blob/HEAD/Sounds/Apdisco.wav) | 取 0.02 至 3.62 秒，调整电平、淡入淡出和采样率。[GPL v2](https://github.com/soitanen/737-800) |
+| 火警铃 | [Boeing-777-Flightgear / 777 fire test.wav](https://github.com/franck-vmd/Boeing-777-Flightgear/blob/HEAD/777-VMD/Sounds/777%20fire%20test.wav) | 取首 1.39 秒，去噪、淡入淡出、调平和重采样。[GPL v2](https://github.com/franck-vmd/Boeing-777-Flightgear) |
+| 大型旗舰的三音广播 | [nachosose · Freesound 244583](https://freesound.org/people/nachosose/sounds/244583/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。实录分段取音、软化起音、余音去杂和淡出。 |
+
+B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.5 第二轮确认片段，按标题动画节奏分段、调平并淡入淡出。B 款在原重音之后接入。A 和 D 的来源沿用上方记录。原始航空录音的修改日期为 2026-12-24，压缩包内的 THIRD_PARTY_NOTICES.txt 包含相应音源的许可说明。
+
+### 尼克斯战术打击群与站点视图
+
+航线、舱门和兵力为星纬绘制的任务示意，不能代替本次合约、实地标志或实时雷达。章节依据 [任务记录](https://api.star-citizen.wiki/missions/tactical-strike-group-needed?version=4.8.1-LIVE.11952564)、[Citizen Starter Guide 的实拍及攻略](https://citizen-starter-guide.com/tactical-strike-groups-guide/)、[CCU Ladder](https://cculadder.com/guides/tactical-strike-group/) 与 [玩家实录](https://www.bilibili.com/video/BV1NJ9rBFEmN/)。各站外观参考 [Star Citizen Wiki](https://starcitizen.tools/Orbituary) 对应站点页面。图形与转场由星纬自行绘制。

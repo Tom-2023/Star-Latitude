@@ -1,6 +1,6 @@
 # 星纬 · Star Latitude
 
-**Pilot 04d · v0.4.7 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04d · v0.4.8 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -18,11 +18,11 @@
 
 [▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.7/Star-Latitude-0.4.7-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.7/Star-Latitude-0.4.7-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.8/Star-Latitude-0.4.8-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.8/Star-Latitude-0.4.8-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-**0.4.7 热修**　修正银河冷启动判断、雷达高度断续和采矿档位切换。鼹鼠可按三个矿位分别配置并保存命名预设。矿区查询增加伴生矿、主矿岩信号和周边矿带。详见[更新记录](CHANGELOG.md)。
+**0.4.8 测试版 · 建议慎重更新**　五种席位、三维星图、货舱试装、多人采矿和三套界面。[完整说明与回退方法](docs/0.4.8-preview.zh-CN.md)。需要稳定运行可选「本次不更新」。
 
-**已在用 0.4.5 或 0.4.6**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
+**已在用 0.4.5 至 0.4.7**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
 
 **从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。安卓仍为 beta.7，已装用户不用重装。
 
@@ -108,7 +108,7 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. On 0.4.5, exit the game and use the version button → Check now → Update and restart. From 0.4.6, choosing Not this time defers the prompt until you reopen the console. For new installs, download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.7), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. On 0.4.5, exit the game and use the version button → Check now → Update and restart. From 0.4.6, choosing Not this time defers the prompt until you reopen the console. For new installs, download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.8), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 

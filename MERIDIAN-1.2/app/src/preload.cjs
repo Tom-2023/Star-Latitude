@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('monitor', {
     return () => ipcRenderer.removeListener('telemetry-status', handler);
   },
   walletHistory(){return ipcRenderer.invoke('panel-history')},
+  pinView(key){return ipcRenderer.invoke('pin-view',key)},
   mineLog(row){return ipcRenderer.invoke('mine-log',row)},
   siteCatalog(stamp=''){return ipcRenderer.invoke('site-index',stamp)},
   miningData(refresh=false){return ipcRenderer.invoke('mining-data',refresh===true)},

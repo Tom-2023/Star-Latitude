@@ -25,10 +25,12 @@ const fixture={version:'5.0',at:1,heads:core.heads.map((_,i)=>[1000+10*i,-10,i==
    location:{map:{system:'stanton',body:'Crusader',place:'Orison',level:'site',zh:'奥里森'}},
    quantum:{state:'IDLE'},miningHeads:[],weapons:{countermeasures:[]},telemetry:{serverFps:24,ping:42}}
  }
+ let pin='auto';
  ship('ARGO_MOLE_Teach','MOLE');
  model.location.map={system:'stanton',body:'Hurston',place:'Hurston',level:'planet',zh:'赫斯顿'};
  const host=new MobileHost({permitted:()=>false,press:k=>calls.push(k),
-  state:()=>({demo:false,kind:'connected',tour:false,displayPrefs:{boot:0,language:'zh'}}),
+  pinView:view=>{pin=view;return true},
+  state:()=>({unit:'phone',demo:false,kind:'connected',tour:false,displayPrefs:{boot:0,language:'zh',phonePage:pin}}),
   mineLog:input=>{
    const result=journal.forModel(input,model,ref.read());
    packets.push({kind:input?.preset?'preset':input?'observation':'load',bytes:Buffer.byteLength('mine:'+JSON.stringify(input)),error:result.error});
@@ -126,21 +128,30 @@ const fixture={version:'5.0',at:1,heads:core.heads.map((_,i)=>[1000+10*i,-10,i==
    await sl('.mc-tabs [data-tool="1"]').click()
   }
   assert.equal(await f('fithead').inputValue(),'1');assert.equal(await button(0).getAttribute('aria-pressed'),'true');
+  assert.equal(await fit('[data-crew="false"]').getAttribute('aria-pressed'),'true');
+  await fit('[data-crew="true"]').click();
   await set('fithead',3);await part(0,2);await part(1,3);await part(2,4);
   await button(1).click();await set('fithead',1);await part(0,4);
   await button(2).click();await set('fithead',1);await part(1,1);await fit('[data-sim="1"]').check();
+  const beam=n=>fit('[data-beam="'+n+'"]');
+  const ceiling=async()=>Number(await fit('[data-limit="active"]').getAttribute('data-kg'));
+  const all=await ceiling();await beam(0).click();const wings=await ceiling();
+  assert.ok(all>wings&&wings>0);assert.equal(await fit('.mc-beam-list').locator(':scope > div').count(),2);
   await f('presetName').fill('夜班 · 三矿头');await save();
   const stored=()=>JSON.parse(fs.readFileSync(path.join(dir,'mining-presets.json'),'utf8'));
   const hull=core.shipKey(model.ship);
   const p=stored()[hull][0];assert.equal(p.name,'夜班 · 三矿头');
   assert.deepEqual([p,...p.wings].map(x=>x.parts),[[2,3,4],[4,0],[0,1]]);
   assert.equal(p.selected,2);assert.ok(!('enabled' in p.wings[1]));
+  assert.equal(p.beams,6);assert.equal(p.crew,true);assert.deepEqual(p.simSlots,[0,0,2]);
+  await snap('wings-844');
+  await beam(0).click();assert.equal(await ceiling(),all);
   await snap('triple-844');
   await button(0).click();await f('presetName').fill('深层作业');await save(true);
   assert.equal(await f('id').inputValue(),'2');
   await f('presetName').fill('深层作业 · 二组');await save();
   await set('id',1);
-  assert.equal(await f('presetName').inputValue(),p.name);
+  assert.equal(await f('presetName').inputValue(),p.name);assert.equal(await ceiling(),wings);
   assert.equal(await button(2).getAttribute('aria-pressed'),'true');
   await button(1).click();assert.equal(await fit('[data-component="0"]').inputValue(),'4');
   await sl('.mc-tabs [data-tool="0"]').click();await sl('.mc-screen-scan [data-mount="0"]').click();
@@ -155,7 +166,15 @@ const fixture={version:'5.0',at:1,heads:core.heads.map((_,i)=>[1000+10*i,-10,i==
   await page.reload();await enter();
   assert.equal(await f('presetName').inputValue(),'深层作业 · 二组');assert.equal(await f('id').inputValue(),'2');
   assert.equal(await f('fithead').inputValue(),'3');
-  await button(2).click();assert.equal(await fit('[data-sim="1"]').isChecked(),false);
+  assert.equal(await ceiling(),all);
+  await set('id',1);assert.equal(await ceiling(),wings);
+  await fit('[data-crew="false"]').click();assert.equal(await beam(1).isVisible(),false);
+  await f('presetName').fill('右舷 · 单采');await save(true);
+  journal=miningLog(dir);await page.reload();await enter();
+  assert.equal(await f('presetName').inputValue(),'右舷 · 单采');
+  assert.equal(await fit('[data-crew="false"]').getAttribute('aria-pressed'),'true');
+  await set('id',1);assert.equal(await ceiling(),wings);
+  await button(2).click();assert.equal(await fit('[data-sim="1"]').isChecked(),true);
   assert.equal(await fit('[data-component="1"]').inputValue(),'1');
   ship('MISC_Prospector','Prospector','QUANTUM_NAVIGATION');
   await page.waitForTimeout(600);
@@ -163,8 +182,55 @@ const fixture={version:'5.0',at:1,heads:core.heads.map((_,i)=>[1000+10*i,-10,i==
   assert.equal(await f('fithead').inputValue(),'0');assert.equal(await button(0).isVisible(),false);
   await f('presetName').fill('单人勘探');await save();await snap('single-844');
   assert.equal(stored().prospector[0].name,'单人勘探');
-  assert.deepEqual(stored()[hull][1],p);
+  assert.deepEqual(stored()[hull].find(x=>x.id===p.id),p);
   assert.equal(fs.existsSync(path.join(dir,'mining-50.jsonl')),false);
+  assert.deepEqual(errors,[]);assert.deepEqual(calls,[]);
+  // A pilot on a different hull can plan an owned miner. No command is sent.
+  ship('RSI_Polaris','Polaris');
+  const planner=async()=>{
+   await page.waitForSelector('#link.ready',{state:'attached',timeout:9000});
+   await page.evaluate(()=>{document.querySelector('#tip').hidden=true});
+   if(pin==='auto'){
+    await sl('.cockpit [title*="PAGES"]').click();
+    const choices=sl('.sl-panel-lock select');
+    await snap('pin-844')
+    assert.equal(await choices.locator('option').count(),8)
+    await choices.selectOption('mining')
+   }
+   await sl('.mc-launch').click();await sl('.mc-tabs [data-tool="1"]').click();
+   await f('fitShip').waitFor();await page.waitForTimeout(460)
+   assert.equal(pin,'mining')
+  }
+  await page.reload();await planner();
+  assert.equal(await f('fitShip').locator('option').count(),core.plannedHulls().length+1);
+  await set('fitShip','mole');await page.waitForTimeout(465);
+  await fit('[data-crew="true"]').click();await beam(0).click();
+  await f('presetName').fill('北极星 · 双侧联采');await save();
+  await snap('planned-mole')
+  const planned=stored().mole[0]
+  assert.equal(planned.beams,6);assert.equal(planned.crew,true)
+  assert.ok(!('polaris' in stored()))
+  await set('fitShip','prospector');await page.waitForTimeout(482);
+  assert.equal(await f('presetName').inputValue(),'单人勘探');
+  await f('presetName').fill('换船备选 · 单采');await save(true);
+  assert.equal(stored().prospector[0].name,'换船备选 · 单采')
+  await set('fitShip','mole');await page.waitForTimeout(488)
+  assert.equal(await f('presetName').inputValue(),planned.name)
+  await sl('.mc-tabs [data-tool="3"]').click();
+  assert.ok(await sl('.mc-undo').isDisabled())
+  assert.equal(await page.locator('.mine-calc .mc-save [data-result]:enabled').count(),0)
+  assert.equal(journal.forModel({plan:'mole',undo:1},model,ref.read()).error,'invalid')
+  assert.equal(journal.forModel({plan:'polaris'},model,ref.read()).error,'invalid')
+  journal=miningLog(dir);await page.reload();await planner();
+  assert.equal(await f('fitShip').inputValue(),'mole')
+  assert.equal(await f('presetName').inputValue(),planned.name)
+  assert.equal(await fit('[data-crew="true"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await beam(0).getAttribute('aria-pressed'),'false')
+  assert.equal(await beam(1).getAttribute('aria-pressed'),'true')
+  assert.equal(await beam(2).getAttribute('aria-pressed'),'true')
+  for(const [width,height] of [[390,844],[667,375],[1280,720]]){
+   await page.setViewportSize({width,height});await snap('planned-'+width);
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(calls,[]);
   console.log('Mining UI passed. Ships:',Object.keys(stored()),'presets:',packets.filter(x=>x.kind==='preset').length);
  }catch(e){

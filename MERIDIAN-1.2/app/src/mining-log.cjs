@@ -1,7 +1,7 @@
 // Star Latitude · Pilot 04c · added for the integrated build, 2026-12-23. See NOTICE.
 'use strict';
 const path=require('node:path'),fs=require('node:fs');
-const {record,preset,shipKey,stationCount}=require('./renderer/v5/mining-core.js'),{layout}=require('./ore-reference.cjs');
+const {record,preset,shipKey,plannedHulls,stationCount}=require('./renderer/v5/mining-core.js'),{layout}=require('./ore-reference.cjs');
 function miningLog(profile,clock=Date.now){
  const file=path.join(profile,'mining-50.jsonl');
  const presets=path.join(profile,'mining-presets.json');
@@ -65,6 +65,16 @@ function miningLog(profile,clock=Date.now){
   // undo still require a fresh mining feed, regardless of the visible page.
   const age=clock()-model?.timestamp;
   if(!Number.isFinite(age)||age>2600||age<0)return {error:'offline'};
+  // A non-selected hull is a loadout bank, never the active ship. Only
+  // explicit roster keys can be used, and only for reading/saving a preset.
+  if(item&&Object.hasOwn(item,'plan')){
+   if(typeof item.plan!=='string'||!shipKey(model.ship)||!plannedHulls().some(p=>p.key===item.plan)||
+     Object.keys(item).some(k=>!['plan','hull','preset'].includes(k)))return {error:'invalid'};
+   if(!item.preset&&Object.keys(item).length!==1)return {error:'invalid'};
+   const reply=log(item.preset?item:null,item.plan,db)
+   if(reply?.rows)reply.rows=[]
+   return reply
+  }
   if(item&&!item.preset&&model.context?.op!=='MINING')return {error:'mode'};
   const hull=shipKey(model.ship);
   if(!hull&&model.context?.op!=='MINING')return {error:'offline'};

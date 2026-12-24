@@ -26,6 +26,20 @@ function placeOf(item,system){
  if(/^Area ?18|Riker Memorial|Adira Falls|CityFlight/i.test(name))body='ArcCorp';
  return {name,zh:places5.bodies[world]?.[2]||site?.zh||zh||point?.zh||'',body,point,site};
 }
+// Resolve only gates that really exist in the active system. A bare system name is ambiguous.
+function gateway(system,text){
+ const k=norm(text);
+ if(!k||!points[system])return '';
+ for(const [key,zh] of [['Stanton','斯坦顿'],['Pyro','派罗'],['Nyx','尼克斯'],['Terra','泰拉']]){
+  const name=key+' Gateway';
+  if(!points[system].has(norm(name)))continue;
+  if([name,key+' Jump Point',key+' Jump Gate',key+' Gateway Station',zh+'星门',zh+'星门站',zh+'星门空间站'].some(s=>norm(s)===k))return name;
+ }
+ return ''
+}
+function anchor(m){
+ return gateway(m?.system,m?.gate)||gateway(m?.system,m?.site)||gateway(m?.system,m?.place)||m?.body||''
+}
 function starMap(hierarchy){
  if(!Array.isArray(hierarchy)||!hierarchy.length)return null;
  const system=systemName(hierarchy[0]);if(!system)return null;
@@ -38,20 +52,31 @@ function starMap(hierarchy){
  const site=area18?'Area18':places.slice().reverse().find(p=>p.name!==body&&p.name!==region&&p.name)?.name;
  const level=site?'site':region?'moon':body?'body':'system';
  const station=StationGuide.detect(hierarchy.slice(1).flatMap(p=>[p?.id,p?.displayName,p?.display_name]),system);
- return {system,body,place,zh,level,...(station?{stationId:station.id}:{}),...(city?{city}:{}),region:region||'',site:String(site||'').slice(0,120)};
+ const gate=places.map(p=>gateway(system,p.name)).find(Boolean);
+ return {system,body,place,zh,level,...(gate?{gate}:{}),...(station?{stationId:station.id}:{}),...(city?{city}:{}),region:region||'',site:String(site||'').slice(0,120)};
 }
 function trackRoute(){
- let leg=null,last=null,previous=null;
- function reset(){leg=previous=last=null}
+ let leg=null,last=null,previous=null,entry=null;
+ function reset(){leg=previous=last=entry=null}
  function update(m,raw,now=Date.now()){
   const ship=m.ship?.className||m.ship?.name;
   if(!ship||!m.flags?.hasVehicle){reset();return}
   if(last&&(last.ship!==ship||now-last.now>1700))reset();
   const map=m.location.map,qt=m.quantum,q=raw?.vehicle?.state?.quantumTravel;
   const active=qt?.state==='TRAVELING';
+  const system=map?.system||last?.system;
+  // Use a known, continuous system transition only to set the camera. This is
+  // never a jump event, a tunnel timer or a claim about absolute coordinates.
+  const arrival=anchor(map);
+  if(last?.system&&map?.system&&last.system!==map.system){
+   const gate=gateway(map.system,last.system+' Gateway');
+   leg=previous=null;entry=gate?{gate,when:now}:null
+  }
+  if(arrival||(entry&&now-entry.when>90000))entry=null;
+  if(map&&entry&&!active)map.entryGate=entry.gate;
   if(!active){
    leg=null;
-   if(map?.body)previous={...map,when:now};else if(previous&&now-previous.when>1500)previous=null;
+   if(arrival||map?.entryGate)previous={...map,when:now};else if(previous&&now-previous.when>1500)previous=null;
   }else{
    const system=map?.system||leg?.system||previous?.system;
    const goal=placeOf(q?.destination||{displayName:qt?.dest},system),key=norm(goal.name);
@@ -59,15 +84,16 @@ function trackRoute(){
    if(!key||!system||!Number.isFinite(rem)||rem<0||rem>1e14){leg=null;previous=null}
    else{
     if(!leg||leg.target!==key||leg.system!==system||rem>leg.start*1.01+1000){
-     const from=!last?.traveling&&previous?.system===system&&now-previous.when<1800?previous.body:'';
+     const from=!last?.traveling&&previous?.system===system&&now-previous.when<1800?anchor(previous)||previous.entryGate||'':'';
+     entry=null;
      leg={system,origin:from,target:key,start:rem};previous=null;
     }
     const progress=leg.start>0?Math.max(0,Math.min(1,1-rem/leg.start)):null;
     if(!map)m.location.map={system,place:'',body:'',level:'system'};
-    Object.assign(m.location.map,{origin:leg.origin,destination:goal.body,destName:goal.name.slice(0,120),destZh:goal.zh,progress});
+    Object.assign(m.location.map,{origin:leg.origin,destination:gateway(system,goal.name)||goal.body,destName:goal.name.slice(0,120),destZh:goal.zh,progress});
    }
   }
-  last={ship,now,traveling:active};
+  last={ship,now,system,traveling:active};
  }
  return {reset,update};
 }

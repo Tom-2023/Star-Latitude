@@ -7,7 +7,7 @@ const { RAMP_MS, FADE_MS } = require('./quantum-zoom.cjs')
 const {schedule}=require('./title-motion.js')
 const idleSize = { width:64, height:64 }
 
-function createOverlay(mark=()=>{}) {
+function createOverlay(mark=()=>{},afterArrival=()=>{}) {
   const {traceId,label}=require('./site-rules.cjs')
   const {missionCards,profile}=require('./mission-cards.cjs')
   let shown='',shownAt=0,currentId='other'
@@ -35,6 +35,8 @@ function createOverlay(mark=()=>{}) {
 
   function hide(finishSound = false) {
     if (!live && !timeout && !pending) return
+    const done=finishSound&&live&&!replaying&&!pending&&brief
+    brief=null
     ++id
     clearInterval(checking);checking=null
     clearTimeout(timeout)
@@ -46,6 +48,7 @@ function createOverlay(mark=()=>{}) {
       window.webContents.send('clear-title',finishSound)
       window.setBounds({ ...window.getBounds(), ...idleSize })
     }
+    if(done)afterArrival(done)
   }
 
   function follow() {
@@ -60,7 +63,7 @@ function createOverlay(mark=()=>{}) {
     return true
   }
 
-  let pending
+  let pending,brief=null
   function ready(event, token, more) {
     if (window.isDestroyed() || event.sender !== window.webContents || pending !== token) return
     mark('title-ready',currentId)
@@ -100,6 +103,7 @@ function createOverlay(mark=()=>{}) {
         const header=titleText(place,mode)
         const lastBody=shown===profile(place,snapshot)?.body.en&&Date.now()-shownAt<15000
         const mission=exit?null:missionCards(place,snapshot,mode,header,Date.now(),lastBody)
+        brief=!exit&&profile(place,snapshot)?.en==='Seeking Tactical Strike Group'?'tsg':null
         shown=label(place);shownAt=Date.now()
         window.webContents.send('title', { ...header, ...locationContext(place,snapshot), ...mission, ...parts, id:token,
           zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS })

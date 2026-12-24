@@ -367,6 +367,7 @@ function buildLiveModel(raw, nowMs = Date.now()) {
             boost: finite(inst?.boost?.reserves) && inst.boost.reserves >= 0 && inst.boost.reserves <= 1 ? Number(inst.boost.reserves) * 100 : undefined
         },
         weapons: {
+            ...(typeof rawWeapons?.settings?.staggeredFire==='boolean'?{staggeredFire:rawWeapons.settings.staggeredFire}:{}),
             preset: rawWeapons?.presetName || '',
             groupIndex: finite(rawWeapons?.presetIndex) ? Number(rawWeapons.presetIndex) : undefined,
             list,

@@ -164,7 +164,7 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
    const answer=await dialog.showMessageBox(window,{type:'question',defaultId:0,cancelId:0,
     buttons:zh?['本次不更新','更新并重启']:['Not this time','Update and restart'],
     title:'Star Latitude',message:zh?(where?'从 '+where+' ':'')+'更新星纬至 '+v+'？':'Update Star Latitude to '+v+(where?' via '+where:'')+'?',
-    detail:zh?'星纬会关闭并重启。已配对仪表将暂时断开。公开版使用文字厂标和可分发资料，旧版目录保留在旁边。':'Displays will disconnect during restart. Public builds include text badging and redistributable data. A backup remains alongside the app.'})
+    detail:zh?'这是测试版本，建议慎重更新。请先备份设置，更新时仪表会暂时断开。需要回退时，先从托盘退出，再到同级 Star-Latitude-backup-… 目录运行旧版 Star Latitude.exe。':'Test build. Back up your settings before updating. Displays will briefly disconnect. To revert, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder.'})
    if(answer.response!==1)return 'later'
    if(busy())flag('game')
    mark('download')

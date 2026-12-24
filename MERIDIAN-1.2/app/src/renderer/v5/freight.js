@@ -24,11 +24,12 @@ const SLFreightPanel=(()=>{
   for(let j=0;j<4;j++){
    const port=j%2===0,aft=j>1,px=aft?545:303,py=port?277:168,w=aft?113:226,cx=px+w/2;
    const grid=info.rows[j],hit=sel<0||sel===j;
-   const tint=!grid?'#758fa3':plans[j]?.overflow?'#ff7d71':hit?'#68e5cf':'#82a8c1';
+   const tint=!grid?'#758fa3':hit?'#68e5cf':'#82a8c1';
+   const alert=!!(grid&&plans[j]?.overflow);
    const label=grid?zoneName(grid[0],en)+'  '+F.cap(grid):en?'Parking':'车位';
    const anchor=aft?824:(!port&&!assault?432:324),end=port?548:-22;
-   h+='<g data-f-area="'+(grid?j:'')+'" color="'+tint+'"><rect x="'+px+'" y="'+py+'" width="'+w+'" height="83" fill="currentColor" fill-opacity="'+(hit&&grid ? .41 : .11)+'" stroke="currentColor" stroke-width="4"/>';
-   h+='<rect x="'+px+'" y="'+py+'" width="'+w+'" height="83" fill="url(#fr-hatch)"/>';
+   h+='<g data-f-area="'+(grid?j:'')+'" color="'+tint+'"><g data-overflow="'+alert+'" color="'+(alert?'#ff7465':tint)+'"><rect x="'+px+'" y="'+py+'" width="'+w+'" height="83" fill="currentColor" fill-opacity="'+(hit&&grid ? .41 : .11)+'" stroke="currentColor" stroke-width="4"/>';
+   h+='<rect x="'+px+'" y="'+py+'" width="'+w+'" height="83" fill="url(#fr-hatch)"/></g>';
    h+='<path fill="none" stroke="currentColor" stroke-width="3" d="M'+cx+' '+(py+41)+'V'+(port?426:102)+'L'+anchor+' '+(end+(port?-32:30))+'"/><circle fill="currentColor" cx="'+cx+'" cy="'+(py+41)+'" r="7"/><text x="'+anchor+'" y="'+(end+16)+'" text-anchor="middle" fill="currentColor" font-size="'+(en?35:43)+'" font-weight="650">'+label+'</text></g>';
   }
   h+='<text x="142" y="276" font-size="34" text-anchor="middle" fill="#b5d5de">◁ '+(en?'FORE':'舰艏')+'</text>';
@@ -51,6 +52,15 @@ const SLFreightPanel=(()=>{
   for(const b of [...plan.boxes].sort((a,b)=>a.z-b.z||a.x-b.x||a.y-b.y)){
    const x=b.x,y=b.y,z=b.z,X=x+b.a,Y=y+b.b,Z=z+b.h,col=colours[b.s];
    html+='<g fill="'+col+'">'+shape(q([X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]),col,.43,'#0c2838')+shape(q([x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]),col,.65,'#0c2838')+shape(q([x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]),col,.91,'#0c2838')+'</g>';
+  }
+  if(plan.overflow){
+   // Project the three visible load faces with the same camera as the boxes.
+   // The voids outside the grid remain transparent, including on narrow displays.
+   const contour=q([0,0,h],[l,0,h],[l,w,h],[0,w,h],[0,0,h]);
+   html+='<g data-overflow="true" pointer-events="none">'+
+    shape(q([l,0,0],[l,w,0],[l,w,h],[l,0,h]),'#ff594e',.56,'#ff9783')+
+    shape(q([0,w,0],[l,w,0],[l,w,h],[0,w,h]),'#f23937',.63,'#ff9783')+
+    shape(contour,'#ff5242',.51,'#ffbea8')+'</g>'
   }
   return html+'</svg>'
  }
@@ -88,8 +98,8 @@ const SLFreightPanel=(()=>{
    for(const g of items){
     const color=plans[g.i].overflow?'#ff8272':spot===g.i?'#a0ffe6':'#84b4cc';
     const [tx,ty]=point([g.x,g.z]);
-    svg+='<g data-f-area="'+g.i+'"><polygon points="'+g.corners.map(a=>point(a).join(',')).join(' ')+'" stroke="'+color+'" stroke-width="'+(spot===g.i?5:2)+'" fill="#071923"/>'+
-      '<polygon points="'+g.corners.map(a=>point(a).join(',')).join(' ')+'" fill="'+color+'" fill-opacity="'+(spot===g.i?'.64':'.13')+'"/>'+
+    svg+='<g data-f-area="'+g.i+'" data-overflow="'+!!plans[g.i].overflow+'"><polygon points="'+g.corners.map(a=>point(a).join(',')).join(' ')+'" stroke="'+color+'" stroke-width="'+(spot===g.i?5:2)+'" fill="#071923"/>'+
+      '<polygon points="'+g.corners.map(a=>point(a).join(',')).join(' ')+'" fill="'+color+'" fill-opacity="'+(spot===g.i?'.64':plans[g.i].overflow?'.50':'.13')+'"/>'+
       '<text x="'+tx+'" y="'+(ty+10)+'" font-size="31" font-weight="700" text-anchor="middle" fill="'+(spot===g.i?'#011722':'#e7f4ff')+'">'+String(g.i+1).padStart(2,'0')+'</text></g>'
    }
    svg+='<text x="'+dx+'" y="472" font-size="36" text-anchor="middle" fill="#bcdae8">'+label+'　'+volume+' SCU</text>'
@@ -118,17 +128,18 @@ const SLFreightPanel=(()=>{
   const seq=[[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6]];
   const marker=i=>String(i+1).padStart(2,'0');
   let body='<svg class="fr-plan" viewBox="0 0 1024 488" aria-hidden="true"><g fill="none" stroke="#618699" opacity=".52" stroke-width="2"><path d="M64 62H24V420H64M960 62H1000V420H960"/><path d="M24 244H1000" stroke-dasharray="14 10"/><path d="M55 225L31 244 55 263"/></g>';
-  const ink=i=>plans[i].overflow?'#ff7a76':spot===i?'#9dffed':'#89c2e2';
+  const ink=i=>spot===i?'#9dffed':'#89c2e2';
   const label=(a,b,colour,txt,fs=35)=>'<text x="'+a+'" y="'+b+'" text-anchor="middle" font-size="'+fs+'" font-weight="650" fill="'+colour+'">'+txt+'</text>';
   const boxes=hull.slice().sort((a,b)=>a.c[2]-b.c[2]);
   for(const g of boxes){
    const face=k=>seq[k].map(j=>g.corners[j]);
    const depth=k=>face(k).reduce((m,c)=>m+c[2],0);
    const faces=[0,2,4].map(i=>depth(i)>depth(i+1)?i:i+1);
-   body+='<g data-f-area="'+g.i+'" stroke="'+ink(g.i)+'" stroke-width="'+(g.i===spot?3.3:2)+'" stroke-linejoin="round">';
+   const paint=plans[g.i].overflow?'#ff7064':ink(g.i);
+   body+='<g data-f-area="'+g.i+'" data-overflow="'+!!plans[g.i].overflow+'" stroke="'+paint+'" stroke-width="'+(g.i===spot?3.3:2)+'" stroke-linejoin="round">';
    for(const k of faces){
     const pts=face(k).map(a=>project(a).join(',')).join(' ');
-    body+='<polygon points="'+pts+'" fill="#081b27"/><polygon points="'+pts+'" fill="'+ink(g.i)+'" fill-opacity="'+((k<2 ? .31 : k<4 ? .22 : .11)+(g.i===spot ? .24 : 0))+'"/>'
+    body+='<polygon points="'+pts+'" fill="#081b27"/><polygon points="'+pts+'" fill="'+paint+'" fill-opacity="'+((k<2 ? .31 : k<4 ? .22 : .11)+(g.i===spot ? .24 : 0)+(plans[g.i].overflow ? .24 : 0))+'"/>'
    }
    body+='</g>'
   }
@@ -201,7 +212,9 @@ const SLFreightPanel=(()=>{
   function display(){
    const m=calc(),o=m.requested>m.capacity,flags=m.pending?(o?'over':'blocked'):'ok';
    const plans=info.rows.map((g,i)=>{const p=m.plans[sel<0?i:0];
-    return (sel<0||i===sel)?{...p,overflow:o}:{grid:g,used:F.counts(),boxes:[]}
+    if(sel>=0&&i!==sel)return {grid:g,used:F.counts(),boxes:[]};
+    const applicable=nums.some(s=>m.left[s]&&F.uniform(g,s).n);
+    return {...p,overflow:o&&(sel>=0||info.rows.length===1||applicable||F.total(p.used)>=F.cap(g))}
    });
    const isIron=info.id.startsWith('ironclad');
    const grid=info.rows[spot];

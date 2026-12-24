@@ -1,0 +1,23 @@
+'use strict'
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+const {snapshot}=require('../src/rollback-settings.cjs')
+test('preference recovery only snapshots known JSON once per version and keeps recent data intact',t=>{
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'sl-settings-test-'))
+ const user=path.join(home,'Star Latitude'), inst=path.join(home,'Star Latitude Instruments')
+ t.after(()=>fs.rmSync(home,{recursive:true,force:true}))
+ for(const dir of [user,inst])fs.mkdirSync(dir)
+ const files=[[user,'latitude.json'],[user,'settings.json'],[inst,'display.json'],[inst,'auec-history.bin'],[inst,'telemetry-auth.bin'],[user,'private.txt']]
+ files.forEach(([p,f],i)=>fs.writeFileSync(path.join(p,f),'{"old":'+i+'}'))
+ assert.equal(snapshot(user,home,'../test'),false)
+ assert.ok(snapshot(user,home,'0.4.8'))
+ const base=path.join(user,'Rollback','before-0.4.8')
+ assert.deepEqual(fs.readdirSync(base).sort(),['.done','display.json','latitude.json','settings.json'])
+ files.forEach(([p,f],i)=>assert.equal(fs.readFileSync(path.join(p,f),'utf8'),'{"old":'+i+'}'))
+ fs.writeFileSync(path.join(user,'latitude.json'),'{"new":1}')
+ assert.ok(snapshot(user,home,'0.4.8'))
+ assert.equal(fs.readFileSync(path.join(base,'latitude.json'),'utf8'),'{"old":0}')
+ assert.equal(fs.readFileSync(path.join(user,'latitude.json'),'utf8'),'{"new":1}')
+ assert.ok(snapshot(user,home,'0.4.9'))
+ assert.equal(fs.readFileSync(path.join(user,'Rollback','before-0.4.9','latitude.json'),'utf8'),'{"new":1}')
+})

@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Star Latitude</title>
   <link rel="stylesheet" href="../../node_modules/@fontsource-variable/google-sans/full.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../title-themes.css">
   <link rel="stylesheet" href="latitude.css">
+  <link rel="stylesheet" href="skins.css">
+  <link rel="stylesheet" href="signature.css">
   <script src="../title-motion.js" defer></script>
   <script src="../title-face.js" defer></script>
   <script src="../layout.js" defer></script>
@@ -22,14 +24,26 @@
       <nav id="pages"></nav>
       <div class="rail-bottom">
        <button id="bulletin" data-zh="启动公告" data-en="Startup notices"></button>
+       <div class="sl-theme-line"><label for="sl-skin" data-zh="界面风格" data-en="Appearance"></label>
+        <button id="sl-reveal" type="button"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8a7 7 0 1 1 .5 5m-.6-10V8h5"/></svg><span data-zh="重播" data-en="Replay"></span></button></div>
+       <select id="sl-skin"><option value="orbit" data-zh="经典" data-en="Classic"></option><option value="glass" data-zh="液态玻璃" data-en="Liquid Glass"></option><option value="briefing" data-zh="战术简报" data-en="Briefing"></option></select>
+       <div class="sl-colors" role="group" id="sl-colors" aria-label="玻璃配色" hidden>
+        <button type="button" data-tone="mist" data-zh="雾蓝" data-en="Mist"></button>
+        <button type="button" data-tone="graphite" data-zh="石墨" data-en="Graphite"></button></div>
        <label for="lang" data-text="uiLang"></label>
        <select id="lang"><option value="system" data-zh="跟随系统" data-en="Use system language"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select>
-       <span class="release-code">SL &nbsp; 0.4.7 &nbsp; / &nbsp; PILOT 04D</span>
+       <span class="release-code">SL &nbsp; 0.4.8 &nbsp; / &nbsp; PILOT 04D</span>
       </div>
     </aside>
     <article id="workspace">
-     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.7</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.8</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
      <div id="connect" class="scene">
+      <aside id="motion-offer" role="status" hidden>
+       <div><b data-zh="地点大字 B 和战术简报 C 有了新动效" data-en="New animations for B and C"></b>
+         <p data-zh="原来的设置已保留。可先试看，再决定是否切换。" data-en="Your settings are unchanged. Preview the new styles before switching."></p></div>
+       <button id="motion-watch" class="hot" data-zh="试看新版　▶" data-en="Preview　▶"></button>
+       <button id="motion-keep" class="quiet" data-zh="保留原设置" data-en="Keep current"></button>
+      </aside>
       <aside id="apk-release" role="status" hidden>
        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="6" y="1.6" width="20" height="28.8" rx="4"/><path d="M16 7v13m-5-5 5 5 5-5m-8 11h6"/></svg>
        <div><b data-zh="安卓客户端可更新" data-en="Android update available"></b> <small id="apk-number"></small>
@@ -116,7 +130,10 @@
         <md-icon-button id="cooldownSecondsReset"><svg data-icon="reset"></svg></md-icon-button>
       </div>
 
-      </div><section class="title-column"><div class="row">        <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
+      </div><section class="title-column">
+       <div class="row title-enabled-row"><div><label for="titlesEnabled" data-zh="游戏内地点大字" data-en="In-game arrival titles"></label>
+       <small id="overlay-switch-hint"></small></div><md-switch id="titlesEnabled" aria-describedby="overlay-switch-hint"></md-switch></div>
+       <div class="row">        <h2><svg data-icon="title"></svg><span data-text="titleLang"></span></h2>
         <div class="row zoom">
           <label for="quantumZoom" data-text="quantumZoom"></label>
           <md-switch id="quantumZoom"></md-switch>
@@ -142,6 +159,11 @@
        <button type="button" data-side="left" data-zh="靠左" data-en="Left"></button>
        <button type="button" data-side="right" data-zh="靠右" data-en="Right"></button>
       </div>
+      <div id="title-version" role="group" hidden>
+       <span data-zh="出场动效" data-en="Entrance"></span>
+       <button type="button" data-motion="classic" data-zh="经典版" data-en="Classic"></button>
+       <button type="button" data-motion="new" data-zh="新版" data-en="New"></button>
+      </div>
       <div id="timingOptions" hidden><button type="button" data-value="short">3.5 s</button><button type="button" data-value="long">7 s</button></div>
       <div class="hold-control"><label for="hold" id="hold-label">停留时间</label><input type="range" id="hold" min="1" max="30" step="1" value="5"><output id="hold-summary"></output></div>
 
@@ -157,16 +179,49 @@
          </section>
          <section class="duration"><small>02　/　FACTORY PRESET</small><h2 data-zh="预设时长" data-en="Preset ranges"></h2><div id="ranges"></div></section>
        </div>
-       <section class="sl-page-lock" aria-labelledby="screenPageLabel">
+       <section class="sl-equipment" id="panelEdition">
+          <div class="sl-setup-head"><div><small>03　/　INSTRUMENTS</small><h2 data-zh="仪表版本" data-en="Instrument layout"></h2></div><button class="secondary" id="editionTry" data-zh="换船预览　▶" data-en="Try on a ship　▶"></button></div>
+          <div class="sl-versions">
+           <button data-set="simple"><b data-zh="简洁版" data-en="Simple"></b><small data-zh="常驻电源面板 · 上方导弹提示" data-en="Visible power panel · upper warning"></small></button>
+           <button data-set="plus"><b data-zh="增强版" data-en="Enhanced"></b><small data-zh="大号飞行数据 · 导弹告警收至左上" data-en="Larger instruments · warning docks left"></small></button>
+          </div>
+          <p id="editionSummary"></p><div class="sl-setup-head"><span id="editionTip" data-zh="预览中切换船厂和版本。应用后手机、电脑副屏一起生效。" data-en="Compare ships and layouts in the demo. Apply to both phones and desktop displays."></span><button class="hot" id="editionUse" data-zh="应用版本" data-en="Apply layout"></button></div>
+        </section>
+        <section class="sl-equipment" id="greeting">
+         <div class="sl-setup-head"><div><small>04　/　WELCOME</small><h2 data-zh="登舰欢迎语" data-en="Boarding greeting"></h2></div>
+          <select id="helloMode" aria-label="Welcome"><option value="off" data-zh="关闭" data-en="Off"></option><option value="seat" data-zh="按席位称呼" data-en="By seat"></option><option value="custom" data-zh="随机自定义" data-en="Custom shuffle"></option></select></div>
+          <div id="helloDetails"><input id="helloName" type="text" maxlength="36" autocomplete="off" aria-label="Nickname">
+          <textarea id="helloLines" spellcheck="false" rows="3" maxlength="648" aria-label="Custom greetings"></textarea>
+          <p id="helloHint"></p><div class="sl-setup-head"><output id="helloSample"></output><select id="helloSeat" aria-label="Seat preview"></select></div></div>
+          <div class="sl-setup-head"><span id="helloInfo"></span><button id="helloSave" class="hot" data-zh="保存欢迎语" data-en="Save greeting"></button></div>
+        </section>
+        <section class="sl-page-lock" aria-labelledby="screenPageLabel">
         <div><h2 id="screenPageLabel" data-zh="电脑副屏" data-en="Desktop display"></h2><small id="screenPageState"></small></div>
-        <div id="screenPage" role="group" aria-labelledby="screenPageLabel">
+        <div id="screenPage" class="sl-pin-options" role="group" aria-labelledby="screenPageLabel">
          <button type="button" data-pin="auto" data-zh="自动切页" data-en="Auto"></button>
-         <button type="button" data-pin="quantum" data-zh="量子导航" data-en="Quantum"></button>
          <button type="button" data-pin="cruise" data-zh="巡航" data-en="Cruise"></button>
+         <button type="button" data-pin="quantum" data-zh="量子导航" data-en="Quantum"></button>
          <button type="button" data-pin="combat" data-zh="战斗" data-en="Combat"></button>
          <button type="button" data-pin="map" data-zh="星图" data-en="Star map"></button>
+         <button type="button" data-pin="cargo" data-zh="货运" data-en="Cargo"></button>
+         <button type="button" data-pin="mining" data-zh="采矿助手" data-en="Mining"></button>
+         <button type="button" data-pin="salvage" data-zh="打捞" data-en="Salvage"></button>
         </div>
-        <p data-zh="只固定驾驶时的副屏画面，不改变飞船模式。离座后恢复导航，危险警报始终优先。" data-en="Pins the desktop view while seated. It never changes flight mode. Alerts take priority. Leaving the seat restores navigation."></p>
+        <p data-zh="只固定驾驶时的画面。货运、采矿和打捞都能跨船查看，告警优先，离座后恢复导航。" data-en="Pin a view while seated. Browse cargo, mining and salvage on any ship. Alerts and on-foot navigation take priority."></p>
+       </section>
+       <section class="sl-page-lock" aria-labelledby="phonePageLabel">
+        <div><h2 id="phonePageLabel" data-zh="手机与平板" data-en="Phone / tablet"></h2><small id="phonePageState"></small></div>
+        <div id="phonePage" class="sl-pin-options" role="group" aria-labelledby="phonePageLabel">
+         <button type="button" data-pin="auto" data-zh="自动切页" data-en="Auto"></button>
+         <button type="button" data-pin="cruise" data-zh="巡航" data-en="Cruise"></button>
+         <button type="button" data-pin="quantum" data-zh="量子导航" data-en="Quantum"></button>
+         <button type="button" data-pin="combat" data-zh="战斗" data-en="Combat"></button>
+         <button type="button" data-pin="map" data-zh="星图" data-en="Star map"></button>
+         <button type="button" data-pin="cargo" data-zh="货运" data-en="Cargo"></button>
+         <button type="button" data-pin="mining" data-zh="采矿助手" data-en="Mining"></button>
+         <button type="button" data-pin="salvage" data-zh="打捞" data-en="Salvage"></button>
+        </div>
+        <p data-zh="手机和副屏单独记忆。设备切换为副屏后，使用电脑副屏的选择。" data-en="Each layout remembers its own page. A tablet assigned to the desktop layout follows the desktop selection."></p>
        </section>
        <section class="sl-oled"><div><h2 data-zh="OLED 像素微移" data-en="OLED pixel shift"></h2><p data-zh="每 80 秒轻移 1 像素，双屏同步设置" data-en="One pixel every 80 s · Applies to both displays"></p></div><button data-topic="oled" class="ref" data-zh="查看说明 ↗" data-en="How it works ↗"></button><md-switch id="screenShift"></md-switch></section>
        <section class="pair-help"><div><h2 data-zh="配对与触控权限" data-en="Pairing and control"></h2><p id="pairHelp"></p></div><div><button class="hot" data-launch="dual" data-zh="双屏实测" data-en="Start both"></button><button class="secondary" data-launch="demoPair" data-zh="双屏演示" data-en="Demo both"></button></div></section>
@@ -234,6 +289,17 @@
     <p id="exportResult" role="status"></p>
    </div>
    <footer><button data-open="report" class="ref" data-zh="私信维护者　↗" data-en="Message maintainer　↗"></button><button class="secondary" id="export" data-zh="保存本机 ZIP" data-en="Save local ZIP"></button><button class="hot" id="compose-report" data-zh="去 GitHub 确认　↗" data-en="Review on GitHub　↗"></button></footer>
+  </dialog>
+  <dialog id="motion-trial" aria-labelledby="trial-heading">
+   <div class="row"><h2 id="trial-heading" data-zh="地点标题 · 动效预览" data-en="Arrival animation preview"></h2><small>STAR LATITUDE　 /　 B + C</small></div>
+   <div class="row" id="trial-tabs">
+    <button data-trial="cinematic" data-zh="B　地点大字" data-en="B　Cinematic"></button>
+    <button data-trial="military" data-zh="C　战术简报" data-en="C　Tactical"></button>
+    <button class="ref" id="trial-replay" data-zh="重新播放　↻" data-en="Replay　↻"></button>
+   </div>
+   <div id="trial-frame"><div class="location-group"><strong class="location-main"></strong><div class="location-sub"></div><span class="title-clock"></span></div></div>
+   <p data-zh="仅预览，未更改当前标题。之后可在「地点大字」中分别切换经典和新版。" data-en="Preview only. You can switch B and C independently under Arrival titles at any time."></p>
+   <footer><button class="secondary" id="trial-close" data-zh="保留原设置" data-en="Keep current"></button><button class="hot" id="trial-use" data-zh="B、C 都用新版" data-en="Use new B and C"></button></footer>
   </dialog>
   <dialog id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="Language"><option value="system">Auto</option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>

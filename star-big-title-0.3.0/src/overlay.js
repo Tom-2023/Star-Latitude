@@ -6,33 +6,106 @@ let active, firstCard, cardTimer
 const originalWidth = 85
 let appearance = { titleStyle:'original', titleWidth:originalWidth, detailScale:100, titleX:50, titleY:50 }
 
-// B follows the flowing reveal. C follows the 22-step readout. A and D share the original impact.
-const cues = {}
-for (const [style, stem] of [['cinematic','cinematic'],['military','tactical']]) {
-  for (const speed of ['short','long']) {
-    const clip = new Audio(stem+'-03-'+speed+'.wav')
-    clip.preload = 'auto'
-    cues[style+'-'+speed] = clip
-  }
+// A/D keep one original impact across a paired gate. B keeps that recording
+// attack intact and lets its tail settle before the letter bed. C follows visible glyphs.
+const cues = Object.create(null)
+for (const speed of ['short','long']) for (const part of ['cinematic','cinematic-classic','tactical']) {
+  const key = part+'-04-'+speed
+  const clip = new Audio(key+'.wav')
+  clip.preload = 'auto'
+  cues[key] = clip
 }
-const voices = [arrival,...Object.values(cues)]
+const impact = new Audio('cinematic-hit-04.wav')
+impact.preload = 'auto'
+const voices = [arrival,impact,...Object.values(cues)]
 for (const voice of voices) voice.volume = 0
+let audio, bus, grains, hits = new Set()
+function stopGrains() {
+  for (const node of hits) { try { node.stop() } catch {} }
+  hits.clear()
+}
+function stopAll() {
+  stopGrains()
+  for (const voice of voices) if (!voice.paused) voice.pause()
+}
+function prepareGrains() {
+  if (grains || typeof AudioContext !== 'function' || typeof SLGRAINS !== 'string') return
+  try {
+    audio ||= new AudioContext({latencyHint:'interactive'})
+    const pcm = atob(SLGRAINS)
+    const buffer = audio.createBuffer(1,pcm.length/2,24000)
+    const data = buffer.getChannelData(0)
+    for (let i=0; i<data.length; i++) data[i] = ((pcm.charCodeAt(i*2) | pcm.charCodeAt(i*2+1)<<8)<<16>>16) / 32768
+    bus = audio.createGain()
+    bus.gain.value = arrival.volume
+    bus.connect(audio.destination)
+    grains = buffer
+    if (audio.state==='suspended') audio.resume().catch(()=>{})
+  } catch { grains = null }
+}
 window.titles.onVolume(volume => {
-  for (const voice of voices) {
-    voice.volume = volume
-    if (!volume) voice.pause()
-  }
+  for (const voice of voices) voice.volume = volume
+  if (!volume) stopAll()
+  else if (appearance.titleStyle==='military') prepareGrains()
+  if (bus) bus.gain.value = volume
 })
-function playSound() {
-  if (!arrival.volume) return
-  const voice = cues[appearance.titleStyle+'-'+(appearance.titleTiming==='long'?'long':'short')] || arrival
-  for (const other of voices) if (other!==voice&&!other.paused) other.pause()
+function playKeys() {
+  const keys = [...(container.querySelectorAll?.('.brief-key') || [])]
+    .filter(k=>k.textContent.trim()).map(k=>parseInt(k.style.getPropertyValue('--hit'),10))
+    .filter(Number.isFinite).sort((a,b)=>a-b)
+  if (!keys.length || typeof SLREGIONS==='undefined') return false
+  prepareGrains()
+  if (!grains || audio.state!=='running') return false
+  const start = audio.currentTime,scale = appearance.titleTiming==='long'?2:1
+  const latency = Math.min(.055, (audio.outputLatency||0)+(audio.baseLatency||0))
+  // A few accents anchored to visible letters, never a metronome on every glyph.
+  // The original field between clicks is cut separately from the same recording.
+  function put(t,i) {
+    const node = audio.createBufferSource(), [offset,count] = SLREGIONS[i]
+    node.buffer = grains
+    node.connect(bus)
+    node.onended = ()=>{hits.delete(node);node.disconnect()}
+    hits.add(node)
+    node.start(Math.max(start,start+t-latency),offset/24000,count/24000)
+  }
+  let previous = -Infinity
+  for(const [at,lead,id] of [[135,.022,0],[381,.026,1],[748,.037,2]]) {
+    const target=at*scale
+    const time=keys.reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b)
+    if(time-previous<174*scale || time>880*scale) continue
+    put(time/1000-lead,id)
+    previous=time
+  }
+  const rows = [...container.querySelectorAll('.title-intel > *')].filter(e=>e.getClientRects().length>0)
+  if (rows.length) put(1.044*scale-.021,3)
+  if (rows.length>1) put(1.323*scale-.028,4)
+  const tails=[[.145,7],[.344,8],[.524,9],[.965,10],[1.164,11],[1.318,7]]
+  if(scale===2)tails.push([.193,9],[.457,10],[.658,7],[.782,9],[1.074,11],[1.253,8])
+  for(const [t,i] of tails) if(rows.length || t<.96)put(t*scale,i)
+  return true
+}
+function trigger(voice) {
   voice.currentTime = 0
   voice.play().catch(error => {
     if (error.name !== 'AbortError') console.warn('Unable to play arrival sound',error.name)
   })
 }
-window.titles.onPreview(playSound)
+function playSound(preview=false) {
+  stopAll()
+  if (!arrival.volume) return
+  const speed = appearance.titleTiming==='long'?'long':'short'
+  if (appearance.titleStyle==='military') {
+    if (preview || appearance.motionC!=='new' || !playKeys()) trigger(cues['tactical-04-'+speed])
+    return
+  }
+  if (appearance.titleStyle!=='cinematic') return trigger(arrival)
+  trigger(impact)
+  {
+    const stem = appearance.motionB==='new'?'cinematic':'cinematic-classic'
+    trigger(cues[stem+'-04-'+speed])
+  }
+}
+window.titles.onPreview(()=>playSound(true))
 
 window.titles.onZoomTime((id,ms) => {
   if (active?.id !== id || !active.zoomMs) return
@@ -90,6 +163,7 @@ function layout() {
 window.addEventListener('resize', layout)
 window.titles.onAppearance(value => {
   appearance = value
+  if (appearance.titleStyle==='military' && arrival.volume) prepareGrains()
   container.dataset.style = appearance.titleStyle
   if(active)TitleFace.apply(container,active,appearance)
   layout()
@@ -101,7 +175,7 @@ window.titles.onClear(finishSound => {
   container.hidden = true
   container.style.transform = ''
   container.style.opacity = ''
-  if (!finishSound) for (const voice of voices) voice.pause()
+  if (!finishSound) stopAll()
 })
 window.titles.listen(async message => {
   clearTimeout(cardTimer)

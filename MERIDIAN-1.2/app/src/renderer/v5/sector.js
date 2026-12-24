@@ -60,7 +60,8 @@ const SectorChart=(()=>{
   if(/^(levski|列夫斯基|利夫斯基)$/i.test(s))return 'levski';
   if(/seraphim|[炽赤]天使/i.test(s))return 'seraphim';
   if(/CRU[\s_-]*L1\b|ambitious dream|雄心伟梦/i.test(s))return 'ambitious';
-  if(/orbituary|轨道讣闻/i.test(s))return 'orbituary';
+  if(/QV Breaker|QV.*碎岩|QV.*破碎/i.test(s))return 'breaker';
+  if(/orbituary|轨道讣闻|轨道讣告/i.test(s))return 'orbituary';
   if(/ruin station|废墟空间站/i.test(s))return 'ruin';
   if(/baijini|拜基尼/i.test(s))return 'baijini';
   if(/everus|埃弗勒斯|埃弗鲁斯/i.test(s))return 'everus';
@@ -157,7 +158,15 @@ const SectorChart=(()=>{
   const f=k=>portPaint[k]||'none';
   return '<g transform="rotate('+(tilt*180/Math.PI)+')" stroke-linejoin="round">'+paths.map(([d,c,e,w,a])=>'<path d="'+d+'" fill="'+f(c)+'" stroke="'+f(e)+'" stroke-width="'+w+'" opacity="'+a+'"/>').join('')+lights.map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+accent+'"/>').join('')+'</g>'
  }
+ function stampOf(name){
+  const key=stationType(name);return key==='ambitious'?'dream':key
+ }
  function stationArt(name){
+  const stamp=typeof LandmarkRelief!=='undefined'&&typeof document!=='undefined'&&LandmarkRelief.icon?.(stampOf(name),document.body?.dataset?.maker==='drak');
+  if(stamp){
+   if(!stamp.smallURL)stamp.smallURL=stamp.toDataURL('image/png');
+   return '<image x="-60" y="-33" width="120" height="66" href="'+stamp.smallURL+'"/>'
+  }
   const figure=stationDesign(name);
   if(figure)return stationSVG(figure);
   const hull=(d,opacity=1)=>'<path fill="'+ink+'" opacity="'+opacity+'" d="'+d+'"/>';
@@ -483,11 +492,23 @@ const SectorChart=(()=>{
    if(!mono)orbit(0,0,r-.6,r-.6,0,.75,[],Math.PI*.78,Math.PI*1.57,'#fff6df',1.8);
    g.restore()
   }
-  const design=stationDesign(hub?.[3]||focus.site||focus.name);
+  const stationName=hub?.[3]||focus.site||focus.name,design=stationDesign(stationName);
+  const stamp=typeof LandmarkRelief!=='undefined'&&LandmarkRelief.icon?.(stampOf(stationName),mono);
   // Convert once on a location change, never allocate paths in the frame loop.
   const outlines=design?.paths.map(([d,fill,edge,width,alpha])=>[new Path2D(d),fill,edge,width,alpha]);
   if(design)art.dataset.structure=design.type;
   function dock(x,y,S,t){
+   if(stamp){
+    g.save();g.translate(x,y);g.rotate(.037*Math.sin(t));g.scale(S,S);
+    const size=deep?91:99;
+    g.drawImage(stamp,-size/2,-size*.273,size,size*.546);
+    const tag=stampOf(stationName);
+    if(['orbituary','ruin','checkmate'].includes(tag))for(let i=0;i<18;i++){
+     const a=i*2.39996+t*.12;dot((27+6*Math.sin(i))*Math.cos(a),(13+i%4*3)*Math.sin(a),.46+.21*(i%3),mono?tint:'#ff9a67',.68)
+    }
+    for(let j=0;j<3;j++)dot(12*(j-1),Math.sin(j*3+1.8)*2,1,mono?tint:'#ffe2ae',.56+.35*Math.sin(t*4+j));
+    g.restore();return
+   }
    if(design){
     g.save();g.translate(x,y);g.scale(S*.81,S*.81);g.rotate(design.tilt+(mono?0:.038*Math.sin(t)));g.lineJoin='round';g.lineCap='round';
     const init=g.globalAlpha;

@@ -73,6 +73,19 @@
  }
  let request=0,waiting=null;
  function finish(status){if(waiting){clearTimeout(waiting.timer);waiting.resolve(status);waiting=null}}
+ let pinPending=null;
+ function pinView(key){
+  if(!ready||pinPending||!ws||ws.readyState!==1||document.hidden||window.mobileMode?.demo)return Promise.resolve(false);
+  return new Promise(resolve=>{
+   const stop=setTimeout(()=>pinPending?.(false),3400)
+   pinPending=ok=>{
+    clearTimeout(stop);pinPending=null;
+    if(ok===true)window.latitudePrefs[window.latitudeUnit==='desktop'?'desktopPage':'phonePage']=key
+    resolve(ok===true)
+   }
+   try{ws.send('view:'+key)}catch{pinPending(false)}
+  })
+ }
  let minePending=null,refreshPending=null,historyPending=null,sitesPending=null;
  function siteCatalog(stamp=''){
   if(!ready||!ws||ws.readyState!==1||document.hidden||sitesPending)return Promise.resolve(null);
@@ -143,6 +156,7 @@
   unlock.hidden=true;speaker?.stop();
   if(devicePrompt)devicePrompt.cancel();
   if(refreshPending)refreshPending(false);
+  if(pinPending)pinPending(false);
   if(minePending)minePending({error:"offline"});
   historyPending?.({state:'offline',sessions:[]});
   sitesPending?.(null);
@@ -303,13 +317,15 @@
    }else if(topic==='hello'){
     emit('status',{kind:msg.kind});hello(msg,g);timer(g,12500)
    }else if(topic==='disabled'){pause();expired(false)}
-   else if(topic==='display-prefs'){window.latitudePrefs=msg;window.StarDisplay?.apply(msg);showSound()}
-   else if(topic==='flight-alert'&&ready&&!window.mobileMode?.demo&&window.latitudeUnit==='phone'&&window.latitudePrefs?.phoneSound){void speaker?.play(msg?.key,msg?.volume)}
+       else if(topic==='brief'&&ready&&!window.mobileMode?.demo)window.StrikeBrief?.queue(msg.key,window.latitudeUnit==='desktop'&&msg.full===true)
+    else if(topic==='display-prefs'){window.latitudePrefs=msg;window.StarDisplay?.apply(msg);showSound()}
+   else if(topic==='flight-alert'&&ready&&!window.mobileMode?.demo&&window.latitudeUnit==='phone'&&window.latitudePrefs?.phoneSound){if(document.hidden)speaker?.stop();else void speaker?.hear(msg)}
    else if(topic==='device-request')deviceRequest(msg?.id,g)
    else if(topic==='device-cancel'){if(devicePrompt?.id===msg?.id)devicePrompt?.cancel()}
    else if(topic==='mode'){pause();location.reload()}
    else if(topic==='steady'){if(ready)emit('control',{visible:true,steady:msg});else window.pendingSteady=msg}
    else if(topic==='mineref')refreshPending?.(msg?.ok)
+   else if(topic==='view-saved')pinPending?.(msg)
    else if(topic==='mine')minePending?.(msg)
    else if(topic==='ledger')historyPending?.(msg)
    else if(topic==='sites')sitesPending?.(msg)
@@ -323,7 +339,7 @@
    retry()
   }
  }
- window.monitor={press,mineLog,miningData,siteCatalog,walletHistory,onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
+ window.monitor={press,pinView,mineLog,miningData,siteCatalog,walletHistory,onTelemetry:cb=>on('telemetry',cb),onHardware:cb=>on('hardware',cb),onTelemetryStatus:cb=>on('status',cb),onControl:cb=>on('control',cb),
    report(s){if(s?.error){loadingFailed=true;pause();present('仪表绘制已暂停','轻点重新连接，再次载入仪表。',true)}
    else if(s?.id)scene(s.id)},reveal};
  function background(){

@@ -10,14 +10,39 @@ const PortScenes=(()=>{
   Levski:['levski','列夫斯基','Levski','DELAMAR','rock','#83c9e9'],
   Checkmate:['checkmate','死局空间站','Checkmate','PYRO','station','#ff7532']
  };
+ const stationKeys={
+  'Seraphim Station':'seraphim','Everus Harbor':'everus','Baijini Point':'baijini','Port Tressler':'tressler',
+  'Grim HEX':'hex','Orbituary':'orbituary','Ruin Station':'ruin','Security Post Kareah':'kareah',
+  'INS Jericho':'jericho','Covalex Shipping Hub Gundo':'gundo','CRU-L1 Ambitious Dream Station':'dream'
+ };
+ const special={
+  'Siege of Orison':['siege','围攻奥里森','Siege of Orison','CRUSADER','surface','#f3b9a0']
+ };
+ const aliases={'Riker Memorial Spaceport':'Area18','August Dunlow Spaceport':'Orison','Teasa Spaceport':'Lorville','New Babbage Interstellar Spaceport':'New Babbage','TSG':'Tactical Strike Group','围攻奥里森':'Siege of Orison','战术打击群':'Tactical Strike Group'};
+ const siteClass={
+  'Orbital Laser Platform':'olp','Planetary Alignment Facility':'paf','Onyx Facility':'onyx','Distribution Center':'dc',
+  'Underground Facility':'bunker','Security Outpost':'bunker','Drug Lab':'lab','Prison':'prison','Cave':'cave','Racetrack':'circuit','Outpost':'settlement',
+  'Forward Operating Base':'fob','Scrapyard':'yard','Derelict Settlement':'ruins','Comm Array':'comm','RestStop':'relay',
+  Station:'ring','Orbital Station':'ring',AsteroidBase:'rockbase',Gateway:'gateway'
+ };
  function site(name){
+  if(!name||typeof name!=='string')return null;
+  if(Object.hasOwn(aliases,name))name=aliases[name];
   if(Object.hasOwn(sites,name))return sites[name];
-  if(typeof SiteGuide5==='undefined'||!name||!/(?: OLP$|^Onyx Facility )/i.test(name))return null;
-  const q=SiteGuide5.find('stanton',name);
-  if(!q||q.status==='external')return null;
-  if(q.type==='Orbital Laser Platform')return ['olp',q.zh,q.name,q.body,'platform','#d6daab'];
-  if(q.type==='Onyx Facility')return ['onyx',q.zh,q.name,q.body,'rock','#99d6ed'];
-  return null
+  if(Object.hasOwn(special,name))return special[name];
+  if(typeof SiteGuide5==='undefined')return null;
+  const q=SiteGuide5.rows.find(r=>(r.name===name||r.zh===name)&&!['removed','external'].includes(r.status));
+  if(!q)return null;
+  if(Object.hasOwn(sites,q.name))return sites[q.name];
+  let k=stationKeys[q.name]||siteClass[q.type];
+  if(/^People.s Service Station/.test(q.name))k='people';
+  if(/^QV /.test(q.name))k=/Breaker/.test(q.name)?'breaker':/Extraction/.test(q.name)?'extract':'logistics';
+  if(/^PYAM-/.test(q.name))k=/SUPVISR/.test(q.name)?'supervisor':/FARSTAT/.test(q.name)?'ruin':'rockbase';
+  if(/^Wikelo Emporium/.test(q.name))k='emporium';
+  if(/^Lazarus Transport Hub/.test(q.name))k='hub';
+  if(!['olp','onyx','seraphim','dream','orbituary','ruin','breaker','people'].includes(k)||(/^PYAM-/.test(q.name)))return null;
+  const station=['Station','Orbital Station','RestStop','AsteroidBase','Gateway','Comm Array'].includes(q.type)||k==='hex';
+  return [k,q.zh||q.name,q.name,(q.body||q.system).toUpperCase(),k==='olp'?'platform':k==='onyx'?'rock':station?'station':'surface',q.system==='pyro'?'#ffab66':q.system==='nyx'?'#9dddf4':'#c2eaff']
  }
  const tau=Math.PI*2,cl=v=>Math.max(0,Math.min(1,v)),smooth=v=>cl(v)**2*(3-2*cl(v));
  const rnd=n=>{let x=Math.sin(21.987*n+7.578)*1784.49;return x-Math.floor(x)};
@@ -64,7 +89,9 @@ const PortScenes=(()=>{
     const a=i*497+k+depth*40;
     const x=i*22-30+rnd(a)*25,y=206+depth*33+k*48+rnd(a+2)*40;
     const h=(55+10*k+rnd(a+4)**3*126)*(theme==='snow'?.59:1);
-    tower(x,y,10+46*rnd(a+5),h,a,h>129)
+    // Keep the roof at its registered height and continue the walls to the bottom.
+    const foot=Math.max(0,496-y);
+    tower(x,y+foot,10+46*rnd(a+5),h+foot,a,h>129)
    }
    if(theme==='industrial'&&depth===1){
     poly([[0,310],[270,243],[515,63],[728,85],[830,211],[1100,332]],ink,'#101e26');
@@ -79,30 +106,68 @@ const PortScenes=(()=>{
   }
   return c
  }
+ // Convert individual depth planes into a warm technical print once. The
+ // terrain remains opaque behind the etching, keeping foreground occlusion.
+ function etch(img,strength=1){
+  const c=document.createElement('canvas'),iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  c.width=Math.min(1580,iw);c.height=Math.round(c.width*ih/iw);
+  const ctx=c.getContext('2d'),w=c.width,h=c.height;
+  ctx.drawImage(img,0,0,w,h);
+  let pixels;
+  try{pixels=ctx.getImageData(0,0,w,h)}catch{return img}
+  const p=pixels.data,m=new Uint8Array(w*h);
+  for(let i=0,a=0;i<m.length;i++,a+=4)m[i]=((p[a]*3+p[a+1]*6+p[a+2])*p[a+3]/2550);
+  for(let i=0,a=0;i<m.length;i++,a+=4){
+   if(p[a+3]<5)continue;
+   const x=i%w,y=(i/w)|0;
+   const dx=(m[i+1]||0)-(m[i-1]||0),dy=(m[i+w]||0)-(m[i-w]||0);
+   const edge=Math.min(1,(Math.abs(dx)+Math.abs(dy))*.009);
+   const light=m[i]/255,screen=light>.31&&(x+y)%9===0?.095:0;
+   const v=Math.min(1,(.21*light+.62*edge+.36*light**4+screen)*strength);
+   p[a]=15+240*v;p[a+1]=12+Math.min(218,155*v+71*v*v);p[a+2]=6+v*33+90*v*v;
+  }
+  ctx.putImageData(pixels,0,0);return c
+ }
+ function register(g,w,h,phase,ink){
+  g.save();g.strokeStyle=ink;g.lineWidth=.8;g.globalAlpha=.075;
+  const step=Math.max(28,Math.round(w/20));g.beginPath();
+  for(let x=w*.64%step;x<w;x+=step){g.moveTo(x,0);g.lineTo(x,h)}
+  for(let y=h*.55%step;y<h;y+=step){g.moveTo(0,y);g.lineTo(w,y)}
+  g.stroke();g.globalAlpha=.29;g.beginPath();
+  for(let x=w*.64%(2*step);x<w;x+=2*step)for(let y=h*.55%(2*step);y<h;y+=2*step){
+   g.moveTo(x-3,y);g.lineTo(x+3,y);g.moveTo(x,y-3);g.lineTo(x,y+3)
+  }
+  g.stroke();
+  const x=w*(-.18+1.36*(phase*3/tau%1)),r=w*.13;
+  const halo=g.createLinearGradient(x-r,0,x+r,0);
+  halo.addColorStop(0,'transparent');halo.addColorStop(.48,ink);halo.addColorStop(1,'transparent');
+  g.globalAlpha=.063;g.fillStyle=halo;g.globalCompositeOperation='screen';g.fillRect(x-r,0,r*2,h);
+  g.restore()
+ }
  function mount(root,name,maker,done){
   const spec=site(name);if(!spec)return null;
   const [key,zh,en,body,theme,tone,fx,fy]=spec;
   const css=getComputedStyle(root),mono=maker==='drak',eng=!!window.StarDisplay?.en;
   const accent=css.getPropertyValue('--accent').trim()||'#9ee1ed';
   const ink=mono?accent:'#e5f5fa',signal=mono?accent:tone;
-  const el=document.createElement('div');el.className='sl-port-scene';el.dataset.port=key;
+  const el=document.createElement('div');el.className='sl-port-scene';el.dataset.port=key;el.dataset.print=mono?'amber':'relief';
   el.style.opacity='0';el.inert=true;
   const camera=root.querySelector('.sl-space-camera');
   const art=document.createElement('canvas'),g=art.getContext('2d');if(!g)return null;
   const text=(tag,txt,cls)=>{const a=document.createElement(tag);a.className=cls;a.textContent=txt;el.append(a);return a};
   el.append(art);art.setAttribute('aria-hidden','true');
-  text('small',body.toUpperCase()+'    /    '+(theme==='platform'?'OLP':theme==='rock'?'SURFACE':theme==='station'?'STATION':'PORT'),'sl-port-code');
+  text('small',body.toUpperCase()+'    /    '+(theme==='platform'?'OLP':theme==='rock'?'SURFACE':theme==='surface'?'SURFACE':theme==='station'?'STATION':'PORT'),'sl-port-code');
   text('b',eng?en:zh,'sl-port-name');
   if(!eng)text('span',en,'sl-port-en');
-  text('small',key==='onyx'?(eng?'Shared facility design · illustrative':'同类设施示意   /   非实测地形'):eng?'Landmark   ·   illustrative':'地标示意   /   非进场航图','sl-port-hint');
+  text('small',(!Object.hasOwn(sites,name)&&!['olp','dream','seraphim','orbituary','ruin'].includes(key))?(eng?'Shared facility design · illustrative':'同类设施示意   /   非实测地形'):eng?'Landmark   ·   illustrative':'地标示意   /   非进场航图','sl-port-hint');
   const back=text('button',eng?'↶  Map':'↶  星图','atlas-action sl-port-return');
   back.type='button';back.onclick=done;root.append(el);
-  const relief=LandmarkRelief.build(key,mono,typeof SectorChart==='undefined'?null:SectorChart.palettes?.[body]);
+  const relief=LandmarkRelief.build(key,mono,typeof SectorChart==='undefined'?null:SectorChart.palettes?.[body],mono?etch:null);
   const img=new Image(),layer=relief?[]:[1,2].map(d=>backdrop(theme,ink,'#173746',signal,d,mono));
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),signalHub=new AbortController();
   const on=(t,k,f)=>t.addEventListener(k,f,{signal:signalHub.signal});
   let started=performance.now(),frame=0,last=-1000,loaded=false,alive=true,mx=0,my=0,px=0,py=0;
-  let w=1,h=1,k=1;
+  let w=1,h=1,k=1,subject;
   function request(){if(!frame&&alive&&!document.hidden)frame=requestAnimationFrame(paint)}
   function resize(){
    w=el.clientWidth;h=el.clientHeight;
@@ -114,7 +179,7 @@ const PortScenes=(()=>{
   on(document,'visibilitychange',request);on(reduce,'change',request);
   on(el,'pointermove',e=>{const r=art.getBoundingClientRect();mx=cl((e.clientX-r.left)/r.width)-.5;my=cl((e.clientY-r.top)/r.height)-.5;request()});
   on(el,'pointerleave',()=>{mx=my=0;request()});
-  img.onload=()=>{if(alive){loaded=true;started=performance.now();last=-1000;request()}};
+  img.onload=()=>{if(alive){subject=mono?etch(img,1.38):img;loaded=true;started=performance.now();last=-1000;request()}};
   img.onerror=()=>{if(alive)done()};if(relief)loaded=true;else img.src='landmarks/'+key+'.png';
   function paint(now){
    frame=0;if(!alive||!loaded||document.hidden||w<1||h<1)return;
@@ -133,14 +198,15 @@ const PortScenes=(()=>{
    let ax,ay;
    if(relief)[ax,ay]=relief.paint(g,w,h,yaw,up,dolly,t,ph);
    else {
-   const base=g.createLinearGradient(0,0,0,h);base.addColorStop(0,'#06141e');
+   const base=g.createLinearGradient(0,0,0,h);base.addColorStop(0,mono?'#130e09':'#06141e');
    base.addColorStop(.46,mono?'#251e14':theme==='sky'?'#58464b':theme==='snow'?'#567280':'#223246');
-   base.addColorStop(1,'#081824');g.fillStyle=base;g.fillRect(0,0,w,h);
+   base.addColorStop(1,mono?'#180f06':'#081824');g.fillStyle=base;g.fillRect(0,0,w,h);
    const glow=g.createRadialGradient(w*.64,h*.41,1,w*.64,h*.41,w*.58);
    glow.addColorStop(0,signal);glow.addColorStop(1,'transparent');
    g.globalAlpha=mono?.14:.41;g.fillStyle=glow;g.fillRect(0,0,w,h);
    for(let j=0;j<2;j++){
-    const z=j?2.4:4.6,s=(1-dolly/z)*Math.max(w*1.22/1088,h*1.06/480),u=w*.5-yaw*w/z,v=h*.55-up*h/z;
+    const z=j?2.4:4.6,u=w*.5-yaw*w/z,v=h*.55-up*h/z;
+    const s=Math.max((1-dolly/z)*Math.max(w*1.22/1088,h*1.06/480),(h-v+4)/240,(Math.max(u,w-u)+4)/544);
     g.globalAlpha=(j===1?.52:.28)*(.35+.65*smooth(t*2));
     g.drawImage(layer[j],u-544*s,v-240*s,1088*s,480*s);
     for(let i=0;i<8;i++){
@@ -152,18 +218,25 @@ const PortScenes=(()=>{
     }
    }
    // A single perspective camera looking through multiple rigid planes.
-   const size=Math.max((theme==='sky'?.91:.95)*w,h*1.78)*(1-dolly*.82);
-   const x=w*(theme==='sky'?.27:.22)-yaw*w,y=h*(theme==='sky'?-.058:.02)-up*h+dolly*.17*h;
-   const height=size*img.naturalHeight/img.naturalWidth;
+   const urban=key==='area18',ratio=img.naturalHeight/img.naturalWidth;
+   // At Area18 the runway meets the left edge in the bottom 7% of the plate.
+   // Keep that entire seam beyond the viewport, including the first dolly frame.
+   // At Orison the two rails cross opposite edges, so both must stay outside.
+   const size=urban?Math.max(.98*w,h*1.165/ratio)*(1-dolly*.15):
+     Math.max(w*.92,h*1.13/ratio)*(1-dolly*.12);
+   const height=size*ratio;
+   const x=urban?w*(.65-yaw*.58)-size*fx:Math.max(w+4-size,w*.60-size*fx-yaw*w*.78);
+   const y=urban?Math.max(h*(1.114-up*.42)-height,h+3-.918*height)
+                :Math.min(-2,Math.max(h+2-height,(h-height)*.50-h*up*.72));
    if(loaded){
-    g.globalAlpha=smooth(t*1.55);g.save();
-    if(mono)g.filter='grayscale(1) sepia(.84)';
-    g.drawImage(img,x,y,size,height);g.restore()
+    g.globalAlpha=urban?1:smooth(t*1.55);g.drawImage(subject,x,y,size,height)
    }
    ax=x+size*fx;ay=y+height*fy;
    }
+   if(mono)register(g,w,h,ph,ink);
    const v=g.createLinearGradient(0,0,w*.67,0);
-   v.addColorStop(0,'#07131efa');v.addColorStop(.3,'#08131ed9');v.addColorStop(.71,'#08131e17');v.addColorStop(1,'#07131e00');
+   if(mono){v.addColorStop(0,'#140e08fe');v.addColorStop(.4,'#140e08dd');v.addColorStop(1,'#140e0800')}else{
+   v.addColorStop(0,'#07131efa');v.addColorStop(.3,'#08131ed9');v.addColorStop(.71,'#08131e17');v.addColorStop(1,'#07131e00');}
    g.fillStyle=v;g.globalAlpha=1;g.fillRect(0,0,w,h);
    g.fillStyle=ink;
    for(let n=0;n<40;n++){g.globalAlpha=n%5?.23:.70;g.fillRect(w*(.025+n*.024),h-4,1,n%5?-2:-4)}

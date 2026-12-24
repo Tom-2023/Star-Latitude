@@ -24,11 +24,11 @@ for(const type of ['original','engineering'])test(type+' single impact across bo
  await hooks.show(gate);hooks.clear(true);advance();assert.equal(sounds.length,3);assert.equal(cards.at(-1),'Nyx');
  hooks.volume(0);await hooks.show(gate);advance();assert.equal(sounds.length,3);
 });
-test('B and C each play their own timed cue',async()=>{
- for(const timing of ['short','long'])for(const [style,stem] of [['cinematic','cinematic'],['military','tactical']]){
-  const audio=stem+'-03-'+timing+'.wav';
+test('B retains the original impact plus a timed second layer, C plays the approved second take',async()=>{
+ for(const entrance of ['new','classic'])for(const timing of ['short','long'])for(const style of ['cinematic','military']){
+  const audio=style==='military'?['tactical-04-'+timing+'.wav']:['cinematic-hit-04.wav','cinematic-'+(entrance==='new'?'':'classic-')+'04-'+timing+'.wav'];
   const {hooks,sounds,advance}=render(style);
-  hooks.appearance({titleStyle:style,titleTiming:timing});
-  await hooks.show(gate);advance();assert.deepEqual(sounds,[audio,audio]);
+  hooks.appearance({titleStyle:style,titleTiming:timing,motionB:entrance,motionC:entrance});
+  await hooks.show(gate);advance();assert.deepEqual(sounds,[...audio,...audio]);
  }
 });

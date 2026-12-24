@@ -13,6 +13,6 @@
     "ws": "8.23.4"
   },
   "scripts": {
-    "test": "node --test ../tests/mobile.cjs ../tests/phone-consent.cjs ../tests/power-echo.cjs ../tests/mining-presets.cjs ../tests/mining-reference.cjs ../tests/outputs.cjs ../tests/arms.cjs ../tests/service-lookup.cjs ../tests/field-tours.cjs ../tests/vehicle-register.cjs ../tests/doors.cjs ../tests/ledger.cjs ../tests/stations.cjs ../tests/port-context.cjs ../tests/remember-device.cjs ../tests/freight.cjs ../tests/instruments.cjs"
+    "test": "node --test ../tests/mobile.cjs ../tests/phone-consent.cjs ../tests/power-echo.cjs ../tests/countermeasures.cjs ../tests/mining-presets.cjs ../tests/mining-reference.cjs ../tests/outputs.cjs ../tests/arms.cjs ../tests/service-lookup.cjs ../tests/field-tours.cjs ../tests/vehicle-register.cjs ../tests/doors.cjs ../tests/ledger.cjs ../tests/stations.cjs ../tests/port-context.cjs ../tests/remember-device.cjs ../tests/freight.cjs ../tests/instruments.cjs"
   }
 }

@@ -126,5 +126,5 @@ const SLArmPlot=(()=>{
   box.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" role="group" viewBox="0 0 '+width+' '+h+'" aria-label="'+local('炮塔位置示意','Gun station schematic')+'">'+layers.join('')+lines.join('')+points.join('')+markers.join('')+'</svg>';
   window.SLMapLens.svgMap(box,o.lens,{onChange:l=>o.zoom(l)});
  }
- return {paint}
+ return {paint,shape}
 })();

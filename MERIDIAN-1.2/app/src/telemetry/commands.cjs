@@ -1,5 +1,6 @@
 // Star Latitude · Pilot 04d · modified for integrated testing, 2026-12-23. See NOTICE.
 'use strict';
+const Countermeasures=require('../renderer/v5/countermeasures.js');
 const FlightPower=require('../renderer/v5/flight-power.js');
 // Closed list. User gesture -> one available, named SDK action. No holds, input
 // emulation, combat, destructive commands, queues or replay on reconnect.
@@ -38,7 +39,7 @@ function commandMap(model,available){
   door:binary(x.door,'OPENED','CLOSED'),lock:binary(x.doorLock,'LOCKED','UNLOCKED'),
   lights:x.lights,power:FlightPower.supply(model),engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
   coupled:model.flight?.ifcs?.coupled,gsafe:model.flight?.ifcs?.gSafe};
- const out={};
+ const out=Countermeasures.allowed(model,available);
  // Directional actions must never be substituted with a toggle. An independent
  // input device can have changed the real doors before the next SDK sample.
  if(model.quantum?.state!=='TRAVELING'&&!['OPENING','CLOSING'].includes(x.door)){

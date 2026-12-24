@@ -32,15 +32,22 @@ test('catalogue lookup is exact and ambiguous labels or unknown weapons do not r
  assert.equal(find('Badger'),null);assert.equal(find(''),null)
  assert.equal(fire.lookup({a,b})('CF-227 Badger Repeater'),null)
 })
-test('warning motifs stay bounded, finite, distinct and silent at their ends',()=>{
- const lengths=new Set()
+test('warning recordings stay bounded, finite, distinct and silent at their ends',()=>{
+ const lengths=new Set(),originals=new Set(),legacy=['terrain','eject','missile','system','proximity']
  for(const k of alerts.keys){
   const a=alerts.audio(k);assert.ok(a instanceof Float32Array)
   assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<.6))
   assert.ok(Math.abs(a[0])<.001);assert.ok(Math.abs(a.at(-1))<.001)
-  assert.ok(a.some(v=>v>.05));lengths.add(a.length)
+  assert.ok(a.some(v=>v>(k==='lock'?.02:.05)),k);lengths.add(a.length)
+  if(legacy.includes(k))originals.add(a.length)
+  if(['gearUp','gearDown','doorOpen','doorShut','lock','unlock'].includes(k))assert.ok(a.slice(-1600).every(v=>v===0),k)
  }
- assert.equal(lengths.size,5);assert.equal(alerts.audio('unknown'),null)
+ assert.equal(originals.size,5);assert.ok(lengths.size>=20);assert.equal(alerts.audio('unknown'),null)
+ for(const k of alerts.keys){
+  const a=alerts.audio(k,'civil')
+  assert.ok(a.length>2500&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<.55))
+  if(legacy.includes(k))assert.equal(a.length===alerts.audio(k).length,k==='missile')
+ }
 })
 test('camera varies depth, projected scale and azimuth together',()=>{
  const code=require('node:fs').readFileSync(require.resolve(v5+'system-space.js'),'utf8')

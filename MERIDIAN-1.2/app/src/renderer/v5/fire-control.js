@@ -91,14 +91,14 @@ const FireControl=(()=>{
    const group=weapons?.available===false?null:weapons;
    const ws=Array.isArray(group?.list)?group.list.slice(0,96):[];
    const seatId=[text(x.seatName),text(m.ship?.name),x.role].join('|');
-   const tag=JSON.stringify([seatId,!!x.turret,group?.groupIndex,group?.preset,ws,x.lamps?.wpn,x.lamps?.cool,en()]);
+   const tag=JSON.stringify([seatId,!!x.turret,group?.groupIndex,group?.preset,group?.staggeredFire,ws,x.lamps?.wpn,x.lamps?.cool,en()]);
    if(sig===tag)return true;sig=tag;
    find??=lookup(SLArms.guns);
    const count=ws.filter(w=>w.preset===true&&w.powered!==false&&w.ready===true).length,activeCount=ws.filter(w=>w.preset===true).length;
    if(seatSig!==seatId||sel>=ws.length){sel=Math.max(0,ws.findIndex(w=>w.preset===true));rail.scrollTop=0;seatSig=seatId}
-   put(source,(demo?lang('演示 · ','DEMO · '):'')+lang('炮位火控   /   FIRE CONTROL','FIRE CONTROL')+(x.turret?lang('  ·  有人','  ·  MANNED'):''));
+   put(source,(demo?lang('演示 · ','DEMO · '):'')+lang('炮位火控   /   FIRE CONTROL','FIRE CONTROL'));
    put(seat,text(x.seatName,80)||lang('未回传座位名','Seat not reported'));seat.title=seat.textContent;
-   put(cfgTitle,lang('当前编组','PRESET'));
+   put(cfgTitle,lang('编组','PRESET')+(typeof group?.staggeredFire==='boolean'?(group.staggeredFire?lang(' · 交替射击',' · STAGGER'):lang(' · 同步射击',' · SYNC')):lang(' · 交替 —',' · STAGGER —')));
    put(preset,text(group?.preset,72)||(Number.isInteger(group?.groupIndex)?'#'+(group.groupIndex+1):'—'));preset.title=preset.textContent;
    put(total,activeCount?count+' / '+activeCount:'—');
    put(readyLabel,lang('组内就绪','GROUP READY'));

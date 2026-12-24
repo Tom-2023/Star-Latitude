@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('settings', {
   licenses: () => ipcRenderer.invoke('licenses'),
   change: (key, value) => ipcRenderer.invoke('preference',key,value),
   onAlert:callback=>ipcRenderer.on('flight-alert',(_,packet)=>callback(packet)),
-  tryAlert:key=>ipcRenderer.invoke('try-alert',key),
+  tryAlert:(key,variant)=>ipcRenderer.invoke('try-alert',key,variant),
   previewSound: () => ipcRenderer.invoke('preview-sound'),
   adjustVolume: volume => ipcRenderer.invoke('adjust-volume',volume),
   connect: secret => ipcRenderer.invoke('connect',secret),

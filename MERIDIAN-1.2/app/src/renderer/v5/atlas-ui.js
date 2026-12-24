@@ -333,7 +333,7 @@ const AtlasPanel=(()=>{
     if(el.hidden){pinOrigin.setAttribute('data-pointer-open','');open(pinOrigin)}
    }
    if(el.hidden)return;
-   const key=[s.key,k,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
+   const key=[s.key,k,s.place,s.map.site,s.map.body,s.map.gate,s.map.entryGate,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
    if(key!==signature){signature=key;render(true)}
    if(space)space.progress(s);else move(large,s.map.progress)
   }

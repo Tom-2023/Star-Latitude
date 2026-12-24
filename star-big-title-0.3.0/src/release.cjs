@@ -9,11 +9,11 @@ const { createOverlay } = require('./overlay.cjs')
 const { watchReplayKey } = require('./replay-key.cjs')
 
 const alertPolicy=require('./alert-policy.cjs')
-const flightWarnings=alertPolicy.detector()
+const flightWarnings=alertPolicy.driver(soundEvent)
 let alarmSettings
 function soundEvent(packet){
- if(!packet||!alarmSettings?.alertVolume||quitting||!approved)return false
- const cue={key:packet.key,volume:alarmSettings.alertVolume}
+ if(!packet||packet.live!=='stop'&&(!alarmSettings?.alertVolume||quitting||!approved))return false
+ const cue={key:packet.key,volume:alarmSettings?.alertVolume||0,variant:packet.variant,...(packet.step!=null?{step:packet.step}:{}),...(packet.live?{live:packet.live,id:packet.id}:{})}
  if(packet.output==='phone')return !!instruments?.alertPhone?.(cue)
  if(packet.output!=='computer'||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
  win.webContents.send('flight-alert',cue)
@@ -21,7 +21,7 @@ function soundEvent(packet){
 }
 function watchWarnings(raw){
  if(!alarmSettings?.alertVolume)return
- try{soundEvent(flightWarnings.tick(raw,alarmSettings.alerts))}
+ try{flightWarnings.tick(raw,alarmSettings.alerts)}
  catch{flightWarnings.clear();support.mark('warning-unavailable')}
 }
 const product = 'Star Latitude'
@@ -33,7 +33,7 @@ const latitude=require('./latitude.cjs')
 const { screen,shell }=require('electron')
 let suite,approved=false,downloads,siteLibrary,clocks
 const flight=require('./flight-session.cjs').flightSession()
-let instruments,opening,cashBook
+let instruments,opening,cashBook,lastTravel=-Infinity
 function openConnection(){
  show()
  win.webContents.send('show-connect')
@@ -47,7 +47,11 @@ async function display(mode){
    if(mode.startsWith('stop')&&!opening)return true
    if(!opening){
     const mod=latitude.panelModule(app.isPackaged)
-    opening=mod.start({args,cashBook,siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
+    opening=mod.start({args,cashBook,pinView:(unit,key)=>{
+     if(!approved||!['phone','desktop'].includes(unit)||!suite?.change(unit==='desktop'?'desktopPage':'phonePage',key))return false
+     refresh()
+     return true
+    },siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
     try{instruments=await opening}finally{opening=null}
     return !!instruments
    }
@@ -89,6 +93,11 @@ function state() {
   return { ...prefs.value,...suite.read(),accepted:approved,companion,display:{w:size.width,h:size.height,dpr:d.scaleFactor}, phase, error, saved:cache.saved, version:app.getVersion() }
 }
 
+function windowPalette(){
+  const {theme,glassTone}=suite.read()
+  if(theme==='glass')return glassTone==='graphite'?{color:'#242526',symbolColor:'#f4f4f4',height:44}:{color:'#e2f0f2',symbolColor:'#203949',height:44}
+  return {color:theme==='briefing'?'#0c1419':'#09151f',symbolColor:'#dce4ed',height:44}
+}
 function refresh() {
   if (quitting) return
   const zh = prefs.value.ui === 'zh'
@@ -142,7 +151,7 @@ function blockAutomaticTitle(sample) {
 function repeat(reason='shortcut') {
   trace('replay-request',reason)
   if (!lastPlace||!detector){trace('replay-empty','no-place');return}
-  if (prefs.value.mode==='off'){trace('title-skipped','disabled');return}
+  if (!suite.read().titlesEnabled||prefs.value.mode==='off'){trace('title-skipped','disabled');return}
   queued={place:lastPlace,until:performance.now()+20000,manual:true}
 }
 
@@ -190,12 +199,17 @@ async function connect(input) {
       }
       sample.contract=flight.tracked()
       const now = performance.now()
+      if(sample.game!=='GAME_STATE_IN_GAME'||sample.availability==='NO_ACTOR')lastTravel=-Infinity
+      else if(sample.quantum==='QUANTUM_TRAVEL_STATE_TRAVELING')lastTravel=now
       overlay.setContext(sample)
       const ordinary=group(sample,detector.next(sample,now,!prefs.value.quantumZoom||prefs.value.titleStyle==='engineering'),now)
       const place=near.read(sample,ordinary,now)
       const playable=near.replay(detector.replayPlace(sample.hierarchy),sample.hierarchy,now)
       if(sample.game!=='GAME_STATE_IN_GAME'||sample.availability==='NO_ACTOR'||sample.game_events?.some(k=>/_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(k))){lastPlace=null;queued=null}
       else if(place||playable)lastPlace=place||playable
+      // Keep location, replay context and the independent panel feed current
+      // even while overlays, zoom, automatic sounds and global replay are off.
+      if(!suite.titlesEnabled()){queued=null;return}
       if (zoom.update(sample,place,detector,prefs.value,now)&&!queued?.manual) return
       if (blockAutomaticTitle(sample)) {
         if(sample.game!=='GAME_STATE_IN_GAME'||sample.quantum==='QUANTUM_TRAVEL_STATE_TRAVELING')queued=null
@@ -224,6 +238,7 @@ async function connect(input) {
 
 function create() {
   const dir = app.getPath('userData')
+  if (!selfCheck && app.isPackaged && !require('./rollback-settings.cjs').snapshot(dir,app.getPath('appData'),require('./update-notes.json').version)) support.mark('settings-copy-skipped')
   prefs = preferences(dir, app.getPreferredSystemLanguages()[0] || app.getLocale())
   suite=latitude.settings(dir, app.getPreferredSystemLanguages()[0] || app.getLocale(),prefs)
   alarmSettings=suite.read()
@@ -236,8 +251,8 @@ function create() {
   const area=screen.getPrimaryDisplay().workAreaSize
   win = new BrowserWindow({
     width:Math.min(1300,area.width),height:Math.min(830,area.height),minWidth:Math.min(860,area.width),minHeight:Math.min(575,area.height),show:false,icon,
-    title:product, backgroundColor:'#09151f', titleBarStyle:'hidden',
-    titleBarOverlay:{ color:'#09151f', symbolColor:'#dce4ed', height:44 },
+    title:product, backgroundColor:windowPalette().color, titleBarStyle:'hidden',
+    titleBarOverlay:windowPalette(),
     webPreferences:{ preload:path.join(__dirname,'release-preload.cjs'), sandbox:true,
       nodeIntegration:false, contextIsolation:true, devTools:false, partition:'settings' },
   })
@@ -260,8 +275,13 @@ function create() {
     tray.on('double-click',show)
   }
   trace=require('./arrival-journal.cjs').journal(path.join(app.getPath('appData'),'Star Latitude Instruments'),support)
-  overlay = createOverlay(trace)
-  const appearanceKeys = [...require('./title-motion.js').keys,'mode','titleTiming','titleStyle','titleWidth','detailScale','titleX','titleY']
+  overlay = createOverlay(trace,key=>{
+    if(performance.now()-lastTravel<50000&&suite.titlesEnabled()){
+      lastTravel=-Infinity
+      instruments?.brief?.(key)
+    }
+  })
+  const appearanceKeys = [...require('./title-motion.js').keys,'mode','motionB','motionC','titleTiming','titleStyle','titleWidth','detailScale','titleX','titleY']
   function applyAppearance() {
     overlay.setAppearance({...Object.fromEntries(appearanceKeys.map(key=>[key,prefs.value[key]])),titleSide:suite.read().titleSide,customPlacement:suite.read().custom.includes(prefs.value.titleStyle)})
   }
@@ -392,10 +412,15 @@ function create() {
   screen.on('display-metrics-changed',()=>{if(!quitting)refresh()})
   handle('licenses',() => require('node:fs/promises').readFile(path.join(__dirname,'settings','LICENSES.txt'),'utf8'))
   handle('preview-sound',() => overlay.previewSound())
-  handle('try-alert',key=>{
+  handle('try-alert',(key,variant)=>{
    if(!approved||!alertPolicy.order.includes(key))return false
    const output=alarmSettings.alerts[key]==='phone'?'phone':'computer'
-   return soundEvent({key,output})
+   if(key==='atcCall'){
+    const size=['short','double','triple'].includes(variant)?variant:alertPolicy.chimeSize(instruments?.announcementHull?.())
+    const sent=soundEvent({key,output,variant:size==='unknown'?'short':size})
+    return sent?size:false
+   }
+   return soundEvent({key,output,variant:variant==='civil'?'civil':'combat'})
   })
   handle('adjust-volume',volume => {
     if (Number.isInteger(volume) && volume >= 0 && volume <= 100) applySound(volume)
@@ -403,12 +428,20 @@ function create() {
   handle('preference',(key,value) => {
     if (!suite.change(key,value)){error = 'settings';support.mark('save-error')}
     else if (error === 'settings') error = ''
+    if((key==='theme'||key==='glassTone')&&win&&!win.isDestroyed()){
+      const palette=windowPalette()
+      win.setBackgroundColor(palette.color)
+      if(process.platform==='win32')win.setTitleBarOverlay?.(palette)
+    }
     if(key==='alerts'||key==='alertVolume'){
+      const previous=alarmSettings
       alarmSettings=suite.read()
+      if(!alarmSettings.alertVolume||previous?.alerts?.missile!==alarmSettings.alerts.missile||previous?.alerts?.qtDisconnect!==alarmSettings.alerts.qtDisconnect)flightWarnings.release()
       if(!alarmSettings.alertVolume||!Object.values(alarmSettings.alerts).includes('computer'))win.webContents.send('flight-alert',null)
     }
     if (key === 'sound' || key === 'volume') applySound()
-    if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui'].includes(key)) applyAppearance()
+    if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui','entranceChoice'].includes(key)) applyAppearance()
+    if(key==='titlesEnabled'&&!suite.titlesEnabled()){queued=null;zoom?.cancel();overlay.hide()}
     if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()

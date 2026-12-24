@@ -7,6 +7,9 @@ let renderWarnings
 let walkthrough,up,apkTip
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {guide} from './guide.js'
+import {appearance} from './skins.js'
+import CrewStation from '../../../MERIDIAN-1.2/app/src/renderer/v5/crew-station.js'
+let skins
 import {link,contributors,scope,refs} from './credits.js'
 const $=id=>document.getElementById(id), api=window.latitude, prefs=window.settings
 const nav=[
@@ -38,6 +41,18 @@ function stageScene(next){
  head.dataset.reveal=head.dataset.reveal==='a'?'b':'a'
  const bring=(el,delay,x=0,y=0)=>{
   if(!el||el.hidden||!el.animate)return
+  const style=document.documentElement.dataset.skin
+  if(style==='glass'){
+   const d=forward?1:-1
+   beats.push(el.animate([{opacity:.52,transform:'translate3d('+x+'px,'+(y+d*12)+'px,0) scale(.988,.965)'},
+    {opacity:1,transform:'translate3d(0,'+(-d*2.5)+'px,0) scale(1.003,1.012)',offset:.61},
+    {opacity:1,transform:'translate3d(0,'+(d*.65)+'px,0) scale(.999,.997)',offset:.82},
+    {opacity:1,transform:'none'}],{duration:390,delay,easing:'cubic-bezier(.22,.7,.32,1)',fill:'backwards'}));return
+  }
+  if(style==='briefing'&&el.closest('#connect')&&el.id!=='hero'){
+   beats.push(el.animate([{opacity:.44,clipPath:'inset(0 22% 0 0)'},{opacity:1,clipPath:'inset(0 0 0 0)'}],
+    {duration:238,easing:'cubic-bezier(.17,.8,.4,1)',delay,fill:'backwards'}));return
+  }
   beats.push(el.animate([{opacity:.54,transform:'translate('+x+'px,'+y+'px)'},{opacity:1,transform:'translate(0,0)'}],
    {id:'sl-console-'+next,duration:174,easing:'cubic-bezier(.18,.78,.22,1)',delay,fill:'backwards'}))
  }
@@ -59,6 +74,7 @@ function stageScene(next){
  }
 }
 function navigate(next){
+ if(next==='connect')requestAnimationFrame(offerEntranceReview)
  if(!nav.some(n=>n[0]===next))return
  if(page==='setup'&&next!=='setup'){
   walkthrough?.leave()
@@ -76,6 +92,7 @@ function navigate(next){
  $('top-guide').hidden=page==='guide'
  $('workspace').scrollTop=0
  if(page==='titles')showSample()
+ skins?.move(page)
  stageScene(page)
 }
 let clockInfo,clockBusy=false,paintClocks=()=>{}
@@ -214,7 +231,40 @@ function showAndroidUpdate(report){
  $('apk-number').textContent=apkTip.versionName
  $('apk-release').hidden=report?.androidCode>=apkTip.versionCode
 }
+// This sample runs on an isolated clock and never opens the in-game overlay.
+let introShown=false,trialStyle='cinematic'
+function entranceTrial(){
+ const dialog=$('motion-trial'),box=dialog.querySelector('.location-group'),frame=$('trial-frame')
+ function run(){
+  if(!dialog.open)return
+  const opts={...state,titleStyle:trialStyle,titleTiming:'short',motionB:'new',motionC:'new',titleX:7,titleY:50,titleWidth:85,titleSide:'left',detailScale:100,customPlacement:false}
+  const card={title:state.mode==='en'?'Orison':'奥里森',subtitle:state.mode==='both'?'ORISON':'',maker:'RSI',time:'17:42',body:state.mode==='en'?'Crusader':'十字军'}
+  box.classList.remove('entering')
+  box.querySelector('.location-main').textContent=card.title
+  box.querySelector('.location-sub').textContent=card.subtitle
+  TitleFace.apply(box,card,opts)
+  LatitudeLayout.place(box,opts,frame.clientWidth,frame.clientHeight)
+  TitleMotion.play(box,opts)
+  for(const b of dialog.querySelectorAll('[data-trial]'))b.setAttribute('aria-pressed',String(b.dataset.trial===trialStyle))
+ }
+ for(const b of dialog.querySelectorAll('[data-trial]'))b.onclick=()=>{trialStyle=b.dataset.trial;run()}
+ $('motion-watch').onclick=()=>{dialog.showModal();document.fonts.ready.then(run)}
+ $('motion-keep').onclick=()=>{$('motion-offer').hidden=true}
+ $('trial-close').onclick=()=>dialog.close()
+ $('trial-replay').onclick=run
+ $('trial-use').onclick=()=>{prefs.change('entranceChoice','both');dialog.close();$('motion-offer').hidden=true}
+ window.addEventListener('resize',run)
+}
+function offerEntranceReview(){
+ if(introShown||!state?.accepted||state.first||!state.offerEntrances||page!=='connect'||$('welcome').open||document.hidden)return
+ introShown=true;$('motion-offer').hidden=false
+ prefs.change('entranceChoice','seen')
+}
 function onNotice(){
+ $('titlesEnabled').addEventListener('change',()=>prefs.change('titlesEnabled',$('titlesEnabled').selected))
+ entranceTrial()
+ document.addEventListener('visibilitychange',offerEntranceReview)
+ $('welcome').addEventListener('close',offerEntranceReview)
  $('welcome').oncancel=e=>{if(!state.accepted)e.preventDefault();else showing=false}
  $('bulletin').onclick=()=>{step=1;showing=true;notice()}
  $('back').onclick=()=>{step=Math.max(1,step-1);notice()}
@@ -230,10 +280,58 @@ function onNotice(){
   else {const el=$('answer-note')||$('stepcount');el.textContent=z('无法保存，请重试','Unable to save. Retry.');$('accept').disabled=false}
  }
 }
+let editionDraft='',lastEdition='',greetingDraft=false,greetingRead=''
+function instrumentSettings(){
+ const curr=state.instruments||'plus'
+ if(lastEdition!==curr){editionDraft=curr;lastEdition=curr}
+ for(const b of $('panelEdition').querySelectorAll('[data-set]'))b.setAttribute('aria-pressed',String(editionDraft===b.dataset.set))
+ $('editionUse').disabled=curr===editionDraft
+ $('editionSummary').textContent=(curr==='simple'?z('当前使用简洁版','Using Simple'):z('当前使用增强版','Using Enhanced'))+(curr!==editionDraft?z('　·　选择尚未应用',' · Pending change'):'')
+ if(!greetingDraft&&greetingRead!==JSON.stringify([state.greeting,zh])){
+  greetingRead=JSON.stringify([state.greeting,zh])
+  $('helloName').value=state.greeting?.nickname||''
+  $('helloLines').value=(state.greeting?.lines||[]).join('\n')
+  $('helloMode').value=state.greeting?.mode||'off'
+ }
+ const preview=$('helloSeat'),seat=preview.value||'pilot'
+ const roles={pilot:z('驾驶员','Pilot'),gunner:z('炮手','Gunner'),captain:z('舰长','Captain'),engineer:z('工程师','Engineer'),torpedo:z('鱼雷操控员','Torpedo Officer')}
+ if(preview.dataset.locale!==state.ui){
+  preview.replaceChildren(...Object.entries(roles).map(([k,v])=>new Option(v,k)))
+  preview.value=seat;preview.dataset.locale=state.ui
+ }
+ const value=helloDraft()
+ $('helloName').placeholder=z('自填昵称，最多 18 字，可留空','Nickname, up to 18 characters')
+ $('helloLines').placeholder=z('欢迎回家，{昵称}。\n{昵称}{席位}，准备就绪。','Welcome home, {nickname}.\nReady, {role} {nickname}.')
+ $('helloDetails').hidden=value.mode==='off'
+ $('helloLines').hidden=value.mode!=='custom'
+ $('helloHint').textContent=value.mode==='custom'?z('每行一句，最多 8 句，每句 40 字。随机播放一句，可用 {昵称} 和 {席位}。','One per line, up to 8 × 40 characters. Use {nickname} and {role}.'):z('根据识别到的席位称呼你。未识别时只用昵称。','Uses your seat when known, otherwise just your nickname.')
+ $('helloSample').textContent=CrewStation.welcome(value,seat,!zh,1)
+ $('helloInfo').textContent=state.boot===0?z('登舰动画已关闭','Ship startup is disabled'):z('只使用你填写的昵称，显示在已配对的仪表上。','Only your entered nickname is shown on linked instruments.')
+ $('helloSave').disabled=!greetingDraft
+}
+function helloDraft(){
+ return {mode:$('helloMode').value,nickname:$('helloName').value.trim(),lines:$('helloLines').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+}
+function setupEditions(){
+ for(const b of $('panelEdition').querySelectorAll('[data-set]'))b.onclick=()=>{editionDraft=b.dataset.set;instrumentSettings()}
+ $('editionUse').onclick=()=>prefs.change('instruments',editionDraft)
+ $('editionTry').onclick=async()=>{if(!(await api.panels('demo')))flash(z('需要完整版的仪表模块','The full instruments module is required'))}
+ for(const id of ['helloMode','helloName','helloLines'])$(id).oninput=()=>{greetingDraft=true;instrumentSettings()}
+ $('helloSeat').onchange=instrumentSettings
+ $('helloSave').onclick=()=>{
+  const a=helloDraft()
+  if(Array.from(a.nickname).length>18||a.lines.length>8||a.lines.some(x=>Array.from(x).length>40))return flash(z('昵称最多 18 字。欢迎语最多 8 句，每句 40 字。','18 character nickname, 8 greetings of up to 40 characters each.'))
+  if(a.mode==='custom'&&!a.lines.length)return flash(z('请写下至少一句欢迎语。','Enter a greeting first.'))
+  greetingDraft=false;greetingRead='';prefs.change('greeting',a)
+ }
+}
 function bootControls(){
- const pinned=state.desktopPage||'auto'
- for(const b of $('screenPage').querySelectorAll('[data-pin]'))b.setAttribute('aria-pressed',String(pinned===b.dataset.pin))
- $('screenPageState').textContent=pinned==='auto'?z('跟随飞行状态','Follows flight mode'):z('锁定显示','Pinned')
+ instrumentSettings()
+ for(const [id,k] of [['screenPage','desktopPage'],['phonePage','phonePage']]){
+  const pinned=state[k]||'auto'
+  for(const b of $(id).querySelectorAll('[data-pin]'))b.setAttribute('aria-pressed',String(pinned===b.dataset.pin))
+  $(id+'State').textContent=pinned==='auto'?z('跟随飞行状态','Follows flight mode'):z('常驻 · ','Pinned · ')+$(id).querySelector('[aria-pressed=true]')?.textContent
+ }
  $('screenShift').selected=state.pixelShift!==false
  $('screenShift').ariaLabel=z('OLED 像素微移','OLED pixel shift')
  window.LatitudeShift.enable(state.pixelShift!==false)
@@ -386,6 +484,13 @@ function editor(){
  document.fonts.ready.then(sizeEditor)
  $('editLayout').onclick=playGate
  for(const b of $('title-side').querySelectorAll('button'))b.onclick=()=>{previewStop();prefs.change('titleSide',b.dataset.side)}
+ $('title-version').onclick=e=>{
+  const value=e.target.closest('button[data-motion]')?.dataset.motion
+  if(!value||!['cinematic','military'].includes(state?.titleStyle))return
+  const key=state.titleStyle==='cinematic'?'motionB':'motionC'
+  if((state[key]||'classic')===value){void requestPreview('same');return}
+  previewStop(false);prefs.change(key,value)
+ }
  $('auto').onclick=()=>{previewStop();prefs.change('automatic',true)}
  for(const k of ['titleWidth','titleX','titleY','detailScale'])$(k).addEventListener('input',()=>{position({...state,[k]:Number($(k).value),customPlacement:true})})
  const sample=$('sample')
@@ -594,6 +699,7 @@ function wireAccount(){
  }
 }
 function init(){
+ skins=appearance(prefs)
  renderWarnings=warnings($('alerts'),prefs,z,flash)
  up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
  wireAccount()
@@ -627,11 +733,12 @@ function init(){
  for(const id of ['lang','intro-lang'])$(id).onchange=e=>prefs.change('language',e.target.value)
  $('filter').oninput=filter
  $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',credits:'privacy'})[page]||'start';filter();navigate('guide')}
+ setupEditions()
  wireReports()
  $('logs').onclick=async()=>{if(!(await api.logs()))flash(z('启动仪表后会创建本机日志目录。','Open the instruments once to create the log folder.'))}
- $('screenPage').onclick=e=>{
+ for(const [id,k] of [['screenPage','desktopPage'],['phonePage','phonePage']])$(id).onclick=e=>{
   const b=e.target.closest('button[data-pin]')
-  if(b&&b.dataset.pin!==state.desktopPage)prefs.change('desktopPage',b.dataset.pin)
+  if(b&&b.dataset.pin!==state[k])prefs.change(k,b.dataset.pin)
  }
  $('screenShift').addEventListener('change',()=>prefs.change('pixelShift',$('screenShift').selected))
  $('enableBoot').addEventListener('change',()=>{customBoot=false;prefs.change('boot',$('enableBoot').selected?previousBoot:0)})
@@ -644,14 +751,28 @@ function init(){
 export function present(next){
  const first=!state,translate=first||state.ui!==next.ui
  if(first)init()
- const redraw=!state||['mode','titleStyle','titleSide','titleTiming','quantumZoom','titleWidth','detailScale','titleX','titleY',...TitleMotion.keys].some(k=>state[k]!==next[k])
+  const enabled=next.titlesEnabled!==false
+ $('titlesEnabled').selected=enabled
+ $('titlesEnabled').ariaLabel=next.ui==='zh'?'游戏内地点大字':'In-game arrival titles'
+ $('overlay-switch-hint').textContent=next.ui==='zh'?(enabled?'抵达时显示所选样式':'已关闭画面、标题音效及快捷键重播，仍可在此预览'):(enabled?'Show selected style on arrival':'Overlay, arrival sounds and replay off. Preview still works.')
+ const key=next.titleStyle==='cinematic'?'motionB':next.titleStyle==='military'?'motionC':''
+ const replay=key&&state?.titleStyle===next.titleStyle&&state[key]!==next[key]&&page==='titles'
+ const redraw=!state||['mode','titleStyle','titleSide','motionB','motionC','titleTiming','quantumZoom','titleWidth','detailScale','titleX','titleY',...TitleMotion.keys].some(k=>state[k]!==next[k])
  if(redraw)previewStop(false)
  if(state?.mode!==next.mode)selectedCard=null
  state=next;zh=state.ui==='zh'
+ skins.apply(next)
  renderWarnings?.(state)
  $('title-side').hidden=state.titleStyle==='original';
  for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))
- if(redraw&&!translate)showSample()
+ $('title-version').hidden=!key
+ $('title-version').setAttribute('aria-label',z('出场动效','Entrance'))
+ for(const b of $('title-version').querySelectorAll('[data-motion]')){
+   b.setAttribute('aria-pressed',String(b.dataset.motion===(state[key]||'classic')))
+   b.title=b.dataset.motion==='classic'?z('原版出场动效','Original entrance'):key==='motionB'?z('整行下落，光影渐清','Soft vertical reveal'):z('逐字敲入，分行显示','Character by character')
+ }
+ if(replay&&!translate)void requestPreview('same')
+ else if(redraw&&!translate)showSample()
  if(first||translate)refreshOutputs()
  if(translate){
    document.title=z('星纬 · 飞行控制台','Star Latitude · Flight console')
@@ -664,6 +785,7 @@ export function present(next){
  $('lang').value=$('intro-lang').value=state.language
  if(first)showing=!state.accepted
  if(showing&&translate)notice()
+ offerEntranceReview()
  if(!drag&&!activePreview)requestAnimationFrame(sizeEditor)
  bootControls()
  up?.consider()

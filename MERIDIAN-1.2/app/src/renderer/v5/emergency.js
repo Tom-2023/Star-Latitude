@@ -15,14 +15,18 @@ const EmergencyWarning=(()=>{
  const percent=document.createElement('div');percent.className='percent';
  message.append(heading,instruction,percent);root.append(upper,message,lower);document.body.append(root);
  let active=false;
- function update(model,stale,steady){
+ function nextActive(model,stale){
   const hull=model?.defense?.hull;
   const valid=!stale&&model?.flags?.hasVehicle===true&&Number.isFinite(hull)&&hull>=0&&hull<=100;
-  active=valid&&(active?hull<15:hull<=10);
+  return valid&&(active?hull<15:hull<=10)
+ }
+ function update(model,stale,steady){
+  const hull=model?.defense?.hull;
+  active=nextActive(model,stale);
   root.hidden=!active;
   root.dataset.steady=String(!!steady);
   if(active){const text='船体完整度 / HULL  '+Math.round(hull)+'%';if(percent.textContent!==text)percent.textContent=text}
   return active
  }
- return {update}
+ return {update,nextActive}
 })();

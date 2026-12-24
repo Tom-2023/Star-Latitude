@@ -23,8 +23,16 @@ const readDisplay=()=>{
  const native=app.isReady()?(app.getPreferredSystemLanguages()[0]||app.getLocale()):'zh'
  const en=settings.language==='en'||(settings.language!=='zh'&&!/^zh/i.test(native))
  const n=settings.boot
- const desktopPage=['quantum','cruise','combat','map'].includes(settings.desktopPage)?settings.desktopPage:'auto';
- return {desktopPage,phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ const page=k=>['quantum','cruise','combat','map','cargo','mining','salvage'].includes(k)?k:'auto';
+ const normalizeWelcome=value=>{
+ const clean=(t,n)=>Array.from(String(typeof t==='string'?t:'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,n).join('');
+ const lines=Array.isArray(value?.lines)?[...new Set(value.lines.slice(0,8).map(x=>clean(x,40)).filter(Boolean))]:[];
+ return {mode:['seat','custom'].includes(value?.mode)?value.mode:'off',nickname:clean(value?.nickname,18),lines}
+};
+ const greeting=normalizeWelcome(settings.greeting);
+ if(greeting.mode==='off'){greeting.nickname='';greeting.lines=[]}
+ if(greeting.mode==='seat')greeting.lines=[];
+ return {instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
@@ -260,7 +268,7 @@ async function bindPhone(value,force=false){
  choices=networks();
  const current=choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
- if(!bridge)bridge=new MobileHost({mineLog,walletHistory,siteCatalog:host?.siteCatalog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
+ if(!bridge)bridge=new MobileHost({mineLog,walletHistory,pinView:key=>host?.pinView?.(unit(),key),siteCatalog:host?.siteCatalog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
  if(!current){bridge.stop();lanError=tr('没有可用的局域网地址，请连接 Wi-Fi 或有线网络。','Connect to Wi-Fi or Ethernet.');sync();pushPair();return}
  if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
   const promise=bridge.open(current,index===0?42880:42883);sync();
@@ -548,7 +556,7 @@ else{
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
   const checkPrefs=()=>{
-   const next=readDisplay();if(next.phoneSound===displayPrefs.phoneSound&&next.desktopPage===displayPrefs.desktopPage&&next.pixelShift===displayPrefs.pixelShift&&next.boot===displayPrefs.boot&&next.language===displayPrefs.language)return
+   const next=readDisplay();if(JSON.stringify(next)===JSON.stringify(displayPrefs))return
    displayPrefs=next;updateTray()
    for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
    publishBoth('display-prefs',displayPrefs)
@@ -592,6 +600,10 @@ else{
   ipcMain.handle('panel-history',e=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {state:'offline',sessions:[]};
    return walletHistory()
+  });
+  ipcMain.handle('pin-view',(e,key)=>{
+   if(demo||!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return false;
+   return host?.pinView?.('desktop',key)===true
   });
   ipcMain.handle('mine-log',(e,row)=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
@@ -651,6 +663,15 @@ else{
   if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
   if(arg(launchArgs,'configure'))configure()
   return {handle:handleSecond,read:outputStatus,
+   brief:key=>{
+    if(closing||demo||key!=='tsg')return;
+    const local=localVisible()&&scene!=='clock',active=slots.filter(s=>s.host?.active&&!s.host.idle);
+    const displays=active.filter(s=>s.unit()==='desktop');
+    if(local)send('control',{brief:key});
+    for(const s of (local||displays.length?displays:active))s.host.send('brief',{key,full:s.unit()==='desktop'})
+   },
+   announcementHull:()=>!closing&&!demo&&latest?.ship&&Date.now()-latest.timestamp<2600?
+    {className:latest.ship.className,size:latest.ship.size,padType:latest.ship.padType}:undefined,
    alertPhone:cue=>{
     if(closing||demo)return false;
     const b=slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host;

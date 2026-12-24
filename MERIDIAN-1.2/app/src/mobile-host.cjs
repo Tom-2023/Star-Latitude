@@ -14,6 +14,7 @@ allowed.set('/ship-atlas.css','ship-atlas.css');
 allowed.set('/field-atlas.css','field-atlas.css');
 allowed.set('/navigation-motion.css','navigation-motion.css');
 allowed.set('/freight.css','freight.css');
+allowed.set('/crew-console.css','crew-console.css');
 allowed.set('/fire-control.css','fire-control.css');
 for(const key of ['area18','orison'])allowed.set('/landmarks/'+key+'.png','landmarks/'+key+'.png');
 allowed.set('/workbench.css','workbench.css');
@@ -45,8 +46,8 @@ function match(a,b){
 }
 const PAIR_MS=120000,IDLE_MS=12*60*60*1000;
 class MobileHost{
- constructor({press=null,mineLog=null,walletHistory=null,siteCatalog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
-  this.siteCatalog=siteCatalog;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
+ constructor({press=null,pinView=null,mineLog=null,walletHistory=null,siteCatalog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
+  this.pinView=pinView;this.siteCatalog=siteCatalog;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
   this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
  }
  get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
@@ -198,7 +199,7 @@ class MobileHost{
    this.session.verified='';
    const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
    let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
-   let pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity;
+   let pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity,lastPin=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
@@ -228,6 +229,16 @@ class MobileHost{
     if(value==='leave'){
      this.session=null;this.kick(4003);this.change('leave');return
     }
+    // The server selects the display role. A paired client can set only its own layout.
+    if(value.startsWith('view:')){
+     const next=value.slice(5),now=this.clock();
+     let ok=false
+     if(this.pinView&&!this.state().demo&&now-lastPin>300&&['auto','cruise','quantum','combat','map','cargo','mining','salvage'].includes(next)){
+      lastPin=now
+      try{ok=this.pinView(next)===true}catch{}
+     }
+     this.send('view-saved',ok);return
+    }
     if(value.startsWith('site-index:')){
      const seen=value.slice(11)
      if(!/^\d{0,16}$/.test(seen)||!this.siteCatalog||this.clock()-lastSites<1000){this.send('sites',null);return}
@@ -247,8 +258,10 @@ class MobileHost{
      try{
       const input=JSON.parse(value.slice(5));
       const now=this.clock();
-      if(now-(input?lastNote:lastRead)<350){this.send('mine',{error:'fast'});return}
-      if(input)lastNote=now;else lastRead=now;
+      const planningRead=input&&typeof input.plan==='string'&&Object.keys(input).length===1;
+      const write=!!input&&!planningRead;
+      if(now-(write?lastNote:lastRead)<350){this.send('mine',{error:'fast'});return}
+      if(write)lastNote=now;else lastRead=now;
       this.send('mine',this.mineLog(input))
      }catch{this.send('mine',{error:'invalid'})}
      return;

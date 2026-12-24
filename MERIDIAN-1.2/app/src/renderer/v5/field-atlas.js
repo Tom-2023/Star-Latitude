@@ -42,6 +42,30 @@
  const dataFor=s=>areas.find(a=>a.id===s)||areas[0];
  const groups=[['onyx',/onyx|玛瑙|(?:^|[^a-z])asd/i],['siege',/siege|solanki|hartmoore|围攻/i],['olp',/hathor|lamina|vivere|ruptura|attritus|OLP|PAF|轨道激光/i],['super',/supvisr|supervisor|主管站|AsteroidClusterBase_Pyro_Dungeon_P3_L[45]/i],['exec',/exhang|executive hangar|执行机库/i],['check',/checkmate|死局|将死|P2_L4/i],['orbit',/orbituary|讣闻|轨道墓|P3_LEO/i],['ruin',/ruin station|ghost arena|废墟|P6_LEO/i],['tsg',/tactical strike|战术打击|战术小队/i],['qv',/breaker|碎石者|碎岩者|破碎站/i],['qvx',/extraction station|qv|提取站/i],['nyx1',/nyx ?(?:i|1)\b|尼克斯一/i]];
  const match=s=>window.FieldIndex.siteBrief?.(s)||groups.find(([,r])=>r.test(s))?.[0]||'';
+ let fieldPlate=null;
+ const sceneIds={onyx:'Onyx Facility S2B1',siege:'Siege of Orison',olp:'Lamina OLP',check:'Checkmate',orbit:'Orbituary',ruin:'Ruin Station',super:'PYAM-SUPVISR-3-4',exec:'PYAM-EXHANG-0-1',qv:'QV Breaker Station',qvx:'QV Extraction Station',tsg:'Tactical Strike Group'};
+ function plateName(){
+  if(area.id==='tsg'&&window.StrikeBrief)return 'tsg';
+  const name=sceneIds[area.id]||(/^far-/.test(area.id)?'PYAM-FARSTAT-'+area.id.slice(4):null);
+  return name&&typeof PortScenes!=='undefined'&&PortScenes.site(name)?name:null
+ }
+ function closePlate(){
+  fieldPlate?.close(true);fieldPlate=null;
+  const screen=node('.sf-viewport');if(screen)screen.classList.remove('sf-show-landmark')
+ }
+ function showPlate(){
+  if(fieldPlate||!plateName())return;
+  const screen=node('.sf-viewport');
+  if(area.id==='tsg'&&window.StrikeBrief){
+   screen.classList.add('sf-show-landmark');
+   fieldPlate=StrikeBrief.mount(screen,{en,back:()=>{closePlate();node('.sf-plate')?.focus({preventScroll:true})}});return;
+  }
+  fieldPlate=PortScenes.mount(screen,plateName(),document.body.dataset.maker||'rsi',closePlate);
+  if(!fieldPlate)return;
+  screen.classList.add('sf-show-landmark');
+  const back=screen.querySelector('.sl-port-return');
+  back.textContent=t('↶  任务地图','↶  Mission map');back.focus({preventScroll:true})
+ }
  let mounted,previous,resize,area,sys,root,en=false,mode,level,focus,a,b,plan,path,selected,view={turn:0,labels:{},zoom:1,offset:[0,0]},selectKind='',query='',standalone=false;
  const t=(cn,us)=>en?us:cn;
  const node=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
@@ -55,8 +79,8 @@
   if(!mounted){
    root=document.createElement('dialog');root.className='sl-field';document.body.append(root);
    root.addEventListener('click',handle);
-   root.addEventListener('cancel',e=>{if(standalone)e.preventDefault()});
-   root.addEventListener('close',()=>{resize?.disconnect();previous?.focus?.({preventScroll:true})});
+   root.addEventListener('cancel',e=>{if(fieldPlate){closePlate();e.preventDefault();return}if(standalone)e.preventDefault()});
+   root.addEventListener('close',()=>{closePlate();resize?.disconnect();previous?.focus?.({preventScroll:true})});
    root.addEventListener('change',e=>{
     const key=e.target.dataset.pick;if(key==='zone'){sys=+e.target.value;choose(areas.find(z=>z.sys===sys).id)}
     if(key==='area')choose(e.target.value);
@@ -70,7 +94,7 @@
   en=opts.en??!!window.StarDisplay?.en;standalone=!!opts.standalone;
   if(!root.open){root.removeAttribute('data-map-full');previous=document.activeElement;root.showModal()}
   root.setAttribute('aria-label',t('任务地图','Operation maps'));
-  choose(id||'onyx');
+  choose(id||'onyx');if(opts.brief&&area.id==='tsg')showPlate();
  }
  // A single ASD level can contain wings more than a kilometre apart.
  // Fit each disconnected cluster separately so empty space cannot hide rooms.
@@ -112,6 +136,7 @@
  }
  function go(i,r=0){if(!plan?.levels.some(x=>x[0]===i))return;level=i;region=r;if(plan.tour)focus=selected=null;resetView();refresh()}
  function layout(){
+  closePlate();
   resize.disconnect();root.dataset.guide=plan?.guide?'yes':'no';root.dataset.plan=plan?'yes':'no';root.dataset.tour=plan?.tour?'yes':'no';if(!plan)root.removeAttribute('data-map-full');
   root.innerHTML=`<div class="sf-app"><header><div class="sf-flag"><i>✦</i><div><b>${t('任务地图','Operation maps')}</b><small>STAR LATITUDE</small></div></div>
   <select aria-label="${t('星系','System')}" data-pick="zone">${names.map((n,i)=>'<option value="'+i+'" '+(i===sys?'selected':'')+'>'+t(zones[i]+' · '+n,n)+'</option>').join('')}</select>
@@ -120,7 +145,7 @@
   <div class="sf-grid"><section class="sf-viewport">
   <nav class="sf-nav">${plan?'<select aria-label="'+(plan.tour?t('任务阶段','Phase'):t('剖面层','Floor'))+'" data-pick="floor"></select><div class="sf-floors"></div>':''}
   ${guides[area.id]&&!plans[area.id].guide?btn('swap',plan.guide?t('看楼层','Rooms'):t('看路线','Route'),'class="sf-swap"'):''}
-  <span class="sf-ver">${plan?.guide?t('分区示意','GUIDE'):plan&&!plan.tour?'OMC　/　':''}${plan?.guide?'':esc(area.ver)}</span></nav>
+  ${plateName()?btn('landmark',area.id==='tsg'?t('行动简报','Briefing'):t('地标','Site'),'class="sf-plate"'):''}<span class="sf-ver">${plan?.guide?t('分区示意','GUIDE'):plan&&!plan.tour?'OMC　/　':''}${plan?.guide?'':esc(area.ver)}</span></nav>
   <div class="sf-stage">${plan?'<svg class="sf-map" aria-label="'+(plan.tour?t('任务流程图','Objective sequence'):t('房间与通道示意','Room connections'))+'"></svg><div class="sf-zoom">'+btn('left','↶','aria-label="Rotate left"')+btn('north','↑','aria-label="Original orientation"')+btn('right','↷','aria-label="Rotate right"')+btn('min','−','aria-label="Zoom out"')+btn('fit','⌖','aria-label="Fit"')+btn('plus','+','aria-label="Zoom in"')+btn('expand','⛶','data-expand')+'</div>':''}</div>
   <div class="sf-status" aria-live="polite"></div></section>
   <aside>${plan?`<div class="sf-picks">${plan.tour?btn('prev','‹','aria-label="'+t('上一张','Previous sheet')+'"')+'<b data-chapter></b>'+btn('next','›','aria-label="'+t('下一张','Next sheet')+'"'):btn('from','')+btn('to','')+btn('reset',t('清除','Reset'))}</div>
@@ -501,6 +526,7 @@
  function handle(e){
   const u=e.target.closest('[data-source],[data-pin],[data-tool],[data-layer],[data-room],[data-step]');if(!u){if(e.target.closest('.sf-map'))window.SLMapLens.expand(root,!root.hasAttribute('data-map-full'));return}
   const {tool,source,layer,pin,room}=u.dataset;
+  if(tool==='landmark')return showPlate();
   if(tool==='swap'){useGuide=!plan.guide;return choose(area.id)}
   if(u.dataset.step!=null&&plan?.guide){
     focus=selected=+u.dataset.step;return go(plan.rooms[focus][0])

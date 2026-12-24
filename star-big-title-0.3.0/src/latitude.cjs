@@ -3,20 +3,38 @@ const fs=require('node:fs'),path=require('node:path');
 const layoutKeys=['titleWidth','detailScale','titleX','titleY'];
 const style=require('./style-options.cjs'),bounds=require('./title-options.cjs');
 const audio=require('./alert-policy.cjs');
+const normalizeWelcome=value=>{
+ const clean=(t,n)=>Array.from(String(typeof t==='string'?t:'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,n).join('');
+ const lines=Array.isArray(value?.lines)?[...new Set(value.lines.slice(0,8).map(x=>clean(x,40)).filter(Boolean))]:[];
+ return {mode:['seat','custom'].includes(value?.mode)?value.mode:'off',nickname:clean(value?.nickname,18),lines}
+};
 const links=Object.freeze(require('./links.json'));
 function settings(dir,locale,prefs){
  const file=path.join(dir,'latitude.json'),sys=/^zh\b/i.test(locale)?'zh':'en';
  const lang=v=>['system','zh','en'].includes(v);
- const page=v=>['auto','quantum','cruise','combat','map'].includes(v);
+ const page=v=>['auto','cruise','quantum','combat','map','cargo','mining','salvage'].includes(v);
  const timing=n=>Number.isInteger(n)&&(n===0||n===-1||(n>=3&&n<=30));
  const valid=k=>Object.hasOwn(style,k);
  const layoutOk=l=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=b.max&&(n-b.min)%b.step===0});
  const layout=l=>Object.fromEntries(layoutKeys.map(k=>[k,l[k]]));
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
- let cfg={alerts:audio.blank(),alertVolume:55,language:'system',desktopPage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit'};
+ // Detect upgrades before either settings file can be created by restore().
+ let oldProfile=fs.existsSync(path.join(dir,'settings.json'));
+ let cfg={instruments:'plus',greeting:normalizeWelcome(),titlesEnabled:true,entrances:null,alerts:audio.blank(),alertVolume:55,language:'system',desktopPage:'auto',phonePage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit',glassTone:'mist'};
  try{
   const s=JSON.parse(fs.readFileSync(file,'utf8'));
+  if(s.first===1)oldProfile=true;
+  cfg.titlesEnabled=s.titlesEnabled!==false;
+  cfg.instruments=s.instruments==='simple'?'simple':'plus';cfg.greeting=normalizeWelcome(s.greeting);
+  if(s.entrances==='offer'||s.entrances==='seen')cfg.entrances=s.entrances;
+  if(!s.custom&&oldProfile){
+   const k=prefs.value.titleStyle,l=layout(prefs.value);
+   if(layoutOk(l)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
+  }
+  if(['orbit','glass','briefing'].includes(s.theme))cfg.theme=s.theme;
+  if(['mist','graphite'].includes(s.glassTone))cfg.glassTone=s.glassTone;
   if(page(s.desktopPage))cfg.desktopPage=s.desktopPage;
+  if(page(s.phonePage))cfg.phonePage=s.phonePage;
   cfg.alerts=audio.sanitize(s.alerts);
   if(Number.isInteger(s.alertVolume)&&s.alertVolume>=0&&s.alertVolume<=100)cfg.alertVolume=s.alertVolume;
   if(lang(s.language))cfg.language=s.language;
@@ -49,9 +67,22 @@ function settings(dir,locale,prefs){
    if(!lang(value)||!save({language:value}))return false;
    return prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:prefs.value.ui==='en'?{mode:'both'}:{})})
   }
+  if(key==='instruments')return ['simple','plus'].includes(value)&&save({instruments:value});
+  if(key==='greeting'){
+   const greeting=normalizeWelcome(value);
+   return ['off','seat','custom'].includes(value?.mode)&&(greeting.mode!=='custom'||greeting.lines.length>0)&&save({greeting})
+  }
+  if(key==='glassTone')return ['mist','graphite'].includes(value)&&save({glassTone:value});
+  if(key==='theme')return ['orbit','glass','briefing'].includes(value)&&save({theme:value});
+  if(key==='titlesEnabled')return typeof value==='boolean'&&save({titlesEnabled:value});
+  if(key==='entranceChoice'){
+   if(value!=='both'&&value!=='keep'&&value!=='seen')return false;
+   if(value==='both'&&!prefs.patch({motionB:'new',motionC:'new'}))return false;
+   return cfg.entrances==='seen'||save({entrances:'seen'})
+  }
   if(key==='alerts')return !!audio.valid(value)&&save({alerts:audio.sanitize(value)});
   if(key==='alertVolume')return Number.isInteger(value)&&value>=0&&value<=100&&save({alertVolume:value});
-  if(key==='desktopPage')return page(value)&&save({desktopPage:value});
+  if(key==='desktopPage'||key==='phonePage')return page(value)&&save({[key]:value});
   if(key==='pixelShift')return typeof value==='boolean'&&save({pixelShift:value});
   if(key==='boot')return timing(value)&&save({boot:value});
   if(key==='titleStyle')return valid(value)&&restore(value);
@@ -79,9 +110,16 @@ function settings(dir,locale,prefs){
   const match=language()==='zh'?'本软件完全免费':'This software is free';
   return typeof value==='string'&&value.trim()===match&&save({first:1})
  }
- const read=()=>({alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,language:cfg.language,desktopPage:cfg.desktopPage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
+ // The old styles remain the defaults for every existing profile. A preview
+ // never touches the active style, language, scale, corner or sound.
+ if(!cfg.entrances){
+  const seed=oldProfile?'classic':'new';
+  const choices={motionB:prefs.value.motionB||seed,motionC:prefs.value.motionC||seed};
+  if(prefs.patch(choices))cfg.entrances=oldProfile?'offer':'seen';
+ }
+ const read=()=>({instruments:cfg.instruments,greeting:normalizeWelcome(cfg.greeting),theme:cfg.theme,glassTone:cfg.glassTone,titlesEnabled:cfg.titlesEnabled,offerEntrances:cfg.entrances==='offer',alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,language:cfg.language,desktopPage:cfg.desktopPage,phonePage:cfg.phonePage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
- return {read,change,confirm};
+ return {read,change,confirm,titlesEnabled:()=>cfg.titlesEnabled};
 }
 const args={stopRight:['--stop-right'],stopPhone:['--stop-phone'],stopDual:['--stop-dual'],demo:['--desktop-only','--windowed','--demo','--tour'],dual:['--right','--dual','--screen','--live'],right:['--add-right','--right','--screen','--live'],phone:['--add-phone','--live'],configure:['--configure'],demoPair:['--right','--dual','--screen','--demo','--tour']};
 function panelArgs(which){

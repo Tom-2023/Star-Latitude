@@ -442,7 +442,7 @@ const Cockpit=(()=>{
        <div class="spd-block"><div class="metric-label">速度 <small>VELOCITY</small></div><div class="readout"><b id="phone-speed"></b><span>m/s</span></div></div>
        <div id="phone-altitude-panel"><div class="metric-label"><span id="phone-altitude-label"></span> <small id="phone-altitude-key">AGL</small></div><div class="readout"><b id="phone-altitude"></b><span id="phone-altitude-unit"></span></div></div>
       </div>
-      <div class="flight-tape"><div class="ticks"></div><span id="phone-heading"></span></div>
+      <div class="flight-tape"><span class="sl-g-read" id="phone-overload"></span><div class="ticks"></div><span id="phone-heading"></span></div>
       <div class="fuel-pair">`+meter('h2','氢燃料','H₂')+meter('qf','量子燃料','QF')+`</div>
      </section>
      <section id="phone-quantum" hidden>
@@ -552,6 +552,7 @@ const Cockpit=(()=>{
   new ResizeObserver(()=>{cancelAnimationFrame(fitTick);fitTick=requestAnimationFrame(fitName)}).observe(ident);
   document.fonts?.ready?.then?.(()=>{roleSignature='';fitName()});
   const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame));
+  const crew=typeof CrewConsole!=='undefined'?CrewConsole.mount(host,pages,()=>update(last,!last,steadyFrame)):null;
   const altitudeReading=FlightStatus.altimeter();
   let mapMode='auto';
   const chartJourney=SectorChart.flightTrack();
@@ -664,12 +665,13 @@ const Cockpit=(()=>{
   function update(input,stale=false,still=false){
    steadyFrame=still;motion.steady(still);last=stale?null:input;
    const gunner=!!fire?.update(last,code(last?.ship),still);
-   feet.update(gunner?null:input,stale||gunner);
+   const specialist=!!crew?.update(last,code(last?.ship),still);
+   feet.update(gunner||specialist?null:input,stale||gunner||specialist);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
    const height=altitudeReading(f,ship?.nameEn||ship?.name||ship?.className);
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
    const mx=String(k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([m?.ship?.name,m?.ship?.nameEn,m?.ship?.className].join(' ')));
-   const tube=industrial(k)&&!still&&!matchesMotion?.matches&&!FlightStatus.threat(m)&&!(Number.isFinite(m?.defense?.hull)&&m.defense.hull<15)?'on':'off';
+   const tube=industrial(k)&&!still&&!matchesMotion?.matches?'on':'off';
    if(host.dataset.tube!==tube)host.dataset.tube=tube;
    signal(tube==='on');
    if(host.dataset.mx!==mx)host.dataset.mx=mx;
@@ -701,8 +703,9 @@ const Cockpit=(()=>{
     hide('altitude-panel',!ship);
     set('altitude-label',english()?'':height.key==='ALT'?'海拔':'离地高度');
     set('altitude-key',height.key);set('altitude',height.value);set('altitude-unit',height.unit);
-    const heading=Number.isFinite(f?.heading)?String((Math.round(f.heading)%360+360)%360).padStart(3,'0')+'°':'—';
+    const heading=FlightStatus.heading(f?.heading);
     set('heading','航向  HDG   '+heading);
+    FlightStatus.gIndicator(nodes.overload,f,sys);
     measure('h2',ship?m.resources?.h2:null);measure('qf',ship?m.resources?.qf:null);
    }
    measure('hull',ship?m.defense?.hull:null);measure('shield',ship?m.defense?.shield:null);
@@ -758,11 +761,12 @@ const Cockpit=(()=>{
    const task=!!objective&&!travel&&!!(local||m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||!ship);
    hide('objective',!task);
    if(task)set('objective','◇  任务 / OBJ   '+String(objective).slice(0,140));
-   const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto',height);
+   const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto',height,still);
    host.classList.toggle('qt',showQt);
    if(showQt){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
    const pin=host.dataset.pin;
-   expanded.update(s,k,!ship||urgent||gunner,pin==='map'?nodes.map:null,pages.unpinMap);
+       window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
+    expanded.update(s,k,!ship||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
@@ -772,7 +776,7 @@ const Cockpit=(()=>{
    damageFeedback(m,ship,faces,still,travel);
    service(m?.location?.service,ship);
    ports.update(m,travel,combat);
-   cash.update(m,combat||!ship||urgent||gunner);
+   cash.update(m,combat||!ship||urgent||gunner||specialist);
    if(!['home','work'].includes(host.dataset.page))set('mode',({flight:'飞行 / FLT',combat:'战斗 / SCM',cargo:'货运 / CARGO',work:'作业 / OPS'})[host.dataset.page]||mode);
    const stats=Number.isFinite(m?.telemetry?.serverFps)&&Number.isFinite(m?.telemetry?.ping);
    const z=m?.context?.armistice;

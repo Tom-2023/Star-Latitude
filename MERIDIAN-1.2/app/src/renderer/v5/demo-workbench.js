@@ -69,7 +69,16 @@
  lang(repeat,z('重播本段','Replay'));
  const choose=btn(z('分类选看','Browse'),()=>browse('scenes'),'browse');
  const fill=el('i','sl-demo-meter');
- cur.append(label,detail);head.append(mark,cur,prev,play,next,repeat,choose,fill);
+ cur.append(label,detail);const switchEdition=btn('',()=>{
+  window.slTryingEdition=true;
+  const root=document.documentElement,compact=root.dataset.instruments!=='simple';
+  root.dataset.instruments=compact?'simple':'plus';
+  chosen=true;
+  if(!['boot','ready','cruise','flight','combat','missile','cargo','mine','salvage'].includes(chapter()))go('combat')
+  else if(chapter()==='missile'||chapter()==='boot')start(index,false)
+ },'layout');
+ lang(switchEdition,z('仅预览，切换简洁版与增强版','Preview only · switch layout'));
+ head.append(mark,cur,switchEdition,prev,play,next,repeat,choose,fill);
  const dlg=el('dialog','sl-demo-catalog');
  dlg.setAttribute('aria-label',z('分类选看','Explore the showcase'));
  const backdrop=el('section','demo-letter-stage'),face=el('div','location-group');
@@ -91,6 +100,8 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
 .demo-ribbon button,.sl-demo-catalog button,.sl-demo-catalog select,.sl-demo-catalog input{font:inherit;display:block;box-shadow:none;letter-spacing:normal;text-transform:none;background:#102738;border:1px solid #2a485b;border-radius:.4em;color:inherit;cursor:pointer;min-height:2.3em;padding:.48em .86em;touch-action:manipulation;margin:0;line-height:1.22}
 .demo-ribbon button{height:calc(var(--barH) - 8px);min-width:2em;min-height:28px;padding:0 .56em;font-weight:600;font-size:1.12em}
 .demo-ribbon :is([data-demo=prev],[data-demo=next]){font-size:1.6em;min-width:1.5em;padding:0 .2em}
+.demo-ribbon [data-demo=layout]{color:#a0ede0;white-space:nowrap;min-width:max-content;font-size:.94em}
+@media(max-width:560px){.demo-ribbon [data-demo=prev],.demo-ribbon [data-demo=repeat]{display:none}}
 .demo-ribbon [data-demo=browse],.sl-demo-catalog button[aria-pressed=true]{background:#94e4d8;color:#062032;border-color:#94e4d8;font-weight:700}
 .demo-ribbon button:is(:focus-visible,:hover),.sl-demo-catalog button:is(:focus-visible,:hover,[aria-current=true]){border-color:#a2efe2;outline-offset:2px}
 .sl-demo-meter{position:absolute;background:#83d7cd;bottom:-1px;height:2px;width:100%;left:0;transform-origin:left}
@@ -291,6 +302,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
  }
  FlightDeck.demo(interact);
  function frame(now){
+  put(switchEdition,document.documentElement.dataset.instruments==='simple'?z('简洁版 ⇄','Simple ⇄'):z('增强版 ⇄','Enhanced ⇄'));
   if(!started)start(0,true);
   if(!paused&&!dlg.open&&origin!==null)ms+=Math.max(0,Math.min(500,now-origin));
   origin=now;
@@ -298,7 +310,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
    if(auto){if(index===sheets.length-1)pickSite();start((index+1)%sheets.length,true)}
    else{ms=span;setPaused(true);if(isTitle()){ms=TitleMotion.RAMP_MS+(TitleMotion.schedule(nowTitle).enter+.25)*1000;syncTitle()}}
   }
-  if(!animationStamp&&chapter()==='boot'){ShipBoot.launch(primary,now,bootDuration);animationStamp='boot'}
+  if(!animationStamp&&chapter()==='boot'){ShipBoot.launch(primary,now,bootDuration,run,'pilot');animationStamp='boot'}
   if(isTitle())syncTitle();
   fill.style.transform='scaleX('+Math.min(1,ms/span)+')';
   if(nextPaint&&lastModel?.demoRun===run){

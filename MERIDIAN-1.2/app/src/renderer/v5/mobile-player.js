@@ -21,6 +21,11 @@
   const ship=m?.flags?.hasVehicle?m.ship:null;
   const traveling=!!ship&&m.quantum?.state==='TRAVELING';
   setMakerPalette(ship?{makerKey:Cockpit.code(ship)}:null,!fresh);
+  const edition=window.latitudePrefs?.instruments==='simple'?'simple':'plus';
+  if(!window.slTryingEdition&&document.documentElement.dataset.instruments!==edition)document.documentElement.dataset.instruments=edition;
+  const pin=!showcase&&window.latitudePrefs?.[window.latitudeUnit==='desktop'?'desktopPage':'phonePage'];
+  const selection=['cruise','combat','map','quantum','cargo','mining','salvage'].includes(pin)?pin:'auto';
+  if(root.dataset.desktopPage!==selection)root.dataset.desktopPage=selection;
   display.update(m,!fresh,steady||quiet);
   const idle=Departure.update(!ship&&!document.querySelector('.ground-nav:not([hidden])'),m);
   root.hidden=idle||!ship;

@@ -148,7 +148,7 @@ function diagnostics(profile,clock=Date.now,batched=false){
  },
   press,
   paired(kind){emit('phone',{kind:safe(kind)})},
-  capabilities(names){emit('supported',{listed:names?.length??null,relevant:(names||[]).filter(a=>safe(a)&&/door|mining|salvag|cool|power|pip|qdrv|quantum|boost|shield|atc|allocat|capacit|mode|flightready|fuel|repair|restock|resupply|service|rearm|maintenan|munition|ammo|door|refill|replenish|reload/i.test(a))})},
+  capabilities(names){emit('supported',{listed:names?.length??null,relevant:(names||[]).filter(a=>safe(a)&&/countermeasure|remote_turret|door|mining|salvag|cool|power|pip|qdrv|quantum|boost|shield|atc|allocat|capacit|mode|flightready|fuel|repair|restock|resupply|service|rearm|maintenan|munition|ammo|door|refill|replenish|reload/i.test(a))})},
   error(){emit('mapping-error',{})}};
 }
 module.exports={diagnostics};

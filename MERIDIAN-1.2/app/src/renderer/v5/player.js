@@ -9,11 +9,14 @@ const instrumentRoot=document.getElementById('desktop-dashboard');
 const displayPanel=Cockpit.mount(instrumentRoot,{desktop:true,demo:showcase});
 let lastPanel=-Infinity;
 function applyDisplay(prefs){
- if(showcase||!prefs)return;
- const next=['cruise','combat','map','quantum'].includes(prefs.desktopPage)?prefs.desktopPage:'auto';
+ if(!prefs)return;
+ window.latitudePrefs=prefs;
+ if(!showcase||!window.slTryingEdition)document.documentElement.dataset.instruments=prefs.instruments==='simple'?'simple':'plus';
+ if(showcase)return;
+ const next=['cruise','combat','map','quantum','cargo','mining','salvage'].includes(prefs.desktopPage)?prefs.desktopPage:'auto';
  if(instrumentRoot.dataset.desktopPage!==next){instrumentRoot.dataset.desktopPage=next;lastPanel=-Infinity}
 }
-if(!showcase)window.displaySettings?.listen(applyDisplay);
+window.displaySettings?.listen(applyDisplay);
 function instruments(view,ms){
  const {model:m,stale}=view.v;
  const active=!!(m?.ship&&m?.flags?.hasVehicle&&!stale);
@@ -101,7 +104,7 @@ function draw(){
 }
 if(mon){
  mon.onHardware(sampleHardware);
- mon.onControl(e=>{applyDisplay(e.displayPrefs);if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{if(!showcase&&e.brief)window.StrikeBrief?.queue(e.brief,true);if(e.displayPrefs)applyDisplay(e.displayPrefs);if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

@@ -13,7 +13,8 @@ const Operations=(()=>{
  const settings={minfract:['碎裂','FRACTURE'],minextract:['提取','EXTRACTION'],salboth:['刮皮 · 双头','BOTH HEADS'],salfrac:['碎裂','FRACTURE'],saldiss:['分解','DISINTEGRATE'],salleft:['左打捞头','LEFT'],salcycle:['切换模块','MODULE'],salright:['右打捞头','RIGHT'],salminus:['间距 −','NARROW'],salreset:['云台复位','RESET'],salplus:['间距 +','WIDEN']};
  function mount(host,back){
   const root=el('section','ops-unit');root.hidden=true;
-  root.innerHTML='<div class="ops-head"><b></b><div class="ops-modes"><button data-key="minemode">采矿 <small>MINE</small></button><button data-key="salvmode">打捞 <small>SALV</small></button><button data-key="flymode">返回飞行 <small>FLT</small></button></div><button class="ops-close">收起面板 ×</button></div><main class="ops-work"><div class="ops-local"><div class="ops-location"></div><div class="ops-body"></div></div><div class="ops-right"><section class="ops-manual"><label>手输雷达信号 <small>RS LOOKUP</small><input inputmode="numeric" maxlength="7" placeholder="RS" autocomplete="off" aria-label="输入雷达信号"></label><output></output></section><div class="ops-keys"></div></div></main><div class="ops-bottom"><b></b><span></span></div>';
+  root.innerHTML='<div class="ops-head"><b></b><div class="ops-modes"><button data-key="minemode">采矿 <small>MINE</small></button><button data-key="salvmode">打捞 <small>SALV</small></button><button data-key="flymode">返回飞行 <small>FLT</small></button></div><button class="ops-close">收起面板 ×</button></div><main class="ops-work"><div class="ops-local"><div class="ops-location"></div><div class="ops-body"></div></div><div class="ops-right"><section class="ops-manual"><label>手输雷达信号 <small>RS LOOKUP</small><input inputmode="numeric" maxlength="7" placeholder="RS" autocomplete="off" aria-label="输入雷达信号"></label><output></output></section><div class="ops-keys"></div></div></main><div class="ops-bottom"><b></b><span class="ops-note"></span></div>';
+  const tape=FlightStatus.ribbon(root.querySelector('.ops-bottom b'));
   host.querySelector('.main-instruments').append(root);
   const q=s=>root.querySelector(s),input=q('input'),info=q('.ops-body'),keys=q('.ops-keys'),man=q('.ops-manual');
   const reference=Utility.popup(host,'rs-sheet','矿石信号参考','SHIP · RS');
@@ -58,12 +59,14 @@ const Operations=(()=>{
   input.oninput=lookup;sheet();lookup();
   let mode='',state='',marking=false;
   q('.ops-close').onclick=()=>back();
-  function update(m,active,native,height){
+  function update(m,active,native,height,{planning=false,urgent=false}={}){
+   if(urgent){calc.close();reference.close()}
    const op=native||m?.context?.op,industry=['SALVAGE','MINING'].includes(op);
    if(!active||!industry){
     root.hidden=true;reference.close();calc.close();marking=false;state='';if(!industry){mode='';input.value='';lookup()}return
    }
-   const armed=m?.context?.op===op,mining=op==='MINING',map=m.location?.map||{};
+   root.dataset.planning=String(planning)
+   const armed=!planning&&m?.context?.op===op,mining=op==='MINING',map=m.location?.map||{};
    const place=[map.place,map.region,map.body].map(z=>typeof z==='string'?z.replace(/^([A-Z]+-L\d+) .+$/,'$1'):'').find(z=>z&&Object.hasOwn(locations,z)),local=locations[place];
    const point=map.zh||map.place||map.region||map.body;
    root.hidden=false;root.dataset.op=op;man.hidden=!mining;launch.hidden=regions.hidden=!mining;if(mining)calc.context(m,place);else{calc.close();reference.close()}
@@ -72,15 +75,16 @@ const Operations=(()=>{
     useCache(calc.reference());
     if(Date.now()>=checkAfter)void readLocal();
    }
-   const last=m.context.lastTool||'';
+   const last=planning?'':m.context.lastTool||'';
    const direct=armed&&mining&&!last&&FlightDeck.enabled(m,'minetype');
    const calibrate=armed&&mining&&!last&&FlightDeck.enabled(m,'markfrac');
    if(!calibrate)marking=false;
    const available=!armed?[]:mining?(direct&&!marking?['minetype']:calibrate||FlightDeck.enabled(m,'minclear')?['minfract','minextract']:[]):Object.keys(settings).filter(k=>k.startsWith('sal')&&FlightDeck.enabled(m,k));
-   const sig=[op,armed,last,point,place,cache?.at,m.ship?.name,available.join(','),marking,m.control?.locked,m.control?.keys?.join(','),m.contract?.objective].join('/');
+   const sig=[op,armed,planning,last,point,place,cache?.at,m.ship?.name,available.join(','),marking,m.control?.locked,m.control?.keys?.join(','),m.contract?.objective].join('/');
    if(sig!==state){
     state=sig;mode=op;
-    put(q('.ops-head b'),!armed?'作业待命':mining?'采矿 / MINE':'打捞 / SALV');
+    q('.ops-modes').hidden=planning
+    put(q('.ops-head b'),planning?(mining?'采矿规划':'打捞参考'):!armed?'作业待命':mining?'采矿 / MINE':'打捞 / SALV');
     for(const b of root.querySelectorAll('.ops-modes button')){
      const k=b.dataset.key,sel=armed&&k===(mining?'minemode':'salvmode');
      b.hidden=k===(mining?'salvmode':'minemode');
@@ -101,7 +105,7 @@ const Operations=(()=>{
      if(Number.isFinite(m?.ship?.cargoScu))add('额定货舱 / CAPACITY',String(m.ship.cargoScu)+' SCU');
      if(m.contract?.objective)add('任务目标 / OBJECTIVE',m.contract.objective);
      if(yard?.name)add('维修 / SERVICE',yard.name);
-     if(!info.children.length)add('打捞模式 / MODE','已进入作业席 / SALVAGE');
+     if(!info.children.length)add('打捞模式 / MODE',armed?'已进入作业席 / SALVAGE':'等待作业数据 / STANDBY');
     }
     for(const k of available){
      const b=el('button');b.dataset.key=k;
@@ -120,7 +124,8 @@ const Operations=(()=>{
       }
      }
     }
-    if(!armed){keys.hidden=false;keys.append(el("span","ops-caption","查看作业页 · 点击上方"+(mining?"采矿":"打捞")+"请求进入模式"))}
+    if(planning){keys.hidden=false;keys.append(el('span','ops-caption',mining?loc('查看矿区或配置其他矿船，当前飞船不受影响。','Plan a loadout or browse deposits. Flight mode is unchanged.'):loc('打捞资料 · 未进入打捞模式','Reference only · Salvage mode inactive')))}
+    else if(!armed){keys.hidden=false;keys.append(el("span","ops-caption","查看作业页 · 点击上方"+(mining?"采矿":"打捞")+"请求进入模式"))}
     else if(mining&&!available.length){keys.hidden=false;keys.append(el('span','ops-caption',m.control?.locked?'本次手机触控未授权 / READ ONLY':'当前席位未提供矿头切换 / NO LASER SWITCH'))}
     else if(!mining&&!available.length){
      keys.hidden=false;keys.append(el('span','ops-caption',m.control?.locked?'本次手机触控未授权 / READ ONLY':'当前席位无可用打捞操作 / READ ONLY'));
@@ -131,9 +136,8 @@ const Operations=(()=>{
     const chosen=last&&last===b.dataset.key;
     const t=chosen?'chosen':FlightDeck.state(b.dataset.key);b.dataset.state=t;b.disabled=!!chosen||t==='pending'||t==='sent';b.setAttribute('aria-pressed',String(!!chosen));
    }
-   const read=(s,n,suffix)=>Number.isFinite(n)?s+' '+Math.round(n)+suffix:'';
-   put(q('.ops-bottom b'),[read('速度 / VEL',m.flight?.speedMps,' m/s'),(height.key==='ALT'?'海拔 / ':'离地 / ')+height.compact].filter(Boolean).join('　'));
-   put(q('.ops-bottom span'),last&&settings[last]?(mining?'按键推算 · ':'上次选择 · ')+settings[last][0]:mining?'区域丰度 · 非单块含量':'选择工具 · 不自动开火');
+   tape(m.flight,height);
+   put(q('.ops-note'),last&&settings[last]?(mining?'按键推算 · ':'上次选择 · ')+settings[last][0]:mining?'区域丰度 · 非单块含量':'选择工具 · 不自动开火');
   }
   return {root,update}
  }

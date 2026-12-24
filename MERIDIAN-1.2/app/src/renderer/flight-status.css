@@ -158,7 +158,8 @@
 .missile-warning{z-index:8;position:fixed;pointer-events:none;inset:16% auto auto 50%;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:.65em;justify-content:center;color:#fff8ef;background:#981a1bf5;border:.4vmin solid #ff695d;box-shadow:0 0 6vmin #ff271d7a;letter-spacing:.1em;font:600 min(5vw,7vh)/1.1 B,sans-serif;padding:.34em .8em;white-space:nowrap;clip-path:polygon(0 0,calc(100% - .32em) 0,100% .32em,100% 100%,.32em 100%,0 calc(100% - .32em));animation:launch-light 1s ease-in-out infinite}
 .missile-warning span{border-left:1px solid currentColor;padding-left:.7em;font:700 .75em 'Microsoft YaHei UI',sans-serif}
 .missile-warning[data-steady=true]{animation:none}
-body:has(.missile-warning:not([hidden]))::after{content:"";inset:0;position:fixed;z-index:7;pointer-events:none;box-shadow:inset 0 0 8vmin #ec1a1360;border:.55vmin solid #ef453d}
+body:has(.missile-warning)::after{content:"";opacity:0;inset:0;position:fixed;z-index:7;pointer-events:none;box-shadow:inset 0 0 8vmin #ec1a1360;border:.55vmin solid #ef453d}
+body:has(.missile-warning:not([hidden]))::after{opacity:1}
 @keyframes launch-light{50%{background:#5e090be6;border-color:#c74237;box-shadow:0 0 2vmin #ee2b2370}}
 @container (max-aspect-ratio: 6/5){
  .cockpit .instrument,.cockpit[data-unit=desktop] .instrument{--u:min(3.5cqw,2.14cqh);grid-template-rows:12% 54% 15% 0 15% 4%;padding:0 4.25cqw}
@@ -966,3 +967,289 @@ body>canvas.sl-facets,body>canvas.sl-scan{display:block!important}
 .walk-locating{display:grid;gap:.6em;justify-items:center;color:var(--soft);font-size:1em}
 .walk-locating b{font-size:1.3em;color:var(--accent)}
 .walk-locating:before{content:"";width:2.7em;height:2.7em;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle,var(--accent) 9%,transparent 11% 44%,var(--line) 46% 47%,transparent 48%)}
+
+/* Keep the three flight instruments separate from the ore/tool explanation. */
+.battle-top{gap:.48em;white-space:nowrap;min-width:0}
+.battle-top .battle-preset{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--soft);letter-spacing:.01em;min-width:0}
+.cockpit .flight-ribbon{display:grid;min-width:0;grid-template-columns:1fr 1.24fr 1fr;align-items:center;line-height:1.12;letter-spacing:normal;font-variant-numeric:tabular-nums}
+.cockpit .flight-ribbon>span{padding:0 .55em;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:.32em;white-space:nowrap;color:var(--ink)}
+.cockpit .flight-ribbon>span+span{border-left:1px solid var(--line)}
+.cockpit .flight-ribbon>span:first-child{padding-left:0;justify-content:flex-start}
+.cockpit .flight-ribbon>span:last-child{padding-right:0;justify-content:flex-end}
+.cockpit .flight-ribbon em{font:600 1.06em/1.14 B,'Microsoft YaHei UI',sans-serif}
+.cockpit .flight-ribbon small{font-size:.87em;color:var(--soft);font-weight:500}
+.cockpit .flight-ribbon .gauge-heading em{color:var(--accent)}
+.cockpit .flight-ribbon.battle-low{font-size:.86em;border-top:1px solid var(--line);padding-top:.35em}
+.cockpit .flight-ribbon.battle-low>span{padding-inline:.19em;flex-direction:column;gap:.04em;align-items:flex-start}
+.cockpit .flight-ribbon.battle-low>span:nth-child(2){align-items:center}
+.cockpit .flight-ribbon.battle-low>span:last-child{align-items:flex-end}
+.cockpit .ops-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1em;border-top:1px solid var(--line);padding-top:.42em}
+.cockpit .ops-bottom .ops-note{border-left:1px solid var(--line);padding-left:1em;font-size:.9em;line-height:1.32}
+.cockpit .ops-bottom .flight-ribbon{grid-template-columns:1fr 1.16fr 1fr;max-width:48em}
+@container(max-aspect-ratio: 6/5){
+ .cockpit .ops-bottom{grid-template-columns:1fr;gap:.42em}
+ .cockpit .ops-bottom .ops-note{border:0;padding:0;text-align:center}
+ .cockpit .flight-ribbon>span{flex-direction:column;gap:.09em;padding:0 .1em;font-size:1.08em}
+ .cockpit .flight-ribbon>span:nth-child(2){align-items:center}
+ .cockpit .flight-ribbon>span:last-child{align-items:flex-end}
+ .cockpit .flight-ribbon.battle-low{font-size:.94em}
+}
+@container(max-aspect-ratio: 8/5) and (min-aspect-ratio: 6/5){
+ .cockpit .ops-bottom .flight-ribbon>span{padding-inline:.32em}
+}
+
+
+/* Combat: the velocity, altitude and heading group owns the central sightline. */
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .main-instruments{grid-template-columns:minmax(0,70fr) minmax(0,30fr)!important;gap:2.55cqw}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .battle-data{display:grid;grid-template-columns:minmax(0,1.09fr) minmax(0,3fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.32em 1em;padding:.52em 0 .62em;grid-template-areas:"top top" "shld values" "shld counter"}
+:where(html:not([data-instruments=simple])) .battle-data>.battle-body{display:contents}
+:where(html:not([data-instruments=simple])) .battle-data>.battle-top{grid-area:top;line-height:1.2}
+:where(html:not([data-instruments=simple])) .battle-data .shield-scan{grid-area:shld;min-width:0;align-self:center;justify-self:center;width:100%;height:100%;display:grid;place-items:center}
+:where(html:not([data-instruments=simple])) .battle-data .shield-scan svg{display:block;max-height:100%;width:100%;height:100%}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo{grid-area:counter;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85em}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo>div{display:flex;align-items:center;justify-content:space-between;gap:.5em;border-top:1px solid var(--line);padding:.45em .12em .02em;white-space:nowrap;min-width:0}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo span{font-size:.92em;text-overflow:ellipsis;overflow:hidden}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo b{color:var(--ink);font-size:1.83em;line-height:1;margin:0;font-variant-numeric:tabular-nums}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .flight-ribbon.battle-low{grid-area:values;font-size:1em;grid-template-columns:1fr 1.11fr .98fr;gap:0;line-height:1;opacity:1;display:grid;padding:0;border:0}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low.flight-ribbon>span{display:grid;grid-template-rows:1.4em auto;justify-content:center;grid-template-columns:auto auto;align-items:baseline;column-gap:.22em;row-gap:.23em;padding:0}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low.flight-ribbon>span:first-child{justify-content:start}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low.flight-ribbon>span:last-child{justify-content:end}
+:where(html:not([data-instruments=simple])) .battle-data .battle-low small{grid-column:1/-1;font-size:.94em;color:var(--soft);letter-spacing:.026em}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em{font-size:min(5.6cqw,12.7cqh);font-weight:600;line-height:.95;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em[data-digits="4"]{font-size:min(5.15cqw,12cqh)}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em[data-digits="5"]{font-size:min(4.3cqw,11cqh)}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em:not([data-digits="1"],[data-digits="2"],[data-digits="3"],[data-digits="4"],[data-digits="5"]){font-size:min(3.36cqw,9cqh)}
+:where(html:not([data-instruments=simple])) .battle-data .battle-low i{color:var(--soft);font-size:.95em;font-style:normal;font-weight:500}
+:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low .gauge-heading em,:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low .gauge-height em{color:var(--accent)}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .side-instrument .switch-nav{font-size:.93em;gap:.35em}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .side-instrument .section-name{font-size:.94em;min-width:0}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .nav-map{font-size:.86em}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .solar-read{font-size:.77em}
+@container(max-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .main-instruments{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,57fr) minmax(0,43fr)!important;gap:0}
+ :where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .battle-data{grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr) minmax(0,3.4fr);column-gap:.48em}
+ :where(html:not([data-instruments=simple])) .battle-data .battle-top{display:flex;font-size:.95em}
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo{gap:.48em}
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo>div{min-width:0;gap:.15em}
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo small{font-size:.8em}
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo b{font-size:1.55em}
+ :where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em{font-size:7.6cqw}
+ :where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em[data-digits="4"]{font-size:6.75cqw}
+ :where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low em[data-digits="5"]{font-size:5.3cqw}
+ :where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low small,:where(html:not([data-instruments=simple])) .cockpit .battle-data .battle-low i{font-size:.82em}
+}
+
+
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .switch-nav :is(.combat-power-key,.sl-cabin){display:inline-flex;align-items:center;justify-content:center;gap:.25em}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .switch-nav .combat-power-key svg{height:1.22em;width:1.22em;flex:none}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .switch-nav [data-view=nav] small{display:none}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .switch-nav .combat-power-key{color:var(--accent);border-color:var(--accent);font-weight:600}
+:where(html:not([data-instruments=simple])) .cockpit[data-page=combat] .switch-nav .combat-power-key:disabled{opacity:.45}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power>section{width:min(91%,43em)}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power .power-board{gap:.85em;padding:1em 0}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power .power-grid{gap:.5em;grid-auto-rows:minmax(3.45em,1fr)}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power [data-circuit]{min-height:3.2em}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power footer{font-size:.87em;line-height:1.4;color:var(--soft)}
+:where(html:not([data-instruments=simple])) .cockpit .combat-power[hidden],:where(html:not([data-instruments=simple])) .cockpit .combat-power-key[hidden]{display:none!important}
+/* Annunciator rail. Blink only on explicit *_FLASHING signals, not on
+   ordinary shutdown, a zero shield pool or a missing telemetry group. */
+.cockpit .sl-faults:not([hidden]){display:flex;align-items:center;justify-content:flex-end;margin-left:auto;gap:.33em;border:0;padding:.1em .15em;color:inherit;background:none;min-width:0;max-width:63%;font:inherit;cursor:pointer}
+.sl-faults span:not([hidden]){position:relative;display:grid;place-items:center;min-width:0;width:1.58em;height:1.58em;border:1px solid currentColor;border-radius:3px;background:color-mix(in srgb,currentColor 9%,transparent)}
+.sl-faults span[hidden],.sl-faults[hidden],.sl-system-note[hidden]{display:none!important}
+.sl-faults svg{width:1.18em;height:1.18em}
+.sl-faults i{position:absolute;font:800 .69em/.94em monospace;top:-.19em;right:-.3em;min-width:.88em;text-align:center;color:var(--base);background:var(--lamp);border-radius:2px}
+.sl-faults [data-level],.sl-bus-grid [data-level],.sl-bus-record [data-level],.sl-system-note{--lamp:var(--accent)}
+:is(.sl-faults,.sl-bus-grid,.sl-bus-record) [data-level=major],.sl-system-note[data-level=major]{--lamp:#ff7164}
+:is(.sl-faults,.sl-bus-grid,.sl-bus-record) [data-level=minor],.sl-system-note[data-level=minor]{--lamp:#ffd05e}
+:is(.sl-faults,.sl-bus-grid,.sl-bus-record) [data-level=off],.sl-system-note[data-level=off]{--lamp:#ffa457}
+.sl-bus-grid [data-level=unknown]{--lamp:var(--soft)}
+.sl-faults span,.sl-system-note,.sl-bus-grid svg,.sl-bus-grid strong,.sl-bus-record [data-level] span{color:var(--lamp)}
+.battle-top[data-alerts]>.battle-preset,.battle-top[data-notice]>.battle-mode{display:none}
+.sl-system-note{letter-spacing:0;font-size:.93em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:bold;line-height:1.4;min-width:0;border-left:2px solid currentColor;padding:0 .5em;background:linear-gradient(90deg,color-mix(in srgb,var(--lamp) 14%,transparent),transparent)}
+.battle-top[data-notice]>span:first-child{display:none}
+@keyframes sl-announce{0%,36%,100%{opacity:1;filter:drop-shadow(0 0 .22em currentColor)}65%,77%{opacity:.48;filter:none}}
+@media(prefers-reduced-motion:no-preference){
+ .sl-faults:not([data-steady=true]) [data-flash=true],.sl-maint:not([data-steady=true]) [data-flash=true] svg{animation:sl-announce 1.12s ease-in-out infinite}
+}
+.cockpit .sl-maint>section{width:min(96%,66em)}
+.cockpit .sl-maint main{display:block;overflow-y:auto;overscroll-behavior:contain;padding:.45em 0}
+.sl-bus-head{display:flex;gap:.5em;align-items:baseline;justify-content:space-between;padding-bottom:.5em;color:var(--ink)}
+.sl-bus-head b{white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden}
+.sl-bus-head small{color:var(--accent);white-space:nowrap}
+.sl-bus-grid{display:grid;gap:.45em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sl-bus-grid>div{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:.24em .55em;padding:.6em .66em;align-items:center;border-left:.18em solid var(--lamp);background:linear-gradient(104deg,color-mix(in srgb,var(--lamp) 11%,var(--base)),var(--sub))}
+.sl-bus-grid b,.sl-bus-grid strong{font-size:.95em;white-space:nowrap;min-width:0}
+.sl-bus-grid b{font-weight:550;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.sl-bus-grid svg{grid-row:1/3;width:1.7em;height:1.7em}
+.sl-bus-grid span{grid-column:2/4}
+.sl-bus-grid small,.sl-bus-grid span,.sl-bus-record time,.sl-maint footer{color:var(--soft);font-size:.85em;font-variant-numeric:tabular-nums}
+.sl-bus-record{display:grid;font-size:.9em;margin-top:.8em;line-height:1.6;color:var(--soft)}
+.sl-bus-record b{font-weight:550;letter-spacing:.12em;color:var(--accent)}
+.sl-bus-record>div{display:flex;align-items:center;gap:1.1em;border-top:1px solid var(--line)}
+@container(max-aspect-ratio:1){
+ .sl-bus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sl-bus-grid>div{grid-template-columns:1.45em minmax(0,1fr);padding:.4em .55em}
+ .sl-bus-grid b{grid-column:2}
+ .sl-bus-grid>div svg{width:1.35em}
+ .sl-bus-grid>div span{grid-column:2}
+ .battle-top[data-alerts] .battle-mode,.battle-top[data-alerts] span>small,.flight-pages .sl-engineering-key small{display:none}
+ .sl-faults span:not([hidden]){width:1.38em;height:1.38em}
+ .sl-faults span:not([hidden]) svg{width:1em;height:1em}
+}
+@container(max-width:660px){.flight-pages:has(.sl-engineering-key:not([hidden])) small{display:none}}
+.cockpit .sl-g-read{display:inline-block;white-space:nowrap;font:600 1.08em/1.1 var(--digits);font-variant-numeric:tabular-nums;color:var(--accent);letter-spacing:.02em;min-width:6.3ch;text-align:right;direction:ltr}
+.cockpit .flight-tape .sl-g-read{font-size:1.22em;min-width:6.7ch;text-align:left}
+.cockpit .battle-data .battle-low .sl-vel-label{display:flex;gap:.58em;align-items:baseline}
+.sl-vel-short{display:none}
+.cockpit .battle-data .battle-low .sl-g-read{min-width:max-content;flex:none;padding-inline-start:.5em;border-inline-start:1px solid var(--line)}
+@container(max-aspect-ratio:1) or (max-width:740px){
+ .sl-vel-label>span:first-child{display:none}
+ .sl-vel-label .sl-vel-short{display:inline}
+ .cockpit .battle-data .battle-low .sl-vel-label{gap:.36em;font-size:.77em}
+ .cockpit .battle-data .battle-low .sl-g-read{padding-inline-start:.25em}
+}
+.cockpit .sl-g-read{position:relative;isolation:isolate;transition:color .18s ease;box-sizing:content-box;padding:.08em .22em;text-align:right;line-height:1}
+.cockpit .sl-g-read[data-g-level=none]{color:var(--soft)}
+.cockpit .sl-g-read[data-g-level=elevated]{color:#ffda74;background:#50370c;box-shadow:inset 0 -.12em #ffc042}
+.cockpit .sl-g-read[data-g-level=high]{color:#fff3ec;background:#a62b22;box-shadow:inset 0 -.12em #ff826e}
+.cockpit .sl-g-read[data-g-level=high]::before{content:"▲";font:.72em/1 system-ui,sans-serif;margin-inline-end:.22em;color:#ffdfbf}
+@media(prefers-reduced-motion:no-preference){
+ .cockpit .sl-g-read[data-g-level=high]::before{animation:sl-announce 1.22s ease-in-out infinite}
+}
+.cockpit .battle-data .battle-low .sl-g-read{font-variant-numeric:tabular-nums}
+@container(max-aspect-ratio:1){
+ .cockpit .battle-data .battle-low.flight-ribbon>span{grid-template-rows:1.23em auto 1.24em;row-gap:.25em;align-content:center}
+ .cockpit .battle-data .battle-low .sl-vel-label{display:contents}
+ .cockpit .battle-data .battle-low .sl-vel-short{grid-column:1/-1;font-size:1.065em}
+ .cockpit .battle-data .battle-low .sl-g-read{grid-area:3/1/4/-1;align-self:start;justify-self:start;border:0;font-size:1.1em;padding:.11em .4em;text-align:left}
+ .cockpit .battle-data .battle-low .sl-g-read:is([data-g-level=base],[data-g-level=none]){padding-inline-start:0}
+}
+.missile-warning:has(.sl-counter-controls:not([hidden])){
+ inset-block-start:max(env(safe-area-inset-top),15.2%);gap:.6em;font-size:clamp(15px,min(4.25vw,5.4vh),30px);padding:.33em .48em .33em .77em;max-width:calc(100vw - 12px);
+ border-width:1px;box-shadow:0 .4em 1.85em #55000064,inset 0 0 1.5em #f2523828;
+ background:linear-gradient(110deg,#8d191cec,#6a1115fa 64%,#431017fa);letter-spacing:.045em;
+}
+.sl-counter-controls:not([hidden]){display:flex;gap:clamp(6px,.64em,12px);pointer-events:auto;font:600 clamp(13px,min(1.8vw,3.5vh),19px)/1.1 system-ui,"Microsoft YaHei UI",sans-serif;letter-spacing:0}
+.sl-counter-controls button{font:inherit;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:.48em;min-height:clamp(40px,2.67em,54px);min-width:8.5em;
+ color:#fff4e9;background:linear-gradient(120deg,#ffffff1a,#ffffff09);border-radius:4px;border:1px solid #ffd9cb9c;touch-action:manipulation;transition:background-color .13s,border-color .13s}
+.sl-counter-controls svg{width:1.41em;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
+.sl-counter-controls [data-counter=noise] svg{color:#b9edff}
+.sl-counter-controls strong{font:700 1.25em/1 B,system-ui,sans-serif;min-width:1.2em;font-variant-numeric:tabular-nums}
+.sl-counter-controls button b{font:inherit;min-width:3.1em;text-align:start}
+.sl-counter-controls button[data-state=disabled]{opacity:.7;color:#ffd5c6;border-style:dashed;background:#2e1b1b}
+.sl-counter-controls button:is(:active,[data-state=wait],[data-state=sent],[data-state=changed]){border-color:white;background:#fff;color:#711419}
+.sl-counter-controls button[data-state=failed]{color:#ffdf75}
+@media(orientation:portrait),(max-width:572px){
+ .missile-warning:has(.sl-counter-controls:not([hidden])){flex-wrap:wrap;gap:.46em;font-size:clamp(15px,4.6vw,25px);padding:.44em .7em .6em;min-width:min(90vw,23em)}
+ .sl-counter-controls:not([hidden]){width:100%;justify-content:center;font-size:clamp(13px,3.45vw,18px)}
+ .sl-counter-controls button{flex:1;min-height:44px}
+}
+:where(html:not([data-instruments=simple])) .battle-top:has(>.missile-warning:not([hidden])){display:flex}
+
+:where(html:not([data-instruments=simple])) .battle-top>.missile-warning{order:-1;position:relative;transform:none;inset:auto;margin:0 auto 0 0;font-size:1.08em;line-height:1.14;letter-spacing:.06em;padding:.14em .74em;border-width:1px;box-shadow:0 0 12px #d5282845}
+:where(html:not([data-instruments=simple])) .battle-top>.missile-warning>span{letter-spacing:.02em;font-size:.86em}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls:not([hidden]){grid-area:counter;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.54em;width:100%;font-size:clamp(12px,min(1.95cqw,3.7cqh),21px)}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo{pointer-events:none}
+:where(html:not([data-instruments=simple])) .battle-data:has(>.sl-counter-controls:not([hidden])) .battle-ammo{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ :where(html:not([data-instruments=simple])) .battle-data:has(>.sl-counter-controls:not([hidden])) .battle-ammo{transition:visibility 0s .17s,opacity .17s ease-out}
+}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls button{min-width:0;min-height:clamp(38px,2.5em,58px);background:linear-gradient(110deg,#621d1b,#32191b);border-color:#ff8069;border-left-width:.21em;justify-content:flex-start;padding:0 .68em;gap:.5em}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls [data-counter=noise]{background:linear-gradient(110deg,#143344,#0f202c);border-color:#78d4ef;color:#e7faff}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls strong{margin-left:auto}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls button[data-state=disabled]{background:#172331;color:#a8bfcf;border-color:#799199;border-style:dashed}
+:where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls button:is(:active,[data-state=wait],[data-state=sent],[data-state=changed]){border-color:white;background:#fff;color:#711419}
+@container(max-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls:not([hidden]){font-size:clamp(12px,3.34cqw,20px)}
+ :where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls button{padding-inline:.43em;gap:.29em;min-height:clamp(40px,3em,54px)}
+ :where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls svg{width:1.16em}
+ :where(html:not([data-instruments=simple])) .battle-top>.missile-warning{font-size:1em}
+}
+@container(max-height:370px) and (min-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .battle-data>.sl-counter-controls button{min-height:33px}
+}
+/* First warning crosses the field once, then only the compact signal pulses.
+   The countermeasure hit targets are not part of this animation. */
+:where(html:not([data-instruments=simple])) .battle-top>.missile-warning{font-size:1.31em;padding:.15em .75em;line-height:1.16;letter-spacing:.045em;min-width:0;flex:0 0 auto}
+
+:where(html:not([data-instruments=simple])) .sl-skin-sample{display:flex;pointer-events:none;position:fixed;z-index:34;box-sizing:border-box;
+ will-change:transform;align-items:center;justify-content:center;white-space:nowrap;transform-origin:50% 50%;
+ color:#fffcf6;text-shadow:0 1px 3px #40060687;border:1px solid #ff8478}
+:where(html:not([data-instruments=simple])) .sl-skin-sample span{padding-left:.7em;border-left:1px solid currentColor;font:700 .86em "Microsoft YaHei UI",sans-serif;letter-spacing:.02em}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample)[data-make]{
+ --outer:#ff8a74;--panel-warning:linear-gradient(107deg,#bf291f 0%,#961412 58%,#8f1d20 94%);
+ background:var(--panel-warning);border-color:var(--outer);text-shadow:0 1px 2px #35000070;
+ box-shadow:inset .15em 0 var(--outer),inset 0 0 .84em #f2523822,0 .1em .9em #52020335}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample)[data-make=rsi]{
+ clip-path:polygon(0 0,calc(100% - .63em) 0,100% .63em,100% 100%,0 100%);--outer:#ffbab0;
+ --panel-warning:linear-gradient(110deg,#c42925 0,#901519 92%,#dd4a42 92%,#dd4a42 93%,#85221f 93%)}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample):is([data-make=orig],[data-make=mrai]){
+ clip-path:none;border-radius:2em;--outer:#ffb3b1;
+ --panel-warning:linear-gradient(174deg,#c7494d 0%,#b52130 38%,#7b0d1b 100%);
+ box-shadow:inset 0 1px #fff5,inset 0 -.1em .4em #5604253d,0 .13em .63em #75021a3d}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample):is([data-make=drak],[data-make=argo],[data-make=cnou],[data-make=grin],[data-make=tmbl]){
+ --outer:#ffc274;clip-path:none;--panel-warning:repeating-linear-gradient(-60deg,#fdcc64 0 .17em,#3b1e11 .17em .35em) left / .44em 100% no-repeat,linear-gradient(90deg,#b42c17,#801208);box-shadow:none}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample):is([data-make=aegs],[data-make=anvl],[data-make=krig]){
+ --outer:#ff9f94;clip-path:none;border-inline-width:.2em;--panel-warning:linear-gradient(#87181e,#ae1924);box-shadow:inset 0 0 0 1px #201213}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample):is([data-make=gama],[data-make=banu],[data-make=xnaa],[data-make=vncl]){
+ clip-path:polygon(.66em 0,calc(100% - .66em) 0,100% 50%,calc(100% - .66em) 100%,.66em 100%,0 50%);
+ --panel-warning:linear-gradient(110deg,#f27862 0 6%,#9b142e 6% 83%,#801435 83% 94%,#ed7167 94%)}
+:where(html:not([data-instruments=simple])) :is(.missile-warning,.sl-skin-sample)[data-make=crus]{clip-path:inset(0 round .65em .12em);--panel-warning:linear-gradient(117deg,#ca3e33,#821025)}
+@media(prefers-reduced-motion:no-preference){
+ :where(html:not([data-instruments=simple])) .missile-warning[data-steady=false]:not(:has(.sl-counter-controls:not([hidden]))){animation:sl-homing 1.32s ease-in-out infinite}
+}
+@keyframes sl-homing{0%,100%{filter:brightness(1.12)}50%{filter:brightness(.86)}}
+@container(max-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .battle-top>.missile-warning{font-size:clamp(11px,3.5cqw,26px)}
+ :where(html:not([data-instruments=simple])) .battle-top:has(>.missile-warning:not([hidden])) .battle-mode{visibility:hidden}
+}
+/* Reserve the same header and counter rows before, during and after a threat. */
+:where(html:not([data-instruments=simple])) .battle-data .battle-top{position:relative;min-height:1.88em;isolation:isolate;z-index:3;overflow:visible}
+:where(html:not([data-instruments=simple])) .battle-top>.missile-warning:not([hidden]){position:absolute;inset:auto auto auto 0;transform:none;transform-origin:50% 50%;margin:0;max-width:100%;z-index:3}
+:where(html:not([data-instruments=simple])) .battle-data .battle-top:has(>.missile-warning:not([hidden]))>:is(span:first-child,.battle-preset){visibility:hidden;opacity:0}
+:where(html:not([data-instruments=simple])) .battle-data .battle-top .missile-warning[data-swoop]{animation:none;will-change:transform,opacity}
+:where(html:not([data-instruments=simple])) .battle-data .battle-ammo{min-height:clamp(38px,min(4.875cqw,9.25cqh),58px)}
+@container(max-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo{min-height:clamp(40px,10.02cqw,54px)}
+}
+@container(max-height:370px) and (min-aspect-ratio:1){
+ :where(html:not([data-instruments=simple])) .battle-data .battle-ammo{min-height:33px}
+}
+:where(html:not([data-instruments=simple])) body .missile-warning[data-make=orig]{
+ --outer:transparent;--panel-warning:linear-gradient(112deg,#b6464ca8 0%,#b8334b85 48%,#9626356b 75%,#9c31274a 100%);
+ border-color:transparent;box-shadow:0 .1em .66em #5e0c191c;
+ text-shadow:0 .06em .23em #46131bca;color:#fff6f4}
+:where(html:not([data-instruments=simple])) body .missile-warning[data-make=orig] span{border-color:#ffd7cc54}
+.cockpit .repair[data-quiet=true] .port-actions{opacity:.45;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.cockpit .repair .port-actions{transition:opacity .39s ease}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(:has(.missile-warning:not([hidden])))::after{opacity:0}
+ body::after{transition:opacity .32s ease-out}
+ .battle-data .battle-top>:is(span:first-child,.battle-preset){transition:opacity .36s,visibility 0s}
+ .battle-data .battle-top:has(>.missile-warning:not([hidden]))>:is(span:first-child,.battle-preset){transition:opacity .31s,visibility 0s .31s}
+ .battle-data .battle-top>.missile-warning:not([data-swoop])[data-steady=false]{animation:sl-pulse-finish 1.65s ease-in-out .2s infinite}
+ @keyframes sl-pulse-finish{0%,100%{opacity:1}50%{opacity:.79}}
+ .battle-data .battle-low>span,.battle-data .shield-scan{transition:color .26s ease-out}
+ .repair :is(.service-tools,[inert]){transition:opacity .29s}
+}
+
+/* Pair the two countermeasures with the ship's own selected and outline keys.
+   Red is reserved for the incoming warning. Shapes and symbols survive colour loss. */
+.cockpit .battle-data>.sl-counter-controls button:not([data-state=disabled]){
+ border-color:var(--accent);background:linear-gradient(113deg,var(--hue),var(--shade));color:var(--ink);border-radius:var(--round,2px);
+ border-left-width:.19em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent)}
+.cockpit .battle-data>.sl-counter-controls [data-counter=noise] svg{color:var(--accent)}
+.cockpit .battle-data>.sl-counter-controls [data-counter=decoy]:not([data-state=disabled]){
+ color:var(--base);background:var(--accent)}
+.cockpit[data-maker=rsi] .battle-data>.sl-counter-controls button{clip-path:polygon(0 0,96% 0,100% 24%,100% 100%,0 100%)}
+.cockpit:is([data-maker=orig],[data-maker=mrai]) .battle-data>.sl-counter-controls button:not([data-state=disabled]){
+ border-radius:1.6em;border-width:1px;box-shadow:inset 0 .15em .55em #e1faff30;padding-inline:.85em}
+.cockpit:is([data-maker=gama],[data-maker=banu],[data-maker=xnaa]) .battle-data>.sl-counter-controls button{
+ clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);padding-inline:7%}
+.cockpit:is([data-maker=drak],[data-maker=argo],[data-maker=cnou],[data-maker=grin]) .battle-data>.sl-counter-controls button:not([data-state=disabled]){
+ padding-right:.94em;border-radius:0;background-image:repeating-linear-gradient(-57deg,currentColor 0 .095em,transparent .11em .32em);
+ background-position:right center;background-size:.44em 100%;background-repeat:no-repeat}
+.cockpit[data-maker=crus] .battle-data>.sl-counter-controls [data-counter=noise]:not([data-state=disabled]){background:var(--base);color:var(--accent)}
+.cockpit .battle-data>.sl-counter-controls button:is(:active,[data-state=wait],[data-state=sent],[data-state=changed]):not([data-state=disabled]){
+ color:var(--base);background:var(--ink);border-color:var(--ink)}
+.cockpit .battle-data>.sl-counter-controls button:disabled[data-state=disabled]{color:var(--soft);border-color:var(--soft);background:var(--shade);opacity:.84}

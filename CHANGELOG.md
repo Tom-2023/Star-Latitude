@@ -2,6 +2,25 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.4.8 · 2026-12-24
+
+### 新增 · Added
+
+- **chart** 增加可旋转的三维星图和分层空港、空间站示意。尼克斯战术打击群简报提供分段预览。示意图不代替游戏导航。 Rotate the 3D chart and inspect layered landmark studies. The Nyx strike briefing is a schematic preview.
+- **boot** 欢迎语可关闭，按岗位显示昵称或轮播自定义语句。驾驶员、舰长、炮手、工程师和鱼雷操作员有各自的席位界面。 Optional seat greetings, custom lines and role-specific panels.
+- **fly** 简洁版和增强版仪表可预览，并配套不同的来袭提示。新增航向、过载和系统状态显示。告警声音默认关闭。 Choose classic or expanded instruments and missile warnings. Check heading, G load and system alerts. Audio is opt-in.
+- **interiors** 在适用的货舱中试排箱型，超量只提示对应货格。图示和估算不代表已检测到任务货量。 Plan containers by grid. Over-capacity grids are highlighted without assuming mission cargo.
+
+### 修复 · Fixed
+
+- **mine** 优化单人及多人矿头组合、按船命名预设和回读。 Save and recall named solo and multi-head mining presets by ship.
+
+### 调整 · Changed
+
+- **start** 【测试版 · 请慎重更新】正在实飞或需要稳定运行？请选「本次不更新」。建议先备份设置。回退时从托盘退出星纬，在原安装目录旁的 Star-Latitude-backup-… 文件夹运行 Star Latitude.exe。请勿删除旧版或清理用户数据。 TEST BUILD · Consider waiting if flying or relying on a stable setup. Choose Not this time to defer. Back up settings first. To revert, quit from the tray and start Star Latitude.exe in the adjacent Star-Latitude-backup-… folder. Keep your previous version and user data.
+- **title** B、C 款可选新旧动画，支持关闭地点标题。 Select either animation for B/C or switch arrival titles off.
+- **start** 控制台可选经典、玻璃和战术简报。 Choose a classic, glass or briefing console.
+
 ## 0.4.7 · 2026-12-23
 
 ### 新增 · Added

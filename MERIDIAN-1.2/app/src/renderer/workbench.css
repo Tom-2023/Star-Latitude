@@ -557,3 +557,60 @@ body[data-device=mobile] #word{color:#91e4d8}
 }
 .cockpit .ship-info .sl-from-helm{align-self:start;display:block;width:fit-content;max-width:100%;margin:.6em 0 .2em;padding:.6em 1.1em;color:var(--base);background:var(--accent);font:inherit;font-weight:650;cursor:pointer}
 .sl-atlas[data-from-seat=true] .sl-head .sl-back{white-space:nowrap;padding-inline:.5em;color:var(--sl-mint,#90e7da)}
+/* Config and scan use exactly the same mode, edit target and selected beams. */
+.mine-calc .mc-pilot-mode:not([hidden]),.mine-calc .mc-pilot-switch,.mine-calc .mc-beams:not([hidden]){display:flex;gap:.28em;align-items:stretch;min-width:0}
+.mine-calc .mc-pilot-mode{flex-wrap:wrap;justify-content:space-between}
+.mine-calc .mc-pilot-switch{flex:1 1 10.8em}
+.mine-calc .mc-beams{flex:1.5 1 14em}
+.mine-calc .mc-pilot-mode button{flex:1;padding:.35em .14em;font-size:.91em;min-height:2.65em;white-space:nowrap;letter-spacing:0}
+.mine-calc .mc-pilot-switch button[aria-pressed=true]{color:var(--base);background:var(--accent)}
+.mine-calc .mc-beams button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--sub);box-shadow:inset 0 -2px var(--accent)}
+.mine-calc [data-crew=false] .mc-mounts button{min-height:2.32em;align-content:center;padding:.32em .46em}
+.mine-calc [data-crew=false] .mc-mounts small{display:none}
+.mc-team .mc-mass-values>div{display:grid;gap:.1em;min-width:0}
+.mine-calc .mc-team .mc-mass-values b[data-watts]{font-size:.97em;color:var(--soft)}
+.mc-beam-list{display:grid;gap:.15em;margin-top:.42em;font-size:.94em}
+.mc-beam-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.12em .32em;padding:.38em 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mc-beam-list small{grid-column:1/-1;color:var(--soft);overflow-wrap:anywhere}
+.mc-outcome{margin-top:.3em;font-weight:bold;color:var(--accent)}
+.mc-outcome[data-over=true]{color:#ff907e}
+
+/* Keep the aircraft's own surface, including its CRT layer, during feedback.
+   Only the requested switch breathes. Never flash the whole controls panel. */
+:is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true] {
+  --sl-hold-a:color-mix(in srgb,var(--hue) 52%,#070b0f);
+  --sl-hold-b:color-mix(in srgb,var(--hue) 28%,#030508);
+  background:var(--sl-hold-a)!important;
+  color:color-mix(in srgb,var(--accent) 50%,white)!important;
+  border-color:color-mix(in srgb,var(--accent) 72%,white)!important;
+  opacity:1!important;
+}
+:is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true] :is(b,small,strong,span){color:inherit!important}
+@media(prefers-reduced-motion:no-preference) {
+  :is(.cockpit,.control-pad) :is([data-key],.gate-action)[aria-busy=true]:not([data-hold=true]){
+    animation:sl-await-echo 1.07s ease-in-out infinite!important;
+    background:linear-gradient(135deg,var(--sl-hold-a),var(--sl-hold-b))!important
+  }
+}
+@keyframes sl-await-echo {
+  0%,100%{box-shadow:inset 0 -.16em 0 color-mix(in srgb,var(--accent) 28%,#151b22);filter:brightness(.82)}
+  54%{box-shadow:inset 0 -.24em 0 var(--accent),inset 0 0 1.5em color-mix(in srgb,var(--accent) 24%,transparent);filter:brightness(1.1)}
+}
+
+
+.cockpit .flight-pages .sl-panel-lock{grid-column:1/-1;display:flex;align-items:center;gap:.75em;justify-content:space-between;color:var(--ink);background:var(--shade);border-top:1px solid var(--line);padding:.55em .72em;min-width:0}
+.cockpit .sl-panel-lock[hidden]{display:none!important}
+.cockpit .sl-panel-lock span{font-size:.89em;color:var(--label);white-space:nowrap}
+.cockpit .sl-panel-lock select{appearance:auto;border:1px solid var(--accent);font:inherit;color:var(--accent);background:var(--base);max-width:64%;min-width:0;min-height:2.06em;padding:0 .4em;cursor:pointer}
+.cockpit .sl-panel-lock select:focus:not(:focus-visible){outline:none}
+.mine-calc .mc-plan{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;min-width:0;gap:.7em}
+.mine-calc .mc-plan :is(label,select){min-width:0;max-width:100%;text-overflow:ellipsis}
+.mine-calc .mc-plan select{display:block;width:100%}
+.mine-calc .mc-plan span{font-size:.89em;color:var(--label);line-height:1.35;padding-bottom:.45em}
+.mine-calc[data-planning=true] .mc-plan span{color:var(--accent);font-weight:640}
+@container(max-width:520px){.mine-calc .mc-plan span{max-width:7em;padding:0}.mine-calc .mc-plan{gap:.3em}}
+
+
+.mine-calc .mc-mounts button[data-firing][data-firing=no][aria-pressed=true]{background:var(--shade);color:var(--ink);outline:1px solid var(--accent);outline-offset:-1px}
+.mine-calc .mc-mounts button[data-firing=no] small{opacity:.78}
+.mine-calc .mc-mounts button[data-firing=yes]:not([aria-pressed=true]){box-shadow:inset 0 -2px 0 var(--accent)}

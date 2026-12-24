@@ -19,6 +19,13 @@ const MiningCore=(()=>{
   const key=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);
   return key(ship?.nameEn)||key(ship?.name)||key(ship?.className)
  }
+ // Lazily read the roster, as its script is loaded after this module.
+ function plannedHulls(){
+  const list=typeof module!=='undefined'?require('./flight-roster.js'):typeof FlightRoster==='undefined'?[]:FlightRoster
+  return list.filter(s=>s.kind==='ship'&&/mining/i.test(s.role)).map(s=>({
+   key:shipKey(s),name:s.name,zh:s.zh||s.name,code:s.code
+  })).filter(s=>s.key)
+ }
  const stationCount=hull=>/^(?:argo)?mole/.test(hull)?3:1;
  function mount(item){
   if(!item||!integer(item.head,0,heads.length-1)||!between(item.w,1,1e5)||!between(item.mod,-99,99)||!between(item.buff,-90,500)||!Array.isArray(item.parts)||item.parts.length>4||!Array.from(item.parts).every(n=>integer(n,0,modules.length-1)))return null;
@@ -42,6 +49,20 @@ const MiningCore=(()=>{
    clean.wings=Array.from(item.wings,mount);
    if(clean.wings.some(v=>!v))return null;
    clean.selected=item.selected
+   if(item.crew!==undefined||item.beams!==undefined){
+    if(typeof item.crew!=='boolean'||!integer(item.beams,1,7))return null;
+    clean.crew=item.crew;clean.beams=item.beams
+   }
+  }else if(item.crew!==undefined||item.beams!==undefined)return null;
+  // Simulation switches are planning data, never live module or key state.
+  if(item.simSlots!==undefined){
+   const rows=[clean,...(clean.wings||[])];
+   if(!Array.isArray(item.simSlots)||item.simSlots.length!==rows.length)return null;
+   clean.simSlots=[];
+   for(const [n,row] of rows.entries()){
+    const b=item.simSlots[n];if(!integer(b,0,(1<<row.parts.length)-1))return null;
+    clean.simSlots.push(row.parts.reduce((out,p,k)=>active(p)?out|(b&(1<<k)):out,0));
+   }
   }
   return clean
  }
@@ -74,21 +95,32 @@ const MiningCore=(()=>{
  // community rule (power / resistance) and the 5.0 SCMINER loadout facts.
  // Scan masks 0/2/3/1 mean none, laser, gadget or both already accounted for.
  function fracture(db,i,parts,enabled=[]){
-  const z=fitted(db,i,parts,enabled);
-  if(!z||!between(i.res,0,100)||!integer(i.scan,0,4)||!integer(i.patch,0,patches.length-1))return null;
-  const live=i.scan===4,hasLaser=live||i.scan===1||i.scan===2,hasGadget=live||i.scan===1||i.scan===3;
+  return combined(db,i,[{...i,parts,enabled}],1)
+ }
+ // Each selected station contributes its own full-throttle watts. Apply the
+ // gadget once per rock. An already scanned modifier must never be counted twice.
+ function combined(db,i,rig,mask){
+  if(!Array.isArray(rig)||!integer(rig.length,1,3)||!integer(mask,1,(1<<rig.length)-1)||
+    !between(i.res,0,100)||!integer(i.scan,0,4)||!integer(i.patch,0,patches.length-1))return null;
+  const final=i.scan===4,headsKnown=final||i.scan===1||i.scan===2,gadgetKnown=final||i.scan===1||i.scan===3;
   const factor=v=>between(v,-99,200)?(100+v)/100:NaN;
-  const checked=parts.some((j,k)=>active(j)&&enabled[k]===true);
-  let r=i.res;
-  if(!hasLaser)r*=factor(i.mod);
-  if(!hasGadget&&i.patch)r*=factor(db.patches?.[i.patch-1]?.[0]);
-  let mult=1;
-  for(const [k,j] of parts.entries()){
-   if(!j||live)continue;
-   const mod=j===1?db.surge?.[1]:db.partResistance?.[j];
-   if(active(j)){
-    if(enabled[k]===true)mult*=factor(mod);
-   }else if(!hasLaser)r*=factor(mod)
+  let r=i.res,activation=1,checked=false,nominalW=0,activeW=0,count=0;
+  if(!gadgetKnown&&i.patch)r*=factor(db.patches?.[i.patch-1]?.[0]);
+  for(let n=0;n<rig.length;n++){
+   if(!(mask&(1<<n)))continue;
+   const head=rig[n];if(!head)return null;
+   const {parts,enabled=[]}=head,watts=fitted(db,head,parts,enabled);
+   if(!watts||!Number.isFinite(watts.nominal))return null;
+   count++;nominalW+=watts.nominal;
+   activeW=Number.isFinite(watts.withActive)?activeW+watts.withActive:NaN;
+   if(!headsKnown)r*=factor(head.mod);
+   for(const [k,j] of parts.entries()){
+    if(!j)continue;
+    const modifier=j===1?db.surge?.[1]:db.partResistance?.[j];
+    if(active(j)){
+     if(enabled[k]===true){checked=true;if(!final)activation*=factor(modifier)}
+    }else if(!headsKnown)r*=factor(modifier)
+   }
   }
   function result(w,v){
    if(!Number.isFinite(w)||!Number.isFinite(v))return null;
@@ -96,7 +128,18 @@ const MiningCore=(()=>{
    const kg=w*5*(100-resistance)/100;
    return {kg:Math.floor(kg+1e-7),resistance:Math.round(resistance*1e6)/1e6}
   }
-  return {nominal:live&&checked?null:result(z.nominal,r),active:result(z.withActive,r*mult),checked}
+  return {nominal:final&&checked?null:result(nominalW,r),active:result(activeW,r*activation),checked,count,nominalW,activeW:Number.isFinite(activeW)?activeW:null}
+ }
+ function smallestSet(db,i,rig,mask){
+  // A resistance observed with live beams cannot predict other combinations.
+  if(![0,3].includes(i.scan)||!between(i.mass,.01,1e8)||!integer(mask,1,7))return null;
+  let best;
+  for(let subset=mask;subset;subset=(subset-1)&mask){
+   const trial=combined(db,i,rig,subset);
+   if(trial?.active&&trial.active.kg>=i.mass&&(!best||trial.count<best.count||
+     (trial.count===best.count&&trial.active.kg>best.kg)))best={count:trial.count,kg:trial.active.kg,mask:subset};
+  }
+  return best||null
  }
  function record(row,layout,at){
   if(!valid(row)||!integer(row.people,1,999)||!integer(row.boost,0,row.slots)||!['ok','boom','stall'].includes(row.result)
@@ -133,6 +176,6 @@ const MiningCore=(()=>{
   if(!Array.isArray(hosts))return null;
   return {secondary:!!hosts.length,rocks:(hosts.length?hosts:[ore]).map(name=>({name,rs:db.signatures?.[name]??null}))};
  }
- return {active,oresFor,rockTarget,fitted,fracture,stations,match,heads,headCN,patches,patchCN,modules,shipKey,stationCount,mount,preset,valid,record,integer};
+ return {active,oresFor,rockTarget,fitted,fracture,combined,smallestSet,stations,match,heads,headCN,patches,patchCN,modules,shipKey,plannedHulls,stationCount,mount,preset,valid,record,integer};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MiningCore;

@@ -16,6 +16,8 @@ const ShipBoot=(()=>{
  const rails=el(face,'div','boot-rails');
  for(let i=0;i<16;i++)el(rails,'i','');
  const footer=el(face,'div','boot-footer','仪表联机  /  TELEMETRY LINK');
+ const jobMark=el(overlay,'div','sl-crew-banner');jobMark.hidden=true;
+ const greeting=el(overlay,'div','sl-aboard');greeting.hidden=true;
  let afterImage=null;
  let shutter=null,flare=null,sequence=0,fastForwarded=false;
  let current='',candidate='',candidateAt=0,until=0,handedOff=false;
@@ -649,11 +651,16 @@ const ShipBoot=(()=>{
  overlay.addEventListener?.('pointerdown',e=>{if(!overlay.hidden){e.stopPropagation();overlay.setPointerCapture?.(e.pointerId)}});
  overlay.addEventListener?.('click',e=>{if(!overlay.hidden){e.preventDefault();e.stopPropagation();finishRead()}});
  document.addEventListener?.('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.stopPropagation();e.preventDefault();finishRead()}});
- function launch(ship,now,ms=BootTiming.duration(ship),timeToken=0){
+ function launch(ship,now,ms=BootTiming.duration(ship),timeToken=0,job=''){
   const pref=window.StarDisplay?.boot;if(pref===0){stop();return}if(pref>0)ms=pref*1000;
   const k=Cockpit.code(ship),logo=Cockpit.logo(k);
   if(until)stop();
   overlay.dataset.maker=k;
+  jobMark.hidden=!job||job==='pilot';jobMark.innerHTML=jobMark.hidden?'':CrewStation.badge(job,!!window.StarDisplay?.en);
+  const greetingText=typeof CrewStation!=='undefined'?CrewStation.welcome(window.latitudePrefs?.greeting,job,!!window.StarDisplay?.en,timeToken):'';
+  greeting.hidden=!greetingText;greeting.textContent=greetingText;
+  greeting.dataset.length=greetingText.length>25?'long':'short';
+  greeting.style.setProperty('--sl-read',Math.max(1400,Math.round(ms*.53))+'ms');
   const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches;
   const tube=!calm&&Cockpit.industrial?.(k);
   overlay.dataset.tube=tube?'on':'off';
@@ -712,10 +719,11 @@ const ShipBoot=(()=>{
   if(!m||stale){stop();candidate='';return}
   const ship=m.flags?.hasVehicle?m.ship:null;
   if(!ship?.name){current=candidate='';stop();return}
-  const key=[Cockpit.code(ship),ship.className||ship.name].join('/');
+  const job=typeof CrewStation==='undefined'?'':CrewStation.role(m);
+  const key=[Cockpit.code(ship),ship.className||ship.name,job==='pilot'?'':job].join('/');
   if(key!==candidate){candidate=key;candidateAt=now}
   const blocked=window.StarDisplay?.boot===0||steady||FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<15||m.quantum?.state==='TRAVELING';
-  if(key!==current&&now-candidateAt>=180){current=key;if(!blocked&&(!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900))launch(ship,now,m.bootMs||BootTiming.duration(ship,m.bootRandom),m.bootAt)}
+  if(key!==current&&now-candidateAt>=180){const changedJob=current&&current.slice(0,current.lastIndexOf('/'))===key.slice(0,key.lastIndexOf('/'))&&!!job;current=key;if(!blocked&&(changedJob||!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900))launch(ship,now,m.bootMs||BootTiming.duration(ship,m.bootRandom),m.bootAt,job)}
   // Let the data settle as the existing last frames open. A user skip keeps
   // this endpoint; cancellation, a different ship or a warning must never cue it.
   if(blocked||now>=until){stop();return}

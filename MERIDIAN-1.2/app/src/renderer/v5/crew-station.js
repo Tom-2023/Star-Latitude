@@ -1,0 +1,52 @@
+// Star Latitude · local role selection. Does not request or send commands.
+'use strict';
+const CrewStation=(()=>{
+ const jobs={
+  captain:['舰长','COMMAND','M3 7l5 4 4-7 4 7 5-4-2 10H5zM6 20h12M12 11v4'],
+  gunner:['炮手','GUNNER','M12 1v6m0 10v6M1 12h6m10 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 11v2'],
+  torpedo:['鱼雷操控员','ORDNANCE','M12 2l3 5v8l3 5-6-2-6 2 3-5V7zM9 9h6m-3 11v3'],
+  engineer:['工程师','ENGINEERING','M3 8l9-6 9 6v9l-9 5-9-5zM12 6v6l5 3m-10 0 5-3M6 9l6-3 6 3'],
+  pilot:['驾驶员','PILOT','M3 20L12 3l9 17-9-4zM12 10v5']
+ };
+ // A missile operator mode is also available to the pilot. Neither a missile
+ // selection nor a ship class alone identifies a specialist seat.
+ const hints=[
+  ['captain',/(?:^|[^a-z])captain(?:s)?(?=[^a-z]|$)|(?:舰|船)长(?:座|席|椅|位)/],
+  ['torpedo',/(?:^|[^a-z])(?:torpedo(?:es)?|torp)(?=[^a-z]|$)|鱼雷(?:座|席|椅|位|操作|控制|操控)/],
+  ['engineer',/(?:^|[^a-z])engineer(?:ing)?(?=[^a-z]|$)|工程(?:座|席|椅|位|操作|控制|师)/]
+ ];
+ const seated=m=>!!(m?.context&&!m.flags?.onFoot&&!['EVA','ON_FOOT'].includes(m.context.motion)&&(!m.context.game||m.context.game==='IN_GAME'));
+ function hint(x){
+  if(x?.role!=='CREW'||x?.motion!=='SEATED')return '';
+  if(hints.some(([id])=>id===x.specialist))return x.specialist;
+  const n=String(x.seatName||'').slice(0,80).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();
+  if(/(?:^|\W|_)(?:passenger|bunk|ladder|toilet|bed|co[\W_]?pilot)(?=[^a-z]|$)|乘客|床位|副驾/.test(n))return '';
+  const hits=hints.filter(([,rule])=>rule.test(n));return hits.length===1?hits[0][0]:''
+ }
+ function role(m){
+  if(!seated(m))return '';
+  const x=m.context;
+  if(x.op==='TURRET'||x.role==='GUNNER'||(x.turret===true&&x.role!=='PILOT'&&x.motion==='SEATED'))return 'gunner';
+  if(!m.flags?.hasVehicle||!m.ship)return '';
+  return hint(x)||(x.role==='PILOT'?'pilot':'')
+ }
+ function badge(job,english=false){
+  const [,label,d]=jobs[job]||jobs.pilot;
+  return '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15" opacity=".48" stroke-dasharray="14 9.56"/><path transform="translate(4 4)" d="'+d+'"/></svg><span>'+(english?label:jobs[job][0]+'  /  '+label)+'</span>'
+ }
+ function welcome(pref,job,en,seed=0){
+  if(!pref||pref.mode==='off')return '';
+  const nick=String(pref.nickname||'').trim(),seat=jobs[job]?.[0]||'';
+  const title=en?({pilot:'Pilot',gunner:'Gunner',captain:'Captain',torpedo:'Torpedo Officer',engineer:'Engineer'}[job]||''):seat;
+  const lines=Array.isArray(pref.lines)?pref.lines.filter(Boolean):[];
+  if(pref.mode==='custom'&&lines.length){
+   const n=seed?Math.imul(((+seed>>>0)^((+seed>>>0)>>>16)),0x9e3779b1)>>>0:Math.floor(Math.random()*4294967296);
+   return String(lines[Math.floor(n/4294967296*lines.length)]).replace(/\{(昵称|nickname|席位|role)\}/gi,(_,v)=>/^(昵称|nickname)$/i.test(v)?nick:title).trim().slice(0,100)
+  }
+  if(pref.mode!=='seat')return '';
+  const label=[title,nick].filter(Boolean).join(' ');
+  return en?'Welcome aboard'+(label?', '+label:''):'欢迎'+(nick?' '+nick:'')+seat+'登舰'
+ }
+ return {jobs,hint,role,seated,badge,welcome}
+})();
+if(typeof module!=='undefined')module.exports=CrewStation;

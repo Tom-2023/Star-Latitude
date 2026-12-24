@@ -54,6 +54,30 @@ const SystemSpace=(()=>{
  const vector=p=>p?.jump||p?.xyz||(Number.isFinite(p?.x)&&Number.isFinite(p?.y)?[p.x*1e9,p.y*1e9,0]:null);
  const minus=(a,b)=>a.map((v,i)=>v-b[i]);
  const dist=a=>Math.hypot(...a);
+ // “At the bottom” is a camera convention. No ship position or bearing is
+ // inferred from yaw. Route position is the distance fraction on a known leg.
+ const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+ function course(entries,map,source,group,phase){
+  const at=name=>name&&entries.find(o=>o.p.name===name);
+  const stop=at(map.gate)||at(map.entryGate)||at(map.site)||at(map.place)||at(map.region)||at(source?.name)||at(source?.body)||at(map.body);
+  const from=at(map.origin),to=at(map.destination);
+  const down=p=>-Math.PI/2-Math.atan2(p[1],p[0]);
+  if(from&&to&&from!==to&&Number.isFinite(map.progress)){
+   const u=clamp(map.progress,0,1),d=minus(to.pos,from.pos);
+   if(Math.hypot(d[0],d[1])>1){
+    const bearing=Math.PI/2-Math.atan2(d[1],d[0]);
+    const wave=Math.sin(u*Math.PI),bend=delta(down(from.pos),bearing);
+    const yaw=down(from.pos)+bend*smooth(clamp(u*4,0,1))+.115*wave;
+    return {mode:'route',yaw,pitch:.53+.23*wave,progress:u,from:from.p.name,to:to.p.name}
+   }
+  }
+  if(stop&&stop.rho>1){
+   // At a gateway keep the entry side stable. Over a planet, survey a wider arc.
+   const arc=stop.gate ? .063 : .245;
+   return {mode:stop.gate?'gate':'body',yaw:down(stop.pos)+arc*Math.sin(.88*phase),pitch:.54+.054*Math.sin(.64*phase),anchor:stop.p.name}
+  }
+  return {mode:'orbit',yaw:-.16+.52*phase,pitch:.49+.059*Math.sin(.42*phase)}
+ }
  function mount(root,api){
   const {pick,home,point,palettes,unsurveyed}=api;
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d',{alpha:true});if(!g)return null;
@@ -73,20 +97,36 @@ const SystemSpace=(()=>{
    const b=document.createElement('button');b.className='space-key';b.textContent=txt;b.type='button';
    b.setAttribute('aria-label',desc);b.title=desc;b.onclick=fn;rail.append(b);return b
   };
-  const pan=button('✥',lang('切换平移或旋转','Switch pan and orbit'),()=>{panning=!panning;pan.setAttribute('aria-pressed',String(panning));updateInfo()});
-  const rotate=button('↻',lang('自动环绕','Auto orbit'),()=>{rotating=!rotating;rotate.setAttribute('aria-pressed',String(rotating));request()});
+  const pan=button('✥',lang('切换平移或旋转','Switch pan and orbit'),()=>{manual();panning=!panning;pan.setAttribute('aria-pressed',String(panning));updateInfo()});
+  const rotate=button('↻',lang('自动跟随航线','Follow route'),()=>{if(rotating)manual();else resume()});
   button('−',lang('缩小','Zoom out'),()=>changeZoom(.8));
   button('+',lang('放大','Zoom in'),()=>changeZoom(1.25));
   button('⌖',lang('重置视角','Recenter'),()=>reset(true));
+  let autoPhase=0,lastDraw=0,firstPose=true,guide=null,fitYaw=-.16,fitPitch=.54;
+  const autoAllowed=()=>!reduce.matches;
+  function setAuto(enabled){
+   rotating=enabled&&autoAllowed();
+   rotate.setAttribute('aria-pressed',String(rotating));canvas.dataset.follow=rotating?'on':'off';
+   rotate.disabled=!autoAllowed();updateInfo()
+  }
+  function manual(){
+   if(rotating)setAuto(false)
+  }
+  function resume(){
+   panning=false;pan.setAttribute('aria-pressed','false');
+   px=py=0;vx=vy=0;target=1;focus=null;setAuto(true);request()
+  }
   function reset(animated){
    if(animated&&!reduce.matches)backup();
-   yaw=-.16;pitch=.46;zoom=target=1;px=py=vy=vx=0;focus=null;
-   panning=rotating=false;pan.setAttribute('aria-pressed','false');rotate.setAttribute('aria-pressed','false');
+   yaw=-.16;pitch=.49;zoom=target=1;px=py=vy=vx=0;focus=null;autoPhase=0;firstPose=true;
+   panning=false;pan.setAttribute('aria-pressed','false');setAuto(true);
    request()
   }
+  on(reduce,'change',()=>{setAuto(!reduce.matches);request()});
+  const cover=new MutationObserver(()=>{if(!canvas.inert)request()});cover.observe(canvas,{attributes:true,attributeFilter:['inert']});
   function changeZoom(k,anchor=null){
    if(!Number.isFinite(k))return;
-   focus=anchor;target=clamp(target*k,.62,12);request()
+   manual();focus=anchor;target=clamp(target*k,.62,12);request()
   }
   function request(){if(alive&&!document.hidden&&!frame)frame=requestAnimationFrame(paint)}
   function resize(){
@@ -141,7 +181,8 @@ const SystemSpace=(()=>{
   }
   function updateInfo(){
    info.textContent=lang('三维星图','3D CHART')+'  /  '+(group?lang(group.zh,group.name):lang(data.sys.zh,data.sys.en));
-   sub.textContent=(panning?lang('拖动平移','Drag to pan'):lang('拖动旋转','Drag to orbit'))+' · '+lang('双指缩放','Pinch to zoom')
+   const track=guide?.mode==='route'?lang('航线跟随','Tracking'):lang('自动取景','Auto');
+   sub.textContent=(rotating?track:panning?lang('拖动平移','Pan'):lang('拖动旋转','Orbit'))+' · '+lang('双指缩放','Pinch to zoom')
   }
   const coord=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height,t:performance.now()}};
   const pair=()=>{const [a,b]=pointers.values();return b&&{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:Math.max(3,Math.hypot(a.x-b.x,a.y-b.y)),a:Math.atan2(a.y-b.y,a.x-b.x)}};
@@ -149,13 +190,13 @@ const SystemSpace=(()=>{
   on(canvas,'pointerdown',e=>{
    if(e.button>0||pointers.size>=2)return;
    canvas.setPointerCapture(e.pointerId);const a=coord(e);if(!pointers.size){drag=false;old=focus=null;vx=vy=0}
-   pointers.set(e.pointerId,{...a,sx:a.x,sy:a.y});lastPair=pair();if(lastPair)drag=true;
+   pointers.set(e.pointerId,{...a,sx:a.x,sy:a.y});lastPair=pair();if(lastPair){manual();drag=true}
   });
   on(canvas,'pointermove',e=>{
    const a=pointers.get(e.pointerId);if(!a)return;
    const b=coord(e);if(!drag&&Math.hypot(b.x-a.sx,b.y-a.sy)<5)return;
    const dx=b.x-a.x,dy=b.y-a.y,dt=Math.max(8,b.t-a.t);
-   drag=true;pointers.set(e.pointerId,{...a,...b});
+   manual();drag=true;pointers.set(e.pointerId,{...a,...b});
    if(pointers.size===2){
     const c=pair();changeZoom(c.d/lastPair.d,c);yaw+=lastPair.a-c.a;shift(c.x-lastPair.x,c.y-lastPair.y);lastPair=c;
    }else if(e.shiftKey||panning)shift(dx,dy);
@@ -184,7 +225,7 @@ const SystemSpace=(()=>{
    e.preventDefault();e.stopPropagation();
    if(e.key==='0')return reset(true);
    if(e.key.length===1)return changeZoom(e.key==='-'?.80:1.25);
-   yaw+=(Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'))*.16;
+   manual();yaw+=(Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'))*.16;
    pitch=clamp(pitch+(Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))*.12,-1.57,1.57);request()
   });
 
@@ -239,12 +280,21 @@ const SystemSpace=(()=>{
   }
   let midX=0,midY=0;
   function paint(now){
-   frame=0;if(!alive||document.hidden||!data)return;
-   const dt=clamp(now-time,0,55);time=now;
+   frame=0;if(!alive||document.hidden||!data||canvas.inert)return;
+   // Set a stable first pose before the initial reveal. Limit idle work to 24 Hz.
+   if(rotating&&!old&&lastDraw&&now-lastDraw<40&&!pointers.size&&zoom===target){request();return}
+   lastDraw=now;
+   const dt=clamp(now-time,0,65);time=now;
    const idle=!pointers.size;
    if(idle&&now-moving>480)vx=vy=0;
-   if(!reduce.matches&&idle){
-    if(rotating)yaw+=dt*.00012;
+   if(firstPose||(!reduce.matches&&rotating&&idle)){
+    if(!firstPose)autoPhase+=dt*.000182;
+    guide=course(entries,data.map,source,group,autoPhase);
+    const f=firstPose?1:1-Math.exp(-dt/282);
+    yaw+=delta(yaw,guide.yaw)*f;pitch+=(guide.pitch-pitch)*f;
+    firstPose=false;
+    if(canvas.dataset.course!==guide.mode){canvas.dataset.course=guide.mode;updateInfo()}
+   }else if(!reduce.matches&&idle){
     yaw+=vx*dt;pitch=clamp(pitch+vy*dt,-1.57,1.57);
     vx*=Math.exp(-dt/95);vy*=Math.exp(-dt/95)
    }
@@ -264,7 +314,9 @@ const SystemSpace=(()=>{
    // Fit the orbital envelope at the home elevation, and the actual gateway
    // positions. A gate is a waypoint, not an extra orbit with a massive radius.
    const eye=maxDist*4.4;
-   const fit={x:0,y:0,eye,scale:1,cos:Math.cos(-.16),sin:Math.sin(-.16),cp:Math.cos(.46),sp:Math.sin(.46)};
+   if(rotating||reduce.matches&&!moving){fitYaw=yaw;fitPitch=pitch}
+   const tilt=fitPitch,angle=fitYaw;
+   const fit={x:0,y:0,eye,scale:1,cos:Math.cos(angle),sin:Math.sin(angle),cp:Math.cos(tilt),sp:Math.sin(tilt)};
    const ext=entries.map(p=>project(p.pos,fit));
    const outer=Math.max(1,...entries.filter(p=>!p.gate).map(p=>p.r));
    const rx=outer/Math.sqrt(1-(outer*fit.cp/eye)**2);
@@ -313,7 +365,7 @@ const SystemSpace=(()=>{
    }
    // The current leg connects catalogued points only, never a fictitious live GPS position.
    const locate=name=>points.find(x=>x.p.name===name);
-   const from=locate(data.map.origin)||points.find(a=>a.here)||group&&group.name===source?.body&&center;
+   const from=locate(data.map.origin)||locate(data.map.gate)||locate(data.map.entryGate)||points.find(a=>a.here)||group&&group.name===source?.body&&center;
    const to=selected?locate(selected.name)||locate(selected.body):locate(data.map.destination);
    if(from&&to&&from!==to){
     g.setLineDash([4,4]);stroke(from,to,tint,.85,1.2);g.setLineDash([]);
@@ -341,7 +393,7 @@ const SystemSpace=(()=>{
     g.globalAlpha=textAlpha*smooth(clamp((phase-((a.chosen||a.here) ? .22 : .37))/.57,0,1));
     if(a.center&&!group)continue;
     const name=lang(a.p.zh,a.p.name)||a.p.name;
-    const str=a.gate?name+(window.StarDisplay?.en?'':'门'):name;
+    const str=a.gate&&!window.StarDisplay?.en?name.replace(/星?门(站)?$/,'')+'星门':name;
     const size=a.gate?face*.86:face;
     g.font=(a.chosen?'700 ':'540 ')+size+'px "Microsoft YaHei UI",sans-serif';
     const span=g.measureText(str).width+6;
@@ -379,8 +431,12 @@ const SystemSpace=(()=>{
    if(old||target!==zoom||(!reduce.matches&&idle&&(rotating||Math.abs(vx)+Math.abs(vy)>.00003))) request()
   }
   function xseed(n){const k=Math.sin(n*3.145)*5481;return k-Math.floor(k)}
-  function close(){alive=false;cancelAnimationFrame(frame);observer.disconnect();lifetime.abort();pointers.clear();old=null;canvas.remove();hud.remove();rail.remove()}
-  return {update,close,progress(d){if(data.map.progress!==d.map.progress)request();data=d},camera:()=>({yaw,pitch,zoom,x:px,y:py})}
+  function close(){alive=false;cancelAnimationFrame(frame);observer.disconnect();cover.disconnect();lifetime.abort();pointers.clear();old=null;canvas.remove();hud.remove();rail.remove()}
+  return {update,close,progress(d){
+   const prev=data.map;
+   if(prev.progress!==d.map.progress||prev.entryGate!==d.map.entryGate)request();
+   data=d
+  },camera:()=>({yaw,pitch,zoom,x:px,y:py,auto:rotating,course:rotating?guide?.mode:'manual'})}
  }
  return {mount,skin,project}
 })();
