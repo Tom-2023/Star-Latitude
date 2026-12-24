@@ -26,7 +26,7 @@
 [hidden] { display:none !important }
 body { margin:0; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface);
   font:14px/1.5 var(--font); user-select:none }
-header { background:#10151c; position:sticky; top:0; z-index:3; display:flex; gap:10px; align-items:center;
+:where(header.window-bar) { background:#10151c; position:sticky; top:0; z-index:3; display:flex; gap:10px; align-items:center;
   padding:0 18px; height:44px; -webkit-app-region:drag; font-weight:600; letter-spacing:.15px }
 main { max-width:760px; margin:auto; padding:6px 28px; display:grid; gap:9px }
 .row,h2 { display:flex; align-items:center; gap:12px }

@@ -4,7 +4,7 @@
 >
 > **回退**　从系统托盘完全退出星纬。打开原安装文件夹的上一级，在 `Star-Latitude-backup-…` 里运行原来的 `Star Latitude.exe`。手动安装的用户请把新版解压到新目录，保留旧文件夹。
 >
-> **数据**　程序目录备份不包含全部个人资料。建议退出后先自行备份 `%APPDATA%\Star Latitude` 与 `%APPDATA%\Star Latitude Instruments`，保存在本人电脑上，勿上传。0.4.9 首次正常启动时会尝试另存现有控制台、标题和显示设置到 `%APPDATA%\Star Latitude\Rollback\before-0.4.9`。这份设置快照不含口令、账单和手机浏览器数据。回退程序时不用清空或覆盖这些目录。
+> **数据**　程序目录备份不包含全部个人资料。建议退出后先自行备份 `%APPDATA%\Star Latitude` 与 `%APPDATA%\Star Latitude Instruments`，保存在本人电脑上，勿上传。0.4.10 首次正常启动时会尝试另存现有控制台、标题和显示设置到 `%APPDATA%\Star Latitude\Rollback\before-0.4.10`。这份设置快照不含口令、账单和手机浏览器数据。回退程序时不用清空或覆盖这些目录。
 
 ## 推荐的旧版本
 
@@ -12,9 +12,9 @@
 
 如果已安装其他版本，请从托盘退出，下载旧版完整包并解压到新目录。保留原安装目录和已备份的设置。启动时选「本次不更新」。[查看 0.4.6 的文件校验与版本说明](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.6)。
 
-## 已安装 0.4.5 至 0.4.8
+## 已安装 0.4.5 至 0.4.9
 
-退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.9 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
+退出游戏，点星纬电脑首页右上角的版本栏，选择「检查更新」。看到 0.4.10 后点「更新并重启」并确认。星纬会自动下载、校验、在原路径换版并重启，旧版放在旁边。群测版和公开版操作相同。0.4.5 在版本栏显示提示，没有自动弹窗。
 
 ## 第一次使用或从 04b 升级
 
@@ -24,10 +24,10 @@
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.9-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.4.10-win-x64.zip'
 ```
 
-## 0.4.9 Beta 2 测试版
+## 0.4.10 Beta 2 测试版 · [公告与换音教程](0.4.10-hotfix.zh-CN.md)
 
 - [国内下载](https://cnb.cool/star-latitude/app/-/releases) 提供 Windows 完整包。镜像稍晚同步时，可先在软件中指定 GitHub 检查更新。核对下载文件名、发布标签和 SHA-256。若首选渠道不可达，可由更新器尝试镜像。签名不符时停止。
 - 安卓继续使用 0.2.1-beta.7。已装这一版无需再次安装。新设备可在电脑教程中扫码安装。iPhone 和 iPad 继续用 Safari。安装码与配对码分开。
@@ -58,7 +58,7 @@ $check.ExitCode
 
 ## English
 
-If you use 0.4.5 or 0.4.6, open the version button, check for updates and confirm Update and restart. In 0.4.6, Not this time defers the offer until you relaunch or reopen from the tray.
+If you use 0.4.5 through 0.4.9, open the version button, check for updates and confirm Update and restart. In 0.4.6, Not this time defers the offer until you relaunch or reopen from the tray.
 
 For a new install, download the Windows x64 asset and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest. Exit the previous tray app and fully extract into a new writable directory. Run `Star Latitude.exe` from that directory. The 04b build needs a one-time manual upgrade. Later releases check the source revision and the latest stable release separately. From 0.4.4 the stable release link also works during API rate limits. Retry the source check after the displayed time or on the next launch. Updates require confirmation and a verified release manifest. The Windows executable has no Authenticode certificate.
 

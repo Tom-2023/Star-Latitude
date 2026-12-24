@@ -2,9 +2,51 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "edition": "Pilot 04d",
   "history": [
+    {
+      "version": "0.4.10",
+      "date": "2026-12-24",
+      "changes": [
+        [
+          "change",
+          "start",
+          "【测试版 · 请慎重更新】0.4.10 紧急修复了黑白玻璃公告文字看不清的问题。本版还没由我本人进游戏实飞验收。正在跑货或组队的朋友，先把这趟飞完，点「本次不更新」即可稍后再装。",
+          "TEST BUILD · 0.4.10 fixes unreadable light and dark glass notices. The maintainer has not flight-tested this build in game. Choose Not this time to finish your session first."
+        ],
+        [
+          "fix",
+          "updates",
+          "启动公告、功能介绍、更新提醒和发布记录跟随当前皮肤。雾蓝用深字，石墨和星球背景用浅字。玻璃卡片、提醒和标签改为圆角，修复链接和正文看不清的问题。",
+          "Startup notices, the field guide and update dialogs use dark text on Mist and light text on Graphite and the planet background. Rounded glass panels, labels and links now follow the theme."
+        ],
+        [
+          "fix",
+          "updates",
+          "各皮肤的版本号和日期在同一行对齐，去掉误套的黑色窗口顶栏，给文字和箭头留出间距。",
+          "Release numbers and dates align in all themes. Removed the stray window title bar behind them and added space around the text and arrows."
+        ],
+        [
+          "new",
+          "audio",
+          "首次引导和「功能介绍」补上换音教程。进「音频设置」，点百分比旁的 ＋，就能选择音频、调单项音量、试听或恢复默认音源。",
+          "The walkthrough and field guide now cover sound replacement. In Audio settings, click + beside a level to choose a file, adjust the level, test it or reset the sound."
+        ],
+        [
+          "change",
+          "updates",
+          "【回退】先备份个人设置。在线更新后如需回退，从托盘完全退出星纬，在原目录旁的 Star-Latitude-backup-… 中运行 Star Latitude.exe。想用我实飞过的稳妥版本，建议下载 0.4.6 完整包，另解压到新目录。",
+          "Back up your settings. To go back after an in-app update, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder. For the maintainer’s flight-tested version, unpack 0.4.6 into its own folder."
+        ],
+        [
+          "change",
+          "feedback",
+          "这周 Pro 100 的额度用完啦，先歇三天，再看大家的反馈和额度安排下一轮修复。任务简报、货运估算和席位识别仍在测试，实飞请以游戏为准。",
+          "The weekly Pro 100 quota is used up. We’ll revisit feedback and capacity in three days. Mission briefings, cargo estimates and seat detection remain experimental. Follow the game display."
+        ]
+      ]
+    },
     {
       "version": "0.4.9",
       "date": "2026-12-24",

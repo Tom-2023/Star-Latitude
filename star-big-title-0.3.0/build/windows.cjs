@@ -4,7 +4,7 @@ module.exports = {
   appId:'StarLatitude.Console',
   productName:'Star Latitude',
   extraMetadata:{
-    name:'star-latitude',version:'0.4.9', productName:'Star Latitude', main:'src/release.cjs',
+    name:'star-latitude',version:'0.4.10', productName:'Star Latitude', main:'src/release.cjs',
     description:'Flight displays and arrivals for Star Citizen', scripts:undefined,
   },
   // Electron may defer the runtime download until first use after npm ci.

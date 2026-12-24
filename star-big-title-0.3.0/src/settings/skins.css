@@ -148,7 +148,6 @@
 [data-skin=glass] :is(.choices,.quick-grid,.split-choices,.display-grid,.title-column) button[aria-pressed],[data-skin=glass] .output-action button{border-radius:13px}
 [data-skin=glass] .device:hover{background-color:#b7ddff1c}
 [data-skin=glass] .guide-grid section{background:var(--lake)}
-[data-skin=glass] :is(#intro,.walk-stage,.walk-stage>section){background-color:#10273bed}
 [data-skin=briefing] #workspace :is([aria-pressed=true],[aria-current=true]):not(.hot){color:#ffdc9d;background-color:#3a3226;border-color:#ae9158}
 [data-skin=briefing] #workspace .ref{color:#f7cc88}
 @media(max-width:1080px){

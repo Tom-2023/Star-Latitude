@@ -1,6 +1,6 @@
 # 星纬 · Star Latitude
 
-**Pilot 04d · v0.4.9 Beta 2 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
+**Pilot 04d · v0.4.10 Beta 2 紧急修复 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
 > **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
@@ -20,11 +20,11 @@
 
 [▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
 
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.9/Star-Latitude-0.4.9-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
+**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.10/Star-Latitude-0.4.10-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.10/Star-Latitude-0.4.10-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-**0.4.9 Beta 2（本人还没在自己电脑上进游戏实飞验收，但这版加了不少功能，值得一试）**　[新增、修复、实验功能与回退](docs/0.4.9-beta2.zh-CN.md)。需要稳定运行的朋友可以选「本次不更新」。
+**[0.4.10 紧急修复](docs/0.4.10-hotfix.zh-CN.md)**　黑白玻璃公告和功能介绍恢复可读，版本号与日期对齐，补齐换音教程。仍为测试版，本人还没进游戏实飞验收。需要稳定运行的朋友可以选「本次不更新」。[0.4.9 新增和实验功能](docs/0.4.9-beta2.zh-CN.md)
 
-**已在用 0.4.5 至 0.4.7**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
+**已在用 0.4.5 至 0.4.9**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
 
 **从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。安卓仍为 beta.7，已装用户不用重装。
 

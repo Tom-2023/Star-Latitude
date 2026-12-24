@@ -75,8 +75,8 @@ export function warnings(root,prefs,z,flash){
     button.setAttribute('aria-checked',String(info?.enabled!==false))
     button.disabled=editing.has(k)
     button.querySelector('span').textContent=info?.enabled===false?z('关闭','Off'):z('开启','On')
-    e.title=z('调节音量或替换音频','Set level or replace file')
    }
+   e.title=z('调节音量或替换音频','Set level or replace file')
    const current=info?.level??100
    e.textContent=describe(k)+' · '+current+'% '+(e.getAttribute('aria-expanded')==='true'?'−':'+')
    if(document.activeElement!==range){range.value=current;range.nextElementSibling.textContent=current+'%'}
@@ -174,6 +174,7 @@ export function warnings(root,prefs,z,flash){
    '<label>'+z('告警音量','Level')+'<input type="range" min="0" max="100" step="1"/><output></output></label></div>'+
    '<div class="aw-sample"><label for="aw-profile">'+z('试听音色','Audition bank')+'</label><select id="aw-profile"><option value="combat">'+z('战术','Tactical')+'</option><option value="civil">'+z('民航','Airliner')+'</option></select><small>'+z('实飞随船型切换。起源 300i、315p、400i、600i 等用民航提示。来袭声通用。','Automatic in flight. Origin tourers use airliner cues. Missile tone is shared.')+'</small></div>'+
    '<div class="aw-tabs">'+groups.map(([cn,en],i)=>'<button type="button" data-section="'+i+'">'+z(cn,en)+'</button>').join('')+'</div>'+
+   '<button type="button" class="aw-help" data-topic="audio">'+z('点百分比旁的 ＋ 换音或调音量　·　查看教程 ↗','Use + beside a level to change a sound　·　View guide ↗')+'</button>'+
    '<div class="aw-title-master"><div><b>'+z('标题音效总开关','All title sounds')+'</b><small>'+z('和「地点大字」页同步。关掉声音仍显示标题，四款可分别设置。','Shared with the Titles page. Muting sound keeps each animation visible.')+'</small></div>'+
    '<label>'+z('总音量','Master')+'<input type="range" min="0" max="100" data-title-level><output></output></label>'+
    '<button type="button" role="switch" data-title-master aria-label="'+z('标题音效','Title sounds')+'"><span></span><i></i></button></div>'+

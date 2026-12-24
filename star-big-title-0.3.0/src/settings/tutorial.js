@@ -108,10 +108,15 @@ export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
   const actions=step===0?'<div class="walk-choice">'+btn('ios','iPhone / iPad','hot')+btn('android',z('安卓 · Android','Android'),'hot')+'</div>':
     step===1?btn('pair',z('打开网页配对码','Open web pairing QR'),controls?'secondary':'hot'):
     step===2||step===3?btn('pair',z('打开配对','Open pairing'),'hot'):'';
+  const audio='<aside class="walk-audio"><small>AUDIO</small><h2>'+z('换成自己的提示音','Use your own sounds')+'</h2>'+
+   '<p>'+z('进「音频设置」，选分类，点音效名下方百分比旁的「＋」，再点「选择音频」。','Open Audio settings, choose a category, then click the + next to a cue’s percentage and select Choose audio.')+'</p>'+
+   '<p>'+z('选一段 WAV 或 MP3，最长 10 秒。退出倒计时只选一声，最长 0.9 秒。','Pick a WAV or MP3 up to 10 seconds long. For Exit ticks, choose one tick up to 0.9 seconds.')+'</p>'+
+   '<p>'+z('看到「已保存」后点「试听」，按需调单项音量。想换回去，点「恢复默认音源」。','Once Saved appears, click Test and adjust the level. Reset sound restores the default for this cue.')+'</p>'+
+   '<button type="button" class="secondary" data-page="alerts">'+z('打开音频设置　↗','Open audio settings　↗')+'</button></aside>';
   root.innerHTML=track+
    '<div class="walk-stage"><section><small>STAR LATITUDE　/　'+(step===0?'SETUP':apple?'iOS':android?'ANDROID':'PC')+'</small><h2>'+row[0]+'</h2>'+
     row.slice(1).map((t,i)=>'<div class="walk-step"><b>'+(i+1)+'</b><p>'+t+'</p></div>').join('')+actions+'</section>'+
-    '<aside id="apk-panel">'+(controls?'<span class="walk-icon">↓</span>'+btn('apk',z('生成 APK 下载码','Create APK QR'),'hot')+'<small>'+z('限可信局域网','Trusted networks only')+'</small>':fig(report.devices)+'<strong data-live></strong>')+'</aside></div>'+
+    (step===5?audio:'<aside id="apk-panel">'+(controls?'<span class="walk-icon">↓</span>'+btn('apk',z('生成 APK 下载码','Create APK QR'),'hot')+'<small>'+z('限可信局域网','Trusted networks only')+'</small>':fig(report.devices)+'<strong data-live></strong>')+'</aside>')+'</div>'+
    '<footer>'+btn('home',step===5?z('完成，去连接','Finish & connect'):z('稍后再看','Maybe later'),step===5?'hot':'quiet')+
    btn('back',z('上一步','Back'))+(step===0?btn('pc',z('只使用电脑','PC only')):'')+
    (step===5?btn('guide',z('查看功能介绍','Field guide')):step?btn('next',controls?z('已安装，去配对','Installed · Pair'):z('下一步','Next'),step===2||step===3||step===1&&!controls?'secondary':'hot'):'')+'</footer>';

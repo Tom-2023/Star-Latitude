@@ -36,6 +36,18 @@ async function inspect(browser){
  await open('star-big-title-0.3.0/src/settings/index.html')
  const tap=async k=>page.click('[data-walk="'+k+'"]')
  assert.ok(await page.locator('#intro [data-open=featureVideo]').isVisible()||await page.waitForSelector('#intro [data-open=featureVideo]'))
+ // Exercise both glass themes with the actual renderer, including scrolling
+ // history headers. No live install or stored preferences are touched.
+ for(const glassTone of ['mist','graphite']){
+  await page.evaluate(tone=>{window.settings.change('theme','glass');window.settings.change('glassTone',tone)},glassTone)
+  await page.waitForSelector('html[data-skin=glass][data-tone='+glassTone+']',{state:'attached'})
+  assert.ok(await page.evaluate(()=>{
+   const css=s=>getComputedStyle(document.querySelector(s))
+   return css('#intro').backgroundColor==='rgba(0, 0, 0, 0)'&&parseFloat(css('#intro .author').borderRadius)>0&&
+     parseFloat(css('#intro .sl-intro-video').borderRadius)>0
+  }))
+ }
+ await page.evaluate(()=>window.settings.change('theme','orbit'))
  await page.click('#intro [data-open=featureVideo]')
  await page.click('#accept');await page.click('#accept')
  await page.fill('#answer','本软件完全免费');await page.click('#accept')
@@ -57,7 +69,16 @@ async function inspect(browser){
  assert.match(sum,/8,500/);assert.doesNotMatch(sum,/19:22/)
  assert.match(await text('#setup'),/剪贴板/)
  await snap('guide-summary')
- await tap('next');await tap('home')
+ await tap('next');assert.match(await text('.walk-audio'),/恢复默认音源/)
+ await page.click('.walk-audio [data-page=alerts]')
+ await page.click('#alerts [data-edit-sound=missile]')
+ await page.waitForSelector('[data-cue=missile] [data-import]:visible')
+ await page.click('#alerts .aw-help')
+ assert.match(await text('#topic'),/0\.9 秒/)
+ await page.click('#topic .guide-audio')
+ await page.click('#top-guide')
+ assert.equal(await page.getAttribute('#topics [aria-current=true]','data-topic'),'audio')
+ await page.click('#pages [data-page=setup]');await tap('5');await tap('home')
  await page.click('#pages [data-page=setup]');await tap('0');await tap('ios');await tap('pair')
  await tap('next');await tap('next');await tap('next')
  await page.waitForSelector('.statement-demo')
@@ -74,6 +95,11 @@ async function inspect(browser){
  await page.evaluate(()=>compareBuild('different-build'))
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.click('#revision')
+ await page.waitForSelector('#update-notes section header')
+ assert.ok(await page.evaluate(()=>{
+  const h=document.querySelector('#update-notes section header'),s=getComputedStyle(h)
+  return s.position==='static'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.webkitAppRegion!=='drag'
+ }))
  assert.match(await text('#update-summary'),/同版本，构建不同/)
  assert.match(await text('#up-remote'),/1111111.*2222222/)
  assert.match(await text('#up-msg'),/直接在星纬内更新/)

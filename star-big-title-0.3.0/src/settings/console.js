@@ -183,7 +183,13 @@ function showTopic(id){
  const item=guide.find(v=>v[0]===id);if(!item)return
  topic=id;const i=zh?1:2
  for(const b of $('topics').children)b.setAttribute('aria-current',String(b.dataset.topic===id))
- $('topic').innerHTML='<small>SL / '+String(guide.indexOf(item)+1).padStart(2,'0')+'</small><h2>'+item[i]+'</h2><div class="condition">'+item[i+2]+'</div>'+[z('如何触发与读取','Trigger and data'),z('如何使用','How to use'),z('使用限制','Limitations')].map((heading,j)=>'<div><h3>'+heading+'</h3><p>'+item[i+4+j*2]+'</p></div>').join('')
+ $('topic').innerHTML='<small>SL / '+String(guide.indexOf(item)+1).padStart(2,'0')+'</small><h2>'+item[i]+'</h2><div class="condition">'+item[i+2]+'</div>'+[id==='audio'?z('在哪里更换','Find a cue'):z('如何触发与读取','Trigger and data'),z('如何使用','How to use'),z('使用限制','Limitations')].map((heading,j)=>'<div><h3>'+heading+'</h3><p>'+item[i+4+j*2]+'</p></div>').join('')
+ if(id==='audio'){
+  const link=document.createElement('button')
+  link.type='button';link.className='secondary guide-audio';link.dataset.page='alerts'
+  link.textContent=z('打开音频设置　↗','Open audio settings　↗')
+  $('topic').querySelector('.condition').after(link)
+ }
  if(id==='geodb')showLibrary()
  if(id==='clocks')showClocks()
  up?.topic(id);$('topic').scrollTop=0
@@ -783,7 +789,7 @@ function init(){
  })
  for(const id of ['lang','intro-lang'])$(id).onchange=e=>prefs.change('language',e.target.value)
  $('filter').oninput=filter
- $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',credits:'privacy'})[page]||'start';filter();navigate('guide')}
+ $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',alerts:'audio',credits:'privacy'})[page]||'start';filter();navigate('guide')}
  setupEditions()
  wireReports()
  $('logs').onclick=async()=>{if(!(await api.logs()))flash(z('启动仪表后会创建本机日志目录。','Open the instruments once to create the log folder.'))}

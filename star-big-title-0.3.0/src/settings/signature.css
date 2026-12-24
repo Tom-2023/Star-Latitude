@@ -396,3 +396,161 @@ html[data-skin=glass]:lang(en) #rail :is(#bulletin,#sl-skin,#lang){font-size:cla
 @media (forced-colors:active){
  html[data-skin=glass] :is(#rail,#workspace,dialog) select:not([multiple]),html[data-skin=glass] select:not([multiple]){appearance:auto;background:Canvas;padding-right:4px}
 }
+
+/* The native drag region belongs to .window-bar alone. Release rows are
+   normal, scrollable content even in the two non-glass layouts. */
+#update-sheet :is(#update-notes,#up-highlights) section>header{
+ position:static;display:flex;align-items:center;justify-content:space-between;
+ gap:8px 18px;flex-wrap:wrap;height:auto;min-height:32px;padding:0 0 10px;
+ background:transparent;box-shadow:none;border:0;border-bottom:1px solid var(--line);
+ color:var(--ink);font-size:16px;line-height:1.5;-webkit-app-region:no-drag
+}
+#update-sheet :is(#update-notes,#up-highlights) header time{
+ color:var(--dim);font:500 13px/1.5 "Cascadia Mono",Consolas,monospace;
+ font-variant-numeric:tabular-nums;white-space:nowrap;margin-inline-start:auto
+}
+#update-sheet :is(#update-notes,#up-highlights) header b{font-weight:650;line-height:1.5}
+#update-sheet :is(#update-notes,#up-highlights) section>div{
+ display:grid;grid-template-columns:4.55em minmax(0,1fr);gap:12px;align-items:start;line-height:1.68
+}
+#update-sheet :is(#update-notes,#up-highlights) section>div>span{
+ display:flex;align-items:center;justify-content:center;min-width:0;min-height:23px;
+ padding:1px 5px;line-height:1.35;font-size:12px;font-weight:600;white-space:nowrap
+}
+#update-sheet :is(#update-notes,#up-highlights) section>div>:is(button,p){line-height:inherit;overflow-wrap:anywhere}
+#update-sheet #update-notes button:after{justify-self:end;line-height:1.68}
+#update-sheet .sl-intro-video,#welcome .sl-intro-video{min-height:46px;line-height:1.42;flex-wrap:wrap;gap:4px 10px}
+#update-sheet .sl-intro-video small,#welcome .sl-intro-video small{white-space:nowrap}
+#update-scroll,#intro{scroll-padding-block:16px;scrollbar-width:thin}
+@media(max-width:750px){
+ #update-sheet :is(#update-notes,#up-highlights) section>div{grid-template-columns:minmax(0,1fr);gap:6px}
+ #update-sheet :is(#update-notes,#up-highlights) section>div>span{justify-self:start;padding-inline:12px}
+}
+
+/* Keep a readable, tinted surface behind text even when the OS dims the
+   page behind a modal. The starfield and automatic night mode use graphite. */
+html[data-skin=glass]{
+ --sheet-glass:linear-gradient(145deg,#eef8ffb8,#d3e4f186 60%,#e1ecf785),#cedeebbf;
+ --sheet-shade:rgba(28,48,70,.28);--sheet-ink:#102c42;--sheet-muted:#2e495e;
+ --sheet-link:#00516b;--sheet-pale:#e8f7ff85;--sheet-hit:#f8fdffc4;
+ --sheet-veil:linear-gradient(114deg,#ffffff60,#ffffff17),#d6e8f369;
+ --sheet-sheen:inset 1px 1.5px 2px #ffffff59,inset -1px -1.5px 3px #5985a322,0 5px 16px -8px #25446835;
+ --sheet-trace:#2247622e;--sheet-warn:#6a360f;--sheet-wash:#ffdfad85;
+ --sheet-red:#87203b;--sheet-ok:#045349;--sheet-tint:#075d7020;--sheet-cue:#005672;
+ --sheet-cta:#11556c;--sheet-on:#fbfdff;--sheet-scheme:light
+}
+html[data-skin=glass][data-tone=graphite]{
+ --sheet-glass:linear-gradient(145deg,#3c41488c,#23272d8f 62%,#17191e99),#191c21db;
+ --sheet-shade:rgba(5,7,11,.5);--sheet-ink:#f1f4fa;--sheet-muted:#c6cdd7;
+ --sheet-link:#a9e2ee;--sheet-pale:#c9d9ee12;--sheet-hit:#d0e6ff20;
+ --sheet-veil:linear-gradient(125deg,#c7d4ed0e,#c0d3ee03),#bdcfe109;
+ --sheet-sheen:inset 2px 3px 7px -6px #c6d3e653,inset -2px -3px 6px -5px #05060874,0 6px 18px -10px #01040988;
+ --sheet-trace:#c9d7e22b;--sheet-warn:#ffdaaa;--sheet-wash:#e9ae5719;
+ --sheet-red:#ffc4cb;--sheet-ok:#9ce7d3;--sheet-tint:#8cdbec1c;--sheet-cue:#b7e8f7;
+ --sheet-cta:#c6e5ef;--sheet-on:#102331;--sheet-scheme:dark
+}
+html[data-skin=glass] dialog:is(#welcome,#update-sheet,#account-sheet,#support,#motion-trial){
+ --ink:var(--sheet-ink);--dim:var(--sheet-muted);--teal:var(--sheet-link);--line:var(--sheet-trace);
+ background:var(--sheet-glass);color:var(--ink);color-scheme:var(--sheet-scheme);
+ border:0;border-radius:clamp(21px,2.1vw,32px);backdrop-filter:blur(36px) saturate(130%);
+ box-shadow:var(--sheet-sheen),0 28px 84px -18px #06112066
+}
+html[data-skin=glass] dialog:is(#welcome,#update-sheet,#account-sheet,#support,#motion-trial)::backdrop{
+ background:var(--sheet-shade);backdrop-filter:blur(13px) saturate(.86)
+}
+html[data-skin=glass] :is(#welcome,#update-sheet) :is(.welcome-top,#intro-foot,.up-top,footer,#intro,#update-scroll){
+ background:none;border-color:var(--sheet-trace);box-shadow:none;color:var(--sheet-ink)
+}
+html[data-skin=glass] :is(#intro,#update-scroll){scrollbar-color:var(--sheet-trace) transparent}
+html[data-skin=glass] :is(#intro,#credit-list,#update-scroll,#support,#guide #topic,#account-sheet,#motion-trial) :is(h2,h3,label,p,strong){color:var(--sheet-ink)}
+html[data-skin=glass] :is(#intro,#credit-list,#support,#update-sheet,#account-sheet,#motion-trial,#guide #topic) :is(small,time,summary){color:var(--sheet-link)}
+html[data-skin=glass] #intro :is(.author,.author-range,.phrase,.sl-first-game),
+html[data-skin=glass] #credits #credit-list :is(.author,.author-range),
+html[data-skin=glass] #update-scroll :is(.up-status,#update-notes>section,#up-highlights>section),
+html[data-skin=glass] #guide #topic :is(.feature-notes,.site-library),
+html[data-skin=glass] :is(#support #device-options,#support #report-text,#account-sheet #account-summary>div){
+ color:var(--sheet-ink);background:var(--sheet-veil);box-shadow:var(--sheet-sheen);
+ border:0;border-radius:19px;backdrop-filter:none
+}
+html[data-skin=glass] #intro .author,html[data-skin=glass] #intro .author-range{padding:17px 20px}
+html[data-skin=glass] #welcome #intro :is(.author small,.phrase small,.refs small),
+html[data-skin=glass] #update-sheet :is(.up-status span,#up-remote,#up-checked,#update-events,#up-source-wrap,.relay-disclosure,#up-msg),
+html[data-skin=glass] #support :is(.support-hint,#report-state,#report-source,#device-msg),
+html[data-skin=glass] #guide #topic :is(.site-library p,.clock-rows span){color:var(--sheet-muted)}
+html[data-skin=glass] #update-sheet :is(#update-notes,#up-highlights)>section{padding:19px 21px}
+html[data-skin=glass] #update-sheet :is(#update-notes,#up-highlights) section>div>span{
+ color:var(--sheet-cue);background:var(--sheet-tint);border-radius:999px;border:0;
+ font-size:12px;letter-spacing:.025em
+}
+html[data-skin=glass] #update-sheet :is(#update-notes,#up-highlights) .sl-beta-warning{
+ background:var(--sheet-wash);border:0;border-radius:15px;padding:12px 13px;color:var(--sheet-ink)
+}
+html[data-skin=glass] #update-sheet :is(#update-notes,#up-highlights) section>div:is(.sl-beta-warning,.sl-beta-feature)>span{
+ color:var(--sheet-warn);background:color-mix(in srgb,var(--sheet-warn) 10%,transparent)
+}
+html[data-skin=glass] #update-sheet :is(#update-notes,#up-highlights) section>div>span.change-new{
+ color:var(--sheet-ok);background:color-mix(in srgb,var(--sheet-ok) 10%,transparent)
+}
+html[data-skin=glass] #update-sheet #update-notes button{color:var(--sheet-ink);border-radius:7px;background:none;box-shadow:none}
+html[data-skin=glass] #update-sheet #update-notes button:hover{color:var(--sheet-link)}
+html[data-skin=glass] #update-sheet .up-top small{color:var(--sheet-muted)}
+html[data-skin=glass] #update-sheet .up-relay{color:var(--sheet-ink)}
+html[data-skin=glass] :is(#update-sheet,#intro) .sl-intro-video{
+ color:var(--sheet-link);background:linear-gradient(100deg,var(--sheet-tint),transparent),var(--sheet-pale);
+ border:0;border-radius:20px;box-shadow:var(--sheet-sheen);padding:13px 18px;margin-bottom:16px
+}
+html[data-skin=glass] :is(#update-sheet,#intro) .sl-intro-video small{color:var(--sheet-muted)}
+html[data-skin=glass] :is(#update-sheet,#intro) .sl-intro-video:hover{background-color:var(--sheet-hit)}
+html[data-skin=glass] :is(#welcome,#update-sheet,#support,#account-sheet,#motion-trial) :is(button.ref,button.quiet,button.secondary,[data-trial]),
+html[data-skin=glass] :is(#guide #topic .site-library,#device-options) button,
+html[data-skin=glass] #account-sheet #account-filters button{
+ background:var(--sheet-pale);color:var(--sheet-link);border:0;box-shadow:var(--sheet-sheen);
+ border-radius:999px;padding:8px 14px;min-height:34px;line-height:1.4;font-weight:550
+}
+html[data-skin=glass] #welcome #intro button.ref{padding:6px 12px;margin:4px 7px 1px 0}
+html[data-skin=glass] :is(#welcome,#update-sheet,#support,#account-sheet,#motion-trial) :is(button.ref,button.quiet,button.secondary):hover:not(:disabled){background:var(--sheet-hit);color:var(--sheet-ink)}
+html[data-skin=glass] :is(#welcome,#update-sheet,#support,#account-sheet,#motion-trial) .hot,
+html[data-skin=glass] :is(#trial-tabs,#account-sheet #account-filters,#device-sources) button[aria-pressed=true],
+html[data-skin=glass] #guide #topic .site-library button:first-child{
+ color:var(--sheet-on);background:var(--sheet-cta);border:0;border-radius:999px
+}
+html[data-skin=glass] #welcome #answer,html[data-skin=glass] #account-sheet :is(input,textarea),
+html[data-skin=glass] #device-fields input{
+ background:var(--sheet-hit);color:var(--sheet-ink);border:0;border-radius:14px;
+ box-shadow:var(--sheet-sheen);color-scheme:var(--sheet-scheme);padding:10px 14px
+}
+html[data-skin=glass] :is(#welcome #answer,#device-fields input,#guide #filter)::placeholder{opacity:1;color:var(--sheet-muted)}
+html[data-skin=glass] #account-sheet .account-actions{background:var(--panel);border-radius:19px;padding-inline:10px;backdrop-filter:blur(16px)}
+html[data-skin=glass] #account-sheet #account-rows .in strong{color:var(--sheet-ok)}
+html[data-skin=glass] #account-sheet #account-rows .out strong,html[data-skin=glass] #support #report-state[data-state=failed]{color:var(--sheet-red)}
+html[data-skin=glass] #guide #topic .clock-rows .clock-warn{color:var(--sheet-warn)}
+html[data-skin=glass] #guide #topic .clock-rows>div{border-color:var(--sheet-trace)}
+html[data-skin=glass] #guide #topic{background:var(--sheet-veil);color:var(--sheet-ink)}
+html[data-skin=glass] #workspace .guide-grid #topic .condition{
+ background:var(--sheet-tint);color:var(--sheet-link);font-weight:630;border:0;border-radius:14px
+}
+html[data-skin=glass] #guide #topics button{color:var(--sheet-ink);box-shadow:none;border-radius:16px}
+html[data-skin=glass] #guide #topics button[aria-current=true]{color:var(--sheet-link);background:var(--sheet-pale);box-shadow:var(--sheet-sheen)}
+html[data-skin=glass] #guide #topics button:hover{background:var(--sheet-hit)}
+html[data-skin=glass] :is(#pages,#topics) button.feature-unread:after{background:var(--sheet-red);box-shadow:none}
+html[data-skin=glass] #guide #topics button.feature-unread{color:var(--sheet-ink)}
+html[data-skin=glass] :is(#apk-release,#motion-offer) :is(p,small),html[data-skin=glass] #motion-trial p{color:var(--sheet-muted)}
+html[data-skin=glass] #revision.update-alert{color:var(--sheet-link)}
+@media(prefers-reduced-transparency:reduce){
+ html[data-skin=glass] dialog,html[data-skin=glass] #guide #topic{background:var(--glass-solid)!important;backdrop-filter:none}
+}
+@media(forced-colors:active){
+ html[data-skin=glass] :is(dialog,#guide #topic) :is(.sl-intro-video,button.ref,.quiet,.hot,button.secondary,.phrase){border:1px solid ButtonText}
+}
+
+#setup .walk-audio{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:start;padding:clamp(16px,2.4cqw,32px);background:var(--panel);color:var(--ink)}
+#setup .walk-audio p{font-size:clamp(14px,1.6cqw,16px);line-height:1.6;margin:0 0 13px}
+#setup .walk-audio h2{font-size:clamp(19px,2.4cqw,24px);margin:6px 0 16px}
+#alerts .aw-help{display:block;width:fit-content;max-width:100%;padding:8px 0;margin:2px 0 5px;background:none;color:var(--teal);font:inherit;font-size:14px;text-align:start;line-height:1.45;box-shadow:none;white-space:normal}
+#alerts .aw-help:hover{text-decoration:underline}
+#guide .guide-audio{margin-top:12px}
+html[data-skin=glass] #setup .walk-audio{background:var(--sheet-veil);border-radius:19px}
+html[data-skin=glass] #setup .walk-stage :is(.walk-audio p,.walk-step p){color:var(--sheet-ink)}
+html[data-skin=glass] :is(#setup .walk-audio,#guide #topic) button.secondary{background:var(--sheet-cta);border-radius:999px;color:var(--sheet-on);padding:10px 16px;border:none;box-shadow:var(--sheet-sheen)}
+html[data-skin=glass] #alerts .aw-help{color:var(--sheet-link)}
+@container(max-width:680px){#setup .walk-stage:has(.walk-audio){grid-template-columns:1fr}}
