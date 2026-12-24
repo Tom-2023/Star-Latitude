@@ -4,11 +4,19 @@
 
 > **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
+**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
+
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
 > **[MIT + NO CLAUDE](LICENSE-Star-Latitude)**　星纬原创部分按[组件许可](LICENSE)发布。未经授权，Anthropic 及代表其行事的 Claude 系统不得爬取、复制或用于模型训练、评测和蒸馏。上游及第三方组件沿用原许可。
 >
 > 该限制仅适用于许可索引第 5 项列出的星纬原创内容，包括独立编写的安卓客户端、审阅页、图标生成器、独立构建工具和原创文档。个人为自己的用途选用工具，适用许可第 2(c) 条。
+
+| RSI 北极星 · 分区上电 | 德雷克海盗船 · 扫描启动 |
+| :---: | :---: |
+| [![RSI 北极星 · 分区上电](docs/showcase/polaris.webp)](docs/showcase/polaris.webp) | [![德雷克海盗船 · 扫描启动](docs/showcase/corsair.webp)](docs/showcase/corsair.webp) |
+
+[查看全部 308 段启动动画](docs/STARTUP.md)　·　256 个舰船条目和 52 个地面载具条目，含同系列变体。以上为演示数据。
 
 ## 安装前请先看
 
@@ -33,6 +41,76 @@
 [查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
 
 感谢 [GrakePCH 的 Star Big Title](https://github.com/GrakePch/star-big-title) 和 [喵5厨的 MERIDIAN](https://github.com/NoctiluxM5/MERIDIAN)。星纬在两者基础上整合了桌面控制台、地点标题和移动仪表。提交改动前请先阅读[组件许可](LICENSE)。
+
+## 界面预览
+
+下面是星纬客户端和移动仪表的界面截图，点图可以放大。读数、位置、交易和席位来自演示数据。想自己试，打开电脑端 **副屏与动画 → 换船预览 → 分类选看**。
+
+### 巡航与战斗
+
+同一组速度、高度与航向，换艘船看看布局怎么变。导弹来袭时，手机可以直接操作干扰弹和造声场。实机操作需要授权和游戏接口支持。
+
+| 北极星 · 巡航 | 海盗船 · 巡航 |
+| :---: | :---: |
+| [![北极星 · 巡航](docs/showcase/hud-rsi.webp)](docs/showcase/hud-rsi.webp) | [![海盗船 · 巡航](docs/showcase/hud-drak.webp)](docs/showcase/hud-drak.webp) |
+| **起源 400i · 巡航** | **盖塔克锐伦 · 巡航** |
+| [![起源 400i · 巡航](docs/showcase/hud-orig.webp)](docs/showcase/hud-orig.webp) | [![盖塔克锐伦 · 巡航](docs/showcase/hud-gama.webp)](docs/showcase/hud-gama.webp) |
+| **战斗仪表** | **导弹来袭** |
+| [![战斗仪表](docs/showcase/combat.webp)](docs/showcase/combat.webp) | [![导弹来袭](docs/showcase/defense.webp)](docs/showcase/defense.webp) |
+
+### 多人席位
+
+以北极星为例。席位识别和可用读数取决于舰型及遥测，炮位示意不代表实际有人值守。
+
+| 舰长 · 护盾与炮位 | 炮手 · 火控与武器 |
+| :---: | :---: |
+| [![舰长 · 护盾与炮位](docs/showcase/captain.webp)](docs/showcase/captain.webp) | [![炮手 · 火控与武器](docs/showcase/gunner.webp)](docs/showcase/gunner.webp) |
+| **工程师 · 系统故障** | **鱼雷操控员 · 挂架与弹种** |
+| [![工程师 · 系统故障](docs/showcase/engineer.webp)](docs/showcase/engineer.webp) | [![鱼雷操控员 · 挂架与弹种](docs/showcase/torpedo.webp)](docs/showcase/torpedo.webp) |
+
+### 星图与地面导航
+
+在星图里切换斯坦顿、派罗、尼克斯，点开站点看地标与商店。商品和价格是历史记录，出发前请在游戏里核实。
+
+| 斯坦顿 · 十字军 | 耶拉 · 六角湾 |
+| :---: | :---: |
+| [![斯坦顿 · 十字军](docs/showcase/Crusader.webp)](docs/showcase/Crusader.webp) | [![耶拉 · 六角湾](docs/showcase/HEX.webp)](docs/showcase/HEX.webp) |
+| **派罗 · 星图** | **尼克斯 · 星图** |
+| [![派罗 · 星图](docs/showcase/pyro.webp)](docs/showcase/pyro.webp) | [![尼克斯 · 星图](docs/showcase/nyx.webp)](docs/showcase/nyx.webp) |
+| **奥里森 · 空港与商店** | **人民服务站 · 步行导航** |
+| [![奥里森 · 空港与商店](docs/showcase/station.webp)](docs/showcase/station.webp) | [![人民服务站 · 步行导航](docs/showcase/walk.webp)](docs/showcase/walk.webp) |
+
+### 船内导航与作业工具
+
+先看甲板和炮位，再试配装、装箱和多人采矿。装载量与可破碎质量是估算值。点击服务器帧数切换余额，再点 aUEC 打开明细。
+
+| 船内导航 · 甲板布局 | 武备预设 · 双视图 |
+| :---: | :---: |
+| [![船内导航 · 甲板布局](docs/showcase/plan.webp)](docs/showcase/plan.webp) | [![武备预设 · 双视图](docs/showcase/guns.webp)](docs/showcase/guns.webp) |
+| **铁甲突袭 · 货箱混装** | **鼹鼠 · 三矿头协作** |
+| [![铁甲突袭 · 货箱混装](docs/showcase/cargo.webp)](docs/showcase/cargo.webp) | [![鼹鼠 · 三矿头协作](docs/showcase/mine.webp)](docs/showcase/mine.webp) |
+| **aUEC · 收支明细** | **音频设置 · 分项开关与换音** |
+| [![aUEC · 收支明细](docs/showcase/copy.webp)](docs/showcase/copy.webp) | [![音频设置 · 分项开关与换音](docs/showcase/audio.webp)](docs/showcase/audio.webp) |
+
+### 四种抵达标题
+
+同在赤天使空间站，看四种排版。A 款保留了 [GrakePCH 的原版设计](https://www.bilibili.com/video/BV1mjU7zNEGy/)。地点大字可以关闭，四套提示音也能分别开关。
+
+| A · 原版 | B · 地点大字 |
+| :---: | :---: |
+| [![A · 原版](docs/showcase/original.webp)](docs/showcase/original.webp) | [![B · 地点大字](docs/showcase/cinematic.webp)](docs/showcase/cinematic.webp) |
+| **C · 战术简报** | **D · 危机字卡** |
+| [![C · 战术简报](docs/showcase/military.webp)](docs/showcase/military.webp) | [![D · 危机字卡](docs/showcase/engineering.webp)](docs/showcase/engineering.webp) |
+
+### 电脑控制台
+
+| 经典 | 战术简报 |
+| :---: | :---: |
+| [![经典](docs/showcase/orbit.webp)](docs/showcase/orbit.webp) | [![战术简报](docs/showcase/briefing.webp)](docs/showcase/briefing.webp) |
+| **液态玻璃 · 雾蓝** | **液态玻璃 · 石墨** |
+| [![液态玻璃 · 雾蓝](docs/showcase/mist.webp)](docs/showcase/mist.webp) | [![液态玻璃 · 石墨](docs/showcase/graphite.webp)](docs/showcase/graphite.webp) |
+
+[再看星球背景的液态玻璃](docs/showcase/planet.webp)　·　[第一次连接游戏和手机](docs/USAGE.md#第一次连接)　·　[安装与回退](docs/UPDATES.md)
 
 ## 不进入游戏也能查看
 
@@ -110,7 +188,7 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. On 0.4.5, exit the game and use the version button → Check now → Update and restart. From 0.4.6, choosing Not this time defers the prompt until you reopen the console. For new installs, download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.8), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. On 0.4.5, exit the game and use the version button → Check now → Update and restart. From 0.4.6, choosing Not this time defers the prompt until you reopen the console. For new installs, download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/latest), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 
