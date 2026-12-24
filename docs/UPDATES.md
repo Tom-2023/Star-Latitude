@@ -1,14 +1,14 @@
 # 下载、更新与回退 · Windows x64
 
-> **这是测试版，建议慎重更新。** 正在实飞、和队友组队，或者当前版本用得很稳，可以选「本次不更新」。重开软件仍会提示。确认后才会下载，连接会短暂中断。
->
+> **0.4.11 · Beta 2 测试版**　今天拿铁甲跟银河跑了几个拉货任务，实测了一部分功能。船和地图的建模都还只是个大概，很多细节我还没改好。北极星的外形、宽度还有剖面图也得再改。[查看完整公告](0.4.11-hotfix.zh-CN.md)
+
 > **回退**　从系统托盘完全退出星纬。打开原安装文件夹的上一级，在 `Star-Latitude-backup-…` 里运行原来的 `Star Latitude.exe`。手动安装的用户请把新版解压到新目录，保留旧文件夹。
 >
 > **数据**　程序目录备份不包含全部个人资料。建议退出后先自行备份 `%APPDATA%\Star Latitude` 与 `%APPDATA%\Star Latitude Instruments`，保存在本人电脑上，勿上传。0.4.11 首次正常启动时会尝试另存现有控制台、标题和显示设置到 `%APPDATA%\Star Latitude\Rollback\before-0.4.11`。这份设置快照不含口令、账单和手机浏览器数据。回退程序时不用清空或覆盖这些目录。
 
 ## 推荐的旧版本
 
-> **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+> **想用我之前实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
 如果已安装其他版本，请从托盘退出，下载旧版完整包并解压到新目录。保留原安装目录和已备份的设置。启动时选「本次不更新」。[查看 0.4.6 的文件校验与版本说明](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.6)。
 

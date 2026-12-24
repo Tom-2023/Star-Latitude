@@ -16,7 +16,11 @@
 
 ### 调整 · Changed
 
-- **start** 【Beta 2 测试版】这次补上了手机配载和欢迎语，也修了副屏与玻璃皮肤。还没由我本人进游戏实飞验收。正在组队或跑货就先选「本次不更新」。 Beta 2 test build. Phone cargo and greetings, industrial CRT and glass fixes. Not flight-tested in game by the maintainer. Choose Not this time to finish your session first.
+- **updates** 【Beta 2 测试版】今天拿铁甲跟银河出去兜了一圈，顺便测试了一部分功能，跑到尼克斯 I 做了几个拉货的任务。 Beta 2 test build. I took the Ironclad and the Galaxy out for a spin today, tested a few features and ran some hauling jobs out at Nyx I.
+- **updates** 赛博精神病倒是没遇到，但是遇到了 CIG 很亲切的问候。平安夜是一点也不平安啊，炸了无数次船。今天还让铁甲小伙立起来了，体验了一下铁甲内部的瓢泼大雨，以及 CIG 疑似偷偷实装的短途量子（装货的时候，船莫名其妙地瞬移到了一千米外）。最后失望而归。 No cyberpsychosis, but CIG sure gave me a warm welcome. So much for a peaceful Christmas Eve. I lost count of how many times I blew up. Got the Ironclad up on its hind legs, caught a downpour inside it and tried what looks like a stealth rollout of short-range quantum travel (my ship teleported a kilometer away while I was loading it). Went home disappointed.
+- **updates** 然后还有一点跟大家说一下，现在不光是船的建模，还有地图的建模，很多细节我都还没改好，目前也就是做了个大概。就拿北极星来说，外形、宽度还有剖面图都得再改。由于是我一个人在做，实在是有点分身乏术，后续会逐步去完善。 The ship models and maps are still rough drafts. I have plenty of details left to fix, including the shape, beam and profile of the Polaris. I'm working on this solo and can only tackle so much at once. I'll keep fixing them as I go.
+- **updates** 至于更新频率嘛，我的产量有可能比 CIG 高，也有可能还不如 CIG，还望大家见谅。 As for how often I'll ship updates, I might outdo CIG. Or CIG might outdo me. Bear with me.
+- **updates** 最后祝大家平安夜快乐，一帆风顺，别跟我一样。 Have a great Christmas Eve and a smooth flight. Hope yours goes better than mine.
 - **audio** B 款地点大字保留重击尾音，约 0.7 秒开始垫入打字声。新旧动画、长短时长都已调整。 Title B keeps the original impact ringing as typing fades in at 0.7 seconds across both layouts and timing options.
 - **updates** 【回退】先备份个人设置。在线更新后如需回退，从托盘完全退出星纬，在原目录旁的 Star-Latitude-backup-… 中运行 Star Latitude.exe。想用我实飞过的稳妥版本，建议下载 0.4.6 完整包，另解压到新目录。 Back up your settings. To go back after an in-app update, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder. For the maintainer’s flight-tested version, unpack 0.4.6 into its own folder.
 

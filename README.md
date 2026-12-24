@@ -2,7 +2,7 @@
 
 **Pilot 04d · v0.4.11 Beta 2 热修 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
-> **想用我昨晚实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+> **想用我之前实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
 **[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
 
@@ -30,7 +30,7 @@
 
 **[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.11/Star-Latitude-0.4.11-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.11/Star-Latitude-0.4.11-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
 
-**[0.4.11 热修](docs/0.4.11-hotfix.zh-CN.md)**　轻点手机左上角厂标查看配载与武备。补上中途连入欢迎语、工业风副屏 CRT 和玻璃控件细节，调整 B 款音效。仍为测试版，本人还没进游戏实飞验收。需要稳定运行的朋友可以选「本次不更新」。[0.4.9 新增和实验功能](docs/0.4.9-beta2.zh-CN.md)
+**[0.4.11 热修](docs/0.4.11-hotfix.zh-CN.md)**　轻点手机左上角厂标查看配载与武备。补上中途连入欢迎语、工业风副屏 CRT 和玻璃控件细节，调整 B 款音效。今天拿铁甲跟银河跑了几个拉货任务，实测了一部分功能。船和地图的建模都还只是个大概，很多细节我还没改好。北极星的外形、宽度还有剖面图也得再改。[0.4.9 新增和实验功能](docs/0.4.9-beta2.zh-CN.md)
 
 **已在用 0.4.5 至 0.4.9**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
 
