@@ -65,8 +65,8 @@ async function inspect(browser){
  await tap('back');await page.waitForSelector('.game-options')
  await page.click('#pages [data-page=displays]')
  for(const pin of ['auto','combat','quantum','map','cruise','auto']){
-  await page.click('[data-pin='+pin+']');await page.waitForSelector('[data-pin='+pin+'][aria-pressed=true]')
-  if(pin==='map'){await page.locator('[data-pin=map]').evaluate(n=>n.scrollIntoView({block:'center'}));await snap('pin-display')}
+  await page.click('#screenPage [data-pin='+pin+']');await page.waitForSelector('#screenPage [data-pin='+pin+'][aria-pressed=true]')
+  if(pin==='map'){await page.locator('#screenPage [data-pin=map]').evaluate(n=>n.scrollIntoView({block:'center'}));await snap('pin-display')}
  }
  await page.click('#pages [data-page=connect]')
  await page.evaluate(()=>{offer('v0.4.7','invalid');offer('v0.4.7','unsigned');offer('v0.4.7','no-release')})
