@@ -5,7 +5,14 @@ const {create,ledger}=require('../app/src/telemetry/ledger.cjs')
 const raw=(b,playerName='A')=>({game:{state:'GAME_STATE_IN_GAME'},actor:{state:{playerName,uecBalance:b}}})
 function temp(t){
  const prefix=path.resolve(os.tmpdir(),'star-latitude-ledger-'),dir=fs.mkdtempSync(prefix)
- t.after(()=>{for(const f of ['auec-history.bin','auec-history.bin.new-'+process.pid])fs.rmSync(path.join(dir,f),{force:true});fs.rmdirSync(dir)})
+ // Delete only the two test files. On Windows a forced rm can silently
+ // leave a file behind when the temporary directory contains non-ASCII text.
+ t.after(()=>{
+  for(const f of ['auec-history.bin','auec-history.bin.new-'+process.pid]){
+   try{fs.unlinkSync(path.join(dir,f))}catch(e){if(e.code!=='ENOENT')throw e}
+  }
+  fs.rmdirSync(dir)
+ })
  return dir
 }
 // Test double: bytes on disk are opaque handles. The Windows smoke test exercises safeStorage.

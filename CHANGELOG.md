@@ -2,6 +2,24 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.4.11 · 2026-12-24
+
+### 新增 · Added
+
+- **fly** 手机连上后，轻点左上角船厂标志，进入舰内图查看配载、箱规和武备。开启欢迎语后，中途连入也能看到昵称和席位。更新电脑端后，手机重新连接即可，已装安卓 beta.7 的不用重装。 Tap the maker badge on your phone to open decks, cargo and weapons where available. Enabled greetings also appear on late joins. Reconnect the phone after updating Windows. Android beta.7 is unchanged.
+- **fly** 【实验功能】步行时可从「工程 ENG」打开只读监控。自动切换只依据游戏回传。站着操作铁甲引擎舱面板时，游戏可能没有给出席位或系统数据，这时不会自动弹出，也不会猜读数。 Experimental read-only ENG shortcut on foot. Auto switching depends on game telemetry. A standing Ironclad terminal may not report a seat or systems, so it may not open automatically.
+
+### 修复 · Fixed
+
+- **fly** 德雷克等工业风仪表在副屏切到舰长、炮手、工程和作业页面时继续保留全屏 CRT 效果。开启减少动态效果时关闭。 Industrial displays retain the CRT layer across crew and work panels. Reduced motion turns it off.
+- **start** 三种玻璃背景都补了飞行控制台的悬停反光。预设时长条、简洁版与增强版选项改成圆角。各主题的换音教程和告警按钮悬停时文字更清楚。 Restored hover highlights on the glass console, rounded timing bars and edition selectors, and improved sound control contrast across themes.
+
+### 调整 · Changed
+
+- **start** 【Beta 2 测试版】这次补上了手机配载和欢迎语，也修了副屏与玻璃皮肤。还没由我本人进游戏实飞验收。正在组队或跑货就先选「本次不更新」。 Beta 2 test build. Phone cargo and greetings, industrial CRT and glass fixes. Not flight-tested in game by the maintainer. Choose Not this time to finish your session first.
+- **audio** B 款地点大字保留重击尾音，约 0.7 秒开始垫入打字声。新旧动画、长短时长都已调整。 Title B keeps the original impact ringing as typing fades in at 0.7 seconds across both layouts and timing options.
+- **updates** 【回退】先备份个人设置。在线更新后如需回退，从托盘完全退出星纬，在原目录旁的 Star-Latitude-backup-… 中运行 Star Latitude.exe。想用我实飞过的稳妥版本，建议下载 0.4.6 完整包，另解压到新目录。 Back up your settings. To go back after an in-app update, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder. For the maintainer’s flight-tested version, unpack 0.4.6 into its own folder.
+
 ## 0.4.10 · 2026-12-24
 
 ### 新增 · Added
