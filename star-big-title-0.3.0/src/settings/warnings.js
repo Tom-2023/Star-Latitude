@@ -5,7 +5,7 @@ export function warnings(root,prefs,z,flash){
    ['missile','导弹来袭','Missile','跟随来袭警示，解除即停。试听只播一遍。','Follows the missile indicator. Preview plays once.'],
    ['eject','紧急弹射 · 循环警铃','Ejection · loop','船体 ≤ 10% 响，修复至 15% 停。点全屏只收画面，本次静音可点喇叭或右键托盘。不会代你弹射。','Starts at 10%, clears at 15%. Dismiss to keep the alarm, or mute from the speaker or tray. No auto-eject.'],
    ['ejectVoice','全员撤离 · 口令','Abandon ship · voice','各席位共用，默认连播三遍，随后只响警铃。口令和警铃可分别选择输出、调音量或换音。','All seats. Three calls by default, then the alarm alone. Set voice and alarm levels, routes and samples independently.'],
-   ['mamba','Mamba Out · 极重损','Mamba Out · critical','自选音频。完整度从 1% 以上降至 1% 及以下时单独响一次。不能据此判定爆炸。','Import audio. Once on crossing 1% hull from above. Not a confirmed explosion.'],
+   ['mamba','Mamba Out · 严重受损','Mamba Out · critical','自选音频。完整度从 1% 以上降至 1% 及以下时单独响一次。不能据此判定爆炸。','Import audio. Once on crossing 1% hull from above. Not a confirmed explosion.'],
    ['terrain','低高度','Low terrain','离地 ≤ 120 米，下降 ≥ 12 米/秒。','At most 120 m AGL, descending at 12 m/s or faster.'],
    ['sink','下降过快','Sink rate','离地 ≤ 500 米，下降 ≥ 20 米/秒。','At most 500 m AGL, descending at 20 m/s or faster.'],
    ['pull','拉起','Pull up','下降 ≥ 12 米/秒时按离地高度推算，预计触地前约 11～20 秒提醒。急降或晚收到数据时可能更晚。','Estimated 11–20 s to ground when descending at least 12 m/s. Sudden dives or late data shorten the warning.'],

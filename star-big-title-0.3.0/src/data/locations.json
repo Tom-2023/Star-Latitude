@@ -486,7 +486,7 @@
   },
   "GrimHEX": {
     "en": "Grim HEX",
-    "zh": "格里姆黑克斯",
+    "zh": "六角湾",
     "key": "ui_pregame_port_GrimHex_name"
   },
   "Nyx1": {
@@ -721,7 +721,7 @@
   },
   "RR_CRU_LEO": {
     "en": "Seraphim Station",
-    "zh": "赤天使空间站",
+    "zh": "炽天使空间站",
     "key": "Stanton2_Transfer_Seraphim"
   },
   "RR_CRU_LEO_CLINIC": {
@@ -1086,52 +1086,52 @@
   },
   "Stanton1a_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S1A1",
-    "zh": "玛瑙 设施 S1A1",
+    "zh": "玛瑙设施 S1A1",
     "key": "Stanton1a_ASD_Delving_Facility_001"
   },
   "Stanton1a_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S1A2",
-    "zh": "玛瑙 设施 S1A2",
+    "zh": "玛瑙设施 S1A2",
     "key": "Stanton1a_ASD_Delving_Facility_002"
   },
   "Stanton1a_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S1A3",
-    "zh": "玛瑙 设施 S1A3",
+    "zh": "玛瑙设施 S1A3",
     "key": "Stanton1a_ASD_Delving_Facility_003"
   },
   "Stanton1a_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S1A4",
-    "zh": "玛瑙 设施 S1A4",
+    "zh": "玛瑙设施 S1A4",
     "key": "Stanton1a_ASD_Delving_Facility_004"
   },
   "Stanton1a_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S1A5",
-    "zh": "玛瑙 设施 S1A5",
+    "zh": "玛瑙设施 S1A5",
     "key": "Stanton1a_ASD_Delving_Facility_005"
   },
   "Stanton1a_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S1A6",
-    "zh": "玛瑙 设施 S1A6",
+    "zh": "玛瑙设施 S1A6",
     "key": "Stanton1a_ASD_Delving_Facility_006"
   },
   "Stanton1a_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S1A7",
-    "zh": "玛瑙 设施 S1A7",
+    "zh": "玛瑙设施 S1A7",
     "key": "Stanton1a_ASD_Delving_Facility_007"
   },
   "Stanton1a_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S1A8",
-    "zh": "玛瑙 设施 S1A8",
+    "zh": "玛瑙设施 S1A8",
     "key": "Stanton1a_ASD_Delving_Facility_008"
   },
   "Stanton1a_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S1A9",
-    "zh": "玛瑙 设施 S1A9",
+    "zh": "玛瑙设施 S1A9",
     "key": "Stanton1a_ASD_Delving_Facility_009"
   },
   "Stanton1a_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S1A10",
-    "zh": "玛瑙 设施 S1A10",
+    "zh": "玛瑙设施 S1A10",
     "key": "Stanton1a_ASD_Delving_Facility_010"
   },
   "Stanton1b": {
@@ -1141,52 +1141,52 @@
   },
   "Stanton1b_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S1B1",
-    "zh": "玛瑙 设施 S1B1",
+    "zh": "玛瑙设施 S1B1",
     "key": "Stanton1b_ASD_Delving_Facility_001"
   },
   "Stanton1b_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S1B2",
-    "zh": "玛瑙 设施 S1B2",
+    "zh": "玛瑙设施 S1B2",
     "key": "Stanton1b_ASD_Delving_Facility_002"
   },
   "Stanton1b_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S1B3",
-    "zh": "玛瑙 设施 S1B3",
+    "zh": "玛瑙设施 S1B3",
     "key": "Stanton1b_ASD_Delving_Facility_003"
   },
   "Stanton1b_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S1B4",
-    "zh": "玛瑙 设施 S1B4",
+    "zh": "玛瑙设施 S1B4",
     "key": "Stanton1b_ASD_Delving_Facility_004"
   },
   "Stanton1b_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S1B5",
-    "zh": "玛瑙 设施 S1B5",
+    "zh": "玛瑙设施 S1B5",
     "key": "Stanton1b_ASD_Delving_Facility_005"
   },
   "Stanton1b_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S1B6",
-    "zh": "玛瑙 设施 S1B6",
+    "zh": "玛瑙设施 S1B6",
     "key": "Stanton1b_ASD_Delving_Facility_006"
   },
   "Stanton1b_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S1B7",
-    "zh": "玛瑙 设施 S1B7",
+    "zh": "玛瑙设施 S1B7",
     "key": "Stanton1b_ASD_Delving_Facility_007"
   },
   "Stanton1b_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S1B8",
-    "zh": "玛瑙 设施 S1B8",
+    "zh": "玛瑙设施 S1B8",
     "key": "Stanton1b_ASD_Delving_Facility_008"
   },
   "Stanton1b_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S1B9",
-    "zh": "玛瑙 设施 S1B9",
+    "zh": "玛瑙设施 S1B9",
     "key": "Stanton1b_ASD_Delving_Facility_009"
   },
   "Stanton1b_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S1B10",
-    "zh": "玛瑙 设施 S1B10",
+    "zh": "玛瑙设施 S1B10",
     "key": "Stanton1b_ASD_Delving_Facility_010"
   },
   "Stanton1c": {
@@ -1196,52 +1196,52 @@
   },
   "Stanton1c_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S1C1",
-    "zh": "玛瑙 设施 S1C1",
+    "zh": "玛瑙设施 S1C1",
     "key": "Stanton1c_ASD_Delving_Facility_001"
   },
   "Stanton1c_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S1C2",
-    "zh": "玛瑙 设施 S1C2",
+    "zh": "玛瑙设施 S1C2",
     "key": "Stanton1c_ASD_Delving_Facility_002"
   },
   "Stanton1c_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S1C3",
-    "zh": "玛瑙 设施 S1C3",
+    "zh": "玛瑙设施 S1C3",
     "key": "Stanton1c_ASD_Delving_Facility_003"
   },
   "Stanton1c_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S1C4",
-    "zh": "玛瑙 设施 S1C4",
+    "zh": "玛瑙设施 S1C4",
     "key": "Stanton1c_ASD_Delving_Facility_004"
   },
   "Stanton1c_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S1C5",
-    "zh": "玛瑙 设施 S1C5",
+    "zh": "玛瑙设施 S1C5",
     "key": "Stanton1c_ASD_Delving_Facility_005"
   },
   "Stanton1c_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S1C6",
-    "zh": "玛瑙 设施 S1C6",
+    "zh": "玛瑙设施 S1C6",
     "key": "Stanton1c_ASD_Delving_Facility_006"
   },
   "Stanton1c_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S1C7",
-    "zh": "玛瑙 设施 S1C7",
+    "zh": "玛瑙设施 S1C7",
     "key": "Stanton1c_ASD_Delving_Facility_007"
   },
   "Stanton1c_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S1C8",
-    "zh": "玛瑙 设施 S1C8",
+    "zh": "玛瑙设施 S1C8",
     "key": "Stanton1c_ASD_Delving_Facility_008"
   },
   "Stanton1c_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S1C9",
-    "zh": "玛瑙 设施 S1C9",
+    "zh": "玛瑙设施 S1C9",
     "key": "Stanton1c_ASD_Delving_Facility_009"
   },
   "Stanton1c_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S1C10",
-    "zh": "玛瑙 设施 S1C10",
+    "zh": "玛瑙设施 S1C10",
     "key": "Stanton1c_ASD_Delving_Facility_010"
   },
   "Stanton1d": {
@@ -1251,52 +1251,52 @@
   },
   "Stanton1d_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S1D1",
-    "zh": "玛瑙 设施 S1D1",
+    "zh": "玛瑙设施 S1D1",
     "key": "Stanton1d_ASD_Delving_Facility_001"
   },
   "Stanton1d_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S1D2",
-    "zh": "玛瑙 设施 S1D2",
+    "zh": "玛瑙设施 S1D2",
     "key": "Stanton1d_ASD_Delving_Facility_002"
   },
   "Stanton1d_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S1D3",
-    "zh": "玛瑙 设施 S1D3",
+    "zh": "玛瑙设施 S1D3",
     "key": "Stanton1d_ASD_Delving_Facility_003"
   },
   "Stanton1d_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S1D4",
-    "zh": "玛瑙 设施 S1D4",
+    "zh": "玛瑙设施 S1D4",
     "key": "Stanton1d_ASD_Delving_Facility_004"
   },
   "Stanton1d_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S1D5",
-    "zh": "玛瑙 设施 S1D5",
+    "zh": "玛瑙设施 S1D5",
     "key": "Stanton1d_ASD_Delving_Facility_005"
   },
   "Stanton1d_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S1D6",
-    "zh": "玛瑙 设施 S1D6",
+    "zh": "玛瑙设施 S1D6",
     "key": "Stanton1d_ASD_Delving_Facility_006"
   },
   "Stanton1d_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S1D7",
-    "zh": "玛瑙 设施 S1D7",
+    "zh": "玛瑙设施 S1D7",
     "key": "Stanton1d_ASD_Delving_Facility_007"
   },
   "Stanton1d_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S1D8",
-    "zh": "玛瑙 设施 S1D8",
+    "zh": "玛瑙设施 S1D8",
     "key": "Stanton1d_ASD_Delving_Facility_008"
   },
   "Stanton1d_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S1D9",
-    "zh": "玛瑙 设施 S1D9",
+    "zh": "玛瑙设施 S1D9",
     "key": "Stanton1d_ASD_Delving_Facility_009"
   },
   "Stanton1d_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S1D10",
-    "zh": "玛瑙 设施 S1D10",
+    "zh": "玛瑙设施 S1D10",
     "key": "Stanton1d_ASD_Delving_Facility_010"
   },
   "Stanton2": {
@@ -1316,107 +1316,107 @@
   },
   "Stanton2a_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S2A1",
-    "zh": "玛瑙 设施 S2A1",
+    "zh": "玛瑙设施 S2A1",
     "key": "Stanton2a_ASD_Delving_Facility_001"
   },
   "Stanton2a_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S2A2",
-    "zh": "玛瑙 设施 S2A2",
+    "zh": "玛瑙设施 S2A2",
     "key": "Stanton2a_ASD_Delving_Facility_002"
   },
   "Stanton2a_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S2A3",
-    "zh": "玛瑙 设施 S2A3",
+    "zh": "玛瑙设施 S2A3",
     "key": "Stanton2a_ASD_Delving_Facility_003"
   },
   "Stanton2a_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S2A4",
-    "zh": "玛瑙 设施 S2A4",
+    "zh": "玛瑙设施 S2A4",
     "key": "Stanton2a_ASD_Delving_Facility_004"
   },
   "Stanton2a_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S2A5",
-    "zh": "玛瑙 设施 S2A5",
+    "zh": "玛瑙设施 S2A5",
     "key": "Stanton2a_ASD_Delving_Facility_005"
   },
   "Stanton2a_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S2A6",
-    "zh": "玛瑙 设施 S2A6",
+    "zh": "玛瑙设施 S2A6",
     "key": "Stanton2a_ASD_Delving_Facility_006"
   },
   "Stanton2a_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S2A7",
-    "zh": "玛瑙 设施 S2A7",
+    "zh": "玛瑙设施 S2A7",
     "key": "Stanton2a_ASD_Delving_Facility_007"
   },
   "Stanton2a_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S2A8",
-    "zh": "玛瑙 设施 S2A8",
+    "zh": "玛瑙设施 S2A8",
     "key": "Stanton2a_ASD_Delving_Facility_008"
   },
   "Stanton2a_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S2A9",
-    "zh": "玛瑙 设施 S2A9",
+    "zh": "玛瑙设施 S2A9",
     "key": "Stanton2a_ASD_Delving_Facility_009"
   },
   "Stanton2a_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S2A10",
-    "zh": "玛瑙 设施 S2A10",
+    "zh": "玛瑙设施 S2A10",
     "key": "Stanton2a_ASD_Delving_Facility_010"
   },
   "Stanton2b": {
     "en": "Daymar",
-    "zh": "代码尔",
+    "zh": "戴玛尔",
     "key": "Stanton2b"
   },
   "Stanton2b_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S2B1",
-    "zh": "玛瑙 设施 S2B1",
+    "zh": "玛瑙设施 S2B1",
     "key": "Stanton2b_ASD_Delving_Facility_001"
   },
   "Stanton2b_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S2B2",
-    "zh": "玛瑙 设施 S2B2",
+    "zh": "玛瑙设施 S2B2",
     "key": "Stanton2b_ASD_Delving_Facility_002"
   },
   "Stanton2b_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S2B3",
-    "zh": "玛瑙 设施 S2B3",
+    "zh": "玛瑙设施 S2B3",
     "key": "Stanton2b_ASD_Delving_Facility_003"
   },
   "Stanton2b_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S2B4",
-    "zh": "玛瑙 设施 S2B4",
+    "zh": "玛瑙设施 S2B4",
     "key": "Stanton2b_ASD_Delving_Facility_004"
   },
   "Stanton2b_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S2B5",
-    "zh": "玛瑙 设施 S2B5",
+    "zh": "玛瑙设施 S2B5",
     "key": "Stanton2b_ASD_Delving_Facility_005"
   },
   "Stanton2b_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S2B6",
-    "zh": "玛瑙 设施 S2B6",
+    "zh": "玛瑙设施 S2B6",
     "key": "Stanton2b_ASD_Delving_Facility_006"
   },
   "Stanton2b_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S2B7",
-    "zh": "玛瑙 设施 S2B7",
+    "zh": "玛瑙设施 S2B7",
     "key": "Stanton2b_ASD_Delving_Facility_007"
   },
   "Stanton2b_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S2B8",
-    "zh": "玛瑙 设施 S2B8",
+    "zh": "玛瑙设施 S2B8",
     "key": "Stanton2b_ASD_Delving_Facility_008"
   },
   "Stanton2b_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S2B9",
-    "zh": "玛瑙 设施 S2B9",
+    "zh": "玛瑙设施 S2B9",
     "key": "Stanton2b_ASD_Delving_Facility_009"
   },
   "Stanton2b_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S2B10",
-    "zh": "玛瑙 设施 S2B10",
+    "zh": "玛瑙设施 S2B10",
     "key": "Stanton2b_ASD_Delving_Facility_010"
   },
   "Stanton2c": {
@@ -1426,52 +1426,52 @@
   },
   "Stanton2c_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S2C1",
-    "zh": "玛瑙 设施 S2C1",
+    "zh": "玛瑙设施 S2C1",
     "key": "Stanton2c_ASD_Delving_Facility_001"
   },
   "Stanton2c_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S2C2",
-    "zh": "玛瑙 设施 S2C2",
+    "zh": "玛瑙设施 S2C2",
     "key": "Stanton2c_ASD_Delving_Facility_002"
   },
   "Stanton2c_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S2C3",
-    "zh": "玛瑙 设施 S2C3",
+    "zh": "玛瑙设施 S2C3",
     "key": "Stanton2c_ASD_Delving_Facility_003"
   },
   "Stanton2c_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S2C4",
-    "zh": "玛瑙 设施 S2C4",
+    "zh": "玛瑙设施 S2C4",
     "key": "Stanton2c_ASD_Delving_Facility_004"
   },
   "Stanton2c_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S2C5",
-    "zh": "玛瑙 设施 S2C5",
+    "zh": "玛瑙设施 S2C5",
     "key": "Stanton2c_ASD_Delving_Facility_005"
   },
   "Stanton2c_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S2C6",
-    "zh": "玛瑙 设施 S2C6",
+    "zh": "玛瑙设施 S2C6",
     "key": "Stanton2c_ASD_Delving_Facility_006"
   },
   "Stanton2c_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S2C7",
-    "zh": "玛瑙 设施 S2C7",
+    "zh": "玛瑙设施 S2C7",
     "key": "Stanton2c_ASD_Delving_Facility_007"
   },
   "Stanton2c_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S2C8",
-    "zh": "玛瑙 设施 S2C8",
+    "zh": "玛瑙设施 S2C8",
     "key": "Stanton2c_ASD_Delving_Facility_008"
   },
   "Stanton2c_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S2C9",
-    "zh": "玛瑙 设施 S2C9",
+    "zh": "玛瑙设施 S2C9",
     "key": "Stanton2c_ASD_Delving_Facility_009"
   },
   "Stanton2c_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S2C10",
-    "zh": "玛瑙 设施 S2C10",
+    "zh": "玛瑙设施 S2C10",
     "key": "Stanton2c_ASD_Delving_Facility_010"
   },
   "Stanton3": {
@@ -1491,52 +1491,52 @@
   },
   "Stanton3a_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S3A1",
-    "zh": "玛瑙 设施 S3A1",
+    "zh": "玛瑙设施 S3A1",
     "key": "Stanton3a_ASD_Delving_Facility_001"
   },
   "Stanton3a_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S3A2",
-    "zh": "玛瑙 设施 S3A2",
+    "zh": "玛瑙设施 S3A2",
     "key": "Stanton3a_ASD_Delving_Facility_002"
   },
   "Stanton3a_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S3A3",
-    "zh": "玛瑙 设施 S3A3",
+    "zh": "玛瑙设施 S3A3",
     "key": "Stanton3a_ASD_Delving_Facility_003"
   },
   "Stanton3a_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S3A4",
-    "zh": "玛瑙 设施 S3A4",
+    "zh": "玛瑙设施 S3A4",
     "key": "Stanton3a_ASD_Delving_Facility_004"
   },
   "Stanton3a_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S3A5",
-    "zh": "玛瑙 设施 S3A5",
+    "zh": "玛瑙设施 S3A5",
     "key": "Stanton3a_ASD_Delving_Facility_005"
   },
   "Stanton3a_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S3A6",
-    "zh": "玛瑙 设施 S3A6",
+    "zh": "玛瑙设施 S3A6",
     "key": "Stanton3a_ASD_Delving_Facility_006"
   },
   "Stanton3a_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S3A7",
-    "zh": "玛瑙 设施 S3A7",
+    "zh": "玛瑙设施 S3A7",
     "key": "Stanton3a_ASD_Delving_Facility_007"
   },
   "Stanton3a_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S3A8",
-    "zh": "玛瑙 设施 S3A8",
+    "zh": "玛瑙设施 S3A8",
     "key": "Stanton3a_ASD_Delving_Facility_008"
   },
   "Stanton3a_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S3A9",
-    "zh": "玛瑙 设施 S3A9",
+    "zh": "玛瑙设施 S3A9",
     "key": "Stanton3a_ASD_Delving_Facility_009"
   },
   "Stanton3a_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S3A10",
-    "zh": "玛瑙 设施 S3A10",
+    "zh": "玛瑙设施 S3A10",
     "key": "Stanton3a_ASD_Delving_Facility_010"
   },
   "Stanton3b": {
@@ -1546,52 +1546,52 @@
   },
   "Stanton3b_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S3B1",
-    "zh": "玛瑙 设施 S3B1",
+    "zh": "玛瑙设施 S3B1",
     "key": "Stanton3b_ASD_Delving_Facility_001"
   },
   "Stanton3b_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S3B2",
-    "zh": "玛瑙 设施 S3B2",
+    "zh": "玛瑙设施 S3B2",
     "key": "Stanton3b_ASD_Delving_Facility_002"
   },
   "Stanton3b_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S3B3",
-    "zh": "玛瑙 设施 S3B3",
+    "zh": "玛瑙设施 S3B3",
     "key": "Stanton3b_ASD_Delving_Facility_003"
   },
   "Stanton3b_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S3B4",
-    "zh": "玛瑙 设施 S3B4",
+    "zh": "玛瑙设施 S3B4",
     "key": "Stanton3b_ASD_Delving_Facility_004"
   },
   "Stanton3b_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S3B5",
-    "zh": "玛瑙 设施 S3B5",
+    "zh": "玛瑙设施 S3B5",
     "key": "Stanton3b_ASD_Delving_Facility_005"
   },
   "Stanton3b_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S3B6",
-    "zh": "玛瑙 设施 S3B6",
+    "zh": "玛瑙设施 S3B6",
     "key": "Stanton3b_ASD_Delving_Facility_006"
   },
   "Stanton3b_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S3B7",
-    "zh": "玛瑙 设施 S3B7",
+    "zh": "玛瑙设施 S3B7",
     "key": "Stanton3b_ASD_Delving_Facility_007"
   },
   "Stanton3b_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S3B8",
-    "zh": "玛瑙 设施 S3B8",
+    "zh": "玛瑙设施 S3B8",
     "key": "Stanton3b_ASD_Delving_Facility_008"
   },
   "Stanton3b_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S3B9",
-    "zh": "玛瑙 设施 S3B9",
+    "zh": "玛瑙设施 S3B9",
     "key": "Stanton3b_ASD_Delving_Facility_009"
   },
   "Stanton3b_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S3B10",
-    "zh": "玛瑙 设施 S3B10",
+    "zh": "玛瑙设施 S3B10",
     "key": "Stanton3b_ASD_Delving_Facility_010"
   },
   "Stanton4": {
@@ -1611,52 +1611,52 @@
   },
   "Stanton4a_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S4A1",
-    "zh": "玛瑙 设施 S4A1",
+    "zh": "玛瑙设施 S4A1",
     "key": "Stanton4a_ASD_Delving_Facility_001"
   },
   "Stanton4a_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S4A2",
-    "zh": "玛瑙 设施 S4A2",
+    "zh": "玛瑙设施 S4A2",
     "key": "Stanton4a_ASD_Delving_Facility_002"
   },
   "Stanton4a_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S4A3",
-    "zh": "玛瑙 设施 S4A3",
+    "zh": "玛瑙设施 S4A3",
     "key": "Stanton4a_ASD_Delving_Facility_003"
   },
   "Stanton4a_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S4A4",
-    "zh": "玛瑙 设施 S4A4",
+    "zh": "玛瑙设施 S4A4",
     "key": "Stanton4a_ASD_Delving_Facility_004"
   },
   "Stanton4a_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S4A5",
-    "zh": "玛瑙 设施 S4A5",
+    "zh": "玛瑙设施 S4A5",
     "key": "Stanton4a_ASD_Delving_Facility_005"
   },
   "Stanton4a_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S4A6",
-    "zh": "玛瑙 设施 S4A6",
+    "zh": "玛瑙设施 S4A6",
     "key": "Stanton4a_ASD_Delving_Facility_006"
   },
   "Stanton4a_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S4A7",
-    "zh": "玛瑙 设施 S4A7",
+    "zh": "玛瑙设施 S4A7",
     "key": "Stanton4a_ASD_Delving_Facility_007"
   },
   "Stanton4a_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S4A8",
-    "zh": "玛瑙 设施 S4A8",
+    "zh": "玛瑙设施 S4A8",
     "key": "Stanton4a_ASD_Delving_Facility_008"
   },
   "Stanton4a_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S4A9",
-    "zh": "玛瑙 设施 S4A9",
+    "zh": "玛瑙设施 S4A9",
     "key": "Stanton4a_ASD_Delving_Facility_009"
   },
   "Stanton4a_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S4A10",
-    "zh": "玛瑙 设施 S4A10",
+    "zh": "玛瑙设施 S4A10",
     "key": "Stanton4a_ASD_Delving_Facility_010"
   },
   "Stanton4b": {
@@ -1666,52 +1666,52 @@
   },
   "Stanton4b_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S4B1",
-    "zh": "玛瑙 设施 S4B1",
+    "zh": "玛瑙设施 S4B1",
     "key": "Stanton4b_ASD_Delving_Facility_001"
   },
   "Stanton4b_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S4B2",
-    "zh": "玛瑙 设施 S4B2",
+    "zh": "玛瑙设施 S4B2",
     "key": "Stanton4b_ASD_Delving_Facility_002"
   },
   "Stanton4b_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S4B3",
-    "zh": "玛瑙 设施 S4B3",
+    "zh": "玛瑙设施 S4B3",
     "key": "Stanton4b_ASD_Delving_Facility_003"
   },
   "Stanton4b_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S4B4",
-    "zh": "玛瑙 设施 S4B4",
+    "zh": "玛瑙设施 S4B4",
     "key": "Stanton4b_ASD_Delving_Facility_004"
   },
   "Stanton4b_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S4B5",
-    "zh": "玛瑙 设施 S4B5",
+    "zh": "玛瑙设施 S4B5",
     "key": "Stanton4b_ASD_Delving_Facility_005"
   },
   "Stanton4b_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S4B6",
-    "zh": "玛瑙 设施 S4B6",
+    "zh": "玛瑙设施 S4B6",
     "key": "Stanton4b_ASD_Delving_Facility_006"
   },
   "Stanton4b_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S4B7",
-    "zh": "玛瑙 设施 S4B7",
+    "zh": "玛瑙设施 S4B7",
     "key": "Stanton4b_ASD_Delving_Facility_007"
   },
   "Stanton4b_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S4B8",
-    "zh": "玛瑙 设施 S4B8",
+    "zh": "玛瑙设施 S4B8",
     "key": "Stanton4b_ASD_Delving_Facility_008"
   },
   "Stanton4b_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S4B9",
-    "zh": "玛瑙 设施 S4B9",
+    "zh": "玛瑙设施 S4B9",
     "key": "Stanton4b_ASD_Delving_Facility_009"
   },
   "Stanton4b_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S4B10",
-    "zh": "玛瑙 设施 S4B10",
+    "zh": "玛瑙设施 S4B10",
     "key": "Stanton4b_ASD_Delving_Facility_010"
   },
   "Stanton4c": {
@@ -1721,52 +1721,52 @@
   },
   "Stanton4c_ASD_Delve_Facility_001": {
     "en": "Onyx Facility S4C1",
-    "zh": "玛瑙 设施 S4C1",
+    "zh": "玛瑙设施 S4C1",
     "key": "Stanton4c_ASD_Delving_Facility_001"
   },
   "Stanton4c_ASD_Delve_Facility_002": {
     "en": "Onyx Facility S4C2",
-    "zh": "玛瑙 设施 S4C2",
+    "zh": "玛瑙设施 S4C2",
     "key": "Stanton4c_ASD_Delving_Facility_002"
   },
   "Stanton4c_ASD_Delve_Facility_003": {
     "en": "Onyx Facility S4C3",
-    "zh": "玛瑙 设施 S4C3",
+    "zh": "玛瑙设施 S4C3",
     "key": "Stanton4c_ASD_Delving_Facility_003"
   },
   "Stanton4c_ASD_Delve_Facility_004": {
     "en": "Onyx Facility S4C4",
-    "zh": "玛瑙 设施 S4C4",
+    "zh": "玛瑙设施 S4C4",
     "key": "Stanton4c_ASD_Delving_Facility_004"
   },
   "Stanton4c_ASD_Delve_Facility_005": {
     "en": "Onyx Facility S4C5",
-    "zh": "玛瑙 设施 S4C5",
+    "zh": "玛瑙设施 S4C5",
     "key": "Stanton4c_ASD_Delving_Facility_005"
   },
   "Stanton4c_ASD_Delve_Facility_006": {
     "en": "Onyx Facility S4C6",
-    "zh": "玛瑙 设施 S4C6",
+    "zh": "玛瑙设施 S4C6",
     "key": "Stanton4c_ASD_Delving_Facility_006"
   },
   "Stanton4c_ASD_Delve_Facility_007": {
     "en": "Onyx Facility S4C7",
-    "zh": "玛瑙 设施 S4C7",
+    "zh": "玛瑙设施 S4C7",
     "key": "Stanton4c_ASD_Delving_Facility_007"
   },
   "Stanton4c_ASD_Delve_Facility_008": {
     "en": "Onyx Facility S4C8",
-    "zh": "玛瑙 设施 S4C8",
+    "zh": "玛瑙设施 S4C8",
     "key": "Stanton4c_ASD_Delving_Facility_008"
   },
   "Stanton4c_ASD_Delve_Facility_009": {
     "en": "Onyx Facility S4C9",
-    "zh": "玛瑙 设施 S4C9",
+    "zh": "玛瑙设施 S4C9",
     "key": "Stanton4c_ASD_Delving_Facility_009"
   },
   "Stanton4c_ASD_Delve_Facility_010": {
     "en": "Onyx Facility S4C10",
-    "zh": "玛瑙 设施 S4C10",
+    "zh": "玛瑙设施 S4C10",
     "key": "Stanton4c_ASD_Delving_Facility_010"
   },
   "StantonSolarSystem": {

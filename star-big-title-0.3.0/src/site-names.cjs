@@ -19,14 +19,14 @@ function canonical(value){
 const avoid=/[<>{}\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]|(?:^|[\s(])(?:maybe|missing|closed|formerly|removed|outdated|old(?: location)?|NA)\)|\(maybe\b|^Rastar[- ]?Location|Hidden Tent under|^Adair's Retreal$|^Test Facility/i
 const current=name=>typeof name==='string'&&name.length>1&&name.length<=90&&!avoid.test(name)
 const exact={
- 'Nyx1 Commemorative Plaque Memorial':'尼克斯一号纪念碑','August Dunlow Spaceport':'奥古斯特·邓洛太空港',
- 'Orison - Admin Center Platform':'奥里森行政中心平台','Solanki Platform':'索兰基平台','Hartmoore Platform':'哈特摩平台',
- 'Brushwood Platform':'布鲁什伍德平台','Admin Platform':'行政平台','Administration Platform':'行政平台',
- 'Grim HEX':'格里姆黑克斯','Area18':'十八区','Seraphim Station':'赤天使空间站','Levski':'列夫斯基',
+ 'Nyx1 Commemorative Plaque Memorial':'尼克斯一号纪念碑','August Dunlow Spaceport':'奥古斯特·顿洛空港',
+ 'Orison - Admin Center Platform':'奥里森行政中心平台','Solanki Platform':'索兰奇平台','Hartmoore Platform':'哈特莫尔平台',
+ 'Brushwood Platform':'布拉什伍德平台','Admin Platform':'行政平台','Administration Platform':'行政平台',
+ 'Grim HEX':'六角湾','Area18':'十八区','Seraphim Station':'炽天使空间站','Levski':'列夫斯基',
  'Stanton Gateway':'斯坦顿星门空间站','Nyx Gateway':'尼克斯星门空间站','Terra Gateway':'泰拉星门空间站',
  'Pyro Gateway':'派罗星门空间站','Magnus Gateway':'马格努斯星门空间站','Castra Gateway':'卡斯特拉星门空间站',
  'Dudley & Daughters':'达德利父女空间站','Checkmate':'死局空间站','Ruin Station':'废墟空间站','Orbituary':'轨道讣闻站',
- 'QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Daymar':'代码尔','Delamar':'德拉马','Onyx Facility':'玛瑙设施',
+ 'QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Daymar':'戴玛尔','Delamar':'德拉玛','Onyx Facility':'玛瑙设施',
  'XGR - Snake Pit':'XGR 蛇坑','Caplan Circuit':'卡普兰赛道','Prospect Point':'展望角',
  'CP Betty DR2026':'贝蒂检查点 DR2026','Hospice':'临终关怀院','Wailing Rock':'哀嚎岩',
  'Whistlers Crypt':'吹哨人墓穴','Yadar Valley':'雅达尔谷','Echo Isle':'回声岛','Lorville Outskirts':'洛维尔郊区',

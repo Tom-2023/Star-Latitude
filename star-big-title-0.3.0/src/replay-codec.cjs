@@ -74,11 +74,18 @@ function build(panelSrc){
  const names=new Map()
  const add=t=>{if(typeof t==='string'&&t.length>0&&t.length<=120)names.set(t.toLowerCase(),t)}
  const {names:stations,overrides}=require('./data/sites-5.json')
- for(const row of Object.values(require('./data/locations.json'))){add(row.en);add(row.zh)}
+ for(const row of Object.values(require('./data/locations.json'))){
+  add(row.en);add(row.zh)
+  if(row.zh?.startsWith('玛瑙设施 '))names.set(row.zh.replace('玛瑙设施 ','玛瑙 设施 '),row.zh)
+ }
  for(const pair of Object.values(require(path.join(panelSrc,'telemetry/chart-index.cjs')).names))for(const name of pair)add(name)
  for(const row of stations){add(row[0]);add(row[1]);add(row[3])}
  for(const label of Object.values(overrides))add(label)
  for(const n of ['Stanton','Nyx','Pyro','Orison','Crusader','ArcCorp','microTech','Hurston','Arial','Delamar','Area18','Grim HEX','Levski','Seraphim Station','New Babbage','QV Extraction Station'])add(n)
+ // Normalize historical display strings only to labels from the bundled catalog.
+ for(const [old,id] of [['代码尔','Stanton2b'],['赤天使空间站','RR_CRU_LEO'],['格里姆黑克斯','GrimHEX']]){
+  if(overrides[id])names.set(old,overrides[id])
+ }
  const site=v=>typeof v==='string'&&v.length<=120?names.get(v.toLowerCase()):undefined
  let previous,identity
  function ship(o){

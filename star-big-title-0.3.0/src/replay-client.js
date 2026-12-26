@@ -9,7 +9,7 @@
  if(mobile)window.mobileMode={demo:false}
  // Replays hold state only. A new live install can enable all sound by
  // default, but the read-only viewer has no media host or live preferences.
- const quietAudio={audioEnabled:false,briefingVoice:false,tourVoice:false,phoneSound:false}
+ const quietAudio={audioEnabled:false,briefingVoice:false,tourVoice:false,phoneSound:false,pilotTour:false,captainTour:false}
  window.latitudePrefs={...quietAudio,phonePage:'auto',desktopPage:'auto',boot:0,language:'zh',greeting:{mode:'off'}}
  const channels={control:[],telemetry:[],status:[],hardware:[],prefs:[]}
  const listen=k=>fn=>{channels[k].push(fn);return()=>{const at=channels[k].indexOf(fn);if(at!==-1)channels[k].splice(at,1)}}

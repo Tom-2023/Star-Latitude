@@ -116,12 +116,12 @@ const DeckSurface=(()=>{
     d.doors+=door(560,188,false,24)+door(560,310,false,24)+door(756,188,false,24)+door(756,310,false,24)+door(831,310,false,19)+door(831,188,false,19);
     d.summary=['从机库面向舰艏，左侧是医疗整备室，右侧是卫生间。点病房查看再生范围。','From the hangar, prep is on your left and the lavatory on your right. Tap a ward for range.'];
     const critical=['独立 T1 医疗室，靠近机库。','Private T1 room next to the hangar.'];
-    d.info={...d.info,prep:['医疗整备室在左舷，医疗补给货格 4 SCU。','Port-side medical prep with a 4 SCU supply grid.'],wc:['医疗整备室对面，靠近机库。','Across from prep, next to the hangar.'],t1P:critical,t1S:critical,wardS:['右舷三床病房。床位等级请核对床端终端。','Three beds to starboard. Check the terminal for the tier.'],wardP:['左舷三床病房。可根据床端终端校准左右病房。','Three beds to port. Match the tier to the in-game terminal.'],lifeLift:['医疗升降台可进出医疗大熊。使用前请确认舱外环境。','An Ursa Medivac fits the central lift. Check the exterior before lowering it.'],prep:['面向舰艏，在左舷。此处与机库两侧的整备室分开。','On the port side. This is separate from the two hangar ready rooms.']};
+    d.info={...d.info,wc:['医疗整备室对面，靠近机库。','Across from prep, next to the hangar.'],t1P:critical,t1S:critical,wardS:['右舷三床病房。请在床端界面核对床位等级。','Three beds to starboard. Check the terminal for the tier.'],wardP:['左舷三床病房。可按床端界面校准左右病房的床位等级。','Three beds to port. Match the tier to the in-game terminal.'],lifeLift:['医疗升降台可搭载大熊座医疗车。使用前请确认舱外环境。','An Ursa Medivac fits the central lift. Check the exterior before lowering it.'],prep:['左舷医疗整备室设有 4 SCU 补给货格，与机库两侧的整备室分开。','Port-side medical prep has a 4 SCU supply grid, separate from the two hangar ready rooms.']};
    }else if(cargo){
     d.tags.loadlift='stores exits';
     d.add('loadlift',square(564,173,248,152,12),688,245,'中央货梯','LIFT · 144 SCU','lift','exit');
-    d.add('hold',square(547,111,283,49),688,137,'货仓','256 SCU','cargo','bay');
-    d.add('holdA',square(547,338,283,49),688,364,'货仓','256 SCU','cargo','bay');
+    d.add('hold',square(547,111,283,49),688,137,'货舱','256 SCU','cargo','bay');
+    d.add('holdA',square(547,338,283,49),688,364,'货舱','256 SCU','cargo','bay');
     d.furniture+=many(6,j=>pallet(572+j*39,181,36,21)+pallet(572+j*39,296,36,21))+
      many(2,j=>many(2,l=>pallet(554+j*196+l*35,116,32,39)+pallet(554+j*196+l*35,343,32,39)));
     d.info={...d.info,hold:['右舷固定货格 256 SCU。','Starboard grid · 256 SCU.'],holdA:['左舷固定货格 256 SCU。','Port grid · 256 SCU.'],
@@ -206,7 +206,7 @@ const DeckSurface=(()=>{
     commandSeat:['舰长位在前排三席后方，位于中线。','Command seat behind the pilot, on centreline.'],
     window:['门厅右舷观察窗，向后接主廊。','Starboard observation window at the foyer.'],
     corridor:['主廊沿右舷通过娱乐室，后接船员舱的横廊。','Starboard passage past recreation to the crew cross-passage.'],
-    aft:['后廊从船长室外分向机库两侧的梯道。','Aft passage to the port and starboard hangar ladders.'],
+    aft:['后廊从舰长室外分向机库两侧的梯道。','Aft passage to the port and starboard hangar ladders.'],
     recreation:['餐桌与娱乐设施位于同一舱室，从右舷主廊进入。','Recreation and dining share one room off the starboard hall.'],
     crew:['三间靠近娱乐室，另两间在横廊后侧。','Three cabins beside recreation, two aft of the cross-passage.'],
     captainWC:['舰长室靠后廊端的小卫浴。','Smaller private head at the aft end of the captain’s cabin.'],
@@ -216,8 +216,8 @@ const DeckSurface=(()=>{
     ladderP:['左舷梯通往下层机库整备室。','Port ladder to the hangar ready room.']};
   }
   d.hints={...d.hints,wash:['船员舱各设一处独立卫浴，舰长室另有一间较小的卫浴。','Five crew heads and a smaller head in the captain’s cabin.'],stores:med?['医疗补给货格 4 SCU，机库货格合计 64 SCU。','4 SCU medical supplies and 64 SCU in the hangar.']:cargo?d.summary:['机库两侧各 32 SCU。','32 SCU each side of the hangar.'],
-    bunks:['各船员独立舱位及船长室。','Individual crew cabins and captain’s quarters.']};
-  d.info={...d.info,control:low?['舰艏设左右舷遥控炮塔的操作席。','Remote turret stations for port and starboard.']:['舰桥炮控席与下层炮控席分开。','Bridge station, separate from the lower stations.'],readyS:['右舷整备室，有机库门控制。','Starboard ready room with hangar controls.'],readyP:['左舷整备室，有机库门控制。','Port ready room with hangar controls.'],outer:['出舱电梯与医疗升降台为两套设备。','The crew lift is separate from the module lift.'],dock:['上层左舷对接气闸。','Upper deck, port airlock and docking collar.'],grid:['尾部机库的独立货格为 64 SCU。','The hangar has a separate 64 SCU cargo grid.']};
+    bunks:['各船员独立舱位及舰长室。','Individual crew cabins and captain’s quarters.']};
+  d.info={...d.info,control:low?['舰艏设左右舷遥控炮塔的操作席。','Remote turret stations for port and starboard.']:['舰桥炮控席与下层炮控席分开。','Bridge station, separate from the lower stations.'],readyS:['右舷整备室，有机库门控制。','Starboard ready room with hangar controls.'],readyP:['左舷整备室，有机库门控制。','Port ready room with hangar controls.'],outer:med?['出舱电梯与医疗升降台为两套设备。','The crew lift is separate from the medical lift.']:cargo?['出舱电梯与中央货梯为两套设备。','The crew lift is separate from the central cargo lift.']:['出舱电梯位于工程舱后方。','The crew lift is aft of engineering.'],dock:['上层左舷对接气闸。','Upper deck, port airlock and docking collar.'],grid:['尾部机库的独立货格为 64 SCU。','The hangar has a separate 64 SCU cargo grid.']};
   return d
  }
  const options={};

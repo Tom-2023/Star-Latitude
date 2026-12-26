@@ -429,7 +429,7 @@ const FireControl=(()=>{
    put(total,activeCount?count+' / '+activeCount:'—');
    put(readyLabel,lang('组内就绪','GROUP READY'));
    defense.replaceChildren();
-   for(const [kind,cn]of [['DECOY','干扰弹'],['NOISE','造声场']]){
+   for(const [kind,cn]of [['DECOY','热诱弹'],['NOISE','噪声场']]){
     const cells=(group?.countermeasures||[]).filter(d=>d.type===kind&&Number.isFinite(d.amount)&&d.amount>=0);
     if(!cells.length)continue;
     const badge=deck('span','',defense);deck('small','',badge,lang(cn,kind)+'  ');deck('b','',badge,String(cells.reduce((n,d)=>n+d.amount,0)))

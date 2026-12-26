@@ -4,6 +4,16 @@ const test=require('node:test'),assert=require('node:assert/strict')
 const data=require('../app/src/renderer/v5/station-guide.js')
 const {nets,resolve,route,locate}=require('../app/src/renderer/v5/ground-data.js')
 const {starMap}=require('../app/src/telemetry/star-map.cjs')
+test('stations: old Daymar spelling and stable id resolve to the same moon',()=>{
+ const system={id:'StantonSolarSystem'}
+ const here=starMap([system,{id:'Stanton2b'}])
+ assert.equal(here.place,'Daymar')
+ assert.equal(here.level,'moon')
+ assert.equal(here.zh,'戴玛尔')
+ for(const display_name of ['戴玛尔','代码尔','Daymar','Stanton2b']){
+  assert.deepEqual(starMap([system,{display_name}]),here)
+ }
+})
 test('stations: every authored service is reachable, in both directions',()=>{
  assert.ok(data.records.length>=48)
  for(const row of data.records){

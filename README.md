@@ -4,9 +4,9 @@
 
 **[▶ 星纬 0.5.0 宣传片 · 3 分 23 秒](https://www.bilibili.com/video/BV1AjS7zFEst/)**　·　[41 个分 P 目录](docs/pilot-05-video.md)　·　[尼克斯一](https://www.bilibili.com/video/BV1AjS7zFEst/?p=2)　·　[围攻奥里森](https://www.bilibili.com/video/BV1AjS7zFEst/?p=3)
 
-**Pilot 05 · 0.5.0 测试版 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
+**Pilot 05 · 0.5.1 文字紧急热修 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
 
-> **0.5.0 测试版已发布。** [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.0)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.0)。安卓建议同时更新到 0.2.1-beta.12。[查看 0.5.0 说明](docs/0.5.0-beta.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
+> **0.5.1 文字紧急热修**　修正「戴玛尔」等地名和简报错字，底栏可点群号复制。已装安卓 0.2.1-beta.12 的朋友只需更新电脑端。 [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.1)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.1)　·　[热修说明](docs/0.5.1-hotfix.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
 
 > **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
@@ -48,7 +48,7 @@
 
 **已在用 0.4.5 至 0.4.11**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
 
-**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。0.5.0 建议搭配安卓 0.2.1-beta.12。
+**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。0.5.1 建议搭配安卓 0.2.1-beta.12。
 
 首次使用请校验文件并完整解压，在新目录双击 `Star Latitude.exe`。04b 需要一次手动安装，请先从托盘退出旧版，保留原目录。
 
@@ -82,7 +82,7 @@
 | :--: | :--: |
 | [![三维星图](docs/showcase/pilot-05/map.webp)](docs/showcase/pilot-05/map.webp) | [![十八区](docs/showcase/pilot-05/area18.webp)](docs/showcase/pilot-05/area18.webp) |
 | **伊森 · 语音操控与回执** | **妙联宝与 Stream Deck · 自定义按键** |
-| [![语音](docs/showcase/pilot-05/eason.webp)](docs/showcase/pilot-05/eason.webp) | [![导台](docs/showcase/pilot-05/keypads.webp)](docs/showcase/pilot-05/keypads.webp) |
+| [![语音](docs/showcase/pilot-05/eason.webp)](docs/showcase/pilot-05/eason.webp) | [![控制台](docs/showcase/pilot-05/keypads.webp)](docs/showcase/pilot-05/keypads.webp) |
 | **铁甲 · 逐层看舱室** | **仪表记录 · 双屏同步回放** |
 | [![铁甲](docs/showcase/pilot-05/tour.webp)](docs/showcase/pilot-05/tour.webp) | [![仪表回放](docs/showcase/pilot-05/replay.webp)](docs/showcase/pilot-05/replay.webp) |
 
@@ -108,7 +108,7 @@
 
 ### 巡航与战斗
 
-同一组速度、高度与航向，换艘船看看布局怎么变。导弹来袭时，手机可以直接操作干扰弹和造声场。实机操作需要授权和游戏接口支持。
+同一组速度、高度与航向，换艘船看看布局怎么变。导弹来袭时，手机可以直接操作热诱弹和噪声场。实机操作需要授权和游戏接口支持。
 
 | 北极星 · 巡航 | 海盗船 · 巡航 |
 | :---: | :---: |
@@ -154,7 +154,7 @@
 
 ### 四种抵达标题
 
-同在赤天使空间站，看四种排版。A 款保留了 [GrakePCH 的原版设计](https://www.bilibili.com/video/BV1mjU7zNEGy/)。地点大字可以关闭，四套提示音也能分别开关。
+同在炽天使空间站，看四种排版。A 款保留了 [GrakePCH 的原版设计](https://www.bilibili.com/video/BV1mjU7zNEGy/)。地点大字可以关闭，四套提示音也能分别开关。
 
 | A · 原版 | B · 地点大字 |
 | :---: | :---: |
@@ -250,7 +250,7 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. These notes describe 0.5.0. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.4.11, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.12 with 0.5.0 or a browser on Android and iOS. The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.5.1 fixes Chinese labels for Daymar and other locations, briefing subtitles and tour playback during replays. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.5.0, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.12 with 0.5.1 or a browser on Android and iOS. The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
 The 27 supported ships have separate pilot and captain tours on the secondary display. Pilot tours are on by default and captain tours are opt-in. Siege of Orison, Onyx (17 contract and 3 overview tracks), Hathor and QV include English narration and bilingual captions. By default a briefing can start on foot or in flight 45 to 60 seconds after the app first sees the matching tracked contract. If a warning, quantum travel or another conflict lasts through that window, open the briefing manually. Mission playback on phones is opt-in.
 

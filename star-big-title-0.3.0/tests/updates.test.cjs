@@ -194,14 +194,21 @@ test('unread markers survive an upgrade until the specific topic changes',t=>{
  const dir=temp(t),f=path.join(dir,'updates.json')
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.11':['guide','updates','armory','foot','chart','geodb','unknown','clocks','title']}}))
  const a=stateStore(dir)
- // 0.5.0 refreshes the chart, armory and geographical index. Foot, clocks and titles did not change.
- assert.deepEqual([...a.read],['foot','clocks','title']);assert.ok(!a.read.has('chart'))
+ // 0.5.0 refreshed charts and armory. 0.5.1 also corrected arrival titles.
+ assert.deepEqual([...a.read],['foot','clocks']);assert.ok(!a.read.has('chart'))
+ assert.ok(!a.read.has('title'))
  assert.ok(!a.read.has('armory'));assert.ok(!a.read.has('geodb'))
  assert.equal(a.seen('fly'),true)
  const again=stateStore(dir)
  assert.ok(again.read.has('fly'));assert.ok(!again.read.has('geodb'));assert.ok(!again.read.has('chart'));assert.ok(again.read.has('foot'));assert.ok(!again.read.has('armory'))
  assert.ok(!again.read.has('updates'));assert.ok(again.seen('updates'))
  assert.ok(stateStore(dir).read.has('updates'))
+ // Upgrading one version keeps topics already read in 0.5.0, except those updated by the hotfix.
+ fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.5.0':['updates','title','interiors','feedback','geodb','audio','chart','armory','foot','clocks']}}))
+ const hotfix=stateStore(dir)
+ assert.deepEqual([...hotfix.read],['chart','armory','foot','clocks'])
+ assert.ok(hotfix.seen('title'))
+ assert.ok(stateStore(dir).read.has('title'))
  // Crossing intervening releases resets foot, last changed in 0.4.6.
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['foot','geodb','chart']}}))
  assert.deepEqual([...stateStore(dir).read],[])

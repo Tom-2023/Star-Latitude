@@ -79,7 +79,16 @@ const verify=(key,got)=>{
   const spoken=await page.evaluate(()=>SLOnyx.spoken())
   assert.deepEqual(Object.keys(spoken),Object.keys(ref.lines))
   for(const [id,[duration,...copy]] of Object.entries(spoken)){
-   assert.deepEqual(copy,ref.lines[id].slice(1))
+   // Keep the approved recording script intact. Only these two on-screen Chinese strings differ.
+   const expected=ref.lines[id].slice(1)
+   if(id==='R6'){
+    assert.equal(expected[0],'九层中庭有部直梯  坐回一层才能进 站点 B')
+    expected[0]='九层中庭有部直梯  坐回一层才能进站点 B'
+   }else if(id==='O2'){
+    assert.equal(expected[0],'走对了楼翼  你能省下半趟路')
+    expected[0]='走对了翼楼  你能省下半趟路'
+   }
+   assert.deepEqual(copy,expected,id)
    assert.equal(duration,bank.lines[id].slot)
    assert.ok(duration>=2&&duration<=10,id+' unreasonable speaking time')
   }

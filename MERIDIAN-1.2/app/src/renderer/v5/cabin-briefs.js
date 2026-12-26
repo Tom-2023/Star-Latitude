@@ -40,7 +40,7 @@ const SLCabinBriefs=(()=>{
    ['dock',460,190,96,37],['jump',257,132,150,78],['arms',393,132,107,75],['wc',478,115],['lift',633,150],['lift',832,-139]]],
   ['飞行层/Flight deck',[['upperPad',164,0,209,126],['upperPad',436,0,257,158],['upperPad',725,0,254,158],
    ['ready',466,152,224,80],['bridge',291,-147,157,88],['hab',443,-147,125,85],['turret',549,-151,56,56],['lift',633,150],['lift',832,-139]]]
- ],['D02 左舷对接，右舷货仓。前后坡道连通车辆舱。D03 左舷待命，右舷舰桥与炮塔。','D02 has port docking, starboard freight and two vehicle ramps. D03 has port ready room and starboard command.'],1);
+ ],['D02 左舷对接，右舷货舱。前后坡道连通车辆舱。D03 左舷待命，右舷舰桥与炮塔。','D02 has port docking, starboard freight and two vehicle ramps. D03 has port ready room and starboard command.'],1);
  // Tilted artificial gravity. The flight axis and the landed vertical axis differ.
  A('hyun','shield','Hyun',[
   ['气闸层/Airlock',[['ramp',888,0,127,83],['lock',666,0,283,129],['locker',647,-99],['rack',589,99],['external',849,-145,204,74],['lift',440,0,71,77]]],
@@ -58,7 +58,7 @@ const SLCabinBriefs=(()=>{
   const down=[];
   if(fore)down.push(['hold',413,0,271,130],['freight',413,0,122,96]);
   if(tail)down.push(['hold',668,0,187,117],['freight',668,0,97,85]);
-  A(id,'patrol',id,[['主舱/Cabin',main],['腹部货仓/Lower hold',down]],[
+  A(id,'patrol',id,[['主舱/Cabin',main],['腹部货舱/Lower hold',down]],[
    '左侧登舰梯进入主舱。腹部下放式货格'+(fore&&tail?'前 8、后 4':fore?'位于前部，8':'位于后部，4')+' SCU。',
    'Port boarding ladder. Drop-down storage '+(fore&&tail?'8 forward and 4 aft':fore?'8 forward':'4 aft')+' SCU.'])
  }

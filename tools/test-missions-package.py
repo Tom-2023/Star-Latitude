@@ -26,7 +26,7 @@ ORIGINAL = MEDIA
 
 def approved():
     doc = json.loads((ROOT / 'tools' / 'approved-voices-050.json').read_text(encoding='utf-8'))
-    if (doc['version'], doc['codec']) != ('0.5.0', 'mp3'):
+    if (doc['version'], doc['approvedIn'], doc['codec']) != ('0.5.1', '0.5.0', 'mp3'):
         raise ValueError('invalid media catalog')
     files = doc['files']
     if len(files) != 78:

@@ -12,7 +12,7 @@ const extra=[
  ...['I','II','III'].map(i=>['Ruptura PAF-'+i,'鲁普图拉校准站 '+i]),
  ['Shubin Complex FOE-759','舒宾设施 FOE-759'],["Nam's Hub",'纳姆枢纽'],["Dohm's Complex",'多姆综合设施'],
  ["Burchard's Main Site",'伯查德主基地'],['Covalex Complex U3QN17','科瓦莱克设施 U3QN17'],
- ['Green Imperial Housing Exchange','格里姆黑克斯'],['Checkmate Station','死局空间站']
+ ['Green Imperial Housing Exchange','六角湾'],['Checkmate Station','死局空间站']
 ]
 const byLabel=new Map(),known=new Map()
 const approvedLabels=new Map()
@@ -47,7 +47,7 @@ function facility(name){
  return ''
 }
 index()
-const aliases=new Map([['利夫斯基','Nyx_Levski'],['利物斯基','Nyx_Levski'],['列夫斯基','Nyx_Levski'],['levski','Nyx_Levski'],['戴玛尔','Stanton2b'],['代码尔','Stanton2b'],['戴玛','Stanton2b'],['daymar','Stanton2b'],['赤天使空间站','RR_CRU_LEO'],['炽天使空间站','RR_CRU_LEO'],['greenimperialhousingexchange','GrimHEX'],['格里姆黑克斯','GrimHEX'],['checkmatestation','RR_P2_L4'],['ruinstation','RR_P6_LEO'],['废墟空间站','RR_P6_LEO']])
+const aliases=new Map([['利夫斯基','Nyx_Levski'],['利物斯基','Nyx_Levski'],['列夫斯基','Nyx_Levski'],['levski','Nyx_Levski'],['戴玛尔','Stanton2b'],['代码尔','Stanton2b'],['戴玛','Stanton2b'],['daymar','Stanton2b'],['赤天使空间站','RR_CRU_LEO'],['炽天使空间站','RR_CRU_LEO'],['greenimperialhousingexchange','GrimHEX'],['格里姆黑克斯','GrimHEX'],['六角湾','GrimHEX'],['checkmatestation','RR_P2_L4'],['ruinstation','RR_P6_LEO'],['废墟空间站','RR_P6_LEO']])
 function entry(p){
  if(!p)return
  const id=String(p.id||'').trim().toLowerCase(),n=key(p.display_name||p.displayName)

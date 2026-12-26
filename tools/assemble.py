@@ -76,7 +76,7 @@ def assemble(name, android):
             raise FileNotFoundError(src)
         shutil.copytree(src, target/name, ignore=shutil.ignore_patterns('node_modules','.npmrc','.git','*.log'))
     notes = dist/'Notices'
-    for filename in ('LICENSE', 'LICENSE-Star-Latitude', 'NOTICE', 'SOURCES.md', 'CHANGELOG.md', 'reference/Quantum-LICENSE.txt', 'docs/MODIFICATIONS.md', 'docs/USAGE.md', 'docs/VEHICLES.md', 'docs/UPDATES.md', 'docs/TESTING.md',
+    for filename in ('LICENSE', 'LICENSE-Star-Latitude', 'NOTICE', 'SOURCES.md', 'CHANGELOG.md', 'reference/Quantum-LICENSE.txt', 'docs/MODIFICATIONS.md', 'docs/USAGE.md', 'docs/VEHICLES.md', 'docs/UPDATES.md', 'docs/0.5.1-hotfix.zh-CN.md', 'docs/TESTING.md',
                      'docs/system-visual-audit.md', 'docs/freight-grid-audit.md', 'tools/title-cc0.json',
                      'star-big-title-0.3.0/sdk/LICENSE', 'star-big-title-0.3.0/sdk/NOTICE',
                      'star-big-title-0.3.0/LICENSE', 'star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt',

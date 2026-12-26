@@ -32,8 +32,8 @@ const nav=[
 ]
 let state,zh=true,page='connect',step=1,topic='start',showing=false,flashTimer
 const z=(a,b)=>zh?a:b
-function flash(msg){
- const target=$('feedback');target.textContent=msg;target.hidden=false;clearTimeout(flashTimer)
+function flash(msg,qq=false){
+ const target=$('feedback');target.classList.toggle('qq-confirm',qq===true);target.textContent=msg;target.hidden=false;clearTimeout(flashTimer)
  flashTimer=setTimeout(()=>{target.hidden=true},4200)
 }
 // Stage only navigation events. Live edits, host state updates and tab reselects
@@ -228,7 +228,7 @@ function notice(){
  if(step===1){
   intro.innerHTML='<button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>02:21　/　BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
  }else if(step===2){
-  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。验证设备后预选「始终允许」，点「完成」后才能触控。可选只读或随时撤销。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Verified devices preselect Always. Confirm with Done, select read-only, or revoke at any time. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需你启用动作并主动点击才会请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
+  intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。验证设备后预选「始终允许」，点「完成」后才能触控。可选只读或随时撤销。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Verified devices preselect Always. Confirm with Done, select read-only, or revoke at any time. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需先开启「游戏遥测操作」，再通过点击、按键或语音指令请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
   if(state.first){
    const note=document.createElement('div')
    note.className='sl-first-game'
@@ -395,7 +395,7 @@ function bootControls(){
  $('bootSelect').innerHTML=vals.map(([n,label])=>'<button data-boot="'+n+'" aria-pressed="'+String(n===(custom?99:v))+'">'+label+'</button>').join('')
  $('bootFine').hidden=!custom
  $('seconds').value=v>0?v:6;$('sec').textContent=$('seconds').value+' s'
- $('bootNote').textContent=v===-1?z('专属预设优先。其他舰船按机库级别与舰长取值，缺失时采用舰体尺寸。再次登上同型船时，相邻两次时长相差最多 2 秒。','Other ships use pad class and length, then hull size. Successive starts of the same model vary by at most 2 s.'):v===0?z('不播放动画，直接显示仪表。','Skip the animation and show instruments immediately.'):z('所有舰型固定为 '+v+' 秒。点画面或按 Esc 填满读条，保留收尾。','All ships use '+v+' s. Tap or press Esc to play the outro early.')
+ $('bootNote').textContent=v===-1?z('专属预设优先。其他舰船按机库级别和舰体长度确定时长，资料缺失时参考舰体尺寸。再次登上同型船时，相邻两次时长相差最多 2 秒。','Other ships use pad class and length, then hull size. Successive starts of the same model vary by at most 2 s.'):v===0?z('不播放动画，直接显示仪表。','Skip the animation and show instruments immediately.'):z('所有舰型固定为 '+v+' 秒。点画面或按 Esc 填满读条，保留收尾。','All ships use '+v+' s. Tap or press Esc to play the outro early.')
  $('pairHelp').textContent=z('在游戏中开启「游戏遥测操作」。新设备验证通过后预选「始终允许」，点「完成」生效。也可选只读、仅本次或 30 天，每台设备可单独撤销。','Enable Game Telemetry Actions in game. A verified new device preselects Always. Click Done to grant access, or choose read-only, Once or 30 days. Revoke per device.')
  $('ranges').innerHTML=[['极光','Aurora',3,4],['北极星 / 海盗船','Polaris / Corsair',4,5],['守护者 MX','Guardian MX',4.58,4.58],['起源 600i','Origin 600i',4.5,5.5],['伊德里斯 / 890','Idris / 890',6,8],['标枪','Javelin',8,10],['奥丁','Odin',10,15]].map(([a,b,l,h])=>'<div><span>'+z(a,b)+'</span><div><i style="width:'+h/15*100+'%;--low:'+l/h*100+'%"></i></div><b>'+l+(l===h?'':'–'+h)+' s</b></div>').join('')
 }
@@ -722,6 +722,24 @@ function wireReports(){
   sync()
  }
 }
+function wireQQ(){
+ for(const button of document.querySelectorAll('[data-qq-copy]')){
+  const number=button.querySelector('b')
+  button.onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(number.textContent)
+    flash(z('已复制 QQ 群号 ','QQ group number copied · ')+number.textContent,true)
+   }catch{
+    const range=document.createRange()
+    range.selectNodeContents(number)
+    const selection=window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    flash(z('已选中群号，按 Ctrl + C 复制。','Group number selected. Press Ctrl + C to copy.'),true)
+   }
+  }
+ }
+}
 function wireAccount(){
  const modal=$('account-sheet'),pick=$('account-period'),table=$('account-rows'),status=$('account-note')
  const detail=$('account-copy'),summary=$('account-summary-copy'),fallback=$('account-text')
@@ -803,6 +821,7 @@ function init(){
  renderWarnings=warnings($('alerts'),prefs,z,flash)
  up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
  wireAccount()
+ wireQQ()
  const closeTip=()=>{apkTip=null;$('apk-release').hidden=true}
  $('access-devices').onclick=()=>{navigate('setup');walkthrough.devices()}
  $('apk-later').onclick=closeTip
@@ -887,6 +906,9 @@ export function present(next){
    document.title=z('星纬 · 飞行控制台','Star Latitude · Flight console')
    $('pages').innerHTML=nav.map(([k,a,b,tag,path])=>'<button data-page="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+z(a,b)+'</button>').join('')
    document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=z(el.dataset.zh,el.dataset.en))
+   for(const button of document.querySelectorAll('[data-qq-copy]')){
+    button.title=button.ariaLabel=z('点击复制 QQ 群号 ','Copy QQ group number ')+button.querySelector('b').textContent
+   }
    $('intro-lang').ariaLabel=z('界面语言','Interface language')
    $('helloMode').ariaLabel=z('登舰欢迎语方式','Boarding greeting mode')
    $('qvTrigger').ariaLabel=z('QV 战术打击群播放条件','QV Tactical Strike Group playback trigger')

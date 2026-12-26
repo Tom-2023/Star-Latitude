@@ -18,9 +18,9 @@ const FootRoutes=(()=>{
  network('orison','奥里森','ORISON',/orison|cloudview|providence|green circle|dunlow spaceport|奥[里利]森|云景|天意(?:工业)?平台|普罗维登斯|顿洛空港|邓洛太空港/i,
  [['绿环公寓','Green Circle'],['云景中心','Cloudview','Cloudview Center|云锦中心'],['云景站台','Cloudview Stop','Main Line|Cloudview Station'],['天意平台','Providence','Providence Platform|天意站|天意工业平台|普罗维登斯|工业平台'],['顿洛空港','August Dunlow','August Dunlow Spaceport|Dunlow Spaceport|奥古斯特·顿洛空港|奥古斯特·邓洛太空港|邓洛太空港|太空港|机场|空港'],['十字军展厅','CI Showroom','Crusader Industries Showroom']],
  [[0,1,'walk','从后门离开绿环公寓，进入云景中心'],[1,2,'walk','从公寓后门出来，朝前方偏右的穿梭机站走'],[2,3,'main','乘主线穿梭机，在天意平台下车'],[3,4,'lift','下车向右找电梯，选奥古斯特·顿洛空港'],[1,5,'walk','沿十字军展厅的标识走']],4);
- network('lor','洛维尔','LORVILLE',/lorville|teasa|leavsden|metro center|洛维尔|劳威尔/i,
- [['工人区车站','Leavsden','Leavsden Station'],['中央商务区','Central','Central Station|Business District'],['提萨太空港','Teasa','Teasa Spaceport|太空港|空港|机场'],['机库大厅','Hangars','ASOP'],['地铁中心','Metro Center'],['工人区','Workers District']],
- [[0,1,'central','沿中央线前往中央商务区'],[1,2,'trade','转乘绿标商务线至提萨太空港'],[2,3,'walk','出站后沿 Hangars 方向前往取船区'],[4,2,'space','乘蓝标太空港线直达 Teasa'],[5,4,'walk','跟随 Metro Center 指示。外围东线通往 01–03 门，西线通往 04–06 门'],[5,0,'walk','沿工人区通道前往 Leavsden 站']],2);
+ network('lor','洛维尔','LORVILLE',/lorville|teasa|leavsden|metro center|洛维尔|劳威尔|蒂莎空港|提萨太空港/i,
+ [['工人区车站','Leavsden','Leavsden Station'],['中央商务区','Central','Central Station|Business District'],['蒂莎空港','Teasa','Teasa Spaceport|提萨太空港|太空港|空港|机场'],['机库大厅','Hangars','ASOP'],['地铁中心','Metro Center'],['工人区','Workers District']],
+ [[0,1,'central','沿中央线前往中央商务区'],[1,2,'trade','转乘绿标商务线至蒂莎空港'],[2,3,'walk','出站后沿 Hangars 方向前往取船区'],[4,2,'space','乘蓝标太空港线直达 Teasa'],[5,4,'walk','跟随 Metro Center 指示。外围东线通往 01–03 门，西线通往 04–06 门'],[5,0,'walk','沿工人区通道前往 Leavsden 站']],2);
  network('nb','新巴贝奇','NEW BABBAGE',/new babbage|the nest|aspire grand|microtech.*commons|新巴贝奇|新巴贝吉/i,
  [['巢穴公寓','The Nest'],['天际大厦','Aspire Grand'],['地铁站台','Metroloop','MT Metroloop'],['空港站台','NBIS Station'],['星际太空港','NBIS','New Babbage Interstellar Spaceport|机场|空港|太空港'],['公共区','The Commons']],
  [[0,1,'lift','乘电梯离开公寓，沿 Metroloop 标识前进'],[1,2,'walk','走下楼梯，左转找 Spaceport 标牌'],[2,3,'grand','选择 Spaceport 方向，第一站下车'],[3,4,'lift','下车直走，坐电梯到出发大厅'],[1,5,'grand','选择 The Commons 方向的列车']],4);
@@ -93,7 +93,7 @@ const FootRoutes=(()=>{
   lor:{
    '4-2':['↱ 右转再两次左转','↱ Right, left, left','地铁中心下楼右转，再连续左转两次。乘左侧 Spaceport Line。','At the bottom of the Metro Center stairs turn right, then left twice. Take the Spaceport Line on the left.'],
    '2-4':['往地铁中心','To Metro Center','找 Spaceport Line，核对 Metro Center，别坐商务线。','Follow the Spaceport Line to Metro Center, not the Commerce Line.'],
-   '1-2':['往提萨太空港','To Teasa','找商务线 Commerce Line，核对目的地 Teasa。','Board the Commerce Line toward Teasa Spaceport.'],
+   '1-2':['往蒂莎空港','To Teasa','找商务线 Commerce Line，核对目的地 Teasa。','Board the Commerce Line toward Teasa Spaceport.'],
    '2-1':['往中央商务区','To Central','认准 Commerce Line，往 Central Station。','Use the Commerce Line toward Central Station.']},
   nb:{
    '1-2':['← 下楼左转','← Left at stairs','下楼左转找 Spaceport，闸门在左侧。','Turn left at the bottom of the stairs for Spaceport. Gate on the left.'],
@@ -102,7 +102,7 @@ const FootRoutes=(()=>{
    '1-5':['往公共区','To The Commons','看站牌选 The Commons，别坐机场方向。','Board for The Commons, away from Spaceport.']}
  };
  addStop('a18','天文舰队船行','Astro Armada',['买船','购船','卖船','船店','船行','舰船展厅'],1,['往购物区','To shopping','由弧光广场沿购物区天桥找 Astro Armada 船行。','From ArcCorp Plaza cross the shopping bridge and follow Astro Armada signs.'],['回广场','To plaza','沿天桥回弧光广场，前往 CityFlight。','Cross back to ArcCorp Plaza for CityFlight.']);
- addStop('lor','新交易船行','New Deal',['买船','购船','卖船','船店','船行','舰船展厅'],2,['空港内','Inside Teasa','留在提萨太空港，沿取船终端附近的 New Deal 标识走。','Stay in Teasa. Follow New Deal signs near the ship terminals.'],['返回空港','To terminal','回提萨太空港大厅，往市区找蓝色太空港线。','Return to Teasa. For the city use the blue Spaceport Line.']);
+ addStop('lor','新交易船行','New Deal',['买船','购船','卖船','船店','船行','舰船展厅'],2,['空港内','Inside Teasa','留在蒂莎空港，沿取船终端附近的 New Deal 标识走。','Stay in Teasa. Follow New Deal signs near the ship terminals.'],['返回空港','To terminal','回蒂莎空港大厅，往市区找蓝色太空港线。','Return to Teasa. For the city use the blue Spaceport Line.']);
  addStop('lor','L19 公寓','L19 Residences',['住宅','公寓','居住区','L19 Habitation'],5,['往住宅','To L19','在工人区找 L19 Residences 公寓入口。','Look for L19 Residences in the Workers District.'],['往工人区','To district','到工人区后，找 Metro Center 搭乘蓝色太空港线。','Go to the Workers District and find Metro Center for the blue Spaceport Line.']);
  nets.orison.nodes[5].aliases.push('买船','购船','展厅','船店','卖船','船行');
  stations?.add(network,nets);

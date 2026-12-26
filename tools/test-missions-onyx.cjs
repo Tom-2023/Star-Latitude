@@ -47,6 +47,8 @@ for(const c of [
 ])check(c,'')
 const dumpFile=path.join(__dirname,'../out/qa1226/mission-onyx-voice')
 const speakers=O.spoken()
+assert.equal(speakers.R6[1],'九层中庭有部直梯  坐回一层才能进站点 B')
+assert.equal(speakers.O2[1],'走对了翼楼  你能省下半趟路')
 const used=new Set()
 assert.ok(M.has('onyx'))
 assert.equal(O.scenarios().length,20)

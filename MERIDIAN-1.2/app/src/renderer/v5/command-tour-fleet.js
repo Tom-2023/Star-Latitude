@@ -1126,7 +1126,7 @@
     ],[[1.1,14.1,0,16.58,0],[1.08,16.58,-2.94,16.58,2.94]])
    ],
    lines:[
-    ['ag.home','This is the Asgard, a vehicle lander from Anvil Aerospace.','这里是铁砧航空的阿斯加德  车辆登陆舰'],
+    ['ag.home','This is the Asgard, a vehicle lander from Anvil Aerospace.','这里是铁砧航天的阿斯加德  车辆登陆舰'],
     ['ag.size','Forty-eight meters overall. Two crew, a pilot and a gunner.','全舰长四十八米  编制两人  驾驶员和炮手'],stack,
     ['ag.bay','Load vehicles up the stern ramp. Both side doors open into the same bay.','车辆从舰尾坡道驶入  左右两扇侧门也通往车库','main','cargo',['ramp','entry']],
     ['ag.grid','You have one hundred and eighty cargo units if the bay is clear. Vehicles share that space.','空车库能装一百八十个标准货运单位  车辆也占这块空间','main','cargo'],

@@ -9,6 +9,9 @@ for(const [id,[en,zh]] of Object.entries(names)){
  for(const k of [id,en,zh])if(k)lookup.set(norm(k),[en,zh]);
 }
 for(const [k,en,zh] of [['十八区','Area18','18区'],['赤天使空间站','Seraphim Station','炽天使空间站'],['奥利森','Orison','奥里森'],['Riker Memorial Spaceport','Riker Memorial Spaceport','莱克纪念太空港'],['Stanton3_Area18_Central','Area18 Central','18区中心']])lookup.set(norm(k),[en,zh]);
+// Keep the old local labels searchable without emitting them in the chart.
+for(const [alias,id] of [['代码尔','Stanton2b'],['戴玛','Stanton2b'],['代马尔','Stanton2b'],['格里姆黑克斯','GrimHEX']])lookup.set(norm(alias),names[id]);
+lookup.set(norm('德拉马'),['Delamar','德拉玛']);
 const StationGuide=require('../renderer/v5/station-guide.js');
 const points={};
 for(const [sys,list] of Object.entries(info)){

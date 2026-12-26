@@ -2,9 +2,51 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "edition": "Pilot 05",
   "history": [
+    {
+      "version": "0.5.1",
+      "date": "2026-12-26",
+      "changes": [
+        [
+          "change",
+          "updates",
+          "【0.5.1 文字紧急热修】星纬 QQ 群 981910367。欢迎来提建议、一起做功能，或者组队开船。电脑端建议更新，安卓已装 0.2.1-beta.12 的朋友不用重装。",
+          "0.5.1 text hotfix. Join QQ group 981910367 to share ideas, contribute or find a crew. Update the PC app. Android 0.2.1-beta.12 can stay installed."
+        ],
+        [
+          "fix",
+          "title",
+          "十字军的卫星 Daymar 误写成了「代码尔」，现统一为「戴玛尔」。抵达大字、星图和哈索尔、玛瑙任务卡已同步修正。尼克斯星系的 Delamar 仍为「德拉玛」。",
+          "Fixed the Chinese name of Daymar in arrival titles, charts and Hathor and Onyx cards. Delamar in Nyx is a separate location."
+        ],
+        [
+          "fix",
+          "geodb",
+          "统一六角湾、炽天使空间站、顿洛空港等地名，去掉「玛瑙 设施」中间多余的空格，并修正简报里颠倒的字。",
+          "Standardized Chinese station and spaceport names, fixed Onyx label spacing and corrected briefing subtitles."
+        ],
+        [
+          "fix",
+          "interiors",
+          "校对舰船导览、舱室标注和教程里的用词。回看旧记录、拖回片头时，不再额外弹出舰长或驾驶员导览。",
+          "Corrected ship, compartment and tutorial labels. Seeking through a recording no longer starts an unrelated pilot or captain tour."
+        ],
+        [
+          "new",
+          "feedback",
+          "点主界面底栏或侧栏的 QQ 群号就能复制。复制权限受限时会选中群号，按 Ctrl+C 即可。",
+          "Click the QQ group number in the footer or sidebar to copy it. If clipboard access is unavailable, press Ctrl+C on the selected number."
+        ],
+        [
+          "change",
+          "audio",
+          "音效默认开启。想安静飞一趟，可以在主程序的「音频设置」里关闭或单独调低。语音控制仍由你手动开启。",
+          "Sounds are on by default. Mute or adjust them in Audio settings. Voice control remains opt-in."
+        ]
+      ]
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-26",

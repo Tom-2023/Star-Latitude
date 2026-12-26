@@ -136,3 +136,22 @@ test('station ID equivalence is limited to known corresponding places',()=>{
   assert.equal(n.read(f,{id:'local_area',display_name:alias},67000),undefined,site)
  }
 })
+
+test('Daymar uses one Chinese name for arrivals, previews and mission parent cards',()=>{
+ const {previewLocation}=require('../src/title-preview.cjs')
+ const {translated}=require('../src/site-names.cjs')
+ assert.equal(translated('Daymar','','代码尔'),'戴玛尔')
+ for(const p of [at('Stanton2b'),...['Daymar','戴玛尔','代码尔'].map(display_name=>expanded({display_name}))]){
+  assert.equal(entry(p).id,'Stanton2b')
+  assert.equal(titleText(p,'zh').title,'戴玛尔')
+  assert.equal(titleText(p,'both').subtitle,'戴玛尔')
+  assert.equal(titleText(p,'en').title,'DAYMAR')
+  assert.equal(titleText(p,'en').subtitle,'')
+ }
+ for(const name of ['Lamina OLP','Attritus PAF-I','Onyx Facility S2B1']){
+  const card=previewLocation([name,'','stanton','Daymar'],'both',Date.UTC(2026,11,26))
+  assert.equal(card.title,'DAYMAR')
+  assert.equal(card.subtitle,'戴玛尔')
+  assert.deepEqual(card.nextCard.trail,[{en:'Daymar',zh:'戴玛尔'}])
+ }
+})

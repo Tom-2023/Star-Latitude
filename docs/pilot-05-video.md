@@ -58,7 +58,7 @@
 | C2 大力神 | [P38 舰长](https://www.bilibili.com/video/BV1AjS7zFEst/?p=38) | [P39 驾驶员](https://www.bilibili.com/video/BV1AjS7zFEst/?p=39) |
 | M2 大力神 | [P40 舰长](https://www.bilibili.com/video/BV1AjS7zFEst/?p=40) | [P41 驾驶员](https://www.bilibili.com/video/BV1AjS7zFEst/?p=41) |
 
-片中部分仪表使用模拟数据，实体导台展示的是布局预览，舱室和路线仅供辨向。实机情况以游戏界面为准。
+片中部分仪表使用模拟数据，实体控制台展示的是布局预览，舱室和路线仅供辨向。实机情况以游戏界面为准。
 
 [查看本次新增与修复](0.5.0-beta.zh-CN.md)　·　[返回项目主页](../README.md)
 

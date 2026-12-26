@@ -3,7 +3,7 @@
 const FlightStatus=(()=>{
  const strip=document.createElement('div');strip.className='flight-status';strip.hidden=true;
  const cells={};
- for(const [id,zh,en] of [['gear','起落架','GEAR'],['door','舱门','DOORS'],['coupled','耦合','CPLD'],['vtol','垂直起降','VTOL'],['decoy','热诱弹','DECOY'],['noise','干扰场','NOISE']]){
+ for(const [id,zh,en] of [['gear','起落架','GEAR'],['door','舱门','DOORS'],['coupled','耦合','CPLD'],['vtol','垂直起降','VTOL'],['decoy','热诱弹','DECOY'],['noise','噪声场','NOISE']]){
   const cell=document.createElement('div'),value=document.createElement('b'),label=document.createElement('span'),hint=document.createElement('small');
   hint.textContent=en;label.append(zh,' ',hint);cell.append(label,value);strip.append(cell);cells[id]={cell,value};
  }

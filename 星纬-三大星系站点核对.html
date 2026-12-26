@@ -89,10 +89,10 @@ function init(t){
  $('placeTab').classList.toggle('active',loc);$('shipTab').classList.toggle('active',!loc);
  $('title').textContent=loc?'三大星系站点核对':'舰船与载具导览核对';
  $('intro').textContent=loc?'地表按可匹配数 / 记录数统计。显示标题还需游戏回传可区分的地名。重名、旧址及待核点仅供查阅。':'点击舰名查看资料。区分甲板分区、舱段示意、座舱出入和地面载具。改装、舰船内部位置和实时出舱均需另行核实。';
- $('search').value='';$('search').placeholder=loc?'搜列夫斯基、代码尔、派罗或 Lamina OLP':'搜银河、北极星或 Hull C';
+ $('search').value='';$('search').placeholder=loc?'搜列夫斯基、戴玛尔、派罗或 Lamina OLP':'搜银河、北极星或 Hull C';
  makeOptions(); options('scope',loc?{'':'全部类别',...labels}:{'':'全部资料',...guides});
  options('status',loc?{'':'全部状态',yes:'可按名称匹配',no:'仅作参考',zh:'缺中文名',single:'只有单一来源',legacy:'已有地点标识'}:{'':'全部状态',med:'医疗资料',base:'与基础型号共用',zh:'缺中文名'});
- $('quick').replaceChildren();for(const n of loc?['列夫斯基','Lamina OLP','代码尔','十字军','Nyx I','Nyx II','Pyro','Gateway']:['Galaxy','Idris','Ironclad','Hull B','Hull C','Apollo','Syulen']){
+ $('quick').replaceChildren();for(const n of loc?['列夫斯基','Lamina OLP','戴玛尔','十字军','Nyx I','Nyx II','Pyro','Gateway']:['Galaxy','Idris','Ironclad','Hull B','Hull C','Apollo','Syulen']){
   const b=document.createElement('button');b.textContent=n;b.onclick=()=>{init(t);$('search').value=n;render()};$('quick').append(b)
  }
  $('gaps').hidden=!loc;$('gaps').open=false;

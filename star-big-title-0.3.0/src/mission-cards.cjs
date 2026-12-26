@@ -4,7 +4,7 @@ const {solarReading}=require('./solar-time.cjs')
 const {table:clock}=require('./clock-library.cjs')
 const dict=require('./data/locations.json')
 const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
-const bodies={Daymar:'代码尔',Aberdeen:'阿伯丁',Crusader:'十字军',Nyx:'尼克斯星系'}
+const bodies={Daymar:entry({id:'Stanton2b'}).zh,Aberdeen:'阿伯丁',Crusader:'十字军',Nyx:'尼克斯星系'}
 const row=id=>dict[id]||{}
 function profile(p,frame={}){
  const en=label(p),id=entry(p)?.id||p?.id||'',text=id+' '+en

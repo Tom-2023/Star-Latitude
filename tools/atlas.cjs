@@ -9,7 +9,7 @@ const dictionary=Object.fromEntries(Object.values(raw).filter(x=>x.zh).map(x=>[x
 const names={...dictionary,'Area18':'十八区',Levski:'列夫斯基',Crusader:'十字军',microTech:'微科星',ArcCorp:'弧光星',Hurston:'赫斯顿',Orison:'奥里森',Lorville:'洛维尔','New Babbage':'新巴贝奇',Orbituary:'轨道讣闻站','Ruin Station':'废墟空间站',Checkmate:'死局空间站','Checkmate Station':'死局空间站',Delamar:'德拉玛','Seraphim Station':'炽天使空间站'};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const normPort=s=>norm(s).replace(/^(checkmate)station$/,'$1').replace(/(gateway)(stanton|pyro|nyx)$/,'$1');
-const zones={'Orison':['奥古斯特·邓洛太空港','August Dunlow Spaceport'],'Area18':['莱克纪念太空港','Riker Memorial Spaceport'],'Lorville':['提萨太空港','Teasa Spaceport'],'New Babbage':['新巴贝奇星际太空港','New Babbage Interstellar Spaceport']};
+const zones={'Orison':['奥古斯特·邓洛太空港','August Dunlow Spaceport'],'Area18':['莱克纪念太空港','Riker Memorial Spaceport'],'Lorville':['蒂莎空港','Teasa Spaceport'],'New Babbage':['新巴贝奇星际太空港','New Babbage Interstellar Spaceport']};
 const points=map.filter(([s,n,t])=>['LandingZone','Planet','Moon'].includes(t)||n==='Levski'||/Gateway$|Station$|Harbor$|Station (?:Alpha|Theta|Lambda|Delta|BRK-.+)$|Orbituary|Baijini Point|Port Tressler|Checkmate$|Grim HEX|GrimHEX/i.test(n)).filter(z=>z[2]!=='unknown'&&!/Wikelo/.test(z[1])).map(([system,name,type,body,x,y,z])=>({system,name,zh:names[name]||'',type,body,xyz:[x,y,z],port:zones[name]}));
 const stations=require(dir+'telemetry/service-catalog.cjs').stations;
 const terminals=load('terminals').filter(t=>t.is_available_live===1&&['Stanton','Pyro','Nyx'].includes(t.star_system_name));

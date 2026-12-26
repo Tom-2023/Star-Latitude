@@ -378,7 +378,7 @@ const MinePanel=(()=>{
    show(trial.nominal,'fitted',loc('常驻','Fitted'));
    if(trial.checked)show(trial.active,'active',loc('激活后','Active'));
    summary.append(cells);
-   const message=empty?loc('未填抗性，仅示 0% 理想上限。','No scan yet. Ideal ceiling at 0% resistance.'):
+   const message=empty?loc('未填抗性，仅显示零抗性理论上限。','No scan yet. Ideal ceiling at 0% resistance.'):
     i.scan===4?loc('已填最终抗性，不重复减抗。','Using the final resistance as entered.'):
     loc('已按扫描状态计入未生效的修正。','Only modifiers missing from the scan are applied.');
    summary.append(el('p','',message));

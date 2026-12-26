@@ -323,11 +323,11 @@ const SLDeckPlans=(()=>{
   dock:'对接口/Docking/exit/dock/95',drive:'量子引擎/Quantum/mech/engine/29',drone:'无人机区/Drones/mech/engine/63',eng:'工程舱/Engineering/mech/engine/87',
   entry:'登舰梯/Entry lift/exit/lift/91',exit:'舱门/Exit/exit/exit/76',fore:'前门/Bow door/exit/exit/81',freight:'货梯/Freight lift/bay/lift/93',
   garage:'车辆舱/Garage/base/hangar/94',grid:'货格/Cargo grid/bay/cargo/42',gunLift:'炮塔升降梯/Turret lift/amber/control/77',hab:'船员舱/Crew/bed/hab/80',
-  hatch:'货舱门/Cargo door/exit/exit/81',hold:'货仓/Cargo hold/bay/cargo/90',hospital:'医疗床/Med bed/med/med/58',ladder:'爬梯/Ladder/lift/ladder/40',
+  hatch:'货舱门/Cargo door/exit/exit/81',hold:'货舱/Cargo hold/bay/cargo/90',hospital:'医疗床/Med bed/med/med/58',ladder:'爬梯/Ladder/lift/ladder/40',
   lift:'电梯/Lift/lift/lift/62',lock:'气闸/Airlock/exit/dock/76',locker:'储物间/Storage/base/chamber/35',lounge:'休息区/Lounge/base/mess/67',
   mDown:'下炮位/Lower turret/amber/control/99',mUp:'上炮位/Upper turret/amber/control/99',med:'医疗区/Med bay/med/med/95',medP:'左舷医疗舱/Port bay/med/med/98',
   medS:'右舷医疗舱/Starboard bay/med/med/98',mess:'餐厅/Mess/base/mess/79',missile:'导弹舱/Missiles/arm/chamber/65',nav:'制图室/Cartography/helm/chamber/70',
-  ops:'指挥室/Operations/helm/helm/83',over:'货仓上层/Upper hold/base/hangar/80',pass:'通道/Passage/base/stairs/10',pilot:'驾驶舱/Cockpit/helm/helm/98',
+  ops:'指挥室/Operations/helm/helm/83',over:'货舱上层/Upper hold/base/hangar/80',pass:'通道/Passage/base/stairs/10',pilot:'驾驶舱/Cockpit/helm/helm/98',
   pod:'逃生舱/Escape pod/exit/exit/42',power:'发电机/Power plant/mech/engine/19',rack:'武器架/Gun rack/arm/chamber/16',ramp:'坡道/Ramp/exit/exit/96',
   ready:'整备室/Ready room/arm/chamber/69',scan:'扫描台/Scanner/mech/chamber/49',seatG:'炮手 · 下遥控/Gunner · lower/amber/control/91',shield:'护盾发生器/Shield/mech/engine/16',
   spindle:'货架中轴/Spindle/mech/cargo/76',stairs:'楼梯/Stairs/lift/stairs/59',station:'炮控席/Gunner/amber/control/82',auxiliary:'操作席/Crew station/base/control/72',supply:'医疗补给/Med supply/med/cargo/55',
@@ -371,10 +371,10 @@ const SLDeckPlans=(()=>{
  };
  const textHint={
   perseus:['从主甲板舰艏进上炮塔，货运层舰艉进下炮塔。两座遥控炮由舰桥分控。','Upper access is forward on Main. Lower access is aft on Cargo. Remote controls are on the bridge.'],
-  polaris:['货仓两舷设坡道，货梯通往机库。医疗区在机库左舷，拘留舱在右舷。','Side ramps reach cargo. Lifts connect to the hangar, with medical to port and the brig to starboard.'],
-  idrism:['主甲板前部是医疗区，后部是货仓。飞行甲板两侧另有货格。','Main has a forward sickbay and an aft hold. Additional grids line the flight deck.'],
-  idrisp:['主甲板有前后两处货仓。医疗区在前仓前方，飞行甲板两侧另有货格。','Two holds on Main. Medical is forward of the first hold. Additional grids line the flight deck.'],
-  ironclad:['前坡道连通主货仓，货舱上盖可开启。对接口与上层生活区分开标注。','Bow ramp to main hold. The hold opens above. See the docking and crew levels separately.'],
+  polaris:['货舱两舷设坡道，货梯通往机库。医疗区在机库左舷，拘留舱在右舷。','Side ramps reach cargo. Lifts connect to the hangar, with medical to port and the brig to starboard.'],
+  idrism:['主甲板前部是医疗区，后部是货舱。飞行甲板两侧另有货格。','Main has a forward sickbay and an aft hold. Additional grids line the flight deck.'],
+  idrisp:['主甲板有前后两处货舱。医疗区在前货舱的前方，飞行甲板两侧另有货格。','Two holds on Main. Medical is forward of the first hold. Additional grids line the flight deck.'],
+  ironclad:['前坡道连通主货舱，货舱上盖可开启。对接口与上层生活区分开标注。','Bow ramp to main hold. The hold opens above. See the docking and crew levels separately.'],
   ironcladassault:['前坡道进入车辆舱。维修工位在舱后，车辆区与固定货格分开显示。','Bow ramp to vehicle bay. Workshop aft. Fixed cargo grids are highlighted separately.'],
   hullb:['船员舱在前段，货格在中后部外侧。俯视时重叠的货格按货架合并显示。','Living spaces forward. External cargo racks aft. Grids at the same station are grouped.'],
   hullc:['前段为驾驶与生活区。中央伸缩轴连接后气闸，货架均在舱外。','Forward cockpit and crew spaces. The spindle connects the aft lock. Freight is external.'],
@@ -648,7 +648,7 @@ const SLDeckPlans=(()=>{
     zone('grid_'+(idx+1),'grid',303,v,frontW,83,name+'前货格',side+' fore grid',84,{group:'grid'+idx});
     d.furniture+=mesh(303,v,frontW,83,20,6);
     if(assault){
-     zone('vehicle'+idx,'garage',545,v-2,rearW,87,'车位 0'+(idx+1),'Parking 0'+(idx+1),96,{group:'parking'+idx,cls:'parking',tags:'bays',info:[name+'舷车位位于后段维修区前方，不属于货运网格。',side+' parking ahead of the workshop, without cargo snap points.']});
+     zone('vehicle'+idx,'garage',545,v-2,rearW,87,'车位 0'+(idx+1),'Parking 0'+(idx+1),96,{group:'parking'+idx,cls:'parking',tags:'bays',info:[name+'舷车位在后段维修区前方，不属于货运网格。',side+' parking ahead of the workshop, without cargo snap points.']});
      d.furniture+=path('M552 '+(v+16)+'v-11h21M632 '+(v+5)+'h18v11M552 '+(v+67)+'v11h21M632 '+(v+78)+'h18v-11','ds-park-line')+many(2,l=>rect(572+40*l,v+8,22,6,'ds-wheel',2)+rect(572+40*l,v+68,22,6,'ds-wheel',2));
     }else{
      zone('grid_'+(idx+3),'grid',545,v,rearW,83,name+'后货格',side+' aft grid',88,{group:'rear'+idx});
@@ -672,7 +672,7 @@ const SLDeckPlans=(()=>{
    mainAccess();stairs();shaft();outboard();
    for(const v of [169,358])portal(242,v,true,20);
    portal(696,258);portal(837,258);portal(748,339,false);portal(721,391,false);
-   d.summary=assault?['重型前坡道进入车辆舱。前段左右为货格，后段两处停车位接维修区。','Heavy bow ramp. Two forward grids, then two parking positions and a workshop.']:['前坡道直达主货仓。前后各有左右货格，两侧外梯经舷侧栈道进舱。','Bow ramp, port and starboard grids fore and aft. Boarding ladders lead to side doors.'];
+   d.summary=assault?['重型前坡道进入车辆舱。前段左右为货格，后段两处停车位接维修区。','Heavy bow ramp. Two forward grids, then two parking positions and a workshop.']:['前坡道直达主货舱。前后各有左右货格，两侧外梯经舷侧栈道进舱。','Bow ramp, port and starboard grids fore and aft. Boarding ladders lead to side doors.'];
   }else if(i===1){
    // Catwalks beside the open hold stay separate from the ramp on the deck below.
    d.surface=path(square(289,173,347,182,12),'ds-void')+path('M304 184L620 344M304 344L620 184','ds-plate');
@@ -700,19 +700,19 @@ const SLDeckPlans=(()=>{
     d.furniture+=many(5,j=>rect(170+17*j,210,13,20,'ds-rack',2)+rect(170+17*j,299,13,20,'ds-rack',2));
     mark('turret_2','turret',105,369,43,45,'左炮位','Port gun',93)
    }else{
-    zone('locker_1','locker',165,201,90,126,'保安货舱','Secure hold',93,{tags:'neutral',info:['位于舰艏，内部独立货格可用货运筛选查看。','Forward secure storage. Use Cargo to highlight its individual grids.']});
+    zone('locker_1','locker',165,201,90,126,'独立货舱','Secure hold',93,{tags:'neutral',info:['位于舰艏，内部独立货格可用货运筛选查看。','Forward secure storage. Use Cargo to highlight its individual grids.']});
     for(const [j,dx,dy]of [[0,182,231],[1,182,264],[2,182,297],[3,238,231],[4,238,297]]){
      zone('secure'+j,'grid',dx-11,dy-12,22,24,'独立货格','Locker grid',25);
      d.furniture+=mesh(dx-11,dy-12,22,24,2,2)
     }
     mark('tow_1','tow',105,369,46,56,'牵引席','Tractor',76);
-    d.hints.stores=['前方保安货舱有独立货格。主货仓在下一层。','Secure storage grids forward. Main hold below.']
+    d.hints.stores=['前方独立货舱有独立货格。主货舱在下一层。','Secure storage grids forward. Main hold below.']
    }
    mark('turret_1','turret',105,156,43,45,'右炮位','Stbd gun',93);
    mainAccess();stairs();shaft();
    for(const v of [205,323])portal(210,v,false);
    portal(770,166);portal(627,135,false);portal(722,393,false);portal(824,275);
-   d.summary=assault?['前段为军械库，两条栈道通往后段中央通廊。右舷有舱顶梯和对接口。','Forward armory. Side catwalks meet the central passage aft. Roof access and docking to starboard.']:['两条栈道沿货仓两侧延伸，右舷后段是舱顶梯和对接口。','Twin catwalks beside the hold. Roof access and docking are aft on starboard.'];
+   d.summary=assault?['前段为军械库，两条栈道通往后段中央通廊。右舷有舱顶梯和对接口。','Forward armory. Side catwalks meet the central passage aft. Roof access and docking to starboard.']:['两条栈道沿货舱两侧延伸，右舷后段是舱顶梯和对接口。','Twin catwalks beside the hold. Roof access and docking are aft on starboard.'];
   }else if(i===2){
    // Operations, ladder room, CM tunnel and habitation do not form one room.
    // The cross-passage links the offset side of the ops doorway to crew spaces.

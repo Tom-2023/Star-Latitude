@@ -1,5 +1,6 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
+  "approvedIn": "0.5.0",
   "codec": "mp3",
   "files": {
     "command-tour-400i-pilot.mp3": {

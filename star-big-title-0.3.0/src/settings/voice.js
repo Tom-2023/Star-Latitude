@@ -52,7 +52,7 @@ export function voiceControls({api,z,flash}){
   </section>
   <div class="vc-body">
    <div class="vc-methods">
-    ${option('manual','按键唤醒|Wake with a key','用键盘或实体导台唤醒一次，只接收一条指令。|Wake from a keyboard or hardware deck for one command.')}
+    ${option('manual','按键唤醒|Wake with a key','用键盘或桌面控制台唤醒一次，只接收一条指令。|Wake from a keyboard or hardware deck for one command.')}
     <div id="vc-hotkeys" hidden>
      <label for="vc-shortcut" data-copy="游戏前台快捷键|Shortcut when the game is in front"></label>
      <select id="vc-shortcut">
@@ -127,7 +127,7 @@ export function voiceControls({api,z,flash}){
   status.textContent=!hotkeys.valid(k)?z('该键组合已保留或会干扰打字，请另选。','Reserved or used for typing. Choose a different shortcut.'):
    conflict&&state.keyState==='padBusy'?z('小键盘 + 被占用，游戏内仍可用上排 +。','Numpad + is busy. Use top row + in game.'):
    conflict&&state.keyState==='topBusy'?z('上排 + 被占用，游戏内仍可用小键盘 +。','Top row + is busy. Use numpad + in game.'):
-   conflict?z('当前快捷键被占用。请更换组合键，实体导台仍可使用。','Shortcut unavailable. Choose another. The hardware deck still works.'):
+   conflict?z('当前快捷键被占用。请更换组合键，桌面控制台仍可使用。','Shortcut unavailable. Choose another. The hardware deck still works.'):
    review?z('最多三个按键，确认后生效。','Up to three keys. Confirm to save.'):
    state.keyState==='active'?z('快捷键可用','Shortcut active'):
    z('游戏在前台时生效，切出即释放。','Only active while the game is in front.')

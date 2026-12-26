@@ -79,7 +79,7 @@ export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
     apple?z('先从主屏幕打开星纬再授权。更换网址或清除网站数据后需重新确认。','Authorize from the Home Screen app. A new address or cleared website data requires approval again.'):!web&&!other?z('要用手机收音，请允许触控。按系统返回键管理麦克风，待命时不收音。','For phone audio, allow touch. Use Back to manage the microphone. Standby does not capture audio.'):z('验证通过才可长期授权。两台设备分别设置，应用重装后需重新确认。','Only verified devices can be remembered. Authorize each separately and again after reinstalling.'),
     z('游戏端「游戏遥测操作」(Game Telemetry Actions) 也要设为「是」。只看数据时不用开。','To control the game set Game Telemetry Actions to Yes. Leave it off for a read-only display.')],
    [z('开始使用','Explore your displays'),z('飞行时点模式切换面板，点 NAV 或 SYS 切换星图与系统。采矿与打捞可从作业页切回。','Tap the flight mode to switch pages. NAV and SYS switch map and systems. Use Work to return to mining or salvage.'),
-    z('手机点 NAV 旁的舱图图标看甲板和武备。离座后自动换图，右上角可手动切换「舱图」与「步行导航」。','Tap the deck icon by NAV for decks and weapons. Maps switch automatically on foot. Use the button at the top right to switch manually.'),
+    z('手机上点 NAV 旁的「舱图」查看甲板和武备。离座后自动换图，右上角可手动切换「舱图」与「步行导航」。','Tap the deck icon by NAV for decks and weapons. Maps switch automatically on foot. Use the button at the top right to switch manually.'),
     z('地点大字可拖动、吸附和缩放。电脑副屏可在「副屏与动画」固定页面。随时在侧栏重看教程。','Drag, snap or resize titles. Pin a page in Displays. Reopen this tutorial from the sidebar at any time.')]];
   if(other){
    pages[1]=laptop?[z('把另一台电脑当副屏','Use a spare computer'),z('游戏电脑点「打开网页配对码」，选「副屏布局」。','On the gaming PC, open web pairing and select Panel layout.'),
