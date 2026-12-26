@@ -1,8 +1,43 @@
 # 星纬 · Star Latitude
 
+> **0.5.0 测试版预览**　正在验收。当前可下载的 Windows 版仍是 [0.4.11](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11)。下方是本次新增与更新的内容。
+
+## 0.5.0 动态预览
+
+[![星纬 0.5.0 多屏驾驶舱](docs/showcase/pilot-05/star-latitude.jpg)](docs/0.5.0-beta.zh-CN.md)
+
+手机看飞行读数，副屏看航线，双手留在驾驶杆上也能叫伊森帮忙。下面都是从星纬界面和任务简报截取的动态预览。点图放大，读数和行程采用演示数据，外设为布局模拟。
+
+### 出发前　先把路线看一遍
+
+| 围攻奥里森 · 穿梭艇与各平台 | 玛瑙设施 · 随合约切换讲解 |
+| :--: | :--: |
+| [![奥里森](docs/showcase/pilot-05/orison.webp)](docs/showcase/pilot-05/orison.webp) | [![玛瑙设施](docs/showcase/pilot-05/onyx.webp)](docs/showcase/pilot-05/onyx.webp) |
+| **哈索尔 · 激光校准** | **战术打击群 · QV 提取站新版** |
+| [![哈索尔](docs/showcase/pilot-05/hathor.webp)](docs/showcase/pilot-05/hathor.webp) | [![QV](docs/showcase/pilot-05/qv.webp)](docs/showcase/pilot-05/qv.webp) |
+| **尼克斯一 · 米拉带你看海** | **银河 · 舰长与驾驶员全舰导览** |
+| [![尼克斯一](docs/showcase/pilot-05/nyx.webp)](docs/showcase/pilot-05/nyx.webp) | [![银河](docs/showcase/pilot-05/galaxy.webp)](docs/showcase/pilot-05/galaxy.webp) |
+
+任务简报默认在副屏播放。首次读到匹配的跟踪合约后，约第 45 至 60 秒寻找播放时机。没赶上就跳过，可以手动重播。尼克斯一由抵达触发。舰船导览只在副屏播放，主电源开启至少三秒且入场动画结束后才开始。任务简报、船内布局和部分武器参数是示意，不能当成实时情报。部分英文语音采用 AI 合成。
+
+### 飞行中　要看的放到手边
+
+| 德拉玛 · 旋转星体与列夫斯基 | 十八区 · 武器与配件查询 |
+| :--: | :--: |
+| [![三维星图](docs/showcase/pilot-05/map.webp)](docs/showcase/pilot-05/map.webp) | [![十八区](docs/showcase/pilot-05/area18.webp)](docs/showcase/pilot-05/area18.webp) |
+| **伊森 · 语音操控与回执** | **妙联宝与 Stream Deck · 自定义按键** |
+| [![语音](docs/showcase/pilot-05/eason.webp)](docs/showcase/pilot-05/eason.webp) | [![导台](docs/showcase/pilot-05/keypads.webp)](docs/showcase/pilot-05/keypads.webp) |
+| **铁甲 · 逐层看舱室** | **仪表记录 · 双屏同步回放** |
+| [![铁甲](docs/showcase/pilot-05/tour.webp)](docs/showcase/pilot-05/tour.webp) | [![仪表回放](docs/showcase/pilot-05/replay.webp)](docs/showcase/pilot-05/replay.webp) |
+
+[更新说明和使用提醒](docs/0.5.0-beta.zh-CN.md)　·　[查看发布页](https://github.com/Tom-2023/Star-Latitude/releases)　·　[反馈问题](https://github.com/Tom-2023/Star-Latitude/issues)
+
+## 上一版 · 0.4.11
+
+
 **Pilot 04d · v0.4.11 Beta 2 热修 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
 
-> **想用我之前实飞、宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+> **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
 **[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
 
