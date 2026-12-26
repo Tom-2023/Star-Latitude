@@ -7,7 +7,7 @@
  const bend=(a,b,q)=>a.map((v,i)=>lerp(v,b[i],q));
  function geometry(kind){
   const polys=[],signals=[],jets=[];
-  const face=(nodes,tone=2,detail=false)=>polys.push([nodes,tone,detail]);
+  const face=(nodes,tone=2,detail=false,shell=false)=>polys.push([nodes,tone,detail,shell]);
   function fairing(rows,shade=0,flat=false){
    const caps=rows.map(([u,y,z,w,h])=>[[u,y+w*.68,z+h],[u,y+w,z+h*.3],[u,y+w*.97,z-h*.44],[u,y+w*.52,z-h],[u,y-w*.54,z-h],[u,y-w*.97,z-h*.44],[u,y-w,z+h*.3],[u,y-w*.68,z+h]]);
    face(caps[0],3+shade);face(caps.at(-1),2+shade);
@@ -16,7 +16,7 @@
     for(let j=0;j<8;j++){
      const h=(j+1)%8,z=[4,2,1,0,0,1,3,5][j]+shade;
      const panel=[a[j],b[j],b[h],a[h]];
-     face(panel,z);
+     face(panel,z,false,true);
      if(!flat&&j===7&&b[7][0]-a[7][0]>7){
       let tile=(u,v)=>bend(bend(a[j],a[h],v),bend(b[j],b[h],v),u).map((x,i)=>i===2?x+.14:x);
       for(const s of [.07,.56])face([tile(.1,s),tile(.85,s),tile(.79,s+.34),tile(.23,s+.36)],z-1,true);
@@ -79,6 +79,55 @@
   }
   return {polys,signals,jets}
  }
+ // Reuse one projected vertex for every adjoining face, as well as one
+ // ordering scratch per ship. The secondary index is the original draw
+ // order, including exact depth ties. Nothing is baked into a sprite.
+ function mobileMesh(body,s,cs,sn,j,zoom,cx,cy,detail){
+  if(!body.scratch){
+   const points=[],known=new Map(),faces=body.polys.map(([v,h,d,shell],i)=>{
+    const p=v.map(a=>{
+     if(!known.has(a)){
+      const result=[0,0,0]
+      points.push({xyz:a,result});known.set(a,result)
+     }
+     return known.get(a)
+    })
+    return {p,h,d,shell,i,z:0}
+   })
+   body.scratch={points,all:faces,plain:faces.filter(f=>!f.d)}
+  }
+  const scratch=body.scratch;
+  for(let k=0;k<scratch.points.length;k++){
+   const node=scratch.points[k],p=node.xyz,q=node.result
+   const x=p[0]*s-p[1]*j,y=p[0]*j+p[1]*s,r=y*cs+p[2]*sn,m=zoom/(1-r/735)
+   q[0]=cx+x*m;q[1]=cy+(y*sn-p[2]*cs)*m;q[2]=r
+  }
+  const draw=detail?scratch.all:scratch.plain;
+  for(let k=0;k<draw.length;k++){
+   const f=draw[k],p=f.p
+   let z=0;for(let i=0;i<p.length;i++)z+=p[i][2];
+   f.z=z/p.length
+  }
+  draw.sort((a,b)=>a.z-b.z||a.i-b.i)
+  return draw
+ }
+ const railInk=new Map()
+ function rail(rgb){
+  const key=rgb.join(',')
+  let row=railInk.get(key)
+  if(!row){
+   const base='#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('')
+   row=Array.from({length:256},(_,i)=>base+i.toString(16).padStart(2,'0'))
+   railInk.set(key,row)
+  }
+  return row
+ }
+ function rear(p){
+   // Exterior strips around closed fairings have a known winding. Keep
+   // silhouettes, cap polygons and any twisted / edge-on panels intact.
+   const a=p[0],b=p[1],c=p[2],d=p[3],x=c[0]-a[0],y=c[1]-a[1]
+   return (b[0]-a[0])*y-(b[1]-a[1])*x<-.005&&x*(d[1]-a[1])-y*(d[0]-a[0])<-.005
+ }
  function render(g,kind,cx,cy,width,heading,pitch,time,amber=false){
   const body=cache[kind]||(cache[kind]=geometry(kind)),A=kind==='idris',
     rgb=A?(amber?[135,193,255]:[80,177,248]):[255,85,78],bright=A?'#c2f5ff':'#ffbaa1',
@@ -95,16 +144,20 @@
    const flame=g.createLinearGradient(a[0],a[1],b[0],b[1]);flame.addColorStop(0,bright);flame.addColorStop(.23,'rgba('+rgb+',.39)');flame.addColorStop(1,'rgba('+rgb+',0)');
    g.strokeStyle=flame;g.lineWidth=3.1*zoom;g.beginPath();g.moveTo(...a.slice(0,2));g.lineTo(...b.slice(0,2));g.stroke()
   }
-  const draw=body.polys.filter(([,h,d])=>!d||width>119).map(([v,h,d])=>{
+  const mobile=window.latitudeUnit==='phone'||!window.latitudeUnit&&window.document?.body?.dataset.device==='mobile'
+  const draw=mobile?mobileMesh(body,s,cs,sn,j,zoom,cx,cy,width>119):body.polys.filter(([,h,d])=>!d||width>119).map(([v,h,d])=>{
    const p=v.map(project);return {p,h,d,z:p.reduce((s,n)=>s+n[2],0)/p.length}
   }).sort((a,b)=>a.z-b.z);
   const surf=[...Array(9)].map((_,i)=>'rgb('+rgb.map((c,j)=>Math.round(c*(.046+i*.068)+[4,12,23][j])).join(',')+')');
   const edge=width>153?.61:.49;
   g.lineWidth=width>155?.68:.54;
-  for(const {p,h,d,z} of draw){
+  const mobileInk=mobile?rail(rgb):null,solid=mobile&&g.globalAlpha>=.999
+  for(const {p,h,d,z,shell} of draw){
+   if(solid&&shell&&rear(p))continue
    g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let k=1;k<p.length;k++)g.lineTo(p[k][0],p[k][1]);g.closePath();
    g.fillStyle=surf[Math.max(0,h+1)];g.fill();
-   g.strokeStyle='rgba('+rgb+','+(d?.39:edge+Math.min(.27,z*.002))+')';g.stroke()
+   const a=d?.39:edge+Math.min(.27,z*.002)
+   g.strokeStyle=mobile?mobileInk[Math.round(a*255)]:'rgba('+rgb+','+a+')';g.stroke()
   }
   const pass=((time*.23)%1)*246-117;
   for(let [x,y,z,r]of body.signals){
@@ -115,7 +168,14 @@
   if(width>133){
    g.save();const spot=project([pass,0,12]);
    g.beginPath();
-   for(const {p}of draw){g.moveTo(p[0][0],p[0][1]);for(let k=1;k<p.length;k++)g.lineTo(p[k][0],p[k][1]);g.closePath()}
+   for(const {p}of draw){
+    if(mobile){
+     const left=spot[0]-24,right=spot[0]+11;
+     let lo=p[0][0],hi=lo;
+     for(let k=1;k<p.length;k++){if(p[k][0]<lo)lo=p[k][0];if(p[k][0]>hi)hi=p[k][0]}
+     if(hi<left||lo>right)continue
+    }
+    g.moveTo(p[0][0],p[0][1]);for(let k=1;k<p.length;k++)g.lineTo(p[k][0],p[k][1]);g.closePath()}
    g.clip();
    const bar=g.createLinearGradient(spot[0]-23,0,spot[0]+9,0);bar.addColorStop(0,'rgba('+rgb+',0)');bar.addColorStop(.73,'rgba('+rgb+',.17)');bar.addColorStop(.78,'rgba('+rgb+',.5)');bar.addColorStop(1,'rgba('+rgb+',0)');
    g.fillStyle=bar;g.fillRect(spot[0]-23,cy-width*.48,33,width*.96);

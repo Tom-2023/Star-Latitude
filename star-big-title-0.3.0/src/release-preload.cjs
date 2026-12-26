@@ -16,7 +16,15 @@ contextBridge.exposeInMainWorld('settings', {
   listen: callback => ipcRenderer.on('state', (_,state) => callback(state)),
 })
 contextBridge.exposeInMainWorld('latitude', {
+  replay:(action,value)=>ipcRenderer.invoke('replay-desk',action,value),
+  voiceInput:(action,value)=>ipcRenderer.invoke('voice-input',action,value),
+  onVoiceInput:callback=>ipcRenderer.on('voice-changed',(_,state)=>callback(state)),
+  deck:(action,value)=>ipcRenderer.invoke('deck-desk',action,value),
+  onDeck:callback=>ipcRenderer.on('deck-changed',(_,state)=>callback(state)),
+  lan: action=>ipcRenderer.invoke('lan-assistant',action),
   clockLibrary: (action='read')=>ipcRenderer.invoke('clock-library',action),
+  referenceSync:(action='read',p)=>ipcRenderer.invoke('reference-sync',action,p),
+  onReference:cb=>ipcRenderer.on('reference-changed',(_,info)=>cb(info)),
   onClocks: cb=>ipcRenderer.on('clocks-changed',(_,info)=>cb(info)),
   titlePreview: which=>ipcRenderer.invoke('title-preview',which),
   siteLibrary: (action='read')=>ipcRenderer.invoke('site-library',action),

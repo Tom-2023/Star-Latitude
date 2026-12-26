@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file: data:; script-src 'unsafe-inline'; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星纬 · 资产手册</title>
+<style>
+:root{color-scheme:dark;--sky:#a4ede0;--amber:#fdbc85;--sub:#9cb2be;--line:#263e4a;--paper:#0c202b;--white:#f2faf9;--edge:min(4vw,56px);font:16px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#07151f;color:var(--white);min-height:100vh;background-image:radial-gradient(ellipse at 82% -170px,#173c46 0,transparent 525px)}
+body>header,main,footer{max-width:1510px;margin:auto;padding-inline:var(--edge)}
+header{display:flex;align-items:center;justify-content:space-between;padding-block:25px;gap:1rem}
+.brand{display:flex;align-items:center;gap:13px}header svg{height:47px;width:auto}
+b,strong,h1,h2,h3,p{margin:0}code,.mono,small,dt{font:500 13px/1.5 "Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;font-variant-numeric:tabular-nums}small,.mono{color:var(--sub);letter-spacing:.055em}
+.brand strong{font-size:18px;letter-spacing:.18em}.brand small{display:block;font-size:10px;color:var(--sky);letter-spacing:.22em}.revision{display:flex;align-items:center;gap:12px}.dot{width:7px;height:7px;background:var(--sky);border-radius:50%}
+nav{border-block:1px solid var(--line);display:flex;gap:clamp(8px,3.8vw,52px);align-items:stretch}
+button{border:0;appearance:none;font:inherit;cursor:pointer;color:inherit;background:transparent}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}nav button{font-size:15px;padding:15px 1px;color:var(--sub);border-bottom:2px solid transparent;display:flex;align-items:center;gap:.7em;font-weight:600}nav button b{font:12px Consolas,monospace;color:inherit}nav button:hover{color:#fff}nav button[aria-pressed=true]{border-color:var(--sky);color:var(--sky)}
+[hidden]{display:none!important}
+.kicker{font:600 12px/1.45 "Cascadia Mono",Consolas,monospace;color:var(--sky);letter-spacing:.14em}section{animation:enter .32s ease both}
+.head{padding-block:31px 24px;display:flex;align-items:end;justify-content:space-between;gap:18px}.head h1{font-size:clamp(24px,2.05vw,36px);letter-spacing:.015em;line-height:1.21}.head p{font-size:14px;color:var(--sub);margin-top:9px}.stat{display:flex;gap:30px}.stat div{display:grid;align-content:end;gap:1px}.stat b{color:var(--sky);font:500 27px/1.1 Consolas,monospace}.stat small{font-size:11px}
+.split{display:grid;grid-template-columns:minmax(0,1.71fr) minmax(310px,1fr);background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.demo{aspect-ratio:1.93;position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;container-type:inline-size;background:var(--c-base);color:var(--c-ink);align-self:center}
+.demo:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--c-hue),transparent 49%),transparent 72%);z-index:-1}
+.demo:after{content:"";position:absolute;inset:0;background-size:6.25cqw 6.25cqw;background-image:linear-gradient(0deg,var(--c-accent) .5px,transparent 1px),linear-gradient(90deg,var(--c-accent) .5px,transparent 1px);opacity:.045;pointer-events:none;z-index:-1}
+.demo[data-maker=drak]:after{background-size:100% 4px;background-image:linear-gradient(0deg,var(--c-accent) .2px,transparent 1px);opacity:.13;z-index:1}
+.stamp,.subject{position:absolute;top:6%;font:500 clamp(10px,1.55cqw,15px)/1.25 Consolas,"Microsoft YaHei UI",monospace;color:var(--c-label);letter-spacing:.09em}
+.stamp{left:5.3%}.subject{right:5.3%}.ribs{display:flex;justify-content:space-between;inset:17% 6.3%;color:var(--c-accent);position:absolute}.ribs svg{height:100%;max-width:16%;opacity:.93}.ribs svg+svg{transform:scaleX(-1)}.ribs path:first-child{opacity:.42}.ribs path:nth-child(2){stroke-dasharray:1;animation:trace 2.2s cubic-bezier(.24,.88,.42,.98) both}.ribs path:nth-child(3){opacity:.88}
+.demo[data-maker=orig] .ribs{color:#bacfff}.demo[data-maker=banu] .ribs{color:#8bdeca}.demo[data-maker=drak] .ribs path:last-child,.demo[data-maker=tmbl] .ribs path:last-child,.demo[data-maker=argo] .ribs path:last-child,.demo[data-maker=anvl] .ribs path:last-child{stroke-width:2.5}
+.center{display:grid;place-items:center;gap:.5cqw;width:64%;text-align:center;animation:enter .38s ease both}.center .insignia{width:34%;height:13.4cqw;display:grid;place-items:center;margin-bottom:1.4cqw}.insignia img{object-fit:contain;width:100%;height:13.4cqw;filter:brightness(0) invert(1)}.insignia svg{width:53%;height:100%;max-height:13.4cqw}.demo[data-maker=crus] .insignia img{filter:brightness(0) saturate(100%) invert(18%) sepia(20%) saturate(1285%) hue-rotate(175deg)}
+.center h2{font-size:4.1cqw;font-weight:650;letter-spacing:.025em}.center p{font:500 max(10px,1.67cqw) Consolas,sans-serif;color:var(--c-accent);letter-spacing:.19em;line-height:1.1}
+.status{position:absolute;bottom:6%;margin:0;font-size:clamp(10px,1.65cqw,14px);color:var(--c-label)}
+.info{padding:clamp(18px,2vw,35px);display:flex;flex-direction:column;justify-content:center;gap:19px}.info h2{font-size:21px;line-height:1.36;font-weight:600}.info .kicker{margin-bottom:6px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}.row span{color:var(--sub)}.info code{display:block;overflow-wrap:anywhere;color:#d8e7ef;font-size:13px}.pallet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.pallet div i{display:block;width:100%;height:31px;border:1px solid #ffffff1f;border-radius:4px;margin-bottom:5px}.pallet small,.pallet b{display:block;line-height:1.6;font-size:12px;font-weight:500;letter-spacing:0}.pallet b{font-family:Consolas,monospace}
+.detail{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px;color:#eaf3f5;font-size:14px}.detail small{color:var(--amber);font-size:12px}
+#selection{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:15px;gap:8px}
+.maker{display:flex;padding:12px 14px;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;text-align:left;background:#0a1c27;transition:background .15s,border-color .15s}
+.maker:hover{background:#13303c}.maker[aria-pressed=true]{background:#18333f;border-color:var(--sky)}.maker i{width:3px;height:23px;border-radius:2px;flex:none}.maker b{font-size:14px;font-weight:550;min-width:0}.maker small{margin-left:auto;font-size:11px;letter-spacing:.04em}
+.meta{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;padding:20px 0 12px}.meta p{font-size:14px;color:var(--sub);max-width:80ch}
+.notice{color:var(--sub);font-size:13px;padding-top:18px;max-width:92ch}.notice b{color:#d8e7ef;font-weight:500}
+#qv-stage{background:#06111c;aspect-ratio:730/410;display:flex;flex-direction:column;justify-content:center;position:relative;min-width:0;align-self:center}#qv-stage img{display:block;width:100%;height:100%;object-fit:contain}
+#story .info h2{font-size:clamp(23px,2.5vw,35px)}.line6{font-size:16px;color:#dae9ed}.line6 span{display:block;color:var(--sub);font-size:13px;margin-bottom:2px}
+#playSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(129px,1fr));gap:7px;margin-top:13px}.step{text-align:left;min-width:0;display:grid;gap:3px;border-radius:6px;padding:10px 12px;background:var(--paper);border:1px solid var(--line)}.step b{font-size:14px;font-weight:550}.step:hover,.step[aria-pressed=true]{border-color:var(--amber);background:#243439}.step[aria-pressed=true] small{color:var(--amber)}
+#track{display:flex;height:5px;width:100%;gap:3px;margin-top:15px}#track button{position:relative;background-color:var(--line);flex-basis:0;padding:0}.step[aria-pressed=true],#track button[aria-pressed=true]{color:#fef0d7}#track button[aria-pressed=true]{background:var(--amber)}.actions{display:flex;gap:9px}.actions button{padding:6px 12px;border:1px solid #4e6c79;border-radius:6px;font-size:14px}.actions button:hover{background:#22434d}
+
+.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.block{padding:clamp(17px,2vw,28px);background:var(--paper);border-radius:9px;border:1px solid var(--line)}
+.block>.kicker{margin:0 0 10px}.block h2{font-size:21px;margin-bottom:10px}.block p{font-size:14px;color:#c9dae3;margin-top:7px}.block code{color:var(--sky);display:block;overflow-wrap:anywhere;margin-top:14px}
+.board{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding-block:12px}.board>div{background:#06151d;padding:12px;color:#efefe8;border-radius:6px;min-width:0}.board b{font-weight:550;font-size:15px;display:block;margin-top:3px}.board .tag{color:var(--amber)}
+footer{padding-block:24px 32px;color:var(--sub);font-size:12px}footer p{margin:6px 0;max-width:115ch}
+@keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(max-width:1110px){#selection{grid-template-columns:repeat(4,minmax(0,1fr))}.maker{padding:10px}.maker b{font-size:13px}.split{grid-template-columns:minmax(0,1.55fr) minmax(312px,1fr)}.info{gap:14px}}
+@media(max-width:840px){header{padding-block:17px}.header strong{font-size:16px}.split{grid-template-columns:1fr}.demo{aspect-ratio:2.13}.info{display:grid;grid-template-columns:1fr 1fr;align-items:center}.info .detail{grid-column:1/-1}.stat{gap:13px}.stat b{font-size:21px}.head{padding-block:23px 18px}.revision .dot{display:none}#selection{grid-template-columns:repeat(3,minmax(0,1fr))}.info h2{font-size:19px}.board{grid-template-columns:1fr}}
+@media(max-width:620px){.blocks,.info{grid-template-columns:1fr}.info{gap:15px}.head{align-items:start;flex-direction:column;gap:14px}.stat{width:100%;gap:25px}.stat div{display:flex;align-items:baseline;gap:6px}.maker b{font-size:12px}.maker{padding:10px 7px;gap:6px}.maker small{font-size:10px;letter-spacing:0}#selection{grid-template-columns:repeat(2,minmax(0,1fr))}.brand strong{font-size:15px;letter-spacing:.1em}.brand{gap:9px}.revision{font-size:11px}.revision>span:last-child{display:none}header svg{width:40px;height:40px}nav{justify-content:space-between;gap:4px}nav button{font-size:13px}nav button b{display:none}.head p{font-size:13px}.stamp,.subject{font-size:9px}.demo{aspect-ratio:1.75}.center h2{font-size:5.3cqw}.center p{letter-spacing:.09em}.detail{font-size:13px}.meta{flex-wrap:wrap}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.board b{font-size:14px}#story .info{gap:13px}.line6{font-size:15px}.step b{font-size:13px}}
+@media(max-width:375px){.maker small{display:none}.board{grid-template-columns:1fr}.stat{gap:14px}.pallet b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand">{{STAR_MARK}}<div><strong>星纬 · 资产手册</strong><small>STAR LATITUDE</small></div></div><div class="mono revision"><i class="dot"></i><span id="rev"></span><span>本地预览</span></div></header>
+<main>
+<nav aria-label="手册章节"><button data-view="makers" aria-pressed="true"><b>01</b>厂商风格</button><button data-view="story" aria-pressed="false"><b>02</b>QV 简报</button><button data-view="trailer" aria-pressed="false"><b>03</b>宣传片</button><button data-view="handoff" aria-pressed="false"><b>04</b>交接核对</button></nav>
+<section id="makers">
+<div class="head"><div><h1>舰载仪表的视觉特征</h1><p>选择船厂，查看实装配色、登舰侧轨与标志。条目数含变体和涂装。</p></div><div class="stat"><div><b>19</b><small>厂商</small></div><div><b>256</b><small>舰船</small></div><div><b>52</b><small>地面载具</small></div></div></div>
+<div class="split"><div class="demo" id="demo"><div class="ribs" id="ribs"></div><span class="stamp">SHIP ID / 登舰</span><span class="subject" id="makerId"></span><div class="center" id="center"><div id="insignia" class="insignia"></div><h2 id="cn"></h2><p id="en"></p></div><p class="status" id="status"></p></div>
+<aside class="info"><div><p id="family" class="kicker"></p><h2 id="motif"></h2></div><div class="pallet" id="pallet"></div><div class="detail"><p id="example"></p><code id="logoPath"></code><small id="check"></small></div></aside></div>
+<div id="selection" aria-label="厂商列表"></div>
+<p class="notice">色板读取常规驾驶舱的最终样式。左图是便于对照的合成样张，保留原有侧轨路径。实际过场会按船型、舱壁、屏幕和席位单独适配。厂徽只从同一工作树读取，缺文件时保留轮廓和色板。</p>
+</section>
+<section id="story" hidden>
+<div class="head"><div><h1>战术打击群 · QV 提取站</h1><p>从简报程序逐章渲染。点选下方章节查看对应画面，时间从简报铺满窗口开始。</p></div><div class="stat"><div><b>83.4 s</b><small>正片</small></div><div><b>13</b><small>镜头段落</small></div><div><b id="subs"></b><small>字幕</small></div></div></div>
+<div class="split"><div id="qv-stage"><img id="still" alt="简报画面"></div><aside class="info"><div><div class="kicker" id="tag"></div><h2 id="cutName"></h2><small id="english"></small></div><div class="line6"><span id="cutTime"></span><p id="goal"></p></div><div class="detail"><small>静音关键帧 · 仅地点与行动示意</small><div class="actions"><button id="prev">上一镜</button><button id="next">下一镜</button></div></div></aside></div>
+<div id="track" aria-hidden="true"></div><div id="playSteps"></div><p class="notice"><b>颜色含义</b>　青蓝用作空间参照，绿色标示我方，红色标示敌方，琥珀色标示任务目标。章节画面来自本地绘制程序，均为示意。原始配音、影片和游戏资源不嵌入本页。</p>
+</section>
+<section id="trailer" hidden>
+<div class="head"><div><h1>从旧版片源找到可复用镜头</h1><p>需要重新录制的界面先在本版做一次回放。旧素材仅作为构图依据。</p></div></div>
+<div class="blocks">
+<article class="block"><div class="kicker">01 / 04D · 16</div><h2>宣传片审阅版</h2><p>1920 × 1080　30 fps　4,230 帧　141.0 秒</p>
+<div class="board"><div><small class="tag">00 – 04 s</small><b>轨迹汇成星标</b></div><div><small class="tag">09 – 24 s</small><b>配对与横竖转屏</b></div><div><small class="tag">59 – 79 s</small><b>多厂商与余辉</b></div><div><small class="tag">86 – 106 s</small><b>四版地点大字</b></div></div>
+<p>剪辑点以最后一位作为帧数。机位与字幕排布参考上版，当前账号、配对二维码和音轨不带入新片。</p><code>星纬-04d-快闪 / 05-Aero-剪辑点.csv<br>星纬-04d-快闪 / 05-Aero-时间线与文案.md</code></article>
+<article class="block"><div class="kicker">02 / QV · 32M</div><h2>简报的三条时间线</h2><div class="board"><div><small class="tag">83.400 s</small><b>程序时间轴</b></div><div><small class="tag">90.533 s</small><b>副屏含进出场</b></div><div><small class="tag">30 fps</small><b>副屏 1,366 × 768</b></div><div><small class="tag">30000 / 1001 fps</small><b>投稿 3,842 × 2,160</b></div></div><p>副屏字幕已经计入过场。应用从第一帧按毫秒读取另一本台词。投稿原片按原始时间基准对齐。</p><code>32M-副屏含进出场-双语.srt<br>v5/strike-lines.js　·　v5/strike-brief.js</code></article>
+<article class="block"><div class="kicker">03 / POSITION</div><h2>标志与安全区</h2><p>品牌图形保持正方形。横版封面给右侧的 QV 站留约六成空间，四比三版将实帧放进显示器，在屏幕外将星标与主标题左对齐。旧版四比三提示稿要求四周留 6%。</p><code>35-漫创双画幅提示与参考.txt</code></article>
+<article class="block"><div class="kicker">04 / NEW CUT</div><h2>新片的剪辑表</h2><p>两分钟候选稿是独立方案。旧版 141 秒和这次 120 秒的分镜不可混用。保留来源标注，区分实录、模拟数据与演示。</p><code>docs/TRAILER-120.md</code></article></div></section>
+<section id="handoff" hidden><div class="head"><div><h1>从源文件到完整程序</h1><p>以下为生成时的本机检查。没有连接游戏、账号或外部素材服务。</p></div></div><div class="blocks">
+<article class="block"><div class="kicker">01 / ICON</div><h2>星纬标志</h2><div class="row" id="markSet"></div><p>同一 SVG 生成桌面与仪表标志。图形保持原比例，保留橙色轨点和外侧留白。</p><code>star-big-title-0.3.0/build/prepare.mjs</code></article>
+<article class="block"><div class="kicker">02 / SCRIPT</div><h2>程序控制位置</h2><p>厂商由 cockpit.js 路由。ship-presence.js 负责侧轨和留白。ship-boot.js 控制开场。strike-brief.js 负责任务镜头和字幕计时。主程序的 settings 目录保存界面实现。</p><code>docs/ART-REFERENCE.md<br>docs/TOUR-COVERAGE.md</code></article>
+<article class="block"><div class="kicker">03 / LOCAL FILES</div><h2>构建前检查</h2><p id="checklist"></p><p>这是打包前清单。正式交付须在生成的安装目录另核对文件内容。</p><code>node tools/test-art-assets.cjs &lt;整包目录&gt;</code></article>
+<article class="block"><div class="kicker">04 / TERMS</div><h2>可复用范围</h2><p>本项目绘制的侧轨、简报图形和程序遵循各组件许可。保留原作署名、修改说明和对应许可。游戏标志、配音、音效、宣传片和第三方商标需分别确认使用范围。</p><code>LICENSE　·　SOURCES.md　·　NOTICE</code></article>
+</div></section>
+</main><footer><p>星纬内部交接　·　只读预览　·　不包含第三方原始厂徽、声音或成片文件。</p><p>仪表侧原创图形来自本地 MERIDIAN 衍生模块，按 Apache-2.0 保留原声明。主程序标志来自 Star Big Title 桌面组件。许可及素材出处详见项目根目录。</p></footer>
+<script type="application/json" id="data">{{INVENTORY}}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent), {inv,brands,qv}=data
+const tag=(name,parent,text)=>{const item=document.createElement(name);if(text!=null)item.textContent=text;parent.append(item);return item}
+const put=(key,s)=>$(key).textContent=s
+const select=(parent,index)=>[...parent.children].forEach((x,n)=>x.setAttribute('aria-pressed',String(n===index)))
+const buttons=[...document.querySelectorAll('nav button')]
+for(const [i,b] of buttons.entries())b.onclick=()=>{select(b.parentNode,i);for(const section of document.querySelectorAll('main>section'))section.hidden=section.id!==b.dataset.view}
+put('rev','v'+inv.build)
+put('subs',qv.subs)
+put('checklist','主程序 '+inv.releaseFiles+' 项，仪表 '+inv.panelFiles+' 项。'+inv.makerPairs+' 对厂徽和 '+inv.voices+' 份语音容器已核验。另两枚属地标志对应 QV 与 Rough & Ready。')
+for(const size of [32,56,84]){
+ const svg=document.querySelector('header svg').cloneNode(true);svg.setAttribute('width',size);svg.setAttribute('height',size);$('markSet').append(svg)
+}
+const glyph='<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 16V6h12m28 0h12v10M6 32v10h12m28 0h12V32M32 8l13 27-13-6-13 6z"/><path d="M32 19v8M8 24h9m30 0h9"/></svg>'
+function maker(i){
+ const b=brands[i],demo=$('demo'),holder=$('insignia')
+ demo.dataset.maker=b.maker
+ for(const [key,hex]of Object.entries(b.colors))demo.style.setProperty('--c-'+key,hex)
+ $('ribs').innerHTML=b.bands
+ put('makerId',b.maker.toUpperCase()+'  /  '+String(i+1).padStart(2,'0'))
+ put('cn',b.zh);put('en',b.en)
+ put('family','FORM   /   '+b.maker.toUpperCase())
+ put('motif',b.pattern)
+ put('status','舰船 '+b.ships+'      ·      地面载具 '+b.surface)
+ put('example',b.example+'　'+b.timing+' 秒')
+ const file=b.logo?'logo-'+b.logo+'.svg':''
+ put('logoPath',file?'renderer/logos/'+file:'cockpit.js / unmarked')
+ const neutral=note=>{holder.innerHTML=glyph;put('check',note)}
+ neutral('本机标志加载中')
+ if(!file)neutral('本型使用中性仪表标')
+ else{
+  const img=document.createElement('img')
+  img.alt=b.zh
+  img.onload=()=>{if(demo.dataset.maker===b.maker){holder.replaceChildren(img);put('check','厂徽来自本机工作树')}}
+  img.onerror=()=>{if(demo.dataset.maker===b.maker)neutral('未找到本地厂徽，当前使用中性仪表标')}
+  img.src='../../MERIDIAN-1.2/app/src/renderer/logos/'+file
+ }
+ $('pallet').replaceChildren()
+ for(const [k,t]of [['base','背景'],['ink','主字'],['accent','强调'],['amber','提醒']]){
+  const tile=tag('div',$('pallet'))
+  tile.title='--'+k;tag('i',tile).style.backgroundColor=b.colors[k];tag('small',tile,t);tag('b',tile,b.colors[k].toUpperCase())
+ }
+ select($('selection'),i)
+}
+for(const [i,b]of brands.entries()){
+ const btn=tag('button',$('selection'));btn.className='maker'
+ tag('i',btn).style.background=b.colors.accent
+ tag('b',btn,b.zh);tag('small',btn,b.maker.toUpperCase())
+ btn.onclick=()=>maker(i)
+}
+maker(0)
+let at=0
+const secs=ms=>(ms/1000).toFixed(1)
+function chapter(i){
+ const c=qv.slides[i]
+ at=i
+ $('still').src=c.frame;$('still').alt='战术打击群 · '+c.zh
+ put('tag',c.tag);put('cutName',c.zh);put('english',c.en)
+ put('goal',c.goal+'　·　'+c.detail)
+ put('cutTime',secs(c.start)+' – '+secs(c.end)+' 秒　/　图取 '+c.t.toFixed(2)+' 秒')
+ select($('playSteps'),i);select($('track'),i)
+}
+for(const [i,c]of qv.slides.entries()){
+ const btn=tag('button',$('playSteps')),segment=tag('button',$('track'));btn.className='step'
+ tag('small',btn,secs(c.start)+' s');tag('b',btn,c.zh)
+ btn.onclick=segment.onclick=()=>chapter(i);segment.tabIndex=-1;segment.title=c.zh
+ segment.style.flexGrow=c.end-c.start
+}
+$('prev').onclick=()=>chapter((at+qv.slides.length-1)%qv.slides.length)
+$('next').onclick=()=>chapter((at+1)%qv.slides.length)
+chapter(0)
+</script>
+</body>
+</html>

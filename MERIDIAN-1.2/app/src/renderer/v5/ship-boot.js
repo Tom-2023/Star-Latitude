@@ -18,6 +18,7 @@ const ShipBoot=(()=>{
  const footer=el(face,'div','boot-footer','仪表联机  /  TELEMETRY LINK');
  const jobMark=el(overlay,'div','sl-crew-banner');jobMark.hidden=true;
  const greeting=el(overlay,'div','sl-aboard');greeting.hidden=true;
+ const presence=typeof ShipPresence!=='undefined'?ShipPresence.mount(overlay,face,jobMark,greeting,rails,footer):null;
  let afterImage=null;
  let shutter=null,flare=null,sequence=0,fastForwarded=false;
  let current='',candidate='',candidateAt=0,until=0,handedOff=false;
@@ -254,7 +255,7 @@ const ShipBoot=(()=>{
    field.append(cut);tears.push(field)
   }
   tears.forEach((field,i)=>{
-   const a=Math.floor(t*20),sig=Math.sin(15*a+11*i),beat=i?Math.exp(-((t-.455)**2)/.0036):Math.exp(-((t-.207)**2)/.0025);
+   const sig=Math.sin((t*2.7+.21*i)*Math.PI*2)+.26*Math.sin((t*4.8+.13)*Math.PI*2),beat=i?Math.exp(-((t-.455)**2)/.0036):Math.exp(-((t-.207)**2)/.0025);
    const y=(i?49:43)+2.1*sig;
    field.style.clipPath='inset('+y+'% 0 '+(100-y-(i?1.5:.9))+'% 0)';
    field.style.transform='translateX('+(beat*(4.5+3.5*sig)*(i?-1:1))+'px)';
@@ -263,7 +264,7 @@ const ShipBoot=(()=>{
   const mask='repeating-linear-gradient(180deg,transparent 0 '+edge+'px,#000 '+Math.min(pitch,edge+.58)+'px '+pitch+'px)';
   overlay.style.setProperty('-webkit-mask-image',mask);overlay.style.setProperty('mask-image',mask);
   overlay.style.opacity=String(1-q*.74);
-  const f=Math.floor(t*15),y=29+7*Math.sin(f*2.8);
+  const y=29+7*Math.sin(2*Math.PI*t*2.3);
   overlay.style.setProperty('--wake-band','linear-gradient(0deg,transparent '+y+'%,#ffc077 '+(y+.16)+'%,transparent '+(y+.65)+'%,transparent 63%,#ffc67a 63.2%,transparent 64%),repeating-linear-gradient(180deg,transparent 0 '+(pitch-1)+'px,#ffc583 '+pitch+'px)');
   overlay.style.setProperty('--wake-strength',String(.31*Math.sin(t*Math.PI)));
  }
@@ -272,11 +273,118 @@ const ShipBoot=(()=>{
  let transfer=null,kind='',spanMs=0,tailMs=0,startedRows=false;
  const smooth=v=>{const q=clamp01(v);return q*q*(3-2*q)};
  const lerp=(a,b,u)=>a+(b-a)*u;
+ // Dedicated seats paint over the pilot cockpit. Only carry the original
+ // marque and ship title to the header of that very seat. Hide the live
+ // text while it moves to avoid two names crossing over one another.
+ function routeToStation(){
+  const root=document.querySelector('.sl-crew-console:not([hidden]),.sl-fire:not([hidden])');
+  if(!root||root.dataset.maker!==overlay.dataset.maker||icon.hidden||!icon.naturalWidth)return null;
+  const dst=root.querySelector('[data-seat-brand]'),ship=root.querySelector('[data-seat-ship]');
+  if(!dst||!ship||!ship.textContent||!ship.getClientRects().length||!dst.getClientRects().length)return null;
+  const head=dst.closest('header');
+  if(!head||!head.contains(ship))return null;
+  // Use the ink rectangle of the contained image, not the wide CSS slot.
+  const bounds=node=>{
+   const b=node.getBoundingClientRect(),ar=icon.naturalWidth/icon.naturalHeight;
+   const w=Math.min(b.width,b.height*ar);
+   return [b.left+b.width/2,b.top+b.height/2,w,w/ar]
+  };
+  const start=bounds(icon),end=bounds(dst);
+  if(start[2]<1||end[2]<1)return null;
+  const source=['orig','mrai'].includes(overlay.dataset.maker)?footer:name;
+  const prev=[icon.style.visibility,dst.style.visibility,head.style.opacity,face.style.opacity,jobMark.style.opacity,source.style.visibility,ship.style.visibility];
+  const textBounds=node=>{
+    const range=document.createRange();range.selectNodeContents(node);
+    const text=range.getBoundingClientRect(),box=node.getBoundingClientRect(),c=getComputedStyle(node);
+    return {x:Math.max(text.left,box.left),y:text.top+text.height/2,w:Math.min(box.width,text.width),h:text.height,
+     em:parseFloat(c.fontSize),weight:c.fontWeight,family:c.fontFamily,color:c.color,ls:parseFloat(c.letterSpacing)||0}
+  };
+  const from=textBounds(source),to=textBounds(ship);
+  if(from.w<1||to.w<1)return null;
+  const stage=el(document.body,'div','sl-carry');stage.setAttribute('aria-hidden','true');
+  stage.style.cssText='position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none';
+  const width=innerWidth,height=innerHeight,rect=stage.getBoundingClientRect(),flag=el(stage,'img','sl-carrier');
+  flag.alt='';flag.src=icon.currentSrc||icon.src;
+  flag.style.cssText='position:absolute;display:block;object-fit:contain;top:0;left:0;pointer-events:none;transform-origin:0 0;will-change:transform';
+  const [x,y,w,h]=start;
+  flag.style.width=w+'px';flag.style.height=h+'px';
+  flag.style.filter=getComputedStyle(icon).filter;
+  const goalFilter=getComputedStyle(dst).filter;
+  const title=el(stage,'div','sl-name-flight',source.textContent);
+  title.style.cssText='position:absolute;display:block;left:0;top:0;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;will-change:transform;text-align:left';
+  title.style.fontFamily=from.family;title.style.fontWeight=from.weight;title.style.color=from.color;
+  const wrap=from.h>from.em*1.57,finalText=ship.textContent;
+  let settled=false;
+  const dx=end[0]-x,dy=end[1]-y,arc=Math.min(w*.57,Math.abs(dy)*.28),goal=end[2]/w;
+  let closed=false;
+  icon.style.visibility=dst.style.visibility=ship.style.visibility='hidden';
+  if(afterImage)afterImage.style.visibility='hidden';
+  if(!wrap)source.style.visibility='hidden';
+  function done(){
+    if(closed)return;closed=true;stage.remove();
+    icon.style.visibility=prev[0];dst.style.visibility=prev[1];head.style.opacity=prev[2];
+    face.style.opacity=prev[3];jobMark.style.opacity=prev[4];source.style.visibility=prev[5];ship.style.visibility=prev[6]
+  }
+  return {
+   paint(t){
+    if(closed)return;
+    if(root.hidden||!dst.isConnected||innerWidth!==width||innerHeight!==height){
+      done();overlay.style.opacity='0';return
+    }
+    const p=smooth((t-.034)/.765),q=smooth((t-.035)/.741);
+    const size=lerp(1,goal,q),xx=x+p*dx-rect.left-w*size*.5;
+    const yy=y+p*dy-rect.top-h*size*.5-arc*Math.sin(Math.PI*p)*(1-p);
+    flag.style.transform='translate3d('+xx+'px,'+yy+'px,0) scale('+size+')';
+    // The title follows after the badge. Wrapped originals disappear in
+    // place, then the one-line header moves to its measured final width.
+    const step=smooth((t-.139)/.802);
+    const tx=lerp(from.x,to.x,step)-rect.left+Math.sin(step*Math.PI)*rect.width*.027;
+    const ty=lerp(from.y,to.y,step)-rect.top;
+    const sizeY=lerp(Math.min(from.h,from.em*1.27),to.h,step);
+    title.style.fontSize=lerp(from.em,to.em,step)+'px';
+    title.style.letterSpacing=lerp(from.ls,to.ls,step)+'px';
+    title.style.height=title.style.lineHeight=sizeY+'px';
+    // Font substitutions, letter spacing and the gate's animated parent can
+    // make a measured source narrower than the same lettering in this layer.
+    // Keep its intrinsic width while airborne. Only apply the destination's
+    // real crop after the face and size have reached their final values.
+    title.style.width='max-content';
+    title.style.maxWidth=Math.max(1,Math.min(rect.width-tx-3,
+      lerp(rect.width,to.w+7,smooth((t-.8)/.143))))+'px';
+    title.style.transform='translate3d('+tx+'px,'+(ty-sizeY*.5)+'px,0)';
+    if(t>.68&&!settled){
+      settled=true;
+      if(finalText!==title.textContent)title.textContent=finalText;
+      title.style.fontFamily=to.family;title.style.fontWeight=to.weight;title.style.color=to.color
+    }
+    title.style.opacity=String((wrap?smooth((t-.165)/.156):1)*(1-smooth((t-.95)/.05)));
+    face.style.opacity=String(1-smooth(t/.29));
+    jobMark.style.opacity=String(1-smooth(t/.25));
+    // Reveal the rows only once the lettering has cleared the instruments.
+    overlay.style.opacity=String(1-smooth((t-.703)/.286));
+    head.style.opacity=String(smooth((t-.743)/.19));
+    if(t>=.952)ship.style.visibility=prev[6];
+    if(t>=.827){
+      dst.style.visibility=prev[1];
+      if(goalFilter&&goalFilter!=='none')flag.style.filter=goalFilter;
+      flag.style.opacity=String(1-smooth((t-.827)/.12))
+    }
+    if(t>=1){done();overlay.style.opacity='0'}
+   },done
+  }
+ }
  function routeToHeader(){
-  const root=document.querySelector('.cockpit:not([hidden])');
+  const station=document.querySelector('.sl-crew-console:not([hidden]),.sl-fire:not([hidden])');
+  if(!jobMark.hidden||station){
+   // Origin Classic and RSI keep the original paired glide. Land at the *visible*
+   // seat header, even when a different cockpit also exists underneath it.
+   if(!['orig','rsi'].includes(overlay.dataset.maker)||overlay.dataset.release!=='classic')return routeToStation();
+   if(!station)return null;
+  }
+  const root=station||document.querySelector('.cockpit:not([hidden])');
   if(!root||root.dataset.maker!==overlay.dataset.maker)return null;
-  const logoTarget=root.querySelector('#phone-logo:not([hidden])')||root.querySelector('.brand-mark');
-  const titleTarget=root.querySelector('#phone-ship'),from=overlay.dataset.maker==='orig'?footer:name;
+  const logoTarget=station?root.querySelector('[data-seat-brand]'):root.querySelector('#phone-logo:not([hidden])')||root.querySelector('.brand-mark');
+  const titleTarget=root.querySelector(station?'[data-seat-ship]':'#phone-ship'),from=overlay.dataset.maker==='orig'?footer:name;
   const logoSrc=icon.hidden?fallback:icon;
   if(!logoTarget||!titleTarget||!titleTarget.textContent)return null;
   const textBox=node=>{
@@ -288,7 +396,7 @@ const ShipBoot=(()=>{
   if(pairs.some(p=>!p.start.width||!p.end.width))return null;
   const stage=el(document.body,'div','sl-carry');stage.setAttribute('aria-hidden','true');
   stage.style.cssText='position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none';
-  const pos=stage.getBoundingClientRect(),maker=overlay.dataset.maker;
+  const pos=stage.getBoundingClientRect(),maker=overlay.dataset.maker,badgeOpacity=jobMark.style.opacity;
   const elements=pairs.map(({a,z,text,start,end})=>{
    const k=el(stage,a===icon?'img':'span','sl-carrier');
    const src=getComputedStyle(a),dst=getComputedStyle(z);
@@ -326,11 +434,13 @@ const ShipBoot=(()=>{
   });
   return {
    paint(t){
+    // Keep the original Origin flight path clear of the wide role brackets.
+    if(station)jobMark.style.setProperty('opacity',String(1-smooth(t/.28)),'important');
     elements.forEach(k=>k.paint(t));
     overlay.style.opacity=String(1-smooth((t-.1)/.69));
     face.style.opacity=String(1-smooth(t/.47))
    },
-   done(){stage.remove();face.style.removeProperty('opacity');elements.forEach(k=>k.done())}
+   done(){stage.remove();if(station)jobMark.style.opacity=badgeOpacity;face.style.removeProperty('opacity');elements.forEach(k=>k.done())}
   }
  }
  let boardSize=0,boardSeed=0;
@@ -367,6 +477,8 @@ const ShipBoot=(()=>{
     const startKey=[w,h,left,top,icon.complete,icon.naturalWidth,icon.src].join('/');
     if(t<=0&&lastStart===startKey)return;
     lastStart=startKey;
+    // The extra gunner tag retires before the centre opens on the live HUD.
+    if(!jobMark.hidden&&t>0)jobMark.style.setProperty('opacity',String(1-smooth(t/.29)),'important');
     const vertical=w/h<=1.39;
     const r=Math.min(w,h),open=smooth((t-.426)/.385),travel=.26*smooth(t)+.74*smooth((t-.13)/.87);
     const nx=w*(vertical?.5:.68),ny=h*(vertical?.279:.5);
@@ -491,7 +603,7 @@ const ShipBoot=(()=>{
     badge.style.width=badge.style.height=sz+'px';
     badge.style.transform='translate3d('+(x+dx*zoom-sz/2)+'px,'+(y+dy*zoom-sz/2)+'px,0)'
    },
-   done(){plane.remove();windowPane.remove();delete overlay.dataset.cabin;mark.style.removeProperty('visibility');face.style.removeProperty('transform');overlay.style.removeProperty('opacity')}
+   done(){if(!jobMark.hidden)jobMark.style.removeProperty('opacity');plane.remove();windowPane.remove();delete overlay.dataset.cabin;mark.style.removeProperty('visibility');face.style.removeProperty('transform');overlay.style.removeProperty('opacity')}
   }
  }
  function boardClass(ship){
@@ -583,6 +695,34 @@ const ShipBoot=(()=>{
    done(){stage.remove();face.style.removeProperty('visibility');overlay.style.removeProperty('background');delete overlay.dataset.flaps}
   }
  }
+ // Foldable receivers can swap their visible viewport halfway through
+ // the carry. Re-project from the live source and destination at the same
+ // progress. Do not restart the boot, its voice, or any status operation.
+ function responsiveRelease(make){
+  let child=make();
+  if(!child||typeof addEventListener!=='function')return child;
+  const spread=()=>getComputedStyle(overlay).getPropertyValue('--sl-spread').trim()==='1';
+  let folded=spread(),width=innerWidth,height=innerHeight,step=0,closed=false;
+  function resize(){
+   if(closed||width===innerWidth&&height===innerHeight)return;
+   const was=folded;
+   folded=spread();width=innerWidth;height=innerHeight;
+   if(!was&&!folded)return;
+   child?.done();child=null;
+   if(step>=.95){overlay.style.opacity='0';return}
+   overlay.style.removeProperty('opacity');
+   presence?.fit?.();
+   child=make();
+   if(child)child.paint(step);
+   else overlay.style.opacity='0'
+  }
+  function remove(){removeEventListener('resize',resize)}
+  addEventListener('resize',resize,{passive:true});
+  return {
+   paint(t){step=t;child?.paint(t);if(t>=1)remove()},
+   done(){closed=true;remove();child?.done();child=null}
+  }
+ }
  function reveal(){
   revealFrame=0;
   if(!until||overlay.hidden||overlay.dataset.mx==='true')return;
@@ -591,7 +731,7 @@ const ShipBoot=(()=>{
   const span=spanMs;
   const t=clamp01((performance.now()-(until-tailMs))/span);
   if(t>0&&kind&&!transfer){
-   transfer=kind==='board'?board():kind==='passage'?passage():routeToHeader();
+   transfer=kind==='passage'?passage():responsiveRelease(kind==='board'?board:routeToHeader);
    if(!transfer)kind=''
   }
   if(t>0&&!startedRows){
@@ -626,7 +766,7 @@ const ShipBoot=(()=>{
   if(!until&&overlay.hidden&&!revealFrame)return;
   if(revealFrame)cancelAnimationFrame(revealFrame);
   revealFrame=0;
-  afterImage?.remove();afterImage=null;
+  presence?.stop();afterImage?.remove();afterImage=null;
   delete name.dataset.signal;delete brand.dataset.signal;
   strip?.remove();strip=null;irisMask?.remove();irisMask=null;face.style.removeProperty('filter');
   for(const field of tears)field.remove();tears=[];
@@ -664,15 +804,23 @@ const ShipBoot=(()=>{
   const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches;
   const tube=!calm&&Cockpit.industrial?.(k);
   overlay.dataset.tube=tube?'on':'off';
-  kind=calm?'':k==='aegs'?'board':k==='crus'?'passage':['rsi','orig'].includes(k)?'carry':'';
+  // These makers retain their original release on every job. Resolve the
+  // preference once per boarding so a live settings edit cannot swap mid-glide.
+  const classic=k==='rsi'||k==='aegs'||k==='mrai'||k==='drak'||(k==='orig'&&window.latitudePrefs?.originBoot!=='carry');
+  overlay.dataset.release=classic?'classic':'standard';
+  overlay.dataset.crusGunner=String(k==='crus'&&job==='gunner');
+  // A Crusader gunner takes the same moving bulkhead passage as the pilot.
+  const station=!classic&&overlay.dataset.crusGunner!=='true'&&!jobMark.hidden&&!!logo;
+  kind=calm?'':station?'carry':k==='aegs'?'board':k==='crus'?'passage':['rsi','orig'].includes(k)?'carry':'';
   overlay.dataset.wake=calm?'still':kind||'panels';
-  const mx=k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([ship.name,ship.nameEn,ship.className].join(' '));
+  const mx=!station&&k==='mrai'&&/guardian[\s_-]*mx|守护者\s*MX/i.test([ship.name,ship.nameEn,ship.className].join(' '));
   overlay.dataset.mx=String(mx);
   if(mx&&!flare){flare=el(mark,'img','mx-flare');flare.alt='';if(logo)flare.src=logo}
   overlay.dataset.gatac=k==='gama'?(/railen/i.test(ship.nameEn||ship.name)?'railen':'syulen'):'';
   boardSize=boardClass(ship);
   boardSeed=Number(timeToken)||Math.floor(Math.random()*4294967296);
   spanMs=kind==='passage'?Math.min(1640,ms*.428):Math.min(ms*.23,kind==='board'?[368,485,630,935][boardSize]:kind==='carry'?(k==='orig'?784:713):overlay.dataset.gatac==='railen'?1050:k==='drak'?502:({crus:627,anvl:548,misc:562,argo:629,cnou:662,krig:575,banu:695,xnaa:637,espr:538,grey:483,vncl:536,tmbl:533,grin:474}[k]||434));
+  if(kind==='carry'&&station)spanMs=Math.min(ms*.31,k==='orig'?1030:930);
   // The advertised duration is the entire boot, including the final reveal.
   if(tube&&k!=='drak')spanMs=Math.min(ms*.277,k==='cnou'?948:894);
   tailMs=kind==='carry'?Math.min(ms*.47,k==='orig'?1950:1810):k==='gama'?Math.min(ms*.46,1740):kind==='passage'?Math.min(ms*.498,2110):!calm&&!mx&&k!=='drak'?Math.min(ms*.44,1480):spanMs;
@@ -690,9 +838,11 @@ const ShipBoot=(()=>{
   }else axis.textContent='';
   icon.hidden=!logo;fallback.hidden=!!logo;
   if(logo)icon.src=logo;else{icon.removeAttribute('src');fallback.innerHTML=Cockpit.unmarked}
-  name.textContent=Cockpit.shipName(ship);footer.textContent=['orig','mrai'].includes(k)?name.textContent:'仪表联机  /  TELEMETRY LINK';
+  const englishLabels=!!window.StarDisplay?.en;
+  name.textContent=Cockpit.shipName(ship,englishLabels);footer.textContent=['orig','mrai'].includes(k)?name.textContent:englishLabels?'TELEMETRY LINK':'仪表联机  /  TELEMETRY LINK';
   const maker=Cockpit.brands[k];
-  brand.textContent=[maker?.[1],ship.manufacturer||maker?.[2]].filter(Boolean).join('   /   ');
+  const makerEn=ship.manufacturer&&ship.manufacturer!==maker?.[1]?ship.manufacturer:maker?.[2];
+  brand.textContent=[!englishLabels&&maker?.[1],makerEn].filter(Boolean).join('   /   ');
   if(tube){
    name.dataset.signal=name.textContent;
    brand.dataset.signal=brand.textContent;
@@ -703,7 +853,7 @@ const ShipBoot=(()=>{
   }
   overlay.style.setProperty('--speed',ms+'ms');
   overlay.removeAttribute?.('title');
-  overlay.hidden=true;void overlay.offsetWidth;overlay.hidden=false;
+  if(!overlay.hidden){overlay.hidden=true;void overlay.offsetWidth}overlay.hidden=false;
   if(mx){shutter??=MiraiBoot.make(overlay);if(shutter)shutter.start(now,ms);else overlay.dataset.mx='false'}
   sequence=ms;fastForwarded=false;handedOff=false;until=now+ms;overlay.dataset.duration=String(ms);
   if(kind==='passage'){
@@ -714,16 +864,27 @@ const ShipBoot=(()=>{
    }
    else kind=''
   }
+  presence?.begin(k,ms-tailMs-95);
  }
  function update(m,stale,steady,now){
   if(!m||stale){stop();candidate='';return}
   const ship=m.flags?.hasVehicle?m.ship:null;
   if(!ship?.name){current=candidate='';stop();return}
   const job=typeof CrewStation==='undefined'?'':CrewStation.role(m);
-  const key=[Cockpit.code(ship),ship.className||ship.name,job==='pilot'?'':job].join('/');
+  const maker=Cockpit.code(ship);
+  // A role-only turret packet is not a new manufacturer's boot sequence.
+  // Show its live controls immediately and wait for a verified manufacturer.
+  if(job==='gunner'&&maker==='default'){candidate='';stop();return}
+  const key=[maker,ship.className||ship.name,job==='pilot'?'':job].join('/');
   if(key!==candidate){candidate=key;candidateAt=now}
   const blocked=window.StarDisplay?.boot===0||steady||FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<15||m.quantum?.state==='TRAVELING';
-  if(key!==current&&now-candidateAt>=180){const changedJob=current&&current.slice(0,current.lastIndexOf('/'))===key.slice(0,key.lastIndexOf('/'))&&!!job;current=key;if(!blocked&&(changedJob||!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900))launch(ship,now,m.bootMs||BootTiming.duration(ship,m.bootRandom),m.bootAt,job)}
+  // A known ship and seat have already passed the display's routing gate.
+  // Waiting again here exposed the live panel for a few frames at startup.
+  if(key!==current&&((maker!=='default'&&!!job)||now-candidateAt>=180)){
+   const changedJob=current&&current.slice(0,current.lastIndexOf('/'))===key.slice(0,key.lastIndexOf('/'))&&!!job;
+   current=key;
+   if(!blocked&&(changedJob||!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900))launch(ship,now,m.bootMs||BootTiming.duration(ship,m.bootRandom),m.bootAt,job)
+  }
   // Let the data settle as the existing last frames open. A user skip keeps
   // this endpoint; cancellation, a different ship or a warning must never cue it.
   if(blocked||now>=until){stop();return}
@@ -736,5 +897,9 @@ const ShipBoot=(()=>{
    else if(overlay.dataset.wake!=='still')reveal()
   }
  }
- return {update,launch,stop,get presenting(){return !!(candidate&&candidate!==current)||!overlay.hidden}};
+ // Progressive preparation on web receivers. The last 600 ms of reading
+ // time are kept free for the real seat header, even on a short custom intro.
+ return {update,launch,stop,get covered(){
+  return !overlay.hidden&&!handedOff&&!fastForwarded&&until-performance.now()>Math.max(tailMs+600,sequence*.275+600)
+ },get presenting(){return !!(candidate&&candidate!==current)||!overlay.hidden}};
 })();

@@ -54,6 +54,7 @@ local-inputs/
 *.dex
 *.png
 *.webp
+!MERIDIAN-1.2/app/src/renderer/idle-nyx.webp
 *.svg
 *.jpg
 *.jpeg

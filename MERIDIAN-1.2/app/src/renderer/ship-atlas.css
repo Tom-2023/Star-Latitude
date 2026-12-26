@@ -494,3 +494,67 @@
 .ds-plan.focusing.corridor .ds-room.pinned .ds-space{stroke-width:2.6;fill-opacity:.48}
 .ds-room.sanitary,.ds-label.sanitary{color:#85dacf}.ds-room.sanitary .ds-space{fill-opacity:.23;stroke-opacity:.85}
 .ds-plan .ds-bunk{stroke:#aed2e6;fill:#9fefff2b;stroke-width:1.3}.ds-plan .ds-head{stroke:#cee7ee;fill:#92cad980;stroke-width:1.2}
+
+/* Idris P/M. Keep circulation legible before introducing filtered colours. */
+.ds-idris .ds-body{fill-opacity:.24;stroke-width:1.4;stroke-opacity:.54}
+.ds-idris .dr-net{opacity:.6;transition:opacity .36s ease;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ds-idris .dr-casing{stroke:#052439;stroke-width:9.8}
+.ds-idris .dr-trunk{stroke:#61e5d4;stroke-width:5.2}
+.ds-idris .dr-spur{stroke:#98c0d3;stroke-width:2.2}
+.ds-idris .dr-node{fill:#062b36;stroke:#b2fff3;stroke-width:2.1}
+.ds-idris .dr-shift{fill:#332d23;stroke:#ffd692;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ds-idris .dr-shift path{fill:none;stroke-width:2.2}
+.ds-idris .ds-room.passage[data-room^="pass_"] .ds-space{opacity:0;pointer-events:all}
+.ds-idris .ds-room.passage[data-room^="pass_"]:is(:hover,:focus-visible,.picked) .ds-space{opacity:.52}
+.ds-idris:not(.focusing) .ds-room:not(.picked,:hover,:focus-visible) .ds-space{fill:#163343;fill-opacity:.94;stroke:#82a4b7;stroke-width:1.45;stroke-opacity:.83}
+.ds-idris:not(.focusing) .ds-room:is([data-kind=stairs],[data-kind=lift],[data-kind=freight],[data-kind=ladder]) .ds-space{fill:#3a3021;stroke:#e8be74}
+.ds-idris:not(.focusing) .ds-ink .ds-label:not(.active) text{fill:#e0eff5;stroke:#091c29;stroke-width:4}
+.ds-idris:not(.focusing) .ds-ink .ds-label[data-role=lift] text,.ds-idris:not(.focusing) .ds-ink .ds-label[data-role=down] text{fill:#ffda94}
+.ds-idris:not(.focusing) .ds-ink .ds-label .dr-sub{fill:#b6cbd5;opacity:.8}
+.ds-idris:not(.focusing) .ds-ink .ds-fixture{opacity:.54;color:#c2d7e4}
+.ds-idris .ds-load-net{opacity:.37}
+.ds-idris.focusing:not(.corridor) .dr-net{opacity:.48}
+.ds-idris.focusing.corridor .dr-net{opacity:1}
+.ds-idris .ds-room.passage[data-room^="pass_"].picked .ds-space{fill:#61e5d4;fill-opacity:.98;opacity:1;stroke:#ceffef;stroke-width:1.25}
+.ds-idris .ds-room.passage[data-room^="pass_"] .ds-space{transition:opacity .29s ease,fill-opacity .29s ease}
+.ds-idris.focusing.corridor .dr-trunk{stroke:#8affdf;stroke-width:6.4}
+.ds-idris.focusing.corridor .dr-spur{stroke:#c0e2ec;stroke-width:3}
+.ds-key.ds-traffic span:before{background:#61e5d4;width:1.6em;height:.31em;rotate:none;translate:0 -.18em}
+.ds-key.ds-traffic span:nth-child(2):before{background:#98c0d3;height:.15em}
+.ds-key.ds-traffic span:nth-child(3):before{background:#ffd692;width:.67em;height:.67em;translate:0 -.01em}
+
+/* Shared desktop / receiver equipment source card. Separate scroll surface
+   keeps the active barrel, player preset and diagram scale intact. */
+.sl-atlas .sa-total{min-width:0;gap:.5em;padding:.32em .05em .08em}
+.sl-atlas .sa-total .sa-figures{display:grid;min-width:0;flex:1 1 auto;text-align:left;gap:.16em;padding:.4em .62em;border-left:.16em solid var(--sl);background:color-mix(in srgb,var(--sl) 8%,transparent)}
+.sl-atlas .sa-total .sa-figures:is(:hover,:focus-visible){background:color-mix(in srgb,var(--sl) 17%,transparent)}
+.sl-atlas .sa-total .sa-figures small,.sl-atlas .sa-total .sa-mount-total>small{font-size:.8em;color:var(--sl-quiet);letter-spacing:.02em;line-height:1.15}
+.sl-atlas .sa-total .sa-figures b{font-size:.98em;font-variant-numeric:tabular-nums;line-height:1.22;color:var(--sl);white-space:normal}
+.sl-atlas .sa-total .sa-mount-total{display:grid;justify-items:end;line-height:1.13;text-align:right;flex:none}
+.sl-atlas .sa-total .sa-mount-total>small{margin-inline:0}
+.sl-atlas .sa-caption>span{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.sl-atlas .sa-caption>.sa-reference{color:var(--sl);flex:none;max-width:67%}
+.sl-atlas .sa-pop .sa-refs{display:flex;flex-direction:column;position:absolute;inset:0;margin:auto;background:linear-gradient(155deg,color-mix(in srgb,var(--sl) 9%,#071521),#06111b);width:min(100%,44em);max-height:min(100%,38em);padding:1.1em 1.25em;gap:.8em;border:1px solid var(--sl-line);border-top:.18em solid var(--sl)}
+.sl-atlas .sa-refs header,.sl-atlas .sa-refs .sa-est{display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.sl-atlas .sa-refs>header{color:var(--sl);font-size:1.12em}
+.sl-atlas .sa-refs .sa-scroll{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;padding-right:.3em;min-height:0;line-height:1.4}
+.sl-atlas .sa-refs .sa-prov{padding:.52em .8em;font-size:.86em;color:var(--sl);background:color-mix(in srgb,var(--sl) 9%,transparent);overflow-wrap:anywhere}
+.sl-atlas .sa-refs .sa-prov:is([data-state=older],[data-state=ahead],[data-state=error]){color:#ffd08b;background:#e29d3814}
+.sl-atlas .sa-refs article{display:grid;gap:.53em;margin-top:.85em;border-bottom:1px solid var(--sl-line);padding-bottom:.8em}
+.sl-atlas .sa-refs small,.sl-atlas .sa-refs p{font-size:.82em;color:var(--sl-quiet);letter-spacing:.01em}
+.sl-atlas .sa-refs .sa-spec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em}
+.sl-atlas .sa-refs .sa-spec-grid>div{display:grid;gap:.1em;background:#020c1645;padding:.45em .72em;align-content:space-between}
+.sl-atlas .sa-refs header small{text-align:right}
+.sl-atlas .sa-refs .sa-spec-grid b,.sl-atlas .sa-refs .sa-est strong{color:var(--sl);font-size:1.21em;font-weight:580;font-variant-numeric:tabular-nums}
+.sl-atlas .sa-refs .sa-est strong{white-space:nowrap}
+.sl-atlas .sa-refs .sa-est select{color:#ecf8ff;background:#122634;border:1px solid var(--sl-line)}
+.sl-atlas .sa-refs p{margin:.5em 0}
+@container (max-width:520px){
+ .sl-atlas .sa-pop .sa-refs{padding:.68em .75em}
+ .sl-atlas .sa-total .sa-figures b{font-size:1.1em}
+ .sl-atlas .sa-refs .sa-spec-grid>div{padding:.45em .55em}
+}
+@media (prefers-reduced-motion:no-preference){
+ .sl-atlas .sa-refs{animation:sa-ref-appear .19s cubic-bezier(.16,.84,.32,1)}
+ @keyframes sa-ref-appear{from{opacity:0;transform:translateY(.4em)}}
+}

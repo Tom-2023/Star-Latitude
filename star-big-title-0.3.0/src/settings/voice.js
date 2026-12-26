@@ -1,0 +1,516 @@
+import captions from '../../../MERIDIAN-1.2/app/src/renderer/v5/voice-hud.js'
+import hotkeys from '../voice-keycodes.cjs'
+import grammar from '../voice-commands.cjs'
+
+export function voiceControls({api,z,flash}){
+ const root=document.querySelector('#voice')
+ if(!root||!api?.voiceInput)return ()=>{}
+ const q=s=>root.querySelector(s)
+ const $=id=>q('#vc-'+id)
+ const button=k=>q('[data-vc="'+k+'"]')
+ const option=(key,title,description)=>`<button type="button" class="vc-toggle" data-toggle="${key}" role="switch" aria-checked="false">
+  <span><b data-copy="${title}"></b><small data-copy="${description}"></small></span><i aria-hidden="true"></i>
+ </button>`
+ root.innerHTML=`<section class="vc-section vc-console">
+  <div class="vc-primary">
+   <div><small class="vc-label" data-copy="本机语音　·　唤醒后 6 秒|LOCAL VOICE　/　6 S AFTER WAKE"></small>
+    <h2 data-copy="伊森语音控制|Eason voice controls"></h2>
+    <p data-copy="默认关闭。先选输入，试麦不启用语音控制，确认后才接受指令。关闭立即生效。|Off by default. Testing does not enable commands. Choose an input and confirm to enable them. Turning off is immediate."></p>
+   </div><div class="vc-chip" role="status" aria-live="polite"><i aria-hidden="true"></i><b id="vc-live"></b></div>
+  </div>
+  <section class="vc-input" aria-labelledby="vc-device-label">
+   <div class="vc-source">
+    <label id="vc-device-label" for="vc-device" data-copy="麦克风|Microphone"></label>
+    <select id="vc-device" aria-describedby="vc-source-note"></select>
+    <button type="button" class="secondary" data-vc="devices" data-copy="刷新|Refresh"></button>
+   </div>
+   <div class="vc-check">
+    <button type="button" class="secondary" data-vc="testMic"></button>
+    <div class="vc-monitor">
+     <div id="vc-level" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span></span><i></i>
+     </div>
+     <div class="vc-meter-text"><span id="vc-meter-tip" role="status"></span><output id="vc-readout" aria-live="off"></output></div>
+    </div>
+   </div>
+   <p id="vc-source-note"></p>
+   <div id="vc-phone-box" hidden>
+    <div class="vc-pair">
+     <div class="vc-pair-line"><strong id="vc-phone-title"></strong><span id="vc-phone-status" role="status"></span></div>
+     <p id="vc-phone-help"></p>
+     <p data-copy="手机保持前台。试麦只传电平，正式传音时通过加密连接发送到这台电脑识别。|Keep the phone app in front. A test sends levels only. When enabled, encrypted speech is recognized on this PC."></p>
+     <div class="vc-pair-line">
+      <button type="button" class="secondary" data-vc="phoneLink" data-copy="旧版专用码|Legacy pairing code"></button>
+      <button type="button" class="secondary" data-vc="phoneClose" data-copy="断开|Disconnect"></button>
+     </div>
+    </div>
+    <figure hidden id="vc-qr">
+     <canvas width="1" height="1" role="img"></canvas>
+     <figcaption id="vc-expiry"></figcaption>
+    </figure>
+   </div>
+  </section>
+  <div class="vc-body">
+   <div class="vc-methods">
+    ${option('manual','按键唤醒|Wake with a key','用键盘或实体导台唤醒一次，只接收一条指令。|Wake from a keyboard or hardware deck for one command.')}
+    <div id="vc-hotkeys" hidden>
+     <label for="vc-shortcut" data-copy="游戏前台快捷键|Shortcut when the game is in front"></label>
+     <select id="vc-shortcut">
+      <option value="both" data-copy="小键盘 + 和上排 +（默认）|Both + keys (default)"></option>
+      <option value="numadd" data-copy="小键盘 +|Numpad +"></option>
+      <option value="Shift+=" data-copy="上排 +　Shift 与 =|Top row +　Shift and ="></option>
+      <option value="custom" data-copy="自定义组合键|Custom shortcut"></option>
+     </select>
+     <div id="vc-custom" hidden>
+      <label><span data-copy="修饰键|Modifiers"></span><select id="vc-modifier"></select></label>
+      <label><span data-copy="按键|Key"></span><select id="vc-key"></select></label>
+     </div>
+     <small id="vc-key-status" role="status" aria-live="polite"></small>
+    </div>
+    ${option('continuous','常驻唤醒|Listen for a wake word','步行或入座时持续监听唤醒词，使用麦克风和处理器。|Listens for the wake word on foot or while seated. Uses microphone and CPU.')}
+   </div>
+   <div class="vc-local">
+    <label for="vc-locale" data-copy="识别语言|Speech language"></label>
+    <select id="vc-locale"><option value="zh">中文普通话</option><option value="en">English</option></select>
+    <p id="vc-installed"></p>
+    <button type="button" data-vc="probe" class="secondary" data-copy="检查语音包|Check speech languages"></button>
+    <div class="vc-links"><button type="button" data-vc="language" data-copy="语言包 ↗|Languages ↗"></button>
+     <button type="button" data-vc="privacy" data-copy="麦克风权限 ↗|Mic access ↗"></button>
+     <button type="button" data-vc="sound" data-copy="输入设备 ↗|Input device ↗"></button></div>
+   </div>
+  </div>
+  <div class="vc-bar"><span id="vc-hint"></span>
+   <button type="button" data-vc="wake" class="secondary" data-copy="唤醒 6 秒|Wake for 6 s"></button>
+   <button type="button" data-vc="cancel" class="secondary" data-copy="取消本次|Cancel"></button>
+   <button type="button" data-vc="off" class="secondary" data-copy="全部关闭|Turn off"></button>
+   <button type="button" data-vc="review" class="hot" data-copy="确认设置|Review settings"></button>
+  </div>
+  <div id="vc-review" hidden role="group" aria-labelledby="vc-confirm-title">
+   <h3 id="vc-confirm-title" data-copy="开启前请确认|Before you enable the microphone"></h3>
+   <p id="vc-consent"></p>
+   <p data-copy="星纬只在本机匹配短句，不保存录音或对话。附近人声和扬声器可能误触发。指令会直接请求游戏操作，建议先在安全区域测试。|Star Latitude matches short phrases locally and does not save audio or conversations. Nearby speech and speakers can trigger commands. Requests go directly to the game. Try them in a safe area first."></p>
+   <div class="vc-bar"><button type="button" class="secondary" data-vc="back" data-copy="再看看|Go back"></button>
+   <button type="button" class="hot" data-vc="apply" data-copy="同意并开启|Allow and enable"></button></div>
+  </div>
+  <p id="vc-diag" aria-live="polite"></p>
+ </section>
+ <section class="vc-section vc-examples">
+  <small class="vc-label" data-copy="伊森口令 / EASON|EASON　/　PHRASES"></small>
+  <h2 data-copy="怎么说|What to say"></h2>
+  <p id="vc-phrases"></p>
+  <p data-copy="一次说一条。楼层与航电按本舰可用功能显示。查价、矿表和出厂配置只读，资料可能滞后。|Say one command at a time. Deck and avionics support varies by ship. Price, ore and stock weapon queries are read-only and may lag the game."></p>
+  <div id="vc-rows"></div>
+  <details><summary data-copy="设备切换和指令排查|Input device and command help"></summary>
+   <p data-copy="游戏内将本地服务访问设为外部，游戏遥测和游戏遥测操作都选是。步行可查资料。操作需在对应席位并获游戏许可。手机还需触控授权。|Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Read-only queries work on foot. Actions require an authorized seat. Using a phone mic requires touch approval."></p>
+   <p data-copy="在 Windows 安装识别语言的语音功能，勾选允许桌面应用使用麦克风。在本页选择输入并确认更换。锁屏、休眠或检测到设备变化后要重新确认。|Install the Windows speech feature for your language and allow desktop microphone access. Choose a microphone above and confirm the change. Confirm again after sleep, lock or an input change."></p>
+   <p data-copy="只接受明确的单条口令，避免否定句或连说两条。状态未知、已经到位、遥测过期或没有权限时不执行。已发送仅代表游戏受理，请看仪表回传。|Use one direct command at a time. Avoid negatives or combined commands. Unknown, already-set, stale or unauthorized actions do not run. Sent means the game accepted the request. Check the instrument for completion."></p>
+  </details>
+ </section>`
+ let state,draft,lang,started=false,edited=false,working=false,error='',lastCommand='',lastResult=''
+ const methods=['manual','continuous']
+ for(const value of hotkeys.modifiers)$('modifier').add(new Option(value,value))
+ for(const value of hotkeys.keys)$('key').add(new Option(value,value))
+ const shortcut=p=>p?.shortcut||hotkeys.presets[0]
+ const displayKey=(k,en)=>k==='both'?(en?'Numpad + / Shift + =':'小键盘 + 和上排 +') :k==='numadd'?(en?'Numpad +':'小键盘 +'):k==='Shift+='?'Shift + =':k.split('+').join(' + ')
+ function paintShortcut(lock,en){
+  $('hotkeys').hidden=!draft.manual
+  const k=shortcut(draft),custom=!hotkeys.presets.includes(k)
+  $('shortcut').value=custom?'custom':k
+  $('custom').hidden=!custom
+  const parts=custom?k.split('+'):['Ctrl','Shift','V']
+  $('key').value=parts.pop()
+  $('modifier').value=parts.join('+')
+  for(const id of ['shortcut','key','modifier'])$(id).disabled=lock
+  const status=$('key-status'),review=!state.prefs.manual||k!==shortcut(state.prefs)
+  const conflict=!review&&['conflict','padBusy','topBusy'].includes(state.keyState)
+  status.dataset.problem=String(conflict||!hotkeys.valid(k))
+  status.textContent=!hotkeys.valid(k)?z('该键组合已保留或会干扰打字，请另选。','Reserved or used for typing. Choose a different shortcut.'):
+   conflict&&state.keyState==='padBusy'?z('小键盘 + 被占用，游戏内仍可用上排 +。','Numpad + is busy. Use top row + in game.'):
+   conflict&&state.keyState==='topBusy'?z('上排 + 被占用，游戏内仍可用小键盘 +。','Top row + is busy. Use numpad + in game.'):
+   conflict?z('当前快捷键被占用。请更换组合键，实体导台仍可使用。','Shortcut unavailable. Choose another. The hardware deck still works.'):
+   review?z('最多三个按键，确认后生效。','Up to three keys. Confirm to save.'):
+   state.keyState==='active'?z('快捷键可用','Shortcut active'):
+   z('游戏在前台时生效，切出即释放。','Only active while the game is in front.')
+ }
+ for(const id of ['shortcut','modifier','key'])$(id).addEventListener('change',()=>{
+  if(!draft||!draft.manual)return
+  draft.shortcut=$('shortcut').value==='custom'?$('modifier').value+'+'+$('key').value:$('shortcut').value
+  edit()
+ })
+ // Enumeration only lists PC devices. A meter is a separate, explicit 10 s
+ // operation and never arms command recognition, saves a draft or wakes a pilot.
+ let inputs=[],inputRev=0,pickerRev='',fetching=false,listed=false,fetchFailed=false
+ let micBusy='',micError='',micOp=0,closing=false,stopOnReady=false
+ const isTesting=()=>!!state?.meter?.running||state?.phase==='testing'
+ const clamp=(n,max=100)=>Math.min(max,Math.max(0,Math.round(Number(n)||0)))
+ const put=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+ function deviceName(id){
+  if(id==='default')return z('电脑 · 系统默认','PC · System default')
+  if(id==='phone')return z('手机麦克风 · 原生应用','Phone microphone · Native app')
+  return inputs.find(d=>d.id===id)?.name||z('上次选择的设备不可用','Previously selected device unavailable')
+ }
+ function inputError(reason){
+  return z(...({
+   'no-device':['请先用原生应用配对手机仪表，授权触控。','Pair the native phone display and allow touch controls first.'],
+   'app-update':['请使用支持手机麦克风的新版原生应用。','Use an updated native phone app with microphone support.'],
+   identity:['请重新配对手机仪表。','Pair the phone display again.'],
+   touch:['请先允许手机仪表触控。','Authorize touch controls for the paired display first.'],
+   unauthorized:['手机连接授权已撤回，请重新配对并授权。','Pair and authorize your phone again.'],
+   expired:['连接已过期，请重新连接。','Expired. Connect again.'],
+   timeout:['连接超时。请检查手机处于前台后重试。','Connection timed out. Keep the phone app in the foreground and retry.'],
+   disconnected:['连接已断开，请在手机上重新连接。','Disconnected. Reconnect on your phone.'],
+   paused:['收音已暂停。回到前台后检查待命状态，常驻需重新确认。','Paused. Return to the app and check standby. Confirm wake-word mode again.'],
+   'await-phone':['请在手机仪表开启麦克风连接。','Enable the microphone link in the phone dashboard.'],
+   network:['连接失败，请检查手机和电脑的局域网连接。','Check the local network on your phone and PC.'],
+   certificate:['未能建立加密连接，请重新连接。','Could not establish an encrypted link. Reconnect.'],
+   consumer:['未能读取手机音频，请重新连接。','Cannot read phone audio. Reconnect.'],
+   phone:['请在已配对的手机上打开星纬并允许麦克风。','Open Star Latitude on the paired phone and allow microphone access.'],
+   offline:['没有可用的手机输入。检查配对、前台状态和麦克风权限。','Phone unavailable. Check pairing, foreground status and microphone access.'],
+   device:['找不到此麦克风，请重新连接或刷新设备。','Microphone unavailable. Reconnect or refresh the list.'],
+   permission:['麦克风访问未获允许，请检查所选设备的权限。','Microphone access denied. Check permissions on the selected device.'],
+   busy:['麦克风正忙，请稍后再试。','Microphone busy. Try again shortly.'],
+   runtime:['暂时无法测试麦克风，请检查输入设备。','Cannot test this microphone. Check the selected input.']
+  }[reason]||['测试未完成，请检查麦克风。','Test incomplete. Check your microphone.']))
+ }
+ function meterPaint(){
+  const el=$('level'),m=state?.meter
+  const matching=m&&m.input===draft.input
+  const live=matching&&m.running,level=live?clamp(m.level):0,peak=live?Math.max(level,clamp(m.peak)):0
+  const err=micError||(matching&&!live&&m.reason&&!(m.input==='phone'&&connected()&&['paused','offline','disconnected'].includes(m.reason)))
+  el.setAttribute('aria-label',z('麦克风输入电平','Microphone level'))
+  el.setAttribute('aria-valuenow',String(level))
+  el.style.setProperty('--vc-signal',level+'%')
+  el.style.setProperty('--vc-maximum',peak+'%')
+  el.dataset.live=String(!!live)
+  const hint=$('meter-tip')
+  hint.dataset.warning=String(!!err)
+  put(hint,err?inputError(err):live?z('请说话 · 不发送指令','Speak · Commands off'):
+    micBusy?z('正在切换','Switching'):
+    fetchFailed?z('未获取到电脑设备列表，请刷新。','Refresh to list PC microphones.'):
+    z('单独测试 10 秒，不发送游戏指令。','Test for 10 s. No game commands.'))
+  put($('readout'),live?level+'%  ·  '+Math.ceil(clamp(m.remaining,10000)/1000)+' s':'')
+ }
+ function devicePaint(){
+  const id=draft.input,select=$('device'),running=isTesting()
+  const missing=listed&&!fetchFailed&&id!=='phone'&&id!=='default'&&!inputs.some(d=>d.id===id)
+  const rev=[lang,inputRev,id].join('/')
+  if(pickerRev!==rev){
+   pickerRev=rev
+   const ids=['default',...inputs.map(d=>d.id),'phone']
+   if(!ids.includes(id))ids.splice(1,0,id)
+   select.replaceChildren(...ids.map(k=>{
+    const option=document.createElement('option')
+    option.value=k;option.textContent=deviceName(k)
+    if(inputs.some(d=>d.id===k&&d.default))option.textContent+=z('（当前默认）',' (current default)')
+    return option
+   }))
+  }
+  if(select.value!==id)select.value=id
+  select.title=deviceName(id)
+  select.disabled=working||!!micBusy||!!phoneBusy
+  button('devices').disabled=working||running||fetching||!!micBusy
+  const test=button('testMic')
+  put(test,running?z('停止测试','Stop test'):z('测试麦克风','Test microphone'))
+  test.disabled=working||!!micBusy||!!phoneBusy||!running&&(missing||id==='phone'&&!connected())
+  test.setAttribute('aria-pressed',String(running))
+  const note=$('source-note')
+  note.dataset.warning=String(missing)
+  put(note,missing?inputError('device'):id==='phone'?
+    z('选择手机不会开始收音。可先试麦 10 秒，再确认开启。','Selecting a phone does not start recording. Test for 10 seconds before confirming.'):
+    z('测试无需先开启语音控制。切换输入或离开本页时自动停止。','You can test with voice controls off. Changing inputs or leaving this page stops the test.'))
+  meterPaint();phonePaint()
+  return missing||id==='phone'&&!connected()
+ }
+ async function refreshInputs(){
+  if(fetching||!state)return
+  fetching=true;devicePaint()
+  try{
+   const snapshot=state
+   const reply=await api.voiceInput('devices')
+   if(state===snapshot&&!phoneBusy&&!isTesting()&&reply?.state&&Object.hasOwn(reply.state,'phone')){
+    state={...state,phone:reply.state.phone}
+    phoneError=''
+   }
+   if(!reply?.ok||!Array.isArray(reply.devices))throw Error('devices')
+   const unique=new Set(['phone','default'])
+   inputs=reply.devices.filter(d=>d&&typeof d.id==='string'&&d.id&&typeof d.name==='string'&&d.name.trim()&&!unique.has(d.id)&&unique.add(d.id))
+   inputRev++;fetchFailed=false
+  }catch{fetchFailed=true}
+  finally{listed=true;fetching=false;paint()}
+ }
+ async function micRequest(stop){
+  const id=draft.input,token=++micOp
+  stopOnReady=false
+  micBusy=stop?'stopTest':'testMic';micError=''
+  $('review').hidden=true
+  paint()
+  try{
+   const result=await api.voiceInput(micBusy,stop?undefined:id)
+   if(token!==micOp)return
+   if(!result?.ok)micError=result?.reason||'runtime'
+   update(result?.state)
+  }catch{if(token===micOp)micError='runtime'}
+  finally{
+   if(token===micOp){
+    micBusy=''
+    if(!stop&&(closing||stopOnReady)&&isTesting())void micRequest(true)
+    else paint()
+   }
+  }
+ }
+ function visible(){
+  closing=root.hidden||document.hidden
+  if(closing){
+   clearCode()
+   if(micBusy==='testMic')stopOnReady=true
+   if(!micBusy&&isTesting())void micRequest(true)
+  }else if(state&&!isTesting()&&!fetching&&!micBusy)void refreshInputs()
+ }
+ new MutationObserver(visible).observe(root,{attributes:true,attributeFilter:['hidden']})
+ document.addEventListener('visibilitychange',visible)
+ window.addEventListener('pagehide',()=>{closing=true;clearCode();if(!micBusy&&isTesting())void micRequest(true)})
+ $('device').addEventListener('change',()=>{
+  if(!draft||working||micBusy)return
+  draft.input=$('device').value
+  micError='';phoneError='';edit()
+  if(isTesting())void micRequest(true)
+ })
+ let codeTimer,renderedUntil=0,phoneBusy='',phoneError='',phoneToken=0
+ const phonePhases=['starting','pairing','ready','streaming','test']
+ const connected=()=>{
+  const p=state?.phone
+  return !p?.paused&&p?.available!==false&&['ready','streaming','test'].includes(p?.phase)
+ }
+ function clearCode(){
+  clearTimeout(codeTimer)
+  if(renderedUntil){$('qr').querySelector('canvas').width=1;renderedUntil=0}
+  $('qr').hidden=true
+ }
+ function drawCode(){
+  clearTimeout(codeTimer)
+  const ph=state?.phone,side=ph?.modules?.length,a=ph?.modules
+  if(root.hidden||document.hidden||draft.input!=='phone'||ph?.phase!=='pairing'||!(ph.until>Date.now())||
+     !Array.isArray(a)||side<21||side>177||!a.every(r=>Array.isArray(r)&&r.length===side&&r.every(c=>typeof c==='boolean'))){clearCode();return}
+  const board=$('qr').querySelector('canvas')
+  if(renderedUntil!==ph.until){
+   const unit=Math.max(3,Math.ceil(324/(side+8)))
+   board.width=board.height=(side+8)*unit
+   const c=board.getContext('2d')
+   c.fillStyle='#fff';c.fillRect(0,0,board.width,board.height);c.fillStyle='#071521'
+   a.forEach((r,j)=>r.forEach((on,i)=>{if(on)c.fillRect((i+4)*unit,(j+4)*unit,unit,unit)}))
+   renderedUntil=ph.until
+  }
+  board.setAttribute('aria-label',z('手机麦克风专用配对码','Dedicated phone microphone code'))
+  $('qr').hidden=false
+  const left=ph.until-Date.now()
+  put($('expiry'),z('专用码剩余 ','Valid for ')+Math.ceil(left/1000)+' s')
+  codeTimer=setTimeout(phonePaint,Math.max(40,left%1000||1000))
+ }
+ function phonePaint(){
+  const ph=state?.phone,selected=draft.input==='phone',running=isTesting()
+  // Draft changes never disconnect a currently active microphone. Keep a
+  // distinct disconnect action available until the host confirms closure.
+  $('phone-box').hidden=!selected&&!phonePhases.includes(ph?.phase)
+  if($('phone-box').hidden){clearCode();return}
+  const native=!!(ph?.native||ph?.auto),legacy=!native&&(ph?.available||phonePhases.includes(ph?.phase))
+  const title=ph?.native==='harmony'?'HarmonyOS':ph?.native==='android'?'Android':''
+  put($('phone-title'),[title,legacy?z('旧版连接','Legacy link'):z('手机仪表 · 加密连接','Phone display · Encrypted link')].filter(Boolean).join(' · '))
+  put($('phone-help'),legacy?
+    z('旧版安卓需额外扫码。配对并授权触控后，按系统返回键，打开「手机麦克风」扫专用码。','Legacy Android needs a second scan. Pair and allow touch, press Back, then scan the dedicated code in Phone microphone.'):
+    ph?.auto?z('旋转或退到后台会停麦。安卓 beta.12 回到前台只恢复待命，按返回键管理手机麦克风。','Rotation or backgrounding stops capture. Android beta.12 resumes standby only. Use Back to manage the mic.'):
+    z('用原生应用扫码连接「手机仪表盘」，在电脑允许触控。可选仅本次使用、始终允许或取消授权。仅在仪表前台使用，系统权限过期需再次确认。','Scan the phone dashboard code in the native app and allow touch on the PC. Select Once, Always while using the dashboard, or Cancel. Expired OS permission requires approval again.'))
+  drawCode()
+  const code=phoneError||ph?.reason
+  const label=ph?.paused?inputError('paused'):code?inputError(code):
+   ph?.phase==='pairing'?($('qr').hidden?z('配对码已失效，请重新连接。','Code unavailable. Connect again.'):z('等待扫码','Waiting for scan')):
+   ph?.phase==='starting'?z('正在连接','Connecting'):
+   ph?.phase==='streaming'?z('正在传音','Streaming'):
+   ph?.phase==='test'?z('正在测试 · 仅电平','Testing · Levels only'):
+   ph?.phase==='ready'?!selected?
+    z('已连接，当前输入以已确认设置为准','Ready. Confirm to change input.'):
+    z('已连接 · 待命，未收音','Connected · Mic idle'):
+   ph?.available===false?z('请先配对并授权触控。','Pair and allow touch first.'):
+   native?inputError('await-phone'):z('尚未连接','Not connected')
+  put($('phone-status'),label)
+  $('phone-status').dataset.state=ph?.paused||code?'check':connected()?'ready':'wait'
+  button('phoneLink').hidden=!selected||!legacy||connected()
+  button('phoneLink').disabled=!!phoneBusy||!!micBusy||running||working||ph?.phase==='starting'||!$('qr').hidden
+  button('phoneClose').hidden=!phonePhases.includes(ph?.phase)
+  button('phoneClose').disabled=!!phoneBusy||working||!!micBusy
+ }
+ async function phoneRequest(cmd){
+  if(phoneBusy||working||micBusy)return
+  const token=++phoneToken
+  phoneBusy=cmd;phoneError='';micError='';$('review').hidden=true;paint()
+  try{
+   // phoneClose already stops a phone test. Separate stopTest would
+   // briefly re-arm the previous input as the link is being torn down.
+   if(token!==phoneToken)return
+   const answer=await api.voiceInput(cmd)
+   if(token!==phoneToken)return
+   if(!answer?.ok)phoneError=answer?.reason||'offline'
+   update(answer?.state)
+  }catch{if(token===phoneToken)phoneError='offline'}
+  finally{if(token===phoneToken){phoneBusy='';paint()}}
+ }
+ function paint(){
+  if(!state)return
+  const use=z('zh','en')
+  if(lang!==use){
+   lang=use
+   for(const node of root.querySelectorAll('[data-copy]'))node.textContent=z(...node.dataset.copy.split('|'))
+  }
+  const en=lang==='en'
+  const on=state.prefs.manual||state.prefs.continuous
+  const any=draft.manual||draft.continuous
+  const live=state.phase==='listening'||state.phase==='starting'
+  const bad=state.phase==='error'
+  const testing=isTesting()
+  const blocked=devicePaint()
+  const lock=working||testing||!!micBusy||!!phoneBusy
+  $('live').textContent=testing?z('正在试麦','Testing microphone'):captions.message(state,en)
+  root.dataset.power=testing?'listening':bad?'paused':state.live?'listening':on?'ready':'off'
+  for(const k of methods){
+   const node=q('[data-toggle="'+k+'"]')
+   node.setAttribute('aria-checked',String(draft[k]))
+   node.disabled=lock
+  }
+  paintShortcut(lock,en)
+  $('locale').value=draft.lang
+  $('locale').disabled=lock
+  const installed=state.languages?.[draft.lang]
+  const known=state.probed&&!state.probeError
+  $('installed').textContent=!known?z('仅核对本机语音包，不开启麦克风。','Checks languages only. No mic access.'):
+   installed?z('已安装 · ','Installed · ')+installed:
+    z('未找到语音包。请先安装对应的 Windows 语音功能。','Missing language. Install its Windows speech feature first.')
+  button('review').disabled=lock||blocked||!any||!hotkeys.valid(shortcut(draft))||on&&!edited&&!bad||!$('review').hidden
+  button('probe').disabled=lock
+  button('apply').disabled=lock||blocked||!hotkeys.valid(shortcut(draft))
+  button('wake').hidden=!state.manual||live||bad||testing
+  button('wake').disabled=lock||!['ready','standby'].includes(state.phase)||edited
+  button('cancel').hidden=!live
+  button('off').hidden=!on&&!testing&&(!phonePhases.includes(state.phone?.phase)||state.phone?.auto&&!state.phone?.bound)
+  $('hint').textContent=edited?z('更改尚未生效','Changes pending'):bad?z('请检查设置后重新确认','Check settings and confirm again'):
+   state.prefs.continuous?z('6 秒无指令则继续等待唤醒词','After 6 s, listens for a wake word again'):on?z('6 秒无指令则停止本次监听','Stops the mic after 6 idle seconds'):z('请先选择唤醒方式','Choose how to wake')
+  const heading=state.action?captions.message(state,en):''
+  if(heading&&state.phase==='result'){lastCommand=state.action;lastResult=state.status}
+  const diagnostic=lastCommand?captions.message({action:lastCommand,status:lastResult},en)+'　':''
+  $('diag').textContent=error||diagnostic+z('游戏受理 ','Accepted ')+state.acknowledged+z(' 次　未执行 ','　Not sent ')+state.rejected+z(' 次 · 仅本次运行',' · This session')
+  $('diag').dataset.warning=String(!!error||bad)
+  const zh=draft.lang==='zh'
+  const speech=z(zh?'常驻时说「伊森」「你好」「在吗」或「嘿」，看到提示后再说指令。也可以说「伊森，收起起落架」。':'常驻时说 “Eason” 或 “Hey”，再说指令。也可以说 “Eason, gear up.”',
+   zh?'Say “伊森”, “你好”, “在吗” or “嘿”, then say a command. Or say “伊森，收起起落架”.':'Say “Eason” or “Hey”, wait for the prompt and say a command. Or say “Eason, gear up.”')
+  $('phrases').textContent=speech+z('按键唤醒后可直接说。',' With a key, say the command directly.')
+  const tag=lang+'/'+draft.lang
+  if($('rows').dataset.tag!==tag){
+   $('rows').dataset.tag=tag
+   $('rows').replaceChildren()
+   const append=(name,example)=>{
+    const card=document.createElement('div')
+    const label=document.createElement('b')
+    label.textContent=name
+    const words=document.createElement('span')
+    words.textContent=example
+    card.append(label,words);$('rows').append(card)
+   }
+   // The full phrase index lives only in the Windows recognizer. A few literal
+   // examples keep the browser independent of the host's ship and site tables.
+   for(const [cn,enLabel,zhExample,enExample] of [
+    ['星图与量子','Map and quantum','打开星图 · 显示剩余距离','open map · show distance'],
+    ['舱图与楼层','Decks','舰内导航 · 下一层 · 第二层','ship layout · next deck · second floor'],
+    ['矿表与分布','Ore index','查看矿表 · 量子矿在哪挖','show mineral list · where to mine Quantainium'],
+    ['船价和售点','Ship prices','北极星多少钱','how much is the Polaris'],
+    ['出厂火炮','Stock guns','北极星的武器配置','show Polaris weapons'],
+    ['量子引擎售点','Drive shops','二级量子引擎哪里买','find size two quantum drive'],
+    ['工程与任务','Engineering and missions','打开工程面板 · 任务详情','engineering panel · mission details'],
+    ['重播简报','Replay a briefing','重播围攻奥里森','replay Siege of Orison'],
+    ['航电与供电','Avionics and power','打开夜视 · 打开护盾','enable night vision · turn on shields']
+   ])append(z(cn,enLabel),zh?zhExample:enExample)
+   for(const [key,options] of Object.entries(grammar.vocabulary)){
+    append(captions.actions[key][en?1:0],options[zh?0:1].split('|').slice(0,2).join(' · '))
+   }
+  }
+  $('consent').textContent=z('输入设备为 ','Input device — ')+deviceName(draft.input)+z('。','.')+' '+
+    (draft.input==='phone'?z('手机保持前台时，麦克风声音加密传至这台电脑识别。','Phone audio is sent over an encrypted link to this PC for recognition while the app is in front.')+' ':'')+
+    (draft.continuous?
+   z('常驻模式在游戏中步行或入座时持续使用麦克风和处理器，会增加耗电。唤醒后 6 秒没收到指令就回到唤醒词监听。','Wake-word mode uses the microphone, CPU and battery on foot and while seated in game. After six idle seconds it waits for a wake word again.')+
+   (draft.input==='phone'?z('手机断开后需重新确认。',' Confirm again after disconnecting the phone.'):z('下次启动仍按此设置启用。',' This setting persists across restarts.')):
+   z('按键后才使用所选麦克风。每次 6 秒，收到一条指令后提前结束。','The selected microphone starts only after a press. It stops after six seconds or the first command.'))+
+    (draft.manual?' '+z('游戏前台快捷键为 ','In-game shortcut ')+displayKey(shortcut(draft),en):'')
+ }
+ function update(next,reset=false){
+  if(!next?.prefs)return
+  const last=state
+  state=next
+  if(last?.phase==='testing'&&next.phase==='testing'&&last.meter?.running&&next.meter?.running&&
+     last.phone?.phase===next.phone?.phase&&last.phone?.reason===next.phone?.reason&&draft&&
+     !reset&&lang===z('zh','en')&&['lang','manual','shortcut','continuous','input'].every(k=>last.prefs[k]===next.prefs[k])){
+   meterPaint();return
+  }
+  if(connected()){
+   phoneError=''
+   if(!isTesting()&&['paused','offline','disconnected'].includes(micError))micError=''
+  }
+  if(reset||!edited||!changed()){draft={...state.prefs,input:state.prefs.input||'default'};edited=false;$('review').hidden=true}
+  paint()
+ }
+ function changed(){
+  return shortcut(draft)!==shortcut(state.prefs)||methods.some(k=>draft[k]!==state.prefs[k])||draft.lang!==state.prefs.lang||draft.input!==(state.prefs.input||'default')
+ }
+ function edit(){
+  if(!draft.manual&&!hotkeys.valid(shortcut(draft)))draft.shortcut=shortcut(state.prefs)
+  edited=changed();error='';$('review').hidden=true;paint()
+ }
+ async function request(cmd,field){
+  if(working&&cmd!=='off')return
+  if(cmd==='off'){micOp++;phoneToken++;micBusy='';phoneBusy='';micError='';phoneError='';clearCode()}
+  working=true;error='';paint()
+  try{
+   const result=await api.voiceInput(cmd,cmd==='apply'?{...draft,confirm:true}:cmd==='restrict'?field:undefined)
+   if(!result?.ok){
+    error=['device','permission','offline','phone','busy'].includes(result?.reason)?inputError(result.reason):z(...({
+     shortcut:['请另选一组快捷键。','Choose another shortcut.'],
+     language:['请先安装所选语言的 Windows 语音功能。','Install the selected speech feature first.'],
+     waiting:['请确认游戏连接、当前状态和操作权限。','Check the game connection, current state and permissions.'],
+     runtime:['语音组件不可用，请检查本机组件和安装包。','Check the application files and Windows speech features.'],
+     storage:['设置未能保存。下次启动前请核对旧设置。','Settings not saved. Check previous settings before restarting.'],
+     settings:['无法打开 Windows 设置。','Could not open Windows settings.']
+    }[result?.reason]||['操作未完成，请重试。','Could not complete this action.']))
+    flash(error)
+   }
+   if(cmd==='apply'||cmd==='off')$('review').hidden=true
+   update(result?.state,cmd==='off'||cmd==='apply'&&result?.ok)
+  }catch{error=z('请检查语音组件。','Check the voice helper.');flash(error)}
+  finally{working=false;paint();if(cmd==='read'&&!root.hidden&&!listed&&!document.hidden)visible()}
+ }
+ $('locale').onchange=()=>{draft.lang=$('locale').value;edit()}
+ root.addEventListener('click',e=>{
+  const b=e.target.closest('button')
+  if(!b||b.disabled||!draft)return
+  if(methods.includes(b.dataset.toggle)){
+   const key=b.dataset.toggle
+   draft[key]=!draft[key]
+   edit()
+   // Switching off an existing grant must take effect immediately, even
+   // while new grants are still pending review.
+   if(!draft[key]&&state.prefs[key])void request('restrict',key)
+   return
+  }
+  const cmd=b.dataset.vc
+  if(cmd==='devices'){void refreshInputs();return}
+  if(cmd==='phoneLink'||cmd==='phoneClose'){void phoneRequest(cmd);return}
+  if(cmd==='testMic'){void micRequest(isTesting());return}
+  if(cmd==='review'||cmd==='back'){
+   $('review').hidden=cmd!=='review';paint()
+   if(cmd==='review'){$('review').scrollIntoView({block:'nearest'});button('back').focus({preventScroll:true})}
+   return
+  }
+  if(cmd)void request(cmd)
+ })
+ api.onVoiceInput?.(data=>update(data))
+ return ready=>{
+  if(!ready){clearCode();if(!micBusy&&isTesting())void micRequest(true);return}
+  if(!started){started=true;void request('read')}
+  else if(lang!==z('zh','en'))paint()
+ }
+}

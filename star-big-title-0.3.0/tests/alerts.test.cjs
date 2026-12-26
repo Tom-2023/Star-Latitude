@@ -62,8 +62,8 @@ test('terrain advisory requires continuous valid descent, airborne, positive hei
  i.altitude=123;f.state.isLanded=true;next(490);assert.equal(next(650),undefined)
  f.state.isLanded=false;i.radarAltitude=0;next(700);assert.equal(next(900),undefined)
  i.radarAltitude=40;i.verticalSpeedIndicator=-4;next(999);assert.equal(next(1250),undefined)
- i.verticalSpeedIndicator=-12;next(1300);assert.equal(next(1419),undefined)
- assert.equal(next(1420).key,'terrain')
+ const routes={...all,pull:"off"};i.verticalSpeedIndicator=-12;next(1300,routes);assert.equal(next(1419,routes),undefined)
+ assert.equal(next(1420,routes).key,'terrain')
  i.radarAltitude=146;next(1480);i.radarAltitude=25;assert.equal(next(1600),undefined)
 })
 test('proximity, serious faults only, no warning on foot or at the menu',()=>{
@@ -101,7 +101,7 @@ test('hull warning cuts off a live missile recording without delayed resumption'
  const state={className:'ORIG_400i',health:.72,annunciators:{misl:on}}
  const tick=n=>d.tick({vehicle:{state},header:{sequence:n}},all,n*345)
  tick(1);state.health=.09;tick(2);tick(3);state.health=.14;tick(4)
- assert.deepEqual(cues.map(a=>[a.key,a.live]),[['missile','keep'],['missile','stop'],['eject',undefined]])
+ assert.deepEqual(cues.map(a=>[a.key,a.live]),[['missile','keep'],['missile','stop'],['eject','keep'],['ejectVoice',undefined],['eject','keep'],['eject','keep']])
  assert.equal(cues.at(-1).variant,'civil')
  assert.equal(policy.variant({className:'ORIG_325a'}),'combat')
  assert.equal(policy.variant({className:'ORIG_350r'}),'combat')
@@ -142,7 +142,7 @@ test('rate, altitude and short time to ground use held samples only',()=>{
  next(0);assert.equal(next(179),undefined)
  assert.equal(next(180).key,'sink')
  i.radarAltitude=105;next(890);assert.equal(next(1040).key,'terrain')
- i.radarAltitude=48;next(1190);assert.equal(next(1340).key,'pull')
+ i.radarAltitude=48;assert.equal(next(1190).key,'pull');assert.equal(next(1340),undefined)
  i.radarAltitude=0;next(2100);assert.equal(next(2300),undefined)
 })
 function probe(){
@@ -180,4 +180,77 @@ test('disconnect ends before three ticks, missed frames never queue, interrupted
  assert.equal(out.at(-1).live,'stop')
  q.state='QUANTUM_TRAVEL_STATE_TRAVELING';at(1.93,10020);at(2.95,10030)
  assert.deepEqual(out.filter(x=>x.key==='qtTicks').map(x=>x.step),[0,1,2,1])
+})
+
+test('predictive pull is issued ten to twenty seconds out at 5, 10 and 30 Hz',()=>{
+ for(const rate of [5,10,30])for(const drop of [12,20,29,60,100,200,350]){
+  const {state,next}=session(),i=state.flight.instruments,at=[]
+  Object.assign(i,{verticalSpeedIndicator:-drop,altitude:5000})
+  for(let n=0;n<rate*24;n++){
+   const eta=24-n/rate;i.radarAltitude=drop*eta
+   if(next(n*1000/rate)?.key==='pull')at.push(eta)
+  }
+  assert.equal(at.length,1);assert.ok(at[0]>=10&&at[0]<=20,String([rate,drop,at]))
+ }
+})
+test('urgent pull cuts through a missile, no alert in quantum, no forward guess',()=>{
+ const {state,tick,out}=probe(),i=state.flight.instruments
+ Object.assign(i,{speed:1300,verticalSpeedIndicator:0,radarAltitude:100,altitude:123})
+ tick(0);tick(200);assert.equal(out.length,0)
+ i.verticalSpeedIndicator=-80;state.quantumTravel={state:'QUANTUM_TRAVEL_STATE_TRAVELING'}
+ tick(400);tick(600);assert.equal(out.length,0)
+ state.annunciators.misl=on;tick(650);delete state.quantumTravel;tick(710)
+ assert.deepEqual(out.map(x=>[x.key,x.live]),[['missile','keep'],['missile','stop'],['pull',undefined]])
+})
+test('custom critical sound requires a continuous valid crossing, not reconnect or spawn',()=>{
+ const {state,next}=session(),only={mamba:'phone'}
+ for(const [time,value] of [[0,0],[100,.7],[200,undefined],[300,0],[400,.6],[2100,.005],[2300,.3]]){
+  state.health=value;assert.equal(next(time,only),undefined)
+ }
+ state.health=.009;assert.deepEqual(next(2420,only),{key:'mamba',output:'phone'})
+ state.health=0;assert.equal(next(2560,only),undefined)
+})
+
+test('tourism PA plays once after 30 continuous seconds and never masks warnings or greets a nickname',()=>{
+ for(const [ship,tour] of [['ORIG_400i',true],['ORIG_600i',true],['ORIG_890Jump',true],['RSI_Constellation_Phoenix',true],['CRUS_Spirit_E1',true],['DRAK_Ironclad_Assault',false],['RSI_Polaris',false],['ORIG_325a',false]]){
+  const q=policy.boarding(),{raw,state,x}=session()
+  Object.assign(x,{crewRole:'ACTOR_CREW_ROLE_PILOT',seatName:'Pilot',nickname:'not transmitted'})
+  state.className=ship;state.power={powerplants:true,engines:false}
+  let got=[]
+  for(let i=0;i<=62;i++){
+   const cue=q.check(state,raw,all,i*1000,false)
+   if(cue)got.push([i,cue.key])
+  }
+  assert.deepEqual(got,[[3,'welcomePilot'],...(tour?[[30,'cabinPA']]:[])],ship)
+  x.locomotion='ACTOR_LOCOMOTION_STATE_ON_FOOT'
+  q.check(state,raw,all,64000,false)
+  x.locomotion='ACTOR_LOCOMOTION_STATE_SEATED'
+  for(let i=65;i<=97;i++)assert.equal(q.check(state,raw,all,i*1000,true),undefined)
+ }
+})
+test('ship roles require real seated hints',()=>{
+ const {raw,state,x}=session()
+ state.className='RSI_Polaris'
+ for(const [r,title,sound] of [['GUNNER','turret 2','Gunner'],['CREW','Captain','Captain'],['CREW','Engineering','Engineer'],['CREW','Torpedo operator','Torpedo'],['CREW','Passenger',null]]){
+  const b=policy.boarding()
+  Object.assign(x,{crewRole:'ACTOR_CREW_ROLE_'+r,seatName:title})
+  state.power={powerplants:true,engines:false}
+  for(const ms of [0,800,1600,2400,2999])assert.equal(b.check(state,raw,all,ms,false),undefined)
+  assert.deepEqual(b.check(state,raw,all,3000,false),sound?{key:'welcome'+sound,output:'computer'}:undefined)
+ }
+})
+
+test('OFF never means a fault. Explicit game warnings and a separate power state are preserved',()=>{
+ const e=require('../../MERIDIAN-1.2/app/src/renderer/v5/engineering.js')
+ const {next,state}=session()
+ for(const lamps of [{shld:'OFF',wpn:'OFF'},{shld:'NOMINAL',wpn:'NOMINAL'},{}]){
+  const context={lamps,power:{weapon:true,main:true,engine:false,shield:false,shieldGen:true,emitters:false}}
+  const rows=e.inspect({context})
+  assert.deepEqual(rows.filter(r=>r.flag).map(r=>r.id),['engine'])
+ }
+ state.annunciators={wpn:'ANNUNCIATOR_STATE_OFF',shld:'ANNUNCIATOR_STATE_OFF'}
+ assert.equal(next(10),undefined)
+ const rows=e.inspect({context:{lamps:{shld:'MAJOR_FLASHING'},power:{shield:true}}})
+ assert.ok(rows.find(r=>r.id==='shield'&&r.flag&&r.level===3&&r.flashing))
+ state.annunciators.shld=on;assert.equal(next(500).key,'shieldAlarm')
 })

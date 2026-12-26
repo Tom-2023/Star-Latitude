@@ -21,7 +21,80 @@ const SLArmPlot=(()=>{
   galaxy:'M82 131L319 98H540V191M227 117L341 58H408L440 80 377 102ZM642 87H765L813 165M703 68L813 148 926 162M661 144H857M541 100L693 79V170',
   sweep:'M104 125L304 99H463L543 61 681 82H864L911 110H969M176 145H702L765 103H852L916 172M333 93L397 50 521 51 563 68M582 82H798L851 96 743 104 662 142'
  };
+ // The same hull, frame and physical station are shared by the map, gun plot
+ // and captain's shield view. A small window must never squash the beam.
+ function frameFor(model,side=false){
+  const h=(typeof CommandTourSpec==='undefined'?null:CommandTourSpec.resolve(model?.base||model?.ship||model))||
+   (typeof SLDeckPlans==='undefined'?null:SLDeckPlans.chartFor?.(model));
+  if(!h)return null;
+  const extent=side?h.height:h.beam,box=side?240:480;
+  const scale=Math.min(1000/h.length,box/extent);
+  const width=scale*h.length,height=scale*extent;
+  const left=(1000-width)/2,top=(box-height)/2,X=x=>left+x*scale,Y=y=>top+(side?h.height-y:y-h.minY)*scale;
+  return {h,scale,left,top,width,height,X,Y}
+ }
+ const placements={
+  polaris:['chin','dorsalP','dorsalS','flankP','flankS'],
+  idris:['nose','bottomP','bottomS','sidesP','sidesS','aftP','aftS','tail'],
+  ironclad:['noseS','lower'],ironcladassault:['noseP','noseS','lower'],
+  yacht:['upper','lower'],reclaimer:['top']
+ };
+ const remotes={
+  polaris:['remote'],idris:['remoteForeP','remoteForeS','remoteAftP','remoteAftS'],
+  ironclad:['inside','remoteP','remoteS'],ironcladassault:['ramP','ramS','inside','remoteP','remoteS'],
+  yacht:['remote1','remote2'],reclaimer:['noseP','noseS','ventral','upper','aftP','aftS']
+ };
+ function project(model,mount,side=false,frame=frameFor(model,side)){
+  const [longitudinal,lateral,height]=mount.pos;
+  if(!frame)return [longitudinal*10,side?height*2.4:(100-lateral)*4.8];
+  const {h,X,Y}=frame,slot=Number(mount.code.slice(1))-1;
+  if(h.chart){
+   const [x,y]=h.scales[mount.code]||[longitudinal/100,lateral/100];
+   return [X(x*h.length),Y(side?(1-height/100)*h.height:h.minY+(1-y)*h.beam)]
+  }
+  const id=mount.code[0]==='M'?(placements[h.id]||placements[h.style])?.[slot]:
+   mount.code[0]==='D'?'pdc'+slot:mount.code[0]==='P'?'rail':
+    mount.code[0]==='R'?(remotes[h.id]||remotes[h.style])?.[slot]:null;
+  const point=h.extended?h.stations.find(p=>p.code===mount.code):id&&h.stations.find(p=>p.id===id);
+  return [X(point?point.x:longitudinal*h.length/100),
+   Y(side?CommandTourSpec.mountZ(h,point||{x:longitudinal*h.length/100,z:(100-height)*h.height/100}):
+    point?point.y:(50-lateral)*h.beam/100)]
+ }
+ function surveyedShape(frame,side,uid){
+  const {h,X,Y}=frame,d=h.drawing,fmt=n=>Number(n.toFixed(2));
+  const loops=(polys,close=true)=>polys.map(p=>{
+   let twice=0;
+   for(let i=0;i<p.length;i++){
+    const a=p[i],b=p[(i+1)%p.length];twice+=a[0]*b[1]-a[1]*b[0];
+   }
+   const points=twice<0?p.slice().reverse():p;
+   return 'M'+points.map(([x,y])=>fmt(X(x))+' '+fmt(Y(y))).join('L')+(close?'Z':'')
+  }).join('');
+  const outline=loops(side?h.sideParts:h.parts)+(side?'':(h.voids||[]).map(p=>'M'+p.map(([x,y])=>fmt(X(x))+' '+fmt(Y(y))).join('L')+'Z').join(''));
+  const panels=loops(side?d.sidePanels:[...h.panelLines,d.cap,d.center]);
+  let ribs='';
+  if(!side&&h.style==='polaris'){
+   for(let j=0;j<5;j++)ribs+=loops([[[96+10.1*j,-13.5],[96+10.1*j,13.5]]],false);
+   for(const sign of [-1,1]){
+    ribs+=loops([[[94,.7*sign],[137,.7*sign]],[[154,30*sign],[170,30*sign],[174,36.6*sign],[154,36.6*sign]]],false);
+    for(let i=0;i<7;i++)ribs+=loops([[[154+2.5*i,31*sign],[155+2.5*i,36.5*sign]]],false)
+   }
+  }
+  if(!side)for(const [x,y,n,step] of d.louvers)for(const a of [-y,y])for(let i=0;i<n;i++){
+   const t=x+i*step;ribs+=loops([[[t,a-1.5],[t+.6,a+1.5]]],false)
+  }
+  if(side)for(const f of h.decks)for(const p of f.rooms){
+   if(p.pin||p.kind==='pass'||p.y<0)continue;
+   const x=p.x-p.l/2,b=p.x+p.l/2;
+   ribs+=loops([[[x,f.z],[b,f.z],[b,f.z+2.5],[x,f.z+2.5]]]);
+  }
+  return '<defs><clipPath id="'+uid+'"><path d="'+outline+'"/></clipPath></defs>'+
+   svgPath(outline,'sa-shell')+'<g clip-path="url(#'+uid+')">'+svgPath(panels,'sa-panels')+
+   svgPath(loops([side?d.glassSide:d.glassPlan]),'sa-glass')+'<path class="sa-ribs" fill="none" d="'+ribs+'"/>'+
+   (side?'':svgPath(loops([[[0,0],[h.length,0]]],false),'sa-spine'))+'</g>';
+ }
  function shape(model,side,uid){
+  const measure=frameFor(model,side);if(measure)return surveyedShape(measure,side,uid);
   const family=model.base==='galaxy'?'galaxy':SLDeckPlans.family(model.base,model.ship.code);
   const d=side?shades[family]||shades.sweep:family==='galaxy'?DeckSurface.sheetFor(model,0).outline:SLDeckPlans.outline(family,u=>u,v=>v+240);
   const tr=family==='galaxy'&&!side?'scale(.82 .96)':'';
@@ -46,24 +119,29 @@ const SLArmPlot=(()=>{
   const font=Math.max(10,fs),rw=Math.ceil(font*1.38),rh=Math.ceil(font*.84);
   const height1=modes.length===1?h:Math.round(h*.57);
   const pad=Math.min(56,Math.max(16,width*.052));
-  const frontX=pad,length=width-2*pad,flag=small?10:12;
+  const maxLength=width-2*pad,flag=small?10:12;
   function drawView(side,index){
    const upper=index===0?0:height1,lower=index===0?height1:h,span=lower-upper,center=(lower+upper)/2+1;
    const label=side?local('纵剖','PROFILE'):local('装甲俯视','PLAN'),hint=side?local('纵向剖面　/　PROFILE','SIDE PROFILE'):local('装甲俯视　/　TOP','TOP VIEW');
-   const pixelH=Math.min(span*.77,length*(side?.253:.47));
+   const measured=frameFor(m,side);
+   const zoom=measured?Math.min(maxLength/measured.width,span*.77/measured.height):0;
+   const length=measured?measured.width*zoom:maxLength;
+   const frontX=(width-length)*.5;
+   const pixelH=measured?measured.height*zoom:Math.min(span*.77,length*(side?.253:.47));
    const y1=center-pixelH*.5;
    const guide=svgPath('M4 '+center+'H'+(width-4)+(index===1?'M0 '+upper+'H'+width:''),'sa-axis');
-   const pic='<g transform="translate('+frontX+' '+y1+') scale('+length/1000+' '+pixelH/(side?240:480)+')">'+shape(m,side,'sa-clip'+index)+'</g>';
+   const ox=frontX-(measured?.left||0)*zoom,oy=y1-(measured?.top||0)*zoom;
+   const sx=measured?zoom:length/1000,sy=measured?zoom:pixelH/(side?240:480);
+   const pic='<g transform="translate('+ox+' '+oy+') scale('+sx+' '+sy+')">'+shape(m,side,'sa-clip'+index)+'</g>';
    const anchor=upper+font+4;
-   const head='<g data-static aria-hidden="true" class="sa-maptext" style="font-size:'+flag+'px"><text x="9" y="'+anchor+'">'+(width<365?label:hint)+'</text>'+
+   const head='<g data-static aria-hidden="true" class="sa-maptext" font-size="'+flag+'px"><text x="9" y="'+anchor+'">'+(width<365?label:hint)+'</text>'+
     '<text x="'+(width-8)+'" y="'+anchor+'" text-anchor="end">'+(small?local('◁ 艏','◁ FORE'):local('◁  舰艏     /    舰艉  ▷','◁  FORE      /     AFT  ▷'))+'</text></g>';
    busy.push([0,upper,small?85:134,anchor+5],[width-(small?49:140),upper,width,anchor+5]);
    layers.push(guide,pic,head);
    for(const t of o.places){
     if(!t.pos)continue;
     const [dx,lateral,vertical]=t.pos;
-    const px=frontX+length*dx/100;
-    const py=y1+pixelH*(side?vertical:100-lateral)/100;
+    const [u,v]=project(m,t,side,measured),px=ox+u*sx,py=oy+v*sy;
     const active=t===o.chosen,category=t.code[0],isPdc=category==='D';
     const dir=(side&&/top|upper/.test(t.where))?-1:(side&&/lower|bottom/.test(t.where))?1:py>center?1:py===center&&/bottom|lower/.test(t.where)?1:-1;
     const color=SLArms.tone(t.code);
@@ -96,7 +174,7 @@ const SLArmPlot=(()=>{
   items.sort((a,b)=>b.active-a.active||b.visible-a.visible||a.isPdc-b.isPdc);
   for(const it of items){
    const {t,active,px,py,side,color,dir,upper,lower,index}=it;
-   const tone='style="color:'+color+'"';
+   const tone='color="'+color+'"';
    let place=null;
    const key=t.code,tip=key+' · '+SLArms.station(t,o.en);
    const group='<g data-sa="select:'+key+'" data-gun-id="'+key+'" '+tone+' class="sa-point'+(active?' on':'')+'" aria-label="'+tip+'" role="button" tabindex="'+(index?'-1':'0')+'"><title>'+tip+'</title>';
@@ -120,11 +198,11 @@ const SLArmPlot=(()=>{
    if(!place)continue;
    const {x,y}=place;
    lines.push('<path '+tone+' class="sa-wire'+(active?' on':'')+'" d="M'+px+' '+py+'L'+px+' '+(py+(y-py)*.33)+'L'+x+' '+y+'"/>');
-   const badge='<g data-label-block transform="translate('+x+' '+y+')"><rect x="-'+rw+'" y="-'+rh+'" width="'+2*rw+'" height="'+2*rh+'" rx="2"/><text x="0" y="'+(font*.36)+'" style="font-size:'+font+'px">'+key+'</text></g>';
+   const badge='<g data-label-block transform="translate('+x+' '+y+')"><rect x="-'+rw+'" y="-'+rh+'" width="'+2*rw+'" height="'+2*rh+'" rx="2"/><text x="0" y="'+(font*.36)+'" font-size="'+font+'px">'+key+'</text></g>';
    markers.push('<g class="sa-tag'+(active?' on':'')+'" '+tone+' data-sa="select:'+key+'" data-gun-id="'+key+'">'+badge+'</g>')
   }
   box.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" role="group" viewBox="0 0 '+width+' '+h+'" aria-label="'+local('炮塔位置示意','Gun station schematic')+'">'+layers.join('')+lines.join('')+points.join('')+markers.join('')+'</svg>';
   window.SLMapLens.svgMap(box,o.lens,{onChange:l=>o.zoom(l)});
  }
- return {paint,shape}
+ return {paint,shape,project}
 })();

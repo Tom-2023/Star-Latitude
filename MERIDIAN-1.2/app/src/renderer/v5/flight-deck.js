@@ -14,6 +14,7 @@ const FlightDeck=(()=>{
  const words={
   noGearEcho:['起落架状态未确认，请查看座舱','GEAR UNCONFIRMED · CHECK COCKPIT'],
   noVtolEcho:['垂直起降状态未确认','VTOL UNCONFIRMED'],noCoupledEcho:['耦合状态未确认','COUPLED MODE UNCONFIRMED'],
+  NO_IFCS:['当前飞控不允许切换耦合','COUPLING UNAVAILABLE IN THIS MODE'],NO_COUPLED:['等待耦合状态回传','WAIT FOR COUPLING STATE'],
   noDoorEcho:['舱门回传未变，请目视确认','DOORS UNCONFIRMED · CHECK SHIP'],
   noLockEcho:['锁定回传未变，请目视确认','LOCK UNCONFIRMED · CHECK SHIP'],
   noPowerEcho:['电源状态未改变，请检查座舱','NO POWER CHANGE · CHECK COCKPIT'],noEngineEcho:['引擎状态未改变，请检查座舱','NO ENGINE CHANGE · CHECK COCKPIT'],
@@ -35,7 +36,7 @@ const FlightDeck=(()=>{
   words['cmd'+k]??=[zh+'操作已执行',en+' · SENT'];
   words[k+'On']??=[zh+'已开启',en+' ON'];words[k+'Off']??=[zh+'已关闭',en+' OFF'];
  }
- const auxiliary={markfrac:['已标记当前为碎裂','CALIBRATED · FRACTURE'],markextr:['已标记当前为提取','CALIBRATED · EXTRACTION'],minclear:['请对照游戏当前档位','CALIBRATE'],minfract:['已请求切换到碎裂','FRACTURE SENT'],minextract:['已请求切换到提取','EXTRACTION SENT'],minemode:['已请求采矿模式','MINING REQUESTED'],salvmode:['已请求打捞模式','SALVAGE REQUESTED'],flymode:['已请求飞行模式','FLIGHT REQUESTED'],salfrac:['碎裂选择已发送','FRACTURE SENT'],saldiss:['分解选择已发送','DISINTEGRATE SENT'],salcycle:['切换模块已发送','CYCLE MODULE'],minetype:['已请求切换激光模式','LASER TYPE'],salleft:['选择左打捞头','LEFT HEAD'],salright:['选择右打捞头','RIGHT HEAD'],salboth:['选择全部打捞头','ALL HEADS'],salminus:['减小光束间距','DECREASE SPACING'],salplus:['增大光束间距','INCREASE SPACING'],salreset:['云台复位','RESET GIMBAL']};
+ const auxiliary={mobiglas:['已发送手环切换请求','MOBIGLAS TOGGLE SENT'],markfrac:['已标记当前为碎裂','CALIBRATED · FRACTURE'],markextr:['已标记当前为提取','CALIBRATED · EXTRACTION'],minclear:['请对照游戏当前档位','CALIBRATE'],minfract:['已请求切换到碎裂','FRACTURE SENT'],minextract:['已请求切换到提取','EXTRACTION SENT'],minemode:['已请求采矿模式','MINING REQUESTED'],salvmode:['已请求打捞模式','SALVAGE REQUESTED'],flymode:['已请求飞行模式','FLIGHT REQUESTED'],salfrac:['碎裂选择已发送','FRACTURE SENT'],saldiss:['分解选择已发送','DISINTEGRATE SENT'],salcycle:['切换模块已发送','CYCLE MODULE'],minetype:['已请求切换激光模式','LASER TYPE'],salleft:['选择左打捞头','LEFT HEAD'],salright:['选择右打捞头','RIGHT HEAD'],salboth:['选择全部打捞头','ALL HEADS'],salminus:['减小光束间距','DECREASE SPACING'],salplus:['增大光束间距','INCREASE SPACING'],salreset:['云台复位','RESET GIMBAL']};
  for(const [k,text] of Object.entries(auxiliary))words['cmd'+k]=text;
  let earlySeatUntil=0,readyAfter=0,current=null,source=null,stamp='',steady=false,prev='',until=0,open=false,waiting=false,tab=0,lastShip='',lastAt=0,lastToken='',demoTap=null;
  const seen=new Set(),pending=[],held=new Map();
@@ -43,7 +44,7 @@ const FlightDeck=(()=>{
  const popup=make('brand-surface flight-notice');popup.hidden=true;popup.setAttribute('role','status');popup.setAttribute('aria-live','polite');
  popup.innerHTML='<div class="notice-logo"><img alt=""><i></i></div><div class="notice-copy"><small></small><b></b><span></span></div><div class="notice-tick"></div>';
  const pad=make('brand-surface control-pad');pad.hidden=true;
- pad.innerHTML='<section><header><div><b>飞行控制</b> <small>FLIGHT CONTROLS</small></div><button class="sl-crew-show">舰内 <small>DECK</small></button><button class="ground-help" hidden>地勤指引　↗</button><button data-close aria-label="关闭">返回　×</button></header><nav><button>起降 / ATC</button><button>系统 / SYS</button><button>飞行 / FLT</button><button>辅助 / AUX</button><button>舱门 / BAY</button></nav><main></main><footer></footer></section>';
+ pad.innerHTML='<section><header><div><b>飞行控制</b> <small>FLIGHT CONTROLS</small></div><button class="sl-crew-show">舰内 <small>DECK</small></button><button class="ground-help" hidden>地勤服务　↗</button><button data-close aria-label="关闭">返回　×</button></header><nav><button>起降 / ATC</button><button>系统 / SYS</button><button>飞行 / FLT</button><button>辅助 / AUX</button><button>舱门 / BAY</button></nav><main></main><footer><span></span></footer></section>';
  const float=make('native-keys','button');float.type='button';float.hidden=true;float.textContent='飞行控制 / CTRL';
  document.body.append(popup,pad,float);
  const doorActions=[],keys={},shortcuts={},group=Object.keys(label),expected=new Map();
@@ -58,7 +59,7 @@ const FlightDeck=(()=>{
   const {context:x,flight:f,control:a}=source||{};
   return [lastShip,x?.role,x?.op,x?.door,x?.doorLock,x?.gear,x?.vtol,
    x?.power?.main,FlightPower.standby(source),x?.power?.engine,x?.power?.[k],x?.lights,x?.hud,
-   f?.ifcs?.coupled,f?.ifcs?.gSafe,f?.ifcs?.esp,f?.ifcs?.proximity,f?.masterMode,
+   f?.ifcs?.coupled,f?.ifcs?.canCouple,f?.ifcs?.gSafe,f?.ifcs?.esp,f?.ifcs?.proximity,f?.masterMode,
    a?.locked,a?.token?.split('-').slice(0,2).join('-')].join('/');
  };
  // Bind a pointer gesture to the state the pilot saw, including toggle-only SDK versions.
@@ -84,7 +85,7 @@ const FlightDeck=(()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
  pad.querySelector('.sl-crew-show').onclick=()=>{show(false);window.ShipAtlas?.open(source?.ship,{map:source?.location?.map,fromHelm:true})};
  const ground=pad.querySelector('.ground-help');
- ground.textContent='地勤指引　↗';ground.hidden=true;
+ ground.textContent='地勤服务　↗';ground.hidden=true;
  ground.onclick=()=>{show(false);document.dispatchEvent(new Event('sl-ground-guide'))};
  const tabs=[...pad.querySelectorAll('nav button')];
  tabs.forEach((b,i)=>b.onclick=()=>{tab=i;render()});
@@ -104,7 +105,7 @@ const FlightDeck=(()=>{
    button.onclick=()=>press(key);gate.append(button);doorActions.push({button,key,zh,en});
   }
   for(const [k,name,sub] of [['lock','舱门锁','LOCK'],['ctrl','飞行控制','CTRL']]){
-   const item=make('shortcut');item.innerHTML='<span>'+name+'</span><b>'+sub+'  ↗</b>';if(k==='lock')strip.children[1].after(item);else strip.append(item);shortcut(item,k);
+   const item=make('shortcut');item.innerHTML='<span>'+name+'</span><b>'+sub+(k==='ctrl'?'<svg aria-hidden="true" class="sl-control-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="miter"><path d="M3 13 13 3M4.5 3H13v8.5"/></svg>':'  ↗')+'</b>';if(k==='lock')strip.children[1].after(item);else strip.append(item);shortcut(item,k);
   }
  }
  function dismissNotices(matches){
@@ -127,7 +128,7 @@ const FlightDeck=(()=>{
   while(pending.length&&t-pending[0].when>14000)pending.shift();
   current=pending.shift()||null;popup.hidden=true;
   if(!current)return;
-  const {code,maker}=current,k=maker||prev,icon=popup.querySelector('img'),src=Cockpit.logo(k);
+  const {code,maker}=current,k=code==='seatOn'?prev:(maker||prev),icon=popup.querySelector('img'),src=Cockpit.logo(k);
   const area=code.startsWith('warning')?'系统警告 / CAUTION':code==='cmdatc'?'空中交通管制 / ATC':code.startsWith('cmd')?'操作回执 / COMMAND':'飞行播报 / STATUS';
   popup.dataset.maker=k;popup.dataset.kind=code.startsWith('warning')?'warning':'info';popup.dataset.steady=String(steady);
   popup.querySelector('small').textContent=(source?.source==='demo'?'演示 · ':'')+area;
@@ -219,24 +220,26 @@ const FlightDeck=(()=>{
    if(k==='door'){color(b,k);b.disabled=false;b.lastElementChild.textContent=(state.door||'—')+'  ↗';continue}
    if(k==='doortoggle'&&(demoTap||a?.keys?.some(v=>v==='doorclose'||v==='dooropen'))){b.hidden=true;continue}
    const active=ok(k);
-   b.disabled=!active||waiting;const phase=color(b,k);
+   b.disabled=waiting||(!active&&!['coupled','lock'].includes(k));b.setAttribute('aria-disabled',String(!active||waiting));const phase=color(b,k);
    const text=typeof v==='boolean'?(v?'开启 ON':'关闭 OFF'):v||'';
    b.lastElementChild.textContent=phase==='pending'?(window.StarDisplay?.en?'Awaiting state …':expected.get(k)?.accepted?'已接收 · 待回传':'等待回传 …'):phase==='sent'?'已发送 / SENT':text||(!active?'不可用 / N/A':'点按 / TAP');
   }
-  pad.querySelector('footer').textContent=!demoTap&&tab===4&&a?.keys?.length&&!a.locked?(window.StarDisplay?.en?'One signal for the ship. Check individual doors visually.':'游戏只回传一组状态。全关和全开方向固定，请目视确认各扇舱门。'):demoTap?'预览 / DEMO':a?.locked?'请在电脑配对页允许触控 / ENABLE ON PC':a?.keys?.length?'':'请确认驾驶席和游戏内 Game Telemetry Actions 设置';
+  window.SLVoice?.attach(pad)
+  pad.querySelector('footer span').textContent=!demoTap&&tab===4&&a?.keys?.length&&!a.locked?(window.StarDisplay?.en?'One signal for the ship. Check individual doors visually.':'游戏只回传一组状态。全关和全开方向固定，请目视确认各扇舱门。'):demoTap?'预览 / DEMO':a?.locked?'请在电脑配对页允许触控 / ENABLE ON PC':a?.keys?.length?'':'请确认驾驶席和游戏内 Game Telemetry Actions 设置';
  }
  async function press(k){
   const m=source;
   if(waiting||!m?.flags?.hasVehicle||(!Object.hasOwn(keys,k)&&!Object.hasOwn(auxiliary,k))||document.hidden)return;
+  if(k==='mobiglas'&&(demoTap||m.control?.locked||!m.flags.landed||m.context?.landedKnown!==true))return;
   if(movement(k)||doors.has(k)&&gatePending())return;
   const power=isPower(k);
   if((held.get(k)||0)>performance.now()||expected.has(k)||powerPending(k))return;
   if(k==='ready'&&FlightStatus.launchKey(m)!=='ready')return;
-  const problem=doorGuard(m,k);
+  const problem=doorGuard(m,k)||(!demoTap&&k==='coupled'&&(m.flight?.ifcs?.canCouple===false?'NO_IFCS':typeof m.flight?.ifcs?.coupled!=='boolean'?'NO_COUPLED':''));
   if(problem){notice(problem,prev,true);return}
   if(!demoTap&&!m.control?.keys?.includes(k)){notice(m.control?.locked?'DENIED':'UNAVAILABLE',prev,true);return}
   if(demoTap){if(Object.hasOwn(auxiliary,k))held.set(k,performance.now()+1050);if(typeof states[k]!=='boolean')held.set(k,performance.now()+1050);demoTap(k);render();return}
-  if(!m.control?.token||!window.monitor?.press)return;
+  if(!m.control?.token||!window.monitor?.press){notice('STALE',prev,true);return}
   const observe=k.startsWith('door')?'door':k;
   const old=states[observe],target=k==='doorclose'?false:k==='dooropen'?true:undefined;
   const request={old,observe,target,power,accepted:false,until:performance.now()+(deploy(k)?9000:power||doors.has(k)||k==='coupled'?5500:2400)},unit=lastShip;
@@ -246,39 +249,75 @@ const FlightDeck=(()=>{
   try{
    const code=await window.monitor.press(k,m.control.token);
    if(unit!==lastShip||expected.get(k)!==request)return;
-   if(code==='OK'){request.accepted=true;if(Object.hasOwn(auxiliary,k))notice('cmd'+k,prev,true);if(!power)held.set(k,performance.now()+(['atc','cargo','dock'].includes(k)?2550:950));if(typeof old!=='boolean'&&!doors.has(k)&&!deploy(k)&&k!=='coupled')expected.delete(k)}
-   else {expected.delete(k);if(doors.has(k))gateStatus='failed';notice(Object.hasOwn(words,code)?code:'UNAVAILABLE',prev,true);}
-  }catch{if(expected.get(k)===request){expected.delete(k);if(doors.has(k))gateStatus='failed';notice('UNAVAILABLE',prev,true)}}finally{waiting=false;render()}
+   if(code==='OK'){request.accepted=true;if(k!=='mobiglas'&&Object.hasOwn(auxiliary,k))notice('cmd'+k,prev,true);if(!power)held.set(k,performance.now()+(k==='mobiglas'?4500:['atc','cargo','dock'].includes(k)?2550:950));if(typeof old!=='boolean'&&!doors.has(k)&&!deploy(k)&&k!=='coupled')expected.delete(k)}
+   else {expected.delete(k);if(doors.has(k))gateStatus='failed';if(k!=='mobiglas')notice(Object.hasOwn(words,code)?code:'UNAVAILABLE',prev,true);}
+   if(k==='mobiglas')return code;
+  }catch{if(expected.get(k)===request){expected.delete(k);if(doors.has(k))gateStatus='failed';if(k!=='mobiglas')notice('UNAVAILABLE',prev,true)}}finally{waiting=false;render()}
  }
  // An actual change of seat state is required. A fresh mobile connection on foot
  // or a missing vehicle packet must never create a disembark cue.
  const leave=make('brand-surface seat-transfer','section');
  leave.hidden=true;leave.setAttribute('role','status');
- leave.innerHTML='<div class="transfer-band"><div class="transfer-shaft"><svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 47H8V9H32V20M32 36V47H24M19 28H48M39 19L48 28 39 37"/></svg></div><div><small>乘员状态　/　CREW</small><strong>已离座</strong><span>SEAT VACATED</span></div></div><i></i>';
+ leave.innerHTML='<div class="sl-ribs" aria-hidden="true"></div><div class="transfer-band"><div class="transfer-shaft"><img hidden alt=""><svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 47H8V9H32V20M32 36V47H24M19 28H48M39 19L48 28 39 37"/></svg></div><div><small></small><strong></strong><span></span></div></div>';
  document.body.append(leave);
- let occupiedAt=-Infinity,seatTimer=0,settleAt=0,previousMaker='';
+ let occupiedAt=-Infinity,seatTimer=0,settleAt=0,previousMaker='',inside=false,publicArea=null;
  function endTransfer(){
   clearTimeout(seatTimer);seatTimer=0;leave.hidden=true;occupiedAt=-Infinity;settleAt=0;
+  inside=false;publicArea=null;previousMaker='';
  }
  function seatTransfer(m,t,blocked){
   const motion=m.context?.motion;
-  if(blocked||m.context?.game!=='IN_GAME'||motion==='EVA'||m.context?.turret){endTransfer();return}
+  if(blocked||m.context?.game!=='IN_GAME'||motion==='EVA'){endTransfer();return}
   if(m.flags?.hasVehicle&&(!motion||motion==='SEATED')){
    if(!leave.hidden)endTransfer();
-   previousMaker=Cockpit.code(m.ship);occupiedAt=t;return
+   previousMaker=Cockpit.code(m.ship);
+   // A free-standing emplacement has no parent vessel to disembark from.
+   if(!m.ship||(previousMaker==='default'&&(m.context?.turret||m.context?.op==='TURRET'))){endTransfer();return}
+   occupiedAt=t;inside=false;publicArea=null;return
   }
-  if(motion!=='ON_FOOT'||!m.flags.onFoot||m.flags.hasVehicle||t-occupiedAt>2200||!leave.hidden)return;
-  occupiedAt=-Infinity;settleAt=t+3200;
-  leave.dataset.maker=previousMaker;leave.dataset.steady=String(steady||!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
+  // Vacating a seat puts the deck plan in control. Do not announce an exit
+  // just for standing up, walking through the hangar or opening a map by hand.
+  if(motion!=='ON_FOOT'||!m.flags.onFoot||m.flags.hasVehicle||m.context?.turret){
+   publicArea=null;return
+  }
+  const calm=steady||!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  if(t-occupiedAt<=2200){
+   occupiedAt=-Infinity;settleAt=t+3200;inside=true;
+   const map=document.querySelector('.sl-atlas[data-from-seat=true]:not([hidden])');
+   if(map&&!calm)map.animate?.([{opacity:.55,transform:'translateY(1.3%) scale(.99)'},{opacity:1,transform:'none'}],{duration:390,easing:'cubic-bezier(.22,.82,.2,1)'});
+  }
+  if(!inside||m.location?.walkingArea!=='public'){publicArea=null;return}
+  const sample=m.frameSeq??m.timestamp??m;
+  publicArea??={at:t,sample};
+  // The same two-sample 650ms confirmation as Ground.areaGuide. A pause,
+  // repeated frame, manual deck selection or loss of link cannot count twice.
+  if(t-publicArea.at<650||sample===publicArea.sample)return;
+  if(window.ShipAtlas?.fromSeat){
+   if(t-publicArea.at>1800)endTransfer();
+   return
+  }
+  inside=false;publicArea=null;settleAt=t+1700;
+  leave.dataset.maker=previousMaker;leave.dataset.steady=String(calm);
+  const en=!!window.StarDisplay?.en;
+  leave.querySelector('small').textContent=en?'NAVIGATION':'导航切换  /  NAV';
+  leave.querySelector('strong').textContent=en?'DISEMBARKED':'已离舰';
+  leave.querySelector('span').textContent=en?'ON FOOT':'步行导航  /  ON FOOT';
+  const emblem=leave.querySelector('img'),symbol=leave.querySelector('.transfer-shaft svg'),logo=Cockpit.logo(previousMaker);
+  symbol.style.display=logo?'none':'';emblem.hidden=!logo;
+  if(logo){emblem.onerror=()=>{emblem.hidden=true;symbol.style.display=''};emblem.src=logo}
+  leave.querySelector('.sl-ribs').innerHTML=typeof ShipPresence!=='undefined'&&!calm?ShipPresence.bands(previousMaker):'';
   leave.hidden=false;
-  const map=document.querySelector('.sl-atlas[data-from-seat=true]:not([hidden])')||document.querySelector('.ground-nav:not([hidden]) .walk-frame:not([hidden])');
-  if(map&&leave.dataset.steady!=='true')map.animate?.([{opacity:.25,transform:'translateY(1.8%) scale(.99)'},{opacity:1,transform:'none'}],{delay:960,duration:720,easing:'cubic-bezier(.22,.82,.2,1)',fill:'backwards'});
-  seatTimer=setTimeout(()=>{leave.hidden=true;seatTimer=0},leave.dataset.steady==='true'?1050:1760);
+  seatTimer=setTimeout(()=>{leave.hidden=true;seatTimer=0},calm?920:1240);
  }
  function update(m,stale,still,blocked){
   window.ShipAtlas?.observe(m,stale);
   const t=performance.now();steady=!!still;
-  if(stale||!m){gateStatus='';endTransfer();earlySeatUntil=0;readyAfter=0;source=null;show(false);float.hidden=popup.hidden=true;pending.length=0;current=null;until=0;held.clear();expected.clear();lastShip='';return}
+  if(stale||!m){
+   gateStatus='';
+   const holdingWalk=inside&&stale&&m?.flags?.onFoot&&!m.flags.hasVehicle&&m.context?.motion==='ON_FOOT';
+   if(holdingWalk)publicArea=null;
+   else endTransfer();
+   earlySeatUntil=0;readyAfter=0;source=null;show(false);float.hidden=popup.hidden=true;pending.length=0;current=null;until=0;held.clear();expected.clear();lastShip='';return}
   seatTransfer(m,t,blocked);
   const ok=m.flags?.hasVehicle;
   source=m;
@@ -286,7 +325,8 @@ const FlightDeck=(()=>{
   const ship=ok?(m.ship?.className||m.ship?.name):'';
   if(ship!==lastShip){gateStatus='';readyAfter=ship?t+285:0;show(false);pending.length=0;held.clear();expected.clear();lastShip=ship;current=null;until=0;popup.hidden=true}
   // The 5.0 feed can mark the actor SEATED seconds before the vehicle channel opens.
-  if(m.context?.motion==='ON_FOOT'||m.context?.motion==='EVA')earlySeatUntil=0;
+  const turretSeat=typeof CrewStation!=='undefined'&&CrewStation.role(m)==='gunner';
+  if(turretSeat||m.context?.motion==='ON_FOOT'||m.context?.motion==='EVA')earlySeatUntil=0;
   if(ok&&earlySeatUntil>t&&m.context?.motion==='SEATED'){notice('seatOn',prev);earlySeatUntil=0}
   for(const n of m.reports||[])if(n.id&&!seen.has(n.id)){
    seen.add(n.id);if(seen.size>160)seen.delete(seen.values().next().value);
@@ -294,10 +334,13 @@ const FlightDeck=(()=>{
     earlySeatUntil=0;
     if(t<settleAt||t-occupiedAt<2200)continue;
    }
+   // Fire control already shows the active seat. An early seat report may
+   // have no parent ship, so it cannot supply an independent brand splash.
+   if(n.code==='seatOn'&&turretSeat)continue;
    if(n.code==='seatOn'&&!ok){if(m.context?.motion==='SEATED')earlySeatUntil=t+20000;continue;}
    notice(n.code,n.maker);
   }
-  const emergency=blocked||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10;
+  const emergency=blocked;
   if(emergency)show(false);
   const native=document.getElementById('desktop-dashboard')?.hidden;
   float.hidden=!ok||!native||open||!!emergency;
@@ -316,7 +359,7 @@ const FlightDeck=(()=>{
   const c=m?.context||{};
   if((k==='dooropen'||k==='doortoggle')&&c.doorLock!=='UNLOCKED')return c.doorLock==='LOCKED'?'LOCKED':'UNKNOWN';
   if(k==='door'&&c.door!=='OPENED')return c.doorLock==='LOCKED'?'LOCKED':c.door!=='CLOSED'||c.doorLock!=='UNLOCKED'?'UNKNOWN':'';
-  if(k==='lock'&&c.doorLock!=='LOCKED')return c.doorLock!=='UNLOCKED'?'UNKNOWN':c.door!=='CLOSED'?'SHUT':'';
+  if(k==='lock'&&c.doorLock!=='LOCKED')return c.doorLock!=='UNLOCKED'?'UNKNOWN':c.door==='CLOSED'?'':c.door==='OPENED'?'SHUT':'UNKNOWN';
   return '';
  }
  function launch(k){

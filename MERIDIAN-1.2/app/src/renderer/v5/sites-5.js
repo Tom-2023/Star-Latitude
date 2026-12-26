@@ -3,7 +3,7 @@
 // 5.0 local place index. See SOURCES.md. Public names and approximate local references only.
 // Rows: system, body, label, zh, kind, area, sources, occurrence, status, lat, lon, qt marker, named.
 const SiteGuide5=(()=>{
- const bodies={"Nyx I":["nyx","","尼克斯 I","Nyx1"],"Nyx II":["nyx","","尼克斯 II","Nyx2"],"Nyx III":["nyx","","尼克斯 III","Nyx3"],"Pyro I":["pyro","","派罗 I","Pyro1"],"Monox":["pyro","","殁氧星","Pyro2"],"Bloom":["pyro","","盛放星","Pyro3"],"Pyro IV":["pyro","","派罗 IV","Pyro4"],"Pyro V":["pyro","","派罗 V","Pyro5"],"Ignis":["pyro","Pyro V","伊格尼斯","Pyro5a"],"Vatra":["pyro","Pyro V","瓦塔拉","Pyro5b"],"Adir":["pyro","Pyro V","阿迪尔","Pyro5c"],"Fairo":["pyro","Pyro V","法伊罗","Pyro5d"],"Fuego":["pyro","Pyro V","弗果","Pyro5e"],"Vuur":["pyro","Pyro V","伏尔","Pyro5f"],"Terminus":["pyro","","端点星","Pyro6"],"Hurston":["stanton","","赫斯顿","Stanton1"],"Arial":["stanton","Hurston","艾瑞尔","Stanton1a"],"Aberdeen":["stanton","Hurston","阿伯丁","Stanton1b"],"Magda":["stanton","Hurston","玛格达","Stanton1c"],"Ita":["stanton","Hurston","依塔","Stanton1d"],"Crusader":["stanton","","十字军","Stanton2"],"Cellin":["stanton","Crusader","赛琳","Stanton2a"],"Daymar":["stanton","Crusader","代码尔","Stanton2b"],"Yela":["stanton","Crusader","耶拉","Stanton2c"],"ArcCorp":["stanton","","弧光星","Stanton3"],"Lyria":["stanton","ArcCorp","莉瑞雅","Stanton3a"],"Wala":["stanton","ArcCorp","瓦菈","Stanton3b"],"microTech":["stanton","","微科星","Stanton4"],"Calliope":["stanton","microTech","卡利俄佩","Stanton4a"],"Clio":["stanton","microTech","克利俄","Stanton4b"],"Euterpe":["stanton","microTech","欧忒耳佩","Stanton4c"],"Delamar":["nyx","","德拉马","Delamar"]};
+ const bodies={"Nyx I":["nyx","","尼克斯 I","Nyx1"],"Nyx II":["nyx","","尼克斯 II","Nyx2"],"Nyx III":["nyx","","尼克斯 III","Nyx3"],"Pyro I":["pyro","","派罗 I","Pyro1"],"Monox":["pyro","","殁氧星","Pyro2"],"Bloom":["pyro","","盛放星","Pyro3"],"Pyro IV":["pyro","","派罗 IV","Pyro4"],"Pyro V":["pyro","","派罗 V","Pyro5"],"Ignis":["pyro","Pyro V","伊格尼斯","Pyro5a"],"Vatra":["pyro","Pyro V","瓦塔拉","Pyro5b"],"Adir":["pyro","Pyro V","阿迪尔","Pyro5c"],"Fairo":["pyro","Pyro V","法伊罗","Pyro5d"],"Fuego":["pyro","Pyro V","弗果","Pyro5e"],"Vuur":["pyro","Pyro V","伏尔","Pyro5f"],"Terminus":["pyro","","端点星","Pyro6"],"Hurston":["stanton","","赫斯顿","Stanton1"],"Arial":["stanton","Hurston","艾瑞尔","Stanton1a"],"Aberdeen":["stanton","Hurston","阿伯丁","Stanton1b"],"Magda":["stanton","Hurston","玛格达","Stanton1c"],"Ita":["stanton","Hurston","依塔","Stanton1d"],"Crusader":["stanton","","十字军","Stanton2"],"Cellin":["stanton","Crusader","赛琳","Stanton2a"],"Daymar":["stanton","Crusader","代码尔","Stanton2b"],"Yela":["stanton","Crusader","耶拉","Stanton2c"],"ArcCorp":["stanton","","弧光星","Stanton3"],"Lyria":["stanton","ArcCorp","莉瑞雅","Stanton3a"],"Wala":["stanton","ArcCorp","瓦菈","Stanton3b"],"microTech":["stanton","","微科星","Stanton4"],"Calliope":["stanton","microTech","卡利俄佩","Stanton4a"],"Clio":["stanton","microTech","克利俄","Stanton4b"],"Euterpe":["stanton","microTech","欧忒耳佩","Stanton4c"],"Delamar":["nyx","","德拉玛","Delamar"]};
  const types={"Outpost":"前哨站","Security Outpost":"安保哨站","Mining Base":"矿区","Campsite":"营地","Cave":"洞穴","Unoccupied Territory":"未占领区域","Meteorite":"陨石","Probe":"探测器","Wreck":"残骸","AsteroidBase":"小行星基地","Underground Facility":"地下设施","Onyx Facility":"玛瑙设施","Survey Site":"勘察点","Outlaw Supply Cache":"补给藏点","Forward Operating Base":"前线基地","Colonial Bunker":"殖民地堡","River":"河流","Comm Array":"通信阵列","Misc":"其他","Mission Area":"任务区域","Drug Lab":"制毒点","Derelict Settlement":"废弃聚落","Distribution Center":"配送中心","Planetary Alignment Facility":"校准站","Scrapyard":"废料场","Animal Area":"动物分布区","Racetrack":"赛道","Racetrack (Community)":"社区赛道","Easteregg":"彩蛋","Landing Zone":"着陆区","Orbital Station":"轨道站","Orbital Laser Platform":"轨道激光平台","Spaceport":"空港","Prison":"监狱","Abandoned Outpost":"废弃前哨站","Ground Activation Platform":"地面激活平台","RestStop":"服务站","Unknown":"其他点位","Station":"空间站","Gateway":"星门空间站","Landmark":"地标","Location":"地点","Asteroid Field":"小行星区","Asteroid Belt":"小行星带","Asteroid":"小行星","Manmade":"人工设施","Manmade_VisibleOnInteraction":"交互设施","NavPoint":"航标","Event":"活动地点","Object Container":"区域标记","Platform":"平台","Multiple":"多用途地点","City":"城市","Colonial Outpost":"殖民前哨站","Derelict Outpost":"废弃哨站"};
  const raw=[
 ["nyx","","People's Service Station Alpha","人民服务站 阿尔法","Station","orbital",7,1,"known",null,null,0,true],
@@ -174,7 +174,7 @@ const SiteGuide5=(()=>{
 ["stanton","ArcCorp","Area18","十八区","Landing Zone","surface",7,1,"known",null,null,1,true],
 ["stanton","ArcCorp","Baijini Point","拜基尼站","Orbital Station","orbital",7,1,"known",null,null,1,true],
 ["stanton","ArcCorp","Comm Array ST3-90","通讯阵列 ST3-90","Comm Array","orbital",7,1,"known",null,null,1,false],
-["stanton","ArcCorp","Riker Memorial Spaceport","","Manmade","other",2,1,"reference",null,null,0,false],
+["stanton","ArcCorp","Riker Memorial Spaceport","莱克纪念太空港","Manmade","other",2,1,"reference",null,null,0,false],
 ["stanton","Arial","Coven","女巫结社","Forward Operating Base","surface",5,1,"known",null,null,1,true],
 ["stanton","Arial","HDMS-Bezdek","HDMS-贝兹德克站","Outpost","surface",7,1,"known",null,null,1,true],
 ["stanton","Arial","HDMS-Lathan","HDMS-莱森站","Outpost","surface",7,1,"known",null,null,1,true],
@@ -275,7 +275,7 @@ const SiteGuide5=(()=>{
 ["stanton","Crusader","Empyrean Park","至高庭园","Underground Facility","surface",7,1,"known",null,null,1,true],
 ["stanton","Crusader","Orison","奥里森","Landing Zone","surface",7,1,"known",null,null,1,true],
 ["stanton","Crusader","Prospect Point","展望角","Underground Facility","surface",7,1,"new",null,null,1,true],
-["stanton","Crusader","Seraphim Station","赤天使空间站","Orbital Station","orbital",7,1,"known",null,null,1,true],
+["stanton","Crusader","Seraphim Station","炽天使空间站","Orbital Station","orbital",7,1,"known",null,null,1,true],
 ["stanton","Crusader","Comm Array ST2-55","通讯矩阵 ST2-55","Comm Array","orbital",7,1,"known",null,null,1,false],
 ["stanton","Daymar","ArcCorp Mining Area 141","弧光集团采矿站 141","Outpost","surface",7,1,"known",null,null,1,true],
 ["stanton","Daymar","Attritus OLP","阿特里图斯轨道激光平台","Orbital Laser Platform","orbital",5,1,"known",null,null,1,true],
@@ -326,7 +326,7 @@ const SiteGuide5=(()=>{
 ["stanton","Daymar","JumpTown","跃动小镇","Drug Lab","surface",7,1,"known",null,null,0,false],
 ["stanton","Daymar","Kudre Ore","库德雷矿井","Outpost","surface",7,2,"known",null,null,1,false],
 ["stanton","Daymar","Kudre Ore Mine (Closed)","Kudre Ore 矿井 (Closed)","Outpost","surface",2,1,"reference",null,null,0,false],
-["stanton","Daymar","TPF","","Underground Facility","surface",3,1,"reference",null,null,1,false],
+["stanton","Daymar","TPF","TPF 地下设施","Underground Facility","surface",3,1,"reference",null,null,1,false],
 ["stanton","Euterpe","Adair's Retreat","阿黛尔幽居","Outpost","surface",4,1,"known",null,null,0,true],
 ["stanton","Euterpe","Bud's Growery","巴德种植园","Outpost","surface",7,1,"known",null,null,1,true],
 ["stanton","Euterpe","Devlin Scrap & Salvage","德夫林废品回收站","Scrapyard","surface",7,1,"known",null,null,1,true],
@@ -474,7 +474,7 @@ const SiteGuide5=(()=>{
 ["stanton","Magda","Onyx Facility S1C8","玛瑙设施 S1C8","Onyx Facility","surface",1,1,"known",null,null,0,true],
 ["stanton","Magda","Onyx Facility S1C9","玛瑙设施 S1C9","Onyx Facility","surface",1,1,"known",null,null,0,true],
 ["stanton","Magda","Comm Array ST1-48","通讯矩阵 ST1-48","Comm Array","orbital",7,1,"known",null,null,1,false],
-["stanton","Magda","Sketto Rock","","Easteregg","other",3,1,"reference",null,null,0,false],
+["stanton","Magda","Sketto Rock","斯凯托岩","Easteregg","other",3,1,"reference",null,null,0,false],
 ["stanton","Wala","Ako's Return","阿克弯","Forward Operating Base","surface",5,1,"known",null,null,1,true],
 ["stanton","Wala","ArcCorp Mining Area 045","弧光集团采矿站 045","Outpost","surface",7,1,"known",null,null,1,true],
 ["stanton","Wala","ArcCorp Mining Area 048","弧光集团采矿站 048","Outpost","surface",7,1,"known",null,null,1,true],
@@ -509,7 +509,7 @@ const SiteGuide5=(()=>{
 ["stanton","Yela","Connor's","康纳小屋","Underground Facility","surface",3,1,"known",null,null,1,true],
 ["stanton","Yela","Deakins Research","Deakins 研究所","Outpost","surface",2,1,"new",null,null,0,true],
 ["stanton","Yela","Deakins Research Outpost","迪金斯科研前哨站","Outpost","surface",5,1,"known",null,null,1,true],
-["stanton","Yela","Grim HEX","格里姆黑克斯","Landing Zone","orbital",7,1,"known",null,null,1,true],
+["stanton","Yela","Grim HEX","六角湾","Landing Zone","orbital",7,1,"known",null,null,1,true],
 ["stanton","Yela","Half Stack","半丘","Forward Operating Base","surface",5,1,"known",null,null,1,true],
 ["stanton","Yela","Kosso Basin Aid Shelter","科索盆地援助避难所","Outpost","surface",7,1,"known",null,null,1,true],
 ["stanton","Yela","Mainline","主线","Forward Operating Base","surface",5,1,"known",null,null,1,true],
@@ -540,7 +540,7 @@ const SiteGuide5=(()=>{
 ["stanton","Yela","Benson Mining Outpost","本森采矿前哨站","Outpost","surface",7,2,"known",null,null,1,false],
 ["stanton","Yela","Comm Array ST2-76","通讯矩阵 ST2-76","Comm Array","orbital",7,1,"known",null,null,1,false],
 ["stanton","Yela","Jumptown","跃动小镇","Outpost","surface",2,1,"known",null,null,0,false],
-["stanton","Yela","Bennyhenge","","Easteregg","other",1,1,"reference",null,null,0,false],
+["stanton","Yela","Bennyhenge","本尼巨石阵","Easteregg","other",1,1,"reference",null,null,0,false],
 ["stanton","Yela","NT-999-XX","站点 NT-999-XX","Drug Lab","surface",7,2,"reference",null,null,1,false],
 ["stanton","Yela","NT-999-XXII","站点 NT-999-XXII","Underground Facility","surface",7,2,"reference",null,null,1,false],
 ["stanton","microTech","Astor's Clearing","阿斯特空地","Derelict Settlement","surface",7,1,"known",null,null,1,true],

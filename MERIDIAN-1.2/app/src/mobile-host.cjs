@@ -5,27 +5,49 @@ const {randomBytes,randomInt,timingSafeEqual}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const QRCode=require('qrcode-terminal/vendor/QRCode');
 const {challenge}=require('./touch-consent.cjs');
+const {nativeInvite,nativeBuild,rememberMicPair,makeReadableQr}=require('./phone-mic.cjs');
 const {gauges,hardware}=require('./mobile-model.cjs');
 const dir=path.join(__dirname,'renderer');
 const allowed=new Map([['/','mobile.html'],['/mobile.js','mobile.js'],['/mobile.css','mobile.css'],['/emergency.css','emergency.css'],['/v5/mobile-view.js','v5/mobile-view.js']]);
 allowed.set('/v5/browser-proof.js','v5/browser-proof.js');
 allowed.set('/flight-status.css','flight-status.css');
+allowed.set('/v5/contract-card.css','v5/contract-card.css');
 allowed.set('/ship-atlas.css','ship-atlas.css');
 allowed.set('/field-atlas.css','field-atlas.css');
 allowed.set('/navigation-motion.css','navigation-motion.css');
 allowed.set('/freight.css','freight.css');
 allowed.set('/crew-console.css','crew-console.css');
+allowed.set('/command-tour.css','command-tour.css');
+allowed.set('/v5/mission-film.css','v5/mission-film.css');
 allowed.set('/fire-control.css','fire-control.css');
 for(const key of ['area18','orison'])allowed.set('/landmarks/'+key+'.png','landmarks/'+key+'.png');
 allowed.set('/workbench.css','workbench.css');
-allowed.set('/apple-touch-icon.png','../../assets/icon.png');
+allowed.set('/idle.css','idle.css');
+allowed.set('/voice-hud.css','voice-hud.css');
+allowed.set('/v5/voice-views.js','v5/voice-views.js');
+allowed.set('/v5/voice-hud.js','v5/voice-hud.js');
+allowed.set('/v5/voice-catalog.js','v5/voice-catalog.js');
+allowed.set('/v5/voice-catalog.css','v5/voice-catalog.css');
+allowed.set('/ship-presence.css','ship-presence.css');
+allowed.set('/v5/ship-presence.js','v5/ship-presence.js');
+allowed.set('/v5/idle.js','v5/idle.js');
+allowed.set('/idle-nyx.webp','idle-nyx.webp');
+for(const icon of ['/apple-touch-icon.png','/apple-touch-icon-precomposed.png','/apple-touch-icon-180x180.png',
+ '/apple-touch-icon-180x180-precomposed.png','/favicon.ico'])allowed.set(icon,'../../assets/icon.png');
 const scripts=mode=>[...fs.readFileSync(path.join(dir,mode+'.html'),'utf8').matchAll(/<script src="(v5\/[A-Za-z0-9_-]+\.js)"/g)].map(m=>m[1]);
 const lists={live:scripts('index'),demo:scripts('demo')};
 for(const f of lists.demo)if(f!=='v5/player.js')allowed.set('/'+f,f);
 allowed.set("/v5/mobile-player.js","v5/mobile-player.js");
+allowed.set('/v5/replay-probe.js','v5/replay-probe.js');
 for(const f of fs.readdirSync(path.join(dir,'fonts')))if(/^[\w-]+\.ttf$/.test(f))allowed.set('/fonts/'+f,'fonts/'+f);
 const logoDir=path.join(dir,'logos');if(fs.existsSync(logoDir))for(const f of fs.readdirSync(logoDir))if(/^logo-[\w-]+\.svg$/.test(f))allowed.set('/logos/'+f,'logos/'+f);
-const mime={'.png':'image/png','.css':'text/css','.html':'text/html','.js':'text/javascript','.ttf':'font/ttf','.svg':'image/svg+xml'};
+// Exact paths only. Unlike the shell, these tracks are available only to the paired peer.
+const media=new Set(['/v5/strike-voice.mp3','/v5/nyx-mira.mp3','/v5/orison-voice.mp3','/v5/hathor-voice.mp3']);
+for(let i=1;i<=20;i++)media.add('/v5/onyx-'+String(i).padStart(2,'0')+'.mp3');
+for(const id of '400i 600iexplorer 600itouring 890jump a2hercules asgard c2hercules carrack carrackexpedition constellationmkvcentaurus galaxy hammerhead hullc idrism idrisp ironclad ironcladassault liberator m2hercules perseus polaris reclaimer starfarer starfarergemini starlancermax starlancertac tiburon'.split(' ')){
+ for(const role of ['','-pilot'])media.add('/v5/command-tour-'+id+role+'.mp3')
+}
+const mime={'.webp':'image/webp','.png':'image/png','.css':'text/css','.html':'text/html','.js':'text/javascript','.ttf':'font/ttf','.svg':'image/svg+xml'};
 const private4=a=>net.isIPv4(a)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
 const num=a=>a.split('.').reduce((s,v)=>(s<<8)|Number(v),0);
 function networks(get=os.networkInterfaces){
@@ -46,8 +68,9 @@ function match(a,b){
 }
 const PAIR_MS=120000,IDLE_MS=12*60*60*1000;
 class MobileHost{
- constructor({press=null,pinView=null,mineLog=null,walletHistory=null,siteCatalog=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
-  this.pinView=pinView;this.siteCatalog=siteCatalog;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
+ constructor({phoneMic=null,press=null,pinView=null,silenceAlarm=null,voiceWake=null,voiceViewReceipt=null,replayState=null,mineLog=null,walletHistory=null,siteCatalog=null,armsCatalog=null,stationQuotes=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
+  this.phoneMic=phoneMic;
+  this.silenceAlarm=silenceAlarm;this.voiceWake=voiceWake;this.voiceViewReceipt=voiceViewReceipt;this.replayState=replayState;this.pinView=pinView;this.siteCatalog=siteCatalog;this.armsCatalog=armsCatalog;this.stationQuotes=stationQuotes;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
   this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
  }
  get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
@@ -60,7 +83,7 @@ class MobileHost{
   if(!this.listening)return null;
   this.dismissRequest();
   const key=token(),url=this.origin+'/#pair='+key;
-  const q=new QRCode(-1,0);q.addData(url);q.make();
+  const q=new QRCode(-1,0);q.addData(url);makeReadableQr(q);
   this.pin={key,url,until:this.clock()+PAIR_MS,modules:q.modules};
   return this.pin
  }
@@ -104,7 +127,7 @@ class MobileHost{
   server.on('upgrade',(req,socket,head)=>{
    if(this.server!==server||!this.accept(req)||req.url!=='/display'||req.headers.origin!==this.origin||
       req.headers['sec-websocket-protocol']||this.pending.size>=6){socket.destroy();return}
-   hub.handleUpgrade(req,socket,head,ws=>this.attach(ws,req.headers.cookie||'',socket.remoteAddress,androidBuild(req.headers['user-agent'])))
+   hub.handleUpgrade(req,socket,head,ws=>this.attach(ws,req.headers.cookie||'',socket.remoteAddress,androidBuild(req.headers['user-agent']),nativeBuild(req.headers['user-agent'])))
   });
   const bind=n=>new Promise((ok,bad)=>{
     const clear=()=>{server.off('error',fail);server.off('listening',done);server.off('close',stopped)};
@@ -117,7 +140,15 @@ class MobileHost{
   try{
    try{await bind(port)}catch(err){
     if(seq!==this.generation||!port||!['EADDRINUSE','EACCES'].includes(err.code))throw err;
-    await bind(0)
+    if(port!==42880&&port!==42883)await bind(0)
+    else{
+     for(let i=1;i<=5;i++){
+      if(seq!==this.generation)throw Error('STOPPED')
+      try{await bind(42880+(port-42880+i)%6);break}catch(e){
+       if(i===5||!['EADDRINUSE','EACCES'].includes(e.code))throw e
+      }
+     }
+    }
    }
    if(this.server!==server||seq!==this.generation){server.close();return false}
    this.port=server.address().port;
@@ -136,12 +167,33 @@ class MobileHost{
    (!req.headers.origin||req.headers.origin===this.origin)
  }
  serve(req,res){
+  if(req.url==='/.well-known/star-latitude-mic-v2'){
+   const reply=(code,body)=>{
+    if(res.destroyed||res.writableEnded)return;
+    const text=body?JSON.stringify(body):'{}';
+    res.writeHead(code,{'Connection':'close','Cache-Control':'no-store','Content-Type':'application/json',
+     'Content-Length':Buffer.byteLength(text),
+     'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+    res.end(text)
+   };
+   // Only the paired native process can verify this endpoint and prove possession
+   // inside TLS. Never return the original scanner token, a websocket key or PCM.
+   if(!this.phoneMic||!this.listening||!this.accept(req)||req.headers['x-star-latitude-mic']!=='2'||
+      req.headers.origin||req.headers.cookie||req.headers.referer){reply(404);return}
+   const peer=this.peer;
+   if(!this.active||req.socket.remoteAddress!==this.peerIp||this.state().demo||this.state().unit==='desktop'){
+    reply(409);return
+   }
+   Promise.resolve().then(()=>this.phoneMic.discover(this)).then(body=>{
+    if(body&&this.active&&this.peer===peer&&this.permitted())reply(200,body);else reply(409)
+   },()=>reply(409));return
+  }
   if(req.url==='/mining-50.json'&&this.listening&&this.accept(req)){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
    res.end(JSON.stringify(require('./mining-reference.cjs').read()));return
   }
-  if(req.url==='/v5/strike-voice.mp3'&&this.listening&&this.accept(req)&&this.active&&req.socket.remoteAddress===this.peerIp){
-   const file=path.join(dir,'v5/strike-voice.mp3'),range=req.headers.range;
+  if(media.has(req.url)&&this.listening&&this.accept(req)&&this.active&&req.socket.remoteAddress===this.peerIp){
+   const file=path.join(dir,req.url.slice(1)),range=req.headers.range;
    fs.stat(file,(error,st)=>{
     if(error||!st.isFile()||!this.active||req.socket.remoteAddress!==this.peerIp){res.writeHead(404);res.end();return}
     const size=st.size,r=/^bytes=(\d*)-(\d*)$/.exec(range||'');
@@ -173,7 +225,7 @@ class MobileHost{
    data.pipe(res)
   })
  }
- attach(ws,cookie,ip,androidCode=0){
+ attach(ws,cookie,ip,androidCode=0,native=null){
   const g=this.generation;
   this.pending.add(ws);const timeout=setTimeout(()=>ws.terminate(),4700);timeout.unref();
   const settled=()=>{clearTimeout(timeout);this.pending.delete(ws)};
@@ -189,6 +241,11 @@ class MobileHost{
    settled();
    if(binary||this.generation!==g||ws.readyState!==WebSocket.OPEN){ws.terminate();return}
    let auth;try{auth=JSON.parse(data.toString())}catch{}
+   // Match a receiver's selection before requesting approval or displacing an
+   // existing session. A client may never assign itself a device role.
+   if(auth?.expectedUnit!==undefined&&auth.expectedUnit!==(this.state().unit==='desktop'?'desktop':'phone')){
+    ws.close(4006);return
+   }
    if(auth?.requestInstall===true){
     const ticket=this.ticket(),now=this.clock();
     if(!ticket||this.approval||now<(this.nextApproval||0)){ws.close(4004);return}
@@ -206,23 +263,32 @@ class MobileHost{
    const install=this.session?.install;
    const crumb=String(cookie).split(';').map(s=>s.trim()).find(s=>s.startsWith('sl_home_'+this.port+'='))?.split('=')[1];
    const migrated=!!(auth?.standalone===true&&install&&this.session.until>this.clock()&&this.clock()<install.until&&install.ip===ip&&match(crumb,install.key));
-   const fresh=approved||migrated||match(auth?.pair,this.ticket()?.key);
+   const scanned=this.ticket()?.key;
+   const secure=native&&auth?.nativeTouch===true&&this.state().unit!=='desktop'&&
+      nativeInvite(auth?.pair,scanned);
+   const fresh=approved||migrated||match(auth?.pair,scanned)||secure;
    if(fresh){
-    this.revoke();this.session={key:token(),until:Infinity}
+    this.revoke();this.session={key:token(),until:Infinity};
+    if(secure&&!this.state().demo)rememberMicPair(this.session,scanned,native)
    }else if(this.session&&this.session.until>this.clock()&&match(auth?.resume,this.session.key)){
     if(!this.ticket()?.replacement){this.dismissRequest();this.pin=null}
     this.kick(4001);this.session.until=Infinity
    }else{ws.close(4003);return}
    this.peer=ws;this.peerIp=ip;this.idle=true;this.clipSession=null;
-   this.session.verified='';
+   this.session.verified='';this.session.nativeProof=false;
    const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
    let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
-   let pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity,lastPin=-Infinity;
+   let lastVoice=-Infinity,lastReplay=-Infinity,pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity,lastArms=-Infinity,lastQuoteRead=-Infinity,lastQuoteSync=-Infinity,lastPin=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
     const value=msg.toString();
     if(msg.length>512&&!value.startsWith('mine:')){ws.close(1009);return}
+    if(value.startsWith('replay:')){
+     const t=this.clock()
+     if(this.replayState&&t-lastReplay>=16){lastReplay=t;try{this.replayState(JSON.parse(value.slice(7)))}catch{}}
+     return
+    }
     if(value.startsWith('device:')){
      const pending=this.infoRequest;
      if(!pending||pending.ws!==ws)return;
@@ -241,13 +307,33 @@ class MobileHost{
     if(value.startsWith('proof:')){
      if(!proof)return;
      const id=proof.consume(value.slice(6));proof=null;
-     if(id&&this.peer===ws&&this.session){this.session.verified=id;this.change('verified')}
+     if(id&&this.peer===ws&&this.session){this.session.verified=id;this.session.nativeProof=hasNative&&(androidCode>=29||!!native);this.change('verified')}
      return;
     }
     if(value==='leave'){
      this.session=null;this.kick(4003);this.change('leave');return
     }
     // The server selects the display role. A paired client can set only its own layout.
+    if(value.startsWith('evac:')){
+     if(!/^evac:[1-9][0-9]{0,14}$/.test(value)||!this.active||this.idle||!this.permitted())return
+     const id=Number(value.slice(5)),state=this.state()
+     if(!state.demo&&state.evacuation===id)this.silenceAlarm?.(id)
+     return
+    }
+    if(value.startsWith('vreceipt:')){
+     const parts=/^vreceipt:([1-9][0-9]{0,12}):(opened|unchanged|unavailable|blocked)$/.exec(value)
+     if(parts&&this.active&&this.peer===ws&&!this.idle&&!this.state().demo)this.voiceViewReceipt?.(Number(parts[1]),ws,parts[2])
+     return
+    }
+    if(value==='voice:wake'){
+     const now=this.clock()
+     if(now-lastVoice<1200)return
+     lastVoice=now
+     const authorized=()=>this.peer===ws&&this.active&&!this.idle&&this.permitted()&&!this.state().demo
+     const accepted=authorized()&&this.state().voice?.remote===true&&this.voiceWake?.(authorized)===true
+     this.send('voice-input-reply',accepted===true)
+     return
+    }
     if(value.startsWith('view:')){
      const next=value.slice(5),now=this.clock();
      let ok=false
@@ -256,6 +342,23 @@ class MobileHost{
       try{ok=this.pinView(next)===true}catch{}
      }
      this.send('view-saved',ok);return
+    }
+    if(value.startsWith('prices:')){
+     const data=/^prices:(\d{1,9}):([01]):((?:stanton|pyro|nyx)\/[^/\x00-\x1f\x7f]{1,85})$/.exec(value)
+     if(!data)return
+     const [,id,flag,site]=data,now=this.clock(),update=flag==='1'
+     const reply=quotes=>{if(this.peer===ws)this.send('prices',{id,quotes:quotes&&{...quotes,demo:!!this.state().demo}})}
+     if(!this.stationQuotes||!this.active||this.idle||(update?now-lastQuoteSync<900:now-lastQuoteRead<120)){reply(null);return}
+     if(update)lastQuoteSync=now
+     else lastQuoteRead=now
+     Promise.resolve().then(()=>this.stationQuotes(site,update&&!this.state().demo)).then(reply,()=>reply(null))
+     return
+    }
+    if(value.startsWith('arms-index:')){
+     const seen=value.slice(11)
+     if(!/^\d{0,16}$/.test(seen)||!this.armsCatalog||!this.active||this.idle||this.clock()-lastArms<1000){this.send('armory',null);return}
+     lastArms=this.clock()
+     this.send('armory',this.armsCatalog(seen));return
     }
     if(value.startsWith('site-index:')){
      const seen=value.slice(11)
@@ -299,14 +402,14 @@ class MobileHost{
     if(!pong){ws.terminate();return}
     pong=false;ws.ping();this.send('beat',++stamp);
    },4000);pulse.unref();
-   const {demo,steady,highlights,tour,kind,displayPrefs,unit}=this.state();
+   const {demo,steady,highlights,tour,kind,displayPrefs,unit,news,voice,evacuation}=this.state();
    const code=lists[demo?'demo':'live'].filter(f=>f!=='v5/locale.js');code.splice(-1,1,'v5/mobile-view.js','v5/mobile-player.js');
    // Reopening the Safari tab must not invalidate a cookie just copied by iOS.
    const saved=this.session.install;
    const grant=auth?.appleInstall===true&&!auth?.standalone?
      (saved?.ip===ip&&saved.until>this.clock()?saved.key:token()):undefined;
    this.session.install=grant?(saved?.key===grant?saved:{key:grant,ip,until:this.clock()+600000}):null;
-   this.send('hello',{unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs});
+   this.send('hello',{unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs,news,voice,evacuation:this.permitted()&&!demo?evacuation||0:0});
    this.session.androidCode=androidCode;
    this.change(fresh?'paired':'resumed')
   }
@@ -339,7 +442,7 @@ class MobileHost{
   // An on-demand history or map response can exceed the normal telemetry backlog.
   // Drop transient frames only while this one requested snapshot drains.
   if(p.bufferedAmount>65536){
-   if(this.historyWrite===p&&p.bufferedAmount<524288){
+   if(this.historyWrite===p&&p.bufferedAmount<1048576){
     if(type==='telemetry')return;
     if(type==='flight-alert'&&value?.live==='keep'&&value.id===this.clipSession)return;
     // Keep acknowledgements, revoke and stop messages in order while draining.
@@ -350,7 +453,7 @@ class MobileHost{
   // lease can be refreshed every 320 ms without retransmitting a recording.
   if(type==='flight-alert'){
    if(value?.live==='keep'&&value.pcm&&this.clipSession===value.id)value={...value,pcm:true};
-   this.clipSession=value?.live==='keep'&&value.pcm?value.id:null
+   if(value?.key!=='ejectVoice')this.clipSession=value?.live==='keep'&&value.pcm?value.id:null
   }
   const payload=JSON.stringify([type,value]);
   if(type==='ledger'||type==='sites'||(type==='flight-alert'&&typeof value?.pcm==='string')){

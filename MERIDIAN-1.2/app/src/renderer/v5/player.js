@@ -10,7 +10,9 @@ const displayPanel=Cockpit.mount(instrumentRoot,{desktop:true,demo:showcase});
 let lastPanel=-Infinity;
 function applyDisplay(prefs){
  if(!prefs)return;
+ const oldAudio=window.latitudePrefs;
  window.latitudePrefs=prefs;
+ if((oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
  if(!showcase||!window.slTryingEdition)document.documentElement.dataset.instruments=prefs.instruments==='simple'?'simple':'plus';
  if(showcase)return;
  const next=['cruise','combat','map','quantum','cargo','mining','salvage'].includes(prefs.desktopPage)?prefs.desktopPage:'auto';
@@ -27,7 +29,7 @@ function instruments(view,ms){
  }
  instrumentRoot.hidden=!active;
  const walking=!active&&!stale&&!!document.querySelector('.ground-nav:not([hidden])');
- Departure.update(!walking&&!active,stale?null:m);
+ Departure.update(!walking&&!active,stale?null:m,noFlash||quiet);
 }
 function displayError(e){
  const now=performance.now();
@@ -93,6 +95,7 @@ function draw(){
    ShipBoot.update(view.v.model,view.v.stale,noFlash||quiet,ms);
    FlightStatus.update(view.v.model,view.v.stale,noFlash);
    EmergencyWarning.update(view.v.model,view.v.stale,noFlash);
+   window.SLVoiceCatalog?.update(view.v.model,view.v.stale);
    // The clock, on-foot guide and ship dashboard own the complete surface.
    splash.hidden=true;
    count++;
@@ -104,7 +107,10 @@ function draw(){
 }
 if(mon){
  mon.onHardware(sampleHardware);
- mon.onControl(e=>{if(!showcase&&e.brief)window.StrikeBrief?.queue(e.brief,true);if(e.displayPrefs)applyDisplay(e.displayPrefs);if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+ mon.onControl(e=>{
+  if(!showcase&&e.boarding)window.SLStories?.speech?.(e.boarding)
+  if(e.visible===false){window.SLVoiceCatalog?.close();window.SLStories?.leave()}
+  if('news' in e){window.slNewsSnapshot=e.news;window.SLIdleNews?.set(e.news)}if(!showcase&&e.brief)window.SLStories?.queue(e.brief);if(e.displayPrefs)applyDisplay(e.displayPrefs);if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

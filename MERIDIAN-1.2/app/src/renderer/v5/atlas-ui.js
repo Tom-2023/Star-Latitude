@@ -14,10 +14,13 @@ const AtlasPanel=(()=>{
  };
  const code=v=>String(v||'').toLowerCase().replace(/[\s./_-]/g,'');
  const gateLabel=g=>bilingual(g.zh+'星门站',g.dest+' Gateway');
- const pname=p=>p?.gateway?gateLabel(p):bilingual(p?.name==='Seraphim Station'?'赤天使空间站':p?.zh,p?.name)||'—';
+ const pname=p=>p?.gateway?gateLabel(p):bilingual(p?.name==='Seraphim Station'?'炽天使空间站':p?.zh,p?.name)||'—';
  const plotted=p=>p?.name==='Grim HEX'?{...p,body:'Yela'}:p;
- const point=(system,name)=>plotted(AtlasData.points.find(x=>x.system===system&&x.name===name));
- const match=(p,q)=>[p.name,p.zh,p.name==='Grim HEX'?'六角湾 格里姆黑克斯':p.name==='Seraphim Station'?'赤天使空间站':'',p.dest,p.body,...(p.port||[]),p.gateway?gateLabel(p):''].some(n=>n&&code(n).includes(q));
+ // Keep Delamar in the body directory. The historical survey only locates
+ // Levski on its surface so the coarse host proxy is never a second station.
+ const minor=ChartPoints.filter(p=>p.type==='Asteroid');
+ const point=(system,name)=>plotted(AtlasData.points.find(x=>x.system===system&&x.name===name)||minor.find(x=>x.system===system&&x.name===name));
+ const match=(p,q)=>[p.name,p.zh,p.name==='Grim HEX'?'六角湾 格里姆黑克斯':p.name==='Seraphim Station'?'赤天使空间站':p.name==='Delamar'?'德拉马':'',p.dest,p.body,...(p.port||[]),p.gateway?gateLabel(p):''].some(n=>n&&code(n).includes(q));
  const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
  const ease='cubic-bezier(.17,.81,.24,1)';
  function mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass,palettes,unsurveyed}){
@@ -34,7 +37,7 @@ const AtlasPanel=(()=>{
   const choices=item('div',right,'nav-choices');
   const foot=item('footer',el),routeText=item('b',foot),note=item('span',foot);
   let plate=null,space=null,s=null,source=null,selection=null,local=false,signature='',mode='index',submode='',maker='',previous=null;
-  let inspectMarket='',animated=null,underlay=null,closing=false,closeFrame=0;
+  let dismissed='',language=null,animated=null,underlay=null,closing=false,closeFrame=0;
   const children=[header,right,panel,foot];
   function homePose(r){
    const t=large.getBoundingClientRect(),k=Math.min(r.width/t.width,r.height/t.height);
@@ -62,7 +65,11 @@ const AtlasPanel=(()=>{
   function refreshSystems(){
    for(const tab of tabs){
     const k=tab.dataset.region,x=systems[k];
-    tab.textContent=window.StarDisplay?.en?x.en:x.zh;
+    const showEnglish=!!window.StarDisplay?.en;
+    if(tab.dataset.lang!==(showEnglish?'en':'zh')){
+     tab.dataset.lang=showEnglish?'en':'zh';tab.textContent=showEnglish?x.en:x.zh;
+     if(!showEnglish)item('small',tab,'sl-region-en',x.en)
+    }
     tab.setAttribute('aria-pressed',String(k===s.key));
     tab.title=bilingual(x.zh,x.en);tab.dataset.here=String(k===actual?.key);
    }
@@ -110,10 +117,10 @@ const AtlasPanel=(()=>{
    return b;
   }
   function select(p,view='index'){
-   input.value='';selection=p;local=view==='site';mode=view;submode='';
-   if(p?.type==='Planet'||p?.type==='Moon')mode='body';
-   if(p&&p.type!=='Planet'&&!p.gateway){
-    if(p.port||p.shop||window.SLStationMarket?.has(s.key,p.name))mode='market';
+   dismissed='';input.value='';selection=p;local=view==='site';mode=view;submode='';
+   if(['Planet','Moon','Asteroid'].includes(p?.type))mode='body';
+   if(p&&mode!=='body'&&!p.gateway){
+    if(p.port||p.shop||window.SLStationMarket?.has(s.key,p.name)||plateFor(p.name))mode='market';
     else if(p.type!=='Moon'&&AtlasData.locations[p.name])mode='ores';
    }
    choices.scrollTop=0;render(true)
@@ -146,9 +153,12 @@ const AtlasPanel=(()=>{
   function showPlate(name){
    if(!plateFor(name)||!space)return;
    plate?.close(true);
-   plate=PortScenes.mount(large,name,maker,()=>{
-    plate?.close();plate=null;inspect()
+   dismissed='';
+   const scene=PortScenes.mount(large,name,maker,()=>{
+    if(scene!==plate)return;
+    dismissed=name;scene.close();plate=null;inspect()
    });
+   plate=scene;
    inspect()
   }
   function inspect(){
@@ -167,16 +177,17 @@ const AtlasPanel=(()=>{
    if(!p){
     const here=s.map.place||s.body?.name||s.sys.en;
     const n=source||s.body;
-    labelInfo(n?pname(n):bilingual(s.map.zh||s.sys.zh,here),(browsing?bilingual('浏览星系','Browsing'):bilingual('所在区域','Current area')),n&&/station|harbor|harbour|port tressler|baijini|checkmate|orbituary|grim hex/i.test(n.name)?stationArt(n.name):'');
+    labelInfo(n?pname(n):bilingual(s.map.zh||s.sys.zh,here),(browsing?bilingual('浏览星系','Browsing'):bilingual('所在区域','Current area')),n&&/station|harbor|harbour|port tressler|baijini|checkmate|orbituary|grim hex|levski/i.test(n.name)?stationArt(n.name):'');
     if(n)portToggle(n);
     return
    }
-   const isOrbital=!['Planet','Moon','LandingZone'].includes(p.type);
+   const isOrbital=!['Planet','Moon','Asteroid','LandingZone'].includes(p.type);
    const desc=[];
    if(plateFor(p.name)&&p.body&&point(s.key,p.body))desc.push(pname(point(s.key,p.body)));
    if(p.port)desc.push(bilingual(...p.port));
    else if(unsurveyed?.(p.name))desc.push(bilingual('实机颜色待核对','Colour unconfirmed'));
    else if(p.type==='Planet')desc.push(bilingual('卫星与站点','Moons and sites'));
+   else if(p.type==='Asteroid')desc.push(bilingual('小行星 · 位置示意','Asteroid · approximate position'));
    else if(p.type==='Moon')desc.push(bilingual('卫星','Moon'));
    else if(p.body&&!desc.length)desc.push(p.body);
    if(p.repair)desc.push(bilingual('维修','Repair'));
@@ -184,11 +195,11 @@ const AtlasPanel=(()=>{
    if(p.refuel)desc.push(bilingual('加油','Refuel'));
    labelInfo(pname(p),desc.join(' · ')||bilingual('站点','Site'),isOrbital?stationArt(p.name):'');
    portToggle(p);
-   if(p.type!=='Planet'&&p.body&&['Moon','Planet'].includes(point(s.key,p.body)?.type))button(panel,'atlas-action',bilingual('上一级','Parent'),()=>backToBody(p));
+   if(p.type!=='Planet'&&p.body&&['Moon','Planet','Asteroid'].includes(point(s.key,p.body)?.type))button(panel,'atlas-action',bilingual('上一级','Parent'),()=>backToBody(p));
   }
   function listings(p){
    if(window.SLStationMarket?.mount(choices,s.key,p.name,{item,button,bilingual}))return;
-   const m=AtlasData.places[p.shop||inspectMarket];
+   const m=p.shop&&AtlasData.places[p.shop];
    if(!m){item('p',choices,'',bilingual('暂无此站报价','No listings available here'));return}
    const tabs=item('div',choices,'atlas-tabs');
    const modes=[['ships','舰船','Ships'],['buy','购入','Buy'],['sell','卖出','Sell']];
@@ -223,11 +234,18 @@ const AtlasPanel=(()=>{
   const atBody=q=>point(s.key,q.body)||point(s.key,q.planet);
   const siteKind=x=>bilingual(db.types[x.type]||'',x.type);
   const bodyLabel=q=>bilingual(db.bodies[q.body]?.[2],q.body||systems[q.system]?.en||q.system);
+  // Only exact catalogue entries can be selected. Server additions never
+  // change the meaning of a bundled numeric ID.
+  const initialSites=db?.rows.map(q=>[q.system,q.name])||[];
+  function localSite(q){
+   dismissed='';input.value='';local=false;selection=atBody(q)||null;mode='localSite';
+   submode=String(q.id);choices.scrollTop=0;render(true)
+  }
   function localRows(rows,limit=24){
    const expand=(start=0)=>{
     for(const q of rows.slice(start,start+limit)){
      const page=labelled(choices,bilingual(q.zh,q.name),()=>{
-      input.value='';local=false;selection=atBody(q)||null;mode='localSite';submode=String(q.id);choices.scrollTop=0;render(true);
+      localSite(q);
      },null,bodyLabel(q)+' · '+siteKind(q));
      page.dataset.site=String(q.id)
     }
@@ -268,7 +286,7 @@ const AtlasPanel=(()=>{
    window.SLStationMarket?.mount(choices,s.key,q.name,{item,button,bilingual});
   }
   function renderList(){
-   const q=code(input.value),p=selection,all=AtlasData.points.filter(v=>v.system===s.key&&!/ Gateway$/.test(v.name)).map(plotted);
+   const q=code(input.value),p=selection,all=[...AtlasData.points,...minor].filter(v=>v.system===s.key&&!/ Gateway$/.test(v.name)).map(plotted);
    choices.replaceChildren();
    const show=z=>labelled(choices,pname(z),()=>select(z),z,z.port?bilingual(...z.port):'');
    const group=(zh,en)=>item('small',choices,'atlas-fine',bilingual(zh,en));
@@ -291,7 +309,6 @@ const AtlasPanel=(()=>{
    if(p?.gateway){
     const site=point(s.key,p.name);
     if(site?.shop||site&&window.SLStationMarket?.has(s.key,site.name)){
-     inspectMarket=site.shop;
      button(choices,'nav-row',bilingual('空间站交易','Station market'),()=>{mode=mode==='gateMarket'?'index':'gateMarket';submode='';renderList()},mode==='gateMarket');
      if(mode==='gateMarket'){listings(site);return}
     }
@@ -311,9 +328,14 @@ const AtlasPanel=(()=>{
    if(s.map.site)labelled(choices,bilingual('所在站点','Local view'),()=>select(null,'site'));
    group('星门与星门站','Jump points & stations');gates().forEach(show);
    group('行星','Planets');all.filter(z=>z.type==='Planet').forEach(show);
-   group('空间站与城市','Stations and cities');all.filter(z=>!['Planet','Moon'].includes(z.type)).forEach(show);
+   const rocks=all.filter(z=>z.type==='Asteroid');
+   if(rocks.length){group('小行星','Asteroids');rocks.forEach(show)}
+   group('空间站与城市','Stations and cities');all.filter(z=>!['Planet','Moon','Asteroid'].includes(z.type)).forEach(show);
   }
-  function render(animate){
+  const identity=()=>[s.key,maker,s.place,s.map.site,s.map.body,s.map.gate,s.map.entryGate,s.map.origin,s.map.originName,s.map.destination,s.map.destName,!!window.StarDisplay?.en].join('/');
+  function render(animate,telemetryOnly=false){
+   const keep=telemetryOnly&&selection&&language===!!window.StarDisplay?.en&&['market','gateMarket','localSite'].includes(mode)&&!input.value;
+   signature=identity();language=!!window.StarDisplay?.en;
    source=point(s.key,s.place)||point(s.key,s.map.site)||point(s.key,s.body?.name)||s.body;
    refreshSystems();el.dataset.maker=maker;heading.textContent=bilingual(s.sys.zh,s.sys.en.toUpperCase());
    crumb.textContent=browsing?bilingual('异地浏览','Browsing'):bilingual('星系导航','System map');
@@ -331,8 +353,8 @@ const AtlasPanel=(()=>{
    }else{space?.close();space=null}
    if(!space)large.innerHTML=draw(s,maker==='drak',true,local&&s.map.site,plot,true);
    move(large,s.map.progress);
-   if(plateName&&plateFor(plateName)&&!plate)showPlate(plateName);
-   inspect();renderList();
+   if(plateName&&plateName!==dismissed&&plateFor(plateName)&&!plate)showPlate(plateName);
+   inspect();if(!keep)renderList();
    const from=source?pname(source):bilingual(s.map.zh||s.sys.zh,s.map.place||s.sys.en);
    routeText.textContent=dest&&dest.name!==source?.name?from+'  →  '+pname(dest):from;
    note.textContent=mode==='localSite'?bilingual('天体范围','Body only'):dest?bilingual('参考航向','Reference only'):space?bilingual('天体放大显示','Bodies enlarged'):bilingual('星系示意','System view');
@@ -361,8 +383,7 @@ const AtlasPanel=(()=>{
     if(el.hidden){pinOrigin.setAttribute('data-pointer-open','');open(pinOrigin)}
    }
    if(el.hidden)return;
-   const key=[s.key,k,s.place,s.map.site,s.map.body,s.map.gate,s.map.entryGate,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');
-   if(key!==signature){signature=key;render(true)}
+   if(identity()!==signature)render(true,true);
    if(space)space.progress(s);else move(large,s.map.progress)
   }
   async function loadLocalSites(){
@@ -377,14 +398,14 @@ const AtlasPanel=(()=>{
      if(now)submode=String(now.id)
      else{mode='index';submode=''}
     }
-    if(mode==='sites'||old||input.value.trim()||selection)renderList()
+    if(mode==='sites'||old||input.value.trim()||mode==='body')renderList()
    }catch{/* The bundled index always works offline. */}
   }
   function open(origin){
    if(!s?.sys||!el.hidden)return;
    const r=origin?.getBoundingClientRect();previous=origin;el.hidden=false;local=false;
    selection=null;submode='';mode='index';input.value='';signature='';
-   signature=[s.key,maker,s.place,s.map.site,s.map.origin,s.map.destination,!!window.StarDisplay?.en].join('/');render(false);
+   dismissed='';render(false);
    void loadLocalSites();
    if(r?.width&&motion()){
     const pose=homePose(r);
@@ -396,7 +417,44 @@ const AtlasPanel=(()=>{
     if(!space&&maker!=='drak')unfold?.(large,s,80,1380,maker);
    }
   }
-  return {open,close,update};
+  function voice(id,value,origin){
+   if(closing)return 'blocked';
+   if(id==='map.open'&&!el.hidden)return 'unchanged';
+   if(!el.hidden&&(pinned||input.value||el.querySelector('input:not(.atlas-search):focus,textarea:focus')))return 'blocked';
+   if(id==='map.close'||id==='view.back'){
+    if(el.hidden)return 'unchanged';
+    if(id==='view.back'&&(selection||mode!=='index'))select(null);
+    else close();
+    return 'opened'
+   }
+   if(!actual?.sys)return 'unavailable';
+   let site,p,system;
+   if(id==='map.place'){
+    const key=typeof value==='string'||Number.isSafeInteger(value)?String(value):'';
+    if(/^(?:0|[1-9][0-9]{0,3})$/.test(key)){
+     const item=initialSites[Number(key)];
+     if(!item)return 'unavailable';
+     site=db.find(...item);system=item[0];
+     if(site?.name!==item[1])return 'unavailable';
+     p=point(system,site.name)
+    }else{
+     const match=/^(stanton|nyx|pyro)\|([^|\r\n]{1,160})$/.exec(key);
+     if(!match)return 'unavailable';
+     system=match[1];p=point(system,match[2]);
+     if(!p){site=db?.find(system,match[2]);if(site?.name!==match[2])return 'unavailable'}
+    }
+    if(!Object.hasOwn(systems,system))return 'unavailable';
+    if(!el.hidden&&s?.key===system&&(p?selection?.name===p.name&&mode!=='localSite':mode==='localSite'&&String(site.id)===submode))return 'unchanged'
+   }else if(id!=='map.open')return 'unavailable';
+   if(el.hidden)open(origin);
+   if(el.hidden)return 'unavailable';
+   if(id==='map.place'){
+    if(s.key!==system)chooseSystem(system);
+    if(p)select(p);else localSite(site)
+   }
+   return 'opened'
+  }
+  return {open,close,update,voice,get visible(){return !el.hidden}};
  }
  return {mount};
 })();

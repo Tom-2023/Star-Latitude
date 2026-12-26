@@ -72,6 +72,65 @@ const CrewStation=(()=>{
   const label=[title,nick].filter(Boolean).join(' ');
   return en?'Welcome aboard'+(label?', '+label:''):'欢迎'+(nick?' '+nick:'')+seat+'登舰'
  }
- return {jobs,hint,terminal,role,seated,badge,welcome,tubeConsole}
+
+ // The seat header and the pilot use the very same manufacturer marks. Preserve
+ // the image nodes on telemetry updates, so the arrival animation has a target.
+ function stationHeader(parent) {
+  const tag=(p,kind,cls)=>{const node=document.createElement(kind);node.className=cls;p.append(node);return node};
+  const wrap=tag(parent,'div','seat-identity'),mark=tag(wrap,'img','seat-maker'),copy=tag(wrap,'div','seat-copy');
+  const maker=tag(copy,'small','seat-yard'),name=tag(copy,'b','seat-name');
+  mark.setAttribute('data-seat-brand','');name.setAttribute('data-seat-ship','');mark.hidden=true;
+  const course=tag(parent,'div','seat-bearing'),label=tag(course,'small',''),number=tag(course,'strong','');
+  let last='';
+  const text=(e,s)=>{if(e.textContent!==s)e.textContent=s};
+  let labels=null,names=null;
+  function fit(){
+   if(!labels||!wrap.isConnected||!wrap.clientWidth)return;
+   // Captain and pilot share exact model and edition labels, even at a
+   // narrow aspect ratio. Measure after the manufacturer emblem is placed.
+   name.style.removeProperty('font-size');
+   for(const str of new Set([name.title,...names.names])){
+    text(name,str);
+    if(name.scrollWidth<=name.clientWidth+1)break
+   }
+   if(name.scrollWidth>name.clientWidth+1){
+    text(name,names.last);
+    if(name.scrollWidth>name.clientWidth)name.style.fontSize=Math.max(9,parseFloat(getComputedStyle(name).fontSize)*.98*name.clientWidth/name.scrollWidth)+'px'
+   }
+   maker.style.removeProperty('font-size');
+   for(const row of labels.compact){
+    text(maker,row);
+    if(maker.scrollWidth<=maker.clientWidth+1)return
+   }
+   text(maker,[labels.first,labels.cap].filter(Boolean).join(' · ')||labels.maker);
+   if(maker.scrollWidth>maker.clientWidth)maker.style.fontSize=Math.max(9,parseFloat(getComputedStyle(maker).fontSize)*.98*maker.clientWidth/maker.scrollWidth)+'px'
+  }
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(wrap);
+  document.fonts?.ready?.then(fit);
+  return (ship,angle,k,english,seat)=>{
+   const id=[k,ship?.id,ship?.className,ship?.class_name,ship?.nameZh,ship?.zh,ship?.nameEn,ship?.name,ship?.manufacturer,ship?.role,ship?.roleZh,ship?.cargoScu,english,seat].join('/');
+   if(last!==id){
+    last=id;
+    const url=Cockpit.logo(k),brand=Cockpit.brands[k];
+    const englishName=brand?.[2]||ship?.manufacturer||'';
+    text(maker,!english&&brand?.[1]?[brand[1],englishName].filter(Boolean).join('  /  '):englishName);
+    name.style.removeProperty('font-size');text(name,Cockpit.shipName(ship,english));name.title=name.textContent;name.setAttribute('aria-label',name.title);
+    name.dataset.long=String(name.textContent.length>25);
+    mark.hidden=!url;mark.alt=englishName;wrap.hidden=!ship;
+    if(url&&mark.src!==url)mark.src=url;
+    if(!url)mark.removeAttribute('src');
+    labels=seat==='captain'&&ship&&Cockpit.shipSummary?Cockpit.shipSummary(ship,k,english):null;
+    wrap.classList.toggle('seat-captain',!!labels);
+    if(labels){
+     names=Cockpit.labelChoices(Cockpit.shortNames(ship),english);
+     maker.title=labels.compact[0];maker.setAttribute('aria-label',maker.title);fit();
+    }else{maker.removeAttribute('title');maker.removeAttribute('aria-label');maker.style.removeProperty('font-size')}
+    text(label,english?'SHIP HDG':'舰艏 HDG');
+    course.title=english?'Ship heading · not turret azimuth':'整船航向角';
+   }
+   text(number,FlightStatus.heading(angle));return labels
+  }
+ }
+ return {jobs,hint,terminal,role,seated,badge,welcome,tubeConsole,stationHeader}
 })();
 if(typeof module!=='undefined')module.exports=CrewStation;

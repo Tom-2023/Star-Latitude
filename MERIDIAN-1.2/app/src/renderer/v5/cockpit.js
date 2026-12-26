@@ -8,28 +8,73 @@ const Cockpit=(()=>{
   anvl:['anvil-aerospace','铁砧航天','ANVIL'],aegs:['aegis','圣盾动力','AEGIS'],argo:['argo-astronautics','阿尔戈航天','ARGO'],cnou:['consolidated-outland','联合外域','C.O.'],
   mrai:['mirai','未来','MIRAI'],banu:['banu','巴努','BANU'],espr:['esperia','埃斯佩里亚','ESPERIA'],gama:['gatac','盖塔克制造','GATAC'],grin:['greycat','灰猫工业','GREYCAT'],krig:['kruger-intergalactic','克鲁格星际','KRUGER'],tmbl:['tumbril','图姆布里尔','TUMBRIL'],xnaa:['aopoa','奥波阿','AOPOA'],grey:['greys-market','格雷市场',"GREY'S MARKET"],vncl:[null,'剜度','VANDUUL']
  };
- const code=ship=>Object.hasOwn(brands,ship?.makerKey)?ship.makerKey:({ 'Roberts Space Industries':'rsi','Origin Jumpworks':'orig','Crusader Industries':'crus','Drake Interplanetary':'drak','MISC':'misc' })[ship?.manufacturer]||'default';
+ // Resolve the current telemetry sample only. An early turret sample may
+ // lack a hull profile. Never use a previous vessel's palette for that seat.
+ const makers=new Map(Object.keys(brands).map(k=>[k,k]));
+ const makerNames={rsi:'Roberts Space Industries',crus:'Crusader Industries',misc:'Musashi Industrial and Starflight Concern',drak:'Drake Interplanetary',orig:'Origin Jumpworks',
+  anvl:'Anvil Aerospace',aegs:'Aegis Dynamics',argo:'Argo Astronautics',cnou:'Consolidated Outland',grin:'Greycat Industrial',krig:'Kruger Intergalactic',gama:'Gatac Manufacture'};
+ for(const [key,fields] of Object.entries(brands)){
+  for(const label of [fields[1],fields[2],makerNames[key]])if(label)makers.set(label.toLowerCase(),key);
+ }
+ function code(ship){
+  if(!ship)return 'default';
+  if(Object.hasOwn(brands,ship.makerKey))return ship.makerKey;
+  for(const field of [ship.makerKey,ship.manufacturer]){
+   const found=typeof field==='string'&&makers.get(field.trim().toLowerCase());if(found)return found;
+  }
+  // Catalog keys are short standalone prefixes, never a substring of a name.
+  for(const hint of [ship.className,ship.name]){
+   const id=typeof hint==='string'&&hint.match(/^\s*([a-z]{3,4})[_\s]+[a-z0-9]/i)?.[1]?.toLowerCase();
+   if(id&&Object.hasOwn(brands,id))return id;
+  }
+  return 'default';
+ }
  // Keep identity, telemetry names, searches and presets intact. Compact only the presentation.
+ // A new seat can report the class before the translated profile. Only
+ // resolve exact catalogue matches. Do not rewrite telemetry or preset IDs.
+ function hullLabel(ship){
+  const row=typeof DeckIndex==='undefined'?null:DeckIndex.byId?.get(ship?.id)||DeckIndex.identify(ship);
+  const alt=row&&DeckIndex.classLabel?.(ship,row);
+  if(alt)return {raw:alt.name,zh:alt.zh};
+  const local=String(ship?.nameZh||ship?.zh||'').trim();
+  const registered=local&&row&&DeckIndex.identify(local)===row;
+  const zh=(local&&!registered?local:row?.zh)||'';
+  const supplied=String(ship?.nameEn||ship?.name||'').trim();
+  const raw=(row&&(!ship?.nameEn||supplied.includes('_')||supplied===zh)?row.name:supplied)||row?.name||ship?.className||ship?.class_name||'';
+  return {raw,zh}
+ }
  function shortNames(ship){
-  const raw=String(ship?.nameEn||ship?.name||''),zh=String(ship?.nameZh||ship?.zh||'');
+  const {raw,zh}=hullLabel(ship);
   const edition=raw.match(/\sWikelo(?:\s+(War|Sneak|Work|Speedy|Savior))?(?:\s+Special)?$/i);
   const family=edition?.[1]?.toLowerCase();
-  const flavors={war:['战斗','War'],sneak:['潜行','Sneak'],work:['作业','Work'],speedy:['竞速','Speed'],savior:['救援','Rescue']};
-  const [zc,ec]=flavors[family]||['特装',''];
+  const flavors={war:['战争版','War'],sneak:['鬼祟版','Sneak'],work:['工作版','Work'],speedy:['极速版','Speed'],savior:['拯救者版','Rescue']};
+  const [zc,ec]=flavors[family]||['版',''];
   const model=raw.replace(/\sWikelo\b.*$/i,'').replace(/^(MISC|ARGO) /i,'').replace(/Best In Show Edition/i,'BIS')
    .replace(/\bEdition$/i,'').replace('Ares Star Fighter','Ares').replace('Hercules Starlifter','Hercules')
    .replace(/^Constellation Mk (IV|V) /,'Connie ').replace(/(F7\S*) (?:Super )?Hornet (.+) Mk /,'$1 $2 Mk ')
    .replace(/\sMk (III|II|I)\b/gi,' Mk$1').trim();
-  const cn=zh.replace(/\s*维克[罗洛].*$/,'').replace(/年度展会版/,'展会版').replace(/\sMk (III|II|I)\b/gi,' Mk$1').trim();
+  const cn=zh.replace(/\s*维(?:克[罗洛]|科洛).*$/,'').replace(/年度展会版/,'展会版').replace(/\sMk (III|II|I)\b/gi,' Mk$1').trim();
   const suffix=edition?('W'+(ec?'·'+ec:'')):'';
-  const tag=edition?'维克罗 · '+zc:'';
+  const tag=edition?'维科洛'+zc:'';
   const label=[cn,model].filter((v,i)=>v&&(!i||v!==cn)).join(' / ');
   const callsign=/(?:^|\s)(?:F7[A-Z-]*|F8C|A2|C1|L-2[12])\b/i.exec(model)?.[0]?.trim();
   return {cn,model,tag,suffix,label,shortZh:cn.replace(/^星际枪骑兵/,'枪骑兵').replace(/(F7\S+) (?:超级)?大黄蜂 /,'$1 ').replace(/^星座 /,'')||model,
     shortEn:callsign&&model.length>17?model.replace(/(?:Super )?Hornet /,''):model};
  }
+ // Use the same measured labels on both seats. A short label must still
+ // distinguish the model or special edition. Full names remain accessible.
+ function labelChoices(id,en){
+  const {cn,model,shortZh,shortEn,tag,suffix,label}=id;
+  const bases=en?[model,shortEn]:[label,shortZh+' / '+shortEn,cn,shortZh];
+  const compact=(en?shortEn:shortZh)||(en?shortZh:shortEn);
+  const names=suffix?[...(!en&&cn?[cn+' · '+tag+' / '+model,shortZh+' · '+tag]:[]),...bases.filter(Boolean).map(x=>x+' · '+suffix)]:bases;
+  return {names:[...new Set(names.filter(Boolean))],last:compact?compact+(suffix?' · '+suffix:''):'—'}
+ }
  const unmarked='<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 16V6h12m28 0h12v10M6 32v10h12m28 0h12V32M32 8l13 27-13-6-13 6z"/><path d="M32 19v8M8 24h9m30 0h9"/></svg>';
- const shipName=s=>s?.nameZh?s.nameZh+'  /  '+(s.nameEn||s.name):s?.name||'';
+ function shipName(s,en=false){
+  const {raw,zh}=hullLabel(s);
+  return en||raw===zh?raw||zh:[zh,raw].filter(Boolean).join('  /  ')
+ }
  const logo=k=>brands[k]?.[0]?new URL('../logos/logo-'+brands[k][0]+'.svg',base).href:'';
  const roles={
   "Pathfinder":"探路舰",
@@ -99,24 +144,51 @@ const Cockpit=(()=>{
   "Refueling":"加油舰",
   "Exploration":"探索船"
  };
+ // Returned roles sometimes differ in spacing or case ("Heavy Drop Ship").
+ // Keep the original English and localize only an exact normalized match.
+ const roleKey=x=>String(x||'').toLowerCase().replace(/[\s_-]+/g,'')
+ const roleNames=new Map(Object.keys(roles).map(k=>[roleKey(k),k]))
  // Use the specific role in a dual-purpose entry. "Starter" by itself
  // tells a pilot nothing about the job the ship is built to do.
+ // Local role captions for the six plans which predate matrix entries.
+ // Keep the raw reported role when provided. These captions are UI-only.
+ const roleFallback=new Map(Object.entries({hm6auxilia:'Medical Support',mfc:'Fabrication',pelican:'Cargo Handling',
+  commandmodule:'Command Module',mpuvcargo:'Cargo Transport',mpuvpersonnel:'Personnel Transport'}));
  function roleInfo(ship){
-  const row=typeof DeckIndex==='undefined'?null:DeckIndex.identify(ship);
-  const raw=String(ship?.role||row?.role||'').trim();
+  const row=typeof DeckIndex==='undefined'?null:DeckIndex.byId?.get(ship?.id)||DeckIndex.identify(ship);
+  const raw=String(ship?.role||row?.role||roleFallback.get(row?.id)||'').trim();
   const parts=raw.split(/\s*\/\s*/).filter(Boolean);
   const jobs=parts.length>1?parts.filter(x=>x!=='Starter'):parts;
   const ground=row?.kind==='surface'||ship?.kind==='surface'||ship?.type==='surface'||ship?.vehicleKind==='surface';
   const surface={'Light Mining':'车载采矿','Light Freight':'轻型货运车',Pathfinder:'探索车','Luxury Touring':'豪华旅游车',Medical:'医疗车',Passenger:'载客车',Mining:'采矿',Cargo:'货运',Racing:'竞速'};
-  const zh=x=>(ground&&surface[x])||roles[x]||x;
+  const zh=x=>{
+   const k=roleNames.get(roleKey(x))
+   if(k)return (ground&&surface[k])||roles[k]
+   const local=ship?.roleZh||row?.roleZh
+   return parts.length===1&&typeof local==='string'&&/[一-龥]/.test(local)?local.trim():x
+  };
   const full=parts.map(zh).join(' / '),en=jobs.join(' / '),cn=jobs.map(zh).join(' / ');
   return {raw,full,en,cn,primary:zh(jobs[0]),primaryEn:jobs[0]}
  }
  // Rated removable ore bags are distinct from general cargo and live stock.
  function capacityText(ship,en){
-  const row=typeof DeckIndex==='undefined'?null:DeckIndex.identify(ship);
+  const row=typeof DeckIndex==='undefined'?null:DeckIndex.byId?.get(ship?.id)||DeckIndex.identify(ship);
   if(row?.id==='mole'||row?.base==='mole')return (en?'Ore ':'矿袋 ')+'96 SCU';
-  return Number.isFinite(ship?.cargoScu)?ship.cargoScu+' SCU':''
+  return Number.isFinite(ship?.cargoScu)&&ship.cargoScu>=0?ship.cargoScu+' SCU':(en?'SCU unknown':'舱容未知')
+ }
+ // Same capacity and translated role for the pilot and the captain.
+ function shipSummary(ship,k,en){
+   const role=roleInfo(ship);
+   const maker=brands[k]?.[2]||ship?.manufacturer||'';
+   const brand=!en&&brands[k]?[brands[k][1],maker].join(' '):maker;
+   const cap=capacityText(ship,en);
+   const desc=(en?role.en:role.cn)||(en?'Role unknown':'定位未知');
+   const first=(en?role.primaryEn:role.primary)||desc;
+   const both=!en&&role.en&&role.cn!==role.en?[role.cn,role.en].filter(Boolean).join(' '):desc;
+   const pack=(...p)=>p.filter(Boolean).join('  ·  ');
+   const yard=!en&&brands[k]?.[1]||maker;
+   const choices=[...new Set([pack(brand,both,cap),pack(yard,both,cap),pack(brand,desc,cap),pack(yard,desc,cap),pack(maker,desc,cap),pack(yard,first,cap),pack(maker,first,cap),pack(desc,cap),pack(first,cap)])];
+   return {choices,first,desc,maker,cap,compact:choices}
  }
  const num=(n,d=0)=>Number.isFinite(n)?n.toFixed(d):'—';
  const pct=n=>Number.isFinite(n)?num(n)+'%':'—';
@@ -453,7 +525,8 @@ const Cockpit=(()=>{
       <div class="qt-top"><div class="qt-route"><span>航向 <small>TO</small></span><strong id="phone-destination"></strong></div>`+meter('qt-fuel','量子燃料','QF')+`</div>
       <div class="qt-display"><div class="qt-copy"><div id="phone-qtitle"></div><div id="phone-qenglish"></div></div>
        <div class="qt-fig"><b id="phone-qvalue"></b><span id="phone-qunit"></span></div></div>
-      <div id="phone-progress" hidden><i></i><small id="phone-observed"></small></div><div class="qt-controls"><div id="phone-qsecondary"></div><button id="phone-qswitch"></button></div>
+      <div class="qt-controls"><div id="phone-qsecondary"></div><button id="phone-qswitch"></button></div>
+      <div id="phone-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i><small id="phone-observed"></small></div>
      </section>
      <section class="nav-map" id="phone-map">
       <div class="map-head"><b id="phone-system"></b><span id="phone-projection"></span></div>
@@ -497,25 +570,30 @@ const Cockpit=(()=>{
   const signal=tubeField(host,matchesMotion);
   let previousChart='',previousFaces='!!',which='time',last=null,prevCode='',prevShip='';
   const ident=host.querySelector('.ship-ident'),english=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
-  // Keep the ship name's identity popup. The maker badge opens the current deck directly.
-  if(!desktop && window.ShipAtlas){
-   const mark=host.querySelector('.brand-mark'),shortcut=document.createElement('button');
+  // Separate targets. Give the inline deck key its own intrinsic width before
+  // measuring the bilingual label. Every ship uses the same wrapping rules.
+  const shipInfo=!desktop&&window.ShipAtlas?nodes.ship:ident;
+  if(shipInfo!==ident){
+   const line=document.createElement('div'),shortcut=document.createElement('button');
+   line.className='sl-ship-line';nodes.ship.before(line);line.append(nodes.ship);
    shortcut.className='sl-phone-deck';shortcut.type='button';
    shortcut.setAttribute('aria-haspopup','dialog');
    shortcut.title=english()?'Decks, cargo and weapons':'舰内导览 · 配载与武备';
    shortcut.setAttribute('aria-label',shortcut.title);
    shortcut.innerHTML='<span aria-hidden="true">'+(english()?'DECK':'舰内')+' ↗</span>';
-   shortcut.onclick=()=>{
+   shortcut.onclick=e=>{
+    e.stopPropagation();
     if(last?.ship)window.ShipAtlas.open(last.ship,{map:last.location?.map,fromHelm:true})
    };
-   mark.append(shortcut)
+   line.append(shortcut)
   }
   const identity=Utility.popup(host,'ship-info',english()?'Ship identity':'舰船识别',english()?'':'SHIP ID');
-  ident.setAttribute('role','button');ident.setAttribute('aria-haspopup','dialog');ident.tabIndex=0;
+  shipInfo.setAttribute('role','button');shipInfo.setAttribute('aria-haspopup','dialog');shipInfo.tabIndex=0;
   ident.onclick=()=>{
    const s=last?.ship;if(!s)return;
-   const r=roleInfo(s),en=english();
-   const lines=[en?'':s.nameZh,s.nameEn||s.name,en?s.manufacturer:[brands[code(s)]?.[1],s.manufacturer].filter(Boolean).join(' / '),
+   const r=roleInfo(s),en=english(),{raw,zh}=hullLabel(s),brand=brands[code(s)];
+   const maker=s.manufacturer&&s.manufacturer!==brand?.[1]?s.manufacturer:brand?.[2];
+   const lines=[en||zh===raw?'':zh,raw||en&&zh,en?maker:[brand?.[1],maker].filter(Boolean).join(' / '),
     [en||r.raw===r.full?'':r.full,r.raw].filter(Boolean).join(' · '),capacityText(s,en)];
    identity.body.replaceChildren(...lines.filter(Boolean).map((line,i)=>Object.assign(document.createElement(i?'div':'strong'),{textContent:line})));
    if(window.ShipAtlas){
@@ -526,44 +604,35 @@ const Cockpit=(()=>{
    }
    identity.panel.hidden=false;identity.panel.querySelector('button').focus({preventScroll:true})
   };
-  ident.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ident.click()}};
+  shipInfo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ident.click()}};
   let shortId,fitTick;
   let roleSignature='';
   function fitRole(){
    const e=nodes['ship-role'],ship=last?.flags?.hasVehicle?last.ship:null;
-   if(!e?.clientWidth)return;
+   if((!ship&&host.hidden)||!e?.clientWidth)return;
    const en=english(),k=code(ship),sig=[prevShip,e.clientWidth,e.clientHeight,host.clientHeight,en].join('|');
    if(sig===roleSignature)return;
    roleSignature=sig;
    e.style.removeProperty('font-size');
-   if(!ship){set('ship-role',en?'STAR LATITUDE   /   FLIGHT':'STAR LATITUDE   /   飞行仪表');return}
-   const role=roleInfo(ship);
-   const maker=brands[k]?.[2]||ship.manufacturer||'';
-   const brand=!en&&brands[k]?[brands[k][1],maker].join(' '):maker;
-   const cap=capacityText(ship,en);
-   const both=!en&&role.cn!==role.en?[role.cn,role.en].filter(Boolean).join(' '):role.en;
-   const desc=en?role.en:role.cn,first=en?role.primaryEn:role.primary;
-   const pack=(...p)=>p.filter(Boolean).join('  ·  ');
-   const choices=[pack(brand,both,cap),pack(maker,both,cap),pack(maker,desc,cap),pack(desc,cap),pack(first,cap),pack(desc),pack(first),...(!desc?[pack(maker,cap)]:[])];
+   if(!ship){e.removeAttribute('title');e.removeAttribute('aria-label');set('ship-role',en?'STAR LATITUDE   /   FLIGHT':'STAR LATITUDE   /   飞行仪表');return}
+   const {choices,first,cap}=shipSummary(ship,k,en);
+   e.title=choices[0];e.setAttribute('aria-label',e.title);
    // Measure the real line after the power button, network badges and
    // font have settled. Never abbreviate a ship role to a clipped prefix.
-   for(const str of new Set(choices.filter(Boolean))){
+   for(const str of choices){
     set('ship-role',str);
     if(e.scrollWidth<=e.clientWidth)return
    }
-   set('ship-role',first||desc||maker||cap||'—');
+   set('ship-role',first+' · '+cap);
    if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.max(9,parseFloat(getComputedStyle(e).fontSize)*.98*e.clientWidth/e.scrollWidth)+'px'
   }
   const fitName=()=>{
    fitRole();
-   if(!shortId||!nodes.ship.clientWidth)return;
-   const {cn,model,shortZh,shortEn,tag,suffix,label}=shortId;
-   const bases=english()?[model,shortEn]:[label,shortZh+' / '+shortEn,shortZh,shortEn];
-   const extra=suffix;
-   const names=extra?[...bases.slice(0,2).map(x=>x+' · '+suffix),...(!english()?[shortZh+' · '+tag]:[]),...bases.slice(2).map(x=>x+' · '+suffix)]:bases;
+   if(!shortId||!ident.clientWidth)return;
+   const {names,last}=labelChoices(shortId,english());
    const e=nodes.ship;e.style.removeProperty('font-size');
-   for(const n of new Set(names)){set('ship',n);if(e.scrollWidth<=e.clientWidth)return}
-   set('ship',(english()?shortEn:shortZh)+(suffix?' · '+suffix:''));
+   for(const n of names){set('ship',n);if(e.scrollWidth<=e.clientWidth)return}
+   set('ship',last);
    if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.max(.84,Number.parseFloat(getComputedStyle(e).fontSize)/Number.parseFloat(getComputedStyle(ident).fontSize)*e.clientWidth/e.scrollWidth*.98)+'em'
   };
   new ResizeObserver(()=>{cancelAnimationFrame(fitTick);fitTick=requestAnimationFrame(fitName)}).observe(ident);
@@ -571,6 +640,22 @@ const Cockpit=(()=>{
   const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame));
   const crew=typeof CrewConsole!=='undefined'?CrewConsole.mount(host,pages,()=>update(last,!last,steadyFrame)):null;
   const altitudeReading=FlightStatus.altimeter();
+  // The phone's landscape quantum view already owns the whole instrument
+  // row. Lend it the live chart, rather than running two independent cameras.
+  const routeSlot=document.createElement('div');
+  routeSlot.className='sl-qt-track';routeSlot.hidden=true;routeSlot.setAttribute('role','button');
+  routeSlot.tabIndex=0;routeSlot.setAttribute('aria-label',english()?'Open route map':'展开航线');
+  routeSlot.onclick=()=>nodes.destination.click();
+  routeSlot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();routeSlot.click()}};
+  nodes.quantum.querySelector('.qt-copy').after(routeSlot);
+  const chartHome=nodes.orbits.parentNode,chartAfter=nodes.orbits.nextSibling;
+  function routePocket(on){
+   const show=!!(!desktop&&on&&nodes.map.parentElement.hidden);
+   if(show!==routeSlot.hidden)return;
+   routeSlot.hidden=!show;
+   if(show)routeSlot.append(nodes.orbits);
+   else chartHome.insertBefore(nodes.orbits,chartAfter)
+  }
   let mapMode='auto';
   const chartJourney=SectorChart.flightTrack();
   const expanded=SectorChart.buildView();
@@ -583,7 +668,10 @@ const Cockpit=(()=>{
   nodes.map.onkeydown=e=>{if([' ','Enter'].includes(e.key))nodes.map.click()};
   let lastRoute='';
   function routeLabel(q){
-   const full=String(q?.dest||last?.location?.map?.destName||(english()?'Unknown destination':'目的地未知'));
+   const map=last?.location?.map;
+   const dest=String(q?.dest||map?.destName||map?.destination||'');
+   const match=!q?.dest||!map?.destName||map.destName===q.dest;
+   const full=(dest&&Utility.placeName(map?.system,dest,match?map?.destZh:null))||(english()?'Unknown destination':'目的地未知');
    const node=nodes.destination,w=node.parentElement.clientWidth;
    const sig=[full,w,english(),host.clientHeight].join('|');if(!w||lastRoute===sig)return;
    lastRoute=sig;node.title=full;node.setAttribute('aria-label',full);
@@ -627,7 +715,11 @@ const Cockpit=(()=>{
    set('qswitch',time?'切换距离 / GM':'倒计时 / ETA');
    nodes.qvalue.classList.toggle('long',nodes.qvalue.textContent.length>6);
   }
-  nodes.qswitch.onclick=()=>{which=which==='time'?'distance':'time';if(last?.quantum)setQuantum(last.quantum)};
+  function quantumUnits(unit){
+   which=unit;
+   if(last?.quantum)setQuantum(last.quantum)
+  }
+  nodes.qswitch.onclick=()=>quantumUnits(which==='time'?'distance':'time');
   function service(nav,ship){
    const dist=nav?.distanceM; const reason=nav?.quality;
    set('service-label',({onsite:'本站维修 / LOCAL SERVICE',quantum:'目的地维修 / ARRIVAL SERVICE',reference:'维修导航 · 地点估算 / REFERENCE','destination-reference':'目的地周边维修 / REFERENCE','destination-region':'目的地区域维修 / ARRIVAL AREA'})[reason]||'区域维修 / REPAIR FACILITY');
@@ -683,7 +775,8 @@ const Cockpit=(()=>{
    steadyFrame=still;motion.steady(still);last=stale?null:input;
    const gunner=!!fire?.update(last,code(last?.ship),still);
    const specialist=!!crew?.update(last,code(last?.ship),still);
-   feet.update(gunner||specialist?null:input,stale||gunner||specialist);
+   const hiddenStation=(gunner||specialist)&&!input?.flags?.hasVehicle;
+   feet.update(hiddenStation?null:input,stale||hiddenStation);
    const m=last, ship=m?.flags?.hasVehicle?m.ship:null,k=code(ship),f=ship?m.flight:null;
    const height=altitudeReading(f,ship?.nameEn||ship?.name||ship?.className);
    const family=k==='gama'?(/railen/i.test(ship?.nameEn||ship?.name||'')?'railen':'syulen'):'';
@@ -699,12 +792,12 @@ const Cockpit=(()=>{
     if(logo(k))nodes.logo.src=logo(k);else nodes.logo.removeAttribute('src');
 
    }
-   const sys=[ship?.name,ship?.nameZh,ship?.nameEn,ship?.role,ship?.cargoScu,k,ship?.manufacturer,english()].join('|');
+   const sys=[ship?.id,ship?.className,ship?.class_name,ship?.name,ship?.nameZh,ship?.nameEn,ship?.role,ship?.roleZh,ship?.cargoScu,k,ship?.manufacturer,english()].join('|');
    if(sys!==prevShip){
     prevShip=sys;
     identity.close();shortId=ship?shortNames(ship):null;
-    ident.setAttribute('aria-label',ship?(english()?ship.nameEn||ship.name:shipName(ship)):'STANDBY');
-    ident.tabIndex=ship?0:-1;
+    shipInfo.setAttribute('aria-label',ship?shipName(ship,english()):'STANDBY');
+    shipInfo.tabIndex=ship?0:-1;
     if(!shortId)set('ship',english()?'STANDBY':'等待飞船 / STANDBY');
     roleSignature='';fitName();
    }
@@ -752,7 +845,10 @@ const Cockpit=(()=>{
     hide('faces',!labels.length);
    }
    const s=SectorChart.get(m?.location),map=s.map;
-   const urgent=!!ship&&(FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10||travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3);
+   // The phone can receive a city in map.destination but its parent in quantum.dest.
+   // Keep both on the short-lived view model. Never rewrite telemetry or atlas data.
+   if(!desktop&&travel)s.phoneQuantum=m.quantum;
+   const urgent=!!ship&&(FlightStatus.threat(m)||travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3);
    const nearest=map.level==='site'||!!map.site;
    const surface=nearest&&(m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||m?.flags?.landed||map.site==='Area18'&&Number.isFinite(f?.altitude)&&f?.radarAltitude<=5000);
    const quiet=!!(still||matchesMotion?.matches||!m||!ship||FlightStatus.threat(m)||Number.isFinite(m.defense?.hull)&&m.defense.hull<=10);
@@ -760,32 +856,40 @@ const Cockpit=(()=>{
    const flat=mapMode==='flat';
    const scene=mapMode==='auto'&&!travel&&focus;
    const local=!travel&&!scene&&(mapMode==='site'&&nearest||mapMode==='auto'&&surface);
-   const key=[k,s.key,s.body?.name,local,flat,scene?scene.name:s.place,scene?.kind,scene?.body,scene?.site,scene&&quiet,map.origin,map.destination,Number.isFinite(map.progress),travel,english()].join('/');
+   const key=[k,s.key,travel?'':s.body?.name,local,flat,scene?scene.name:travel?'':s.place,scene?.kind,scene?.body,scene?.site,quiet,map.origin,map.originName,map.destination,map.destName,s.phoneQuantum?.dest,travel,english()].join('/');
    const overview=scene&&(scene.kind==='moon'||scene.kind==='family'||scene.kind==='planet'||scene.kind==='surface'||scene.kind==='station');
    if(previousChart!==key){
     previousChart=key;
     const group=overview?s.sys?.planets.find(p=>p.name===scene.body):null;
-    const groupZh=group?.zh,groupEn=group?.name==='Delamar'?'LEVSKI':group?.name.toUpperCase();
+    const groupZh=group?.zh,groupEn=group?.name.toUpperCase();
     set('system',group?(english()?groupEn:groupZh+' / '+groupEn):local?(map.site==='Area18'?'十八区 / AREA18':(s.body?.zh||'站点')+' / '+(s.body?.name||'SITE').toUpperCase()):s.sys?s.sys.zh+' / '+s.sys.en.toUpperCase():'星图 / SYSTEM');
     set('projection',local?'站点 / SITE  ⇄':flat?'俯视 / XY  ⇄':scene?'局部 / LOCAL  ⇄':'简报 / NAV  ⇄');
+    const dissolve=quiet?null:SectorChart.capture(nodes.orbits);
     SectorChart.remember(nodes.orbits,s,local);
-    if(!scene||!SectorChart.orbital(nodes.orbits,s,scene,k,quiet)){
+    if(!(scene?SectorChart.orbital(nodes.orbits,s,scene,k,quiet):(!flat&&!local&&SectorChart.mini3D(nodes.orbits,s,k,quiet)))){
      nodes.orbits.innerHTML=SectorChart.draw(s,k==='drak',flat,local);
      if(s.sys&&!quiet&&!arrived)nodes.orbits.firstElementChild?.animate([{opacity:.68,transform:'scale(.97)'},{opacity:1,transform:'scale(1)'}],{duration:310,easing:'cubic-bezier(.2,.78,.32,1)'});
     }
+    if(s.sys)dissolve?.();
     if(!s.sys)nodes.orbits.textContent='等待星系数据 / NO SYSTEM DATA';
     set('location-label',travel?'航向 / TO':map.level==='site'?'站点 / SITE':map.level==='moon'?'卫星 / MOON':'当前区域 / AREA');
    }
-   SectorChart.move(nodes.orbits,map.progress);
+   SectorChart.move(nodes.orbits,map.progress,s);
    const name=travel?[map.destZh,map.destName||m.quantum.dest]:[map.zh,s.place||s.body?.name];
    const fullPlace=Utility.placeName(s.key||map.system,name[1],name[0])||'位置未知 / UNKNOWN';
    const label=travel&&desktop&&fullPlace.length>32?(english()?name[1]:name[0])||fullPlace:fullPlace;
    set('position',label);if(nodes.position.title!==fullPlace)nodes.position.title=fullPlace;
-   const progress=Number.isFinite(map.progress)?Math.round(100*map.progress):null;
-   hide('progress',!travel||progress==null);
-   if(travel&&progress!=null){
-    nodes.progress.style.setProperty('--nav-percent',progress+'%');
-    set('observed','本段观测 / LEG  '+progress+'%');
+   const qdata=m?.quantum||{},fraction=qdata.travelProgress??map.progress;
+   const legPercent=Number.isFinite(fraction)?Math.min(100,Math.max(0,Math.floor(fraction*1000+1e-7)/10)):null;
+   hide('progress',!travel);
+   if(travel){
+    const bar=nodes.progress;
+    bar.style.setProperty('--nav-percent',(legPercent??0)+'%');
+    bar.classList.toggle('qt-sampling',legPercent==null);
+    if(legPercent==null)bar.removeAttribute('aria-valuenow');else bar.setAttribute('aria-valuenow',String(legPercent));
+    const partial=qdata.leg?.partial;
+    bar.setAttribute('aria-label',english()?(partial?'Observed leg only':'Quantum progress'):(partial?'本段观测进度':'量子航程进度'));
+    set('observed',legPercent==null?'—':(partial?'≈ ':'')+legPercent+'%');
    }
    const objective=m?.contract?.objective;
    const task=!!objective&&!travel&&!!(local||m?.context?.kind==='GROUND'||m?.context?.kind==='GRAVLEV'||!ship);
@@ -793,9 +897,11 @@ const Cockpit=(()=>{
    if(task)set('objective','◇  任务 / OBJ   '+String(objective).slice(0,140));
    const showQt=pages.update(m,travel,combat,host.dataset.desktopPage||'auto',height,still);
    host.classList.toggle('qt',showQt);
+   routePocket(showQt&&travel&&s.sys);
    if(showQt){setQuantum(m.quantum);measure('qt-fuel',m.resources?.qf)}
    const pin=host.dataset.pin;
-       window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
+   if(!demo)window.SLStories?.tick(m,{dock:nodes.map,role:crew?.station,still,travel,urgent,gunner,specialist,pin,k});
+   window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
     expanded.update(s,k,!ship||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
@@ -815,7 +921,80 @@ const Cockpit=(()=>{
    set('land',m?.context?.landedKnown?(m.flags.landed?'已着陆 / LANDED':'飞行中 / IN FLIGHT'):'');
    set('status',demo?'演示 / DEMO':stale||!m?'等待游戏遥测 / NO SIGNAL':!ship?'请进入飞船驾驶座 / AWAITING PILOT':!stats?'调试统计未就绪 / DEBUG STATS UNAVAILABLE':'遥测在线 / TELEMETRY LIVE');
   }
+  // A read-only display entry point. Use the same local view models as the
+  // controls; never dispatch input events, press a game control or change pins.
+  const localViews=new Set(['map.open','map.place','map.close','view.back','qt.toggle','qt.time','qt.distance',
+   'ship.open','cargo.open','medical.open','medical.range','armory.open','deck.level','deck.name','deck.up','deck.down','deck.next','deck.previous',
+   'walk.open','walk.place','engineering.open','contract.open','gunner.open']);
+  const displayed=q=>[...document.querySelectorAll(q)].some(el=>!el.closest('[hidden]')&&el.getClientRects().length);
+  function navigationBlocked(preview=false,replay=false){
+   const x=last?.context,q=last?.quantum;
+   return demo||document.hidden||!host.isConnected||x?.menuOpen||
+    !!window.mobileMode?.demo||!replay&&(!!window.SLMissionFilm?.current||!!window.StrikeBrief?.current)||
+    !!window.CommandTour?.state?.()?.active||typeof ShipBoot!=='undefined'&&ShipBoot.presenting||
+    FlightStatus.combat(last)||['COMBAT','MISSILE','TURRET'].includes(x?.op)||x?.role==='GUNNER'||
+    Number.isFinite(last?.defense?.hull)&&last.defense.hull<=10||
+    Object.values(x?.lamps||{}).some(v=>/^(MINOR|MAJOR)_(ON|FLASHING)$/.test(v))||
+    q?.state==='TRAVELING'&&Number.isFinite(q.etaSeconds)&&q.etaSeconds<=3||
+    document.activeElement?.matches('textarea,input,select,[contenteditable=true]')||
+    displayed('dialog[open]:not(.sl-field)'+(replay?':not(.sl-mission-film)':'')+',[role=alertdialog],[role=dialog]:not(.map-detail,.sl-atlas,.sl-maint,.sl-walk-monitor,.job-detail,.mission-panel),.emergency-warning,.sl-hull-perimeter,.seat-transfer,.sl-fire')||!preview&&displayed('.sl-crew-console')
+  }
+  function voiceView(id,value){
+   if(!localViews.has(id))return 'unavailable';
+   if(id==='deck.level'){
+    if(!(typeof value==='string'||Number.isSafeInteger(value))||!/^(?:0|-?(?:[1-9]|1[0-9]|20))$/.test(String(value)))return 'unavailable';
+    value=Number(value)
+   }
+   if(id==='deck.name'){
+    if(typeof value!=='string'||!value.trim()||value.length>100)return 'unavailable';
+    value=value.trim().toLowerCase()
+   }
+   if(!last||last.source!=='live'||last.context?.game!=='IN_GAME')return 'unavailable';
+   if(id==='gunner.open'&&CrewStation.role(last)==='gunner'&&displayed('.sl-fire'))return 'unchanged';
+   const preview=crew?.previewGuns&&!window.ShipAtlas?.visible&&(id==='gunner.open'||id==='view.back');
+   if(navigationBlocked(preview))return 'blocked';
+   if(preview)return crew.preview(id);
+   const atlas=window.ShipAtlas,walk=feet.visible;
+   if(displayed('dialog.sl-field[open]'))return window.FieldAtlas?.voice?.(id,value)||'blocked';
+   const popup=[...document.querySelectorAll('.sl-maint,.sl-walk-monitor,.job-detail,.mission-panel')].find(el=>el.matches('.util-popup')&&!el.closest('[hidden]')&&el.getClientRects().length);
+   if(popup){
+    if(id==='view.back'){
+     if([...popup.querySelectorAll('input,textarea')].some(n=>n.value))return 'blocked';
+     return (walk?feet:pages).voice(id,value)
+    }
+    if(id==='contract.open'&&popup.matches('.job-detail,.mission-panel')||id==='engineering.open'&&popup.matches('.sl-maint,.sl-walk-monitor'))return 'unchanged';
+    return 'blocked'
+   }
+   if(atlas?.visible)return id==='view.back'||id==='walk.open'||/^(deck|ship|cargo|medical|armory)\./.test(id)?
+    atlas.voice(id,last.ship,last.location?.map,value):'blocked';
+   if(walk)return feet.voice(id,value);
+   if(!last.ship||!last.flags?.hasVehicle||host.hidden||host.inert||!host.getClientRects().length)return 'unavailable';
+   if(last.context.role!=='PILOT'||host.dataset.page==='work')return 'blocked';
+   if(id.startsWith('map.')||expanded.visible&&id==='view.back'){
+    if(host.dataset.pin==='map'&&id!=='map.open')return 'blocked';
+    return expanded.voice(id,value,routeSlot.hidden?nodes.map:routeSlot)
+   }
+   if(expanded.visible)return 'blocked';
+   if(id==='contract.open'||id==='engineering.open')return pages.voice(id);
+   if(id==='gunner.open')return crew?.preview(id)||'unavailable';
+   if(id==='view.back')return 'unchanged';
+   if(id.startsWith('qt.')){
+    const q=last.quantum;
+    if(q?.state!=='TRAVELING'||nodes.qswitch.disabled||!nodes.qswitch.getClientRects().length)return 'unavailable';
+    const target=id==='qt.toggle'?(which==='time'?'distance':'time'):id.slice(3);
+    if(!Number.isFinite(target==='time'?q.etaSeconds:q.remainingM))return 'unavailable';
+    if(which===target)return 'unchanged';
+    quantumUnits(target);return 'opened'
+   }
+   return atlas?.voice?.(id,last.ship,last.location?.map,value)||'unavailable'
+  }
+  function canPresent(id){
+   return !!last&&last.source==='live'&&last.context?.game==='IN_GAME'&&
+    !navigationBlocked(false,id==='film.play')&&!window.ShipAtlas?.visible&&!expanded.visible&&
+    !displayed('dialog[open]:not(.sl-mission-film),.util-popup,.map-detail,.sl-field')
+  }
+  window.SLVoiceViews=Object.freeze({open:voiceView,canPresent});
   return {update,feet};
  }
- return {mount,code,logo,brands,unmarked,shipName,shortNames,roleInfo,industrial,motion};
+ return {mount,code,logo,brands,unmarked,shipName,shortNames,labelChoices,roleInfo,shipSummary,industrial,motion};
 })();

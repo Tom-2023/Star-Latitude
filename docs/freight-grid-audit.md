@@ -22,7 +22,7 @@
 
 铁甲 [32 SCU 实装参考](https://www.reddit.com/r/starcitizen/comments/1taxypi/filled_the_ironclad_with_32scu_boxes/) 和[保密仓搬运反馈](https://www.reddit.com/r/starcitizen/comments/1tbex9f/ironclad_secure_cargo_storage/)。铁甲单一 32 SCU 规格按 54 箱估算，突袭为 36 箱。两者不共享后货格。
 
-银河始终只计一次机库 64。医疗模块加整备室 4。货运模块左右各 256，中央货梯以三层 216 估算，共 792。切换旧两层后货梯 144，共 720。参考 [5.0 货运模块变化](https://www.reddit.com/r/starcitizen/comments/1xy3j8x/galaxy_changes_50_ptu/) 和 [Wiki 早期资料](https://starcitizen.tools/Galaxy_Cargo_Module)。以所用补丁和实际模块为准。
+银河按模块识别。空载模块或未识别时只计机库 64 SCU，医疗模块加整备室 4，合计 68。货运模块两舷各 256，中央货梯标准两层 144，模块共 656，加机库 64 后全船 720。手动选择三层试排才把中央货梯按 216 计算，合计 792，不保证支持自动装卸。切回标准保留箱数，超出时提示核对。[船型资料](https://starcitizen.tools/RSI_Galaxy) · [第三层实测讨论](https://www.reddit.com/r/starcitizen/comments/1xy3j8x/galaxy_changes_50_ptu/) · [自动装卸讨论](https://www.reddit.com/r/starcitizen/comments/1ycgwf1/my_galaxy_can_haul_as_much_as_your_ironclad/)。
 
 [毛虫资料](https://starcitizen.tools/Caterpillar) 与本地遥测表均列长 111.5 米、高 13.4 米，本次纠正船型表中混用的长度。装箱依赖分区尺寸，不依赖船体总长。
 
@@ -40,7 +40,7 @@
 | AEGS 回收者 / Reclaimer | 420 | 420 | 2×3×3 ≤16 × 4 格 · 3×3×3 ≤16 × 4 格 · 5×7×2 ≤16 × 2 格 · 5×5×2 ≤16 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/aegis-reclaimer/) | 分区图 |
 | AEGS 救赎者 / Redeemer | 2 | 2 | 1×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/aegis-redeemer/) | 按格 |
 | AEGS 报复者 / Retaliator | 102 | 74 | 6×3×2 · 6×2×2 · 1×2×2 · 5×1×2 | [SC Cargo](https://sc-cargo.space/) | 货运模块参考 · 容量有出入 |
-| AEGS 鲨鱼 / Tiburon | 64 | 64 | 8×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/aegis-tiburon/) | 按格 |
+| AEGS 激光鲨 / Tiburon | 64 | 64 | 8×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/aegis-tiburon/) | 按格 |
 | ANVL 阿斯加德 / Asgard | 180 | 180 | 9×5×4 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/anvil-asgard/) | 按格 |
 | ANVL C8 双鱼座 / C8 Pisces | 4 | 4 | 2×1×1 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/anvil-c8-pisces/) | 分区图 |
 | ANVL C8X 双鱼座 远征 / C8X Pisces Expedition | 4 | 4 | 2×1×1 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/anvil-c8x-pisces-expedition/) | 分区图 |
@@ -50,12 +50,12 @@
 | ANVL 克拉克 含 C8X / Carrack w/C8X | 456 | 456 | 4×4×4 × 6 格 · 3×4×2 ≤8 × 3 格 | [SC Cargo](https://sc-cargo.space/) | 同型货格参考 |
 | ANVL F7C 大黄蜂 Mk I / F7C Hornet Mk I | 2 | 2 | 1×2×1 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | ANVL F7C 大黄蜂 Mk II / F7C Hornet Mk II | — | 2 | 1×2×1 | [SC Cargo](https://sc-cargo.space/) | 按格 · 额定待确认 |
-| ANVL 辅助者医疗车 / HM6 Auxilia | — | 2 | 2×1×1 | [SC Cargo](https://sc-cargo.space/) | 按格 · 额定待确认 |
+| ANVL HM6 辅助军 / HM6 Auxilia | — | 2 | 2×1×1 | [SC Cargo](https://sc-cargo.space/) | 按格 · 额定待确认 |
 | ANVL 解放者 / Liberator | 400 | 400 | 4×8×4 · 6×8×4 · 5×4×4 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | ANVL 圣骑士 / Paladin | 4 | 4 | 4×1×1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/anvil-paladin/) | 按格 |
 | ANVL 女武神 / Valkyrie | 90 | 90 | 5×6×3 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/anvil-valkyrie/) | 按格 |
 | ANVL 女武神 解放者版 / Valkyrie Liberator Edition | 90 | 90 | 6×5×3 | [SC Cargo](https://sc-cargo.space/) | 按格 |
-| ARGO 鼹鼠 碳黑 / Argo Mole Carbon Edition | 32 | 32 | 4×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/argo-mole/) | 按格 |
+| ARGO 鼹鼠 炭黑 / Argo Mole Carbon Edition | 32 | 32 | 4×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/argo-mole/) | 按格 |
 | ARGO 鼹鼠 岩白 / Argo Mole Talus Edition | 32 | 32 | 4×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/argo-mole/) | 按格 |
 | ARGO 工程车 / CSV-SM | 4 | 4 | 2×2×1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/argo-csv-sm/) | 按格 |
 | ARGO 鼹鼠 / MOLE | 32 | 32 | 4×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/argo-mole/) | 按格 |
@@ -74,28 +74,28 @@
 | CRUS M2 大力神 / M2 Hercules | 522 | 522 | 15×8×3 · 9×6×3 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/crusader-m2-hercules-starlifter/) | 分区图 |
 | CRUS 水星快递 / Mercury | 114 | 114 | 6×6×3 · 3×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/crusader-mercury-star-runner/) | 分区图 |
 | DRAK 毛虫 / Caterpillar | 576 | 576 | 4×5×3 · 2×5×2 · 6×4×4 × 4 格 · 1×4×2 × 4 格 · 5×1×4 × 4 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-caterpillar/) | 分区图 |
-| DRAK 飞剪船 / Clipper | 12 | 12 | 3×2×2 ≤2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-clipper/) | 按格 |
+| DRAK 快帆 / Clipper | 12 | 12 | 3×2×2 ≤2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-clipper/) | 按格 |
 | DRAK 海盗船 / Corsair | 72 | 72 | 6×4×3 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-corsair/) | 按格 |
 | DRAK 黑弯刀 / Cutlass Black | 46 | 46 | 5×4×2 · 3×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutlass-black/) | 分区图 |
 | DRAK 蓝弯刀 / Cutlass Blue | 12 | 12 | 3×1×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutlass-blue/) | 分区图 |
 | DRAK 红弯刀 / Cutlass Red | 12 | 12 | 3×1×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutlass-red/) | 分区图 |
 | DRAK 小刀 / Cutter | 4 | 4 | 1×2×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutter/) | 按格 |
 | DRAK 小刀 漫步者 / Cutter Rambler | 2 | 2 | 1×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutter-rambler/) | 按格 |
-| DRAK 小刀 侦察兵 / Cutter Scout | 2 | 2 | 1×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutter-scout/) | 按格 |
+| DRAK 小刀 侦察 / Cutter Scout | 2 | 2 | 1×1×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-cutter-scout/) | 按格 |
 | DRAK 魔像 OX / Golem OX | 64 | 64 | 8×4×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-golem-ox/) | 按格 |
 | DRAK 铁甲 / Ironclad | 2200 | 2200 | 20×6×6 × 2 格 · 10×6×6 × 2 格 · 2×2×2 ≤2 × 5 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-ironclad/) | 俯视图 |
-| DRAK 铁甲突击型 / Ironclad Assault | 1440 | 1440 | 20×6×6 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-ironclad-assault/) | 俯视图 |
+| DRAK 铁甲突袭 / Ironclad Assault | 1440 | 1440 | 20×6×6 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-ironclad-assault/) | 俯视图 |
 | DRAK 骡子 / Mule | 1 | 1 | 1×1×1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-mule/) | 按格 |
 | DRAK 秃鹫 / Vulture | 12 | 12 | 3×2×2 ≤1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/drake-vulture/) | 按格 |
-| ESPR 徘徊者 工具 / Prowler Utility | 32 | 32 | 4×2×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/esperia-prowler-utility/) | 分区图 |
-| GAMA 海恩 / Hyūn | 32 | 32 | 4×4×2 | [SC Cargo](https://sc-cargo.space/) | 按格 |
+| ESPR 徘徊者 多功能 / Prowler Utility | 32 | 32 | 4×2×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/esperia-prowler-utility/) | 分区图 |
+| GAMA 混元 / Hyūn | 32 | 32 | 4×4×2 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | GAMA 锐伦 / Railen | 640 | 640 | 8×4×4 × 4 格 · 8×4×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/gatac-railen/) | 分区图 |
 | GAMA 速伦 / Syulen | 6 | 6 | 1×1×1 × 6 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/gatac-syulen/) | 分区图 |
-| GAMA 泰鲁伊 / Tyilui | 96 | 96 | 6×4×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/gatac-tyilui/) | 分区图 |
-| GREY 匕首 / Shiv | 32 | 32 | 8×2×2 | [SC Cargo](https://sc-cargo.space/) | 按格 |
+| GAMA 缇律 / Tyilui | 96 | 96 | 6×4×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/gatac-tyilui/) | 分区图 |
+| GREY 锈刃 / Shiv | 32 | 32 | 8×2×2 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | GRIN 移动制造中心 / MFC | — | 2 | 1×2×1 | [SC Cargo](https://sc-cargo.space/) | 按格 · 额定待确认 |
 | GRIN 多用途车 / UTV | 1 | 1 | 1×1×1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/greycat-utv/) | 按格 |
-| MISC 财富号 / Fortune | 16 | 16 | 3×2×1 ≤1 × 2 格 · 2×2×1 ≤1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/misc-fortune/) | 分区图 |
+| MISC 财运 / Fortune | 16 | 16 | 3×2×1 ≤1 × 2 格 · 2×2×1 ≤1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/misc-fortune/) | 分区图 |
 | MISC 自由枪骑兵 / Freelancer | 66 | 66 | 9×2×3 · 1×2×3 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/misc-freelancer/) | 分区图 |
 | MISC 自由枪骑兵 DUR / Freelancer DUR | 36 | 36 | 4×2×3 · 1×2×3 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/misc-freelancer-dur/) | 分区图 |
 | MISC 自由枪骑兵 MAX / Freelancer MAX | 120 | 120 | 9×4×3 · 1×2×3 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/misc-freelancer-max/) | 分区图 |
@@ -138,8 +138,8 @@
 | RSI 银河 / Galaxy | 64 | 64 | 4×2×4 × 2 格 | [SC Cargo](https://sc-cargo.space/) | 不含可选模块 |
 | RSI 赫尔墨斯 / Hermes | 288 | 288 | 18×4×2 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-hermes/) | 分区图 |
 | RSI 英仙座 / Perseus | 96 | 96 | 6×8×2 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-perseus/) | 按格 |
-| RSI 北极星 / Polaris | 620 | 576 | 12×6×4 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-polaris/) | 分区图 · 容量有出入 |
-| RSI 救赎 / Salvation | 6 | 6 | 3×2×1 ≤1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-salvation/) | 按格 |
+| RSI 北极星 / Polaris | 576 | 576 | 12×6×4 × 2 格 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-polaris/) | 分区图 · [5.0 复核](https://www.7hills.space/star-citizen/ships/rsi-polaris) |
+| RSI 拯救 / Salvation | 6 | 6 | 3×2×1 ≤1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/rsi-salvation/) | 按格 |
 | RSI 宙斯 Mk II CL / Zeus Mk II CL | 128 | 128 | 8×5×3 · 2×1×2 × 2 格 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | RSI 宙斯 Mk II ES / Zeus Mk II ES | 32 | 32 | 4×4×2 | [SC Cargo](https://sc-cargo.space/) | 按格 |
 | TMBL 旋风 / Cyclone | 1 | 1 | 1×1×1 | [SC Finder](https://scblueprintfinder.duckdns.org/vehicles/tumbril-cyclone/) | 按格 |

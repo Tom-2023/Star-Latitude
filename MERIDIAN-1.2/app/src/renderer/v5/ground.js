@@ -2,6 +2,9 @@
 'use strict';
 const GroundNav=(()=>{
  const {nets,lines,match,route,locate}=FootRoutes;
+ const levskiDecks=[
+    ['地表','Surface'],['居住与机库','Habs & hangars'],['大集市','Grand Barter'],['精炼','Refinery']
+   ];
  const gestures={
   wipe:['擦拭面罩','WIPE VISOR'],salute:['敬礼','SALUTE'],wave:['挥手','WAVE'],greet:['打招呼','GREET'],point:['指向','POINT'],wait:['等待','WAIT'],come:['过来','COME'],agree:['同意','AGREE'],disagree:['不同意','DISAGREE'],attention:['立正','ATTENTION'],atease:['稍息','AT EASE'],bow:['鞠躬','BOW'],clap:['鼓掌','CLAP'],cheer:['欢呼','CHEER'],launch:['出发','LAUNCH'],whistle:['吹口哨','WHISTLE'],sit:['坐下','SIT'],sleep:['睡觉','SLEEP'],dance:['跳舞','DANCE'],laugh:['笑','LAUGH'],cry:['哭','CRY'],flex:['秀肌肉','FLEX'],gasp:['惊叹','GASP'],failure:['失落','FAILURE'],angry:['生气','ANGRY'],blah:['喋喋不休','BLAH'],bored:['无聊','BORED'],burp:['打嗝','BURP'],chicken:['胆小鬼','CHICKEN'],flirt:['调情','FLIRT'],gloat:['得意','GLOAT'],rude:['无礼','RUDE'],smell:['闻一闻','SMELL'],taunt:['嘲讽','TAUNT'],threaten:['威慑','THREATEN']
  };
@@ -200,6 +203,228 @@ const GroundNav=(()=>{
   }
   return svg+'</svg>'
  }
+ // A directory of confirmed transfers. The plate uses logical groups and
+ // next stops, never projected world coordinates or automatic room tracking.
+ function directoryDiagram(net,from,to,path,focus){
+  const en=!!window.StarDisplay?.en,tr=(a,b)=>en?b:a;
+  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const c='var(--accent)',s='var(--soft)',p='var(--ink)',v='var(--line)',b='var(--base)',r='var(--route)',g='var(--end)';
+  const active=new Set(path.flatMap(o=>[o.a,o.b])),marked=key=>key===from||key===to||active.has(key);
+  const tint=id=>id===to?g:id===from||active.has(id)?r:p;
+  const line=(d,t=v,w=1.5,a=.75,m='')=>'<path d="'+d+'" stroke="'+t+'" stroke-width="'+w+'" opacity="'+a+'" fill="none" stroke-linejoin="round" '+m+'/>';
+  const label=(x,y,name,size=20,col=p,anchor='middle',weight=600)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+col+'" font-size="'+size+'" font-weight="'+weight+'">'+esc(name)+'</text>';
+  const plate=(x,y,w,h,k=12)=>'M'+(x+k)+' '+y+'H'+(x+w)+'V'+(y+h-k)+'l-'+k+' '+k+'H'+x+'V'+(y+k)+'Z';
+  const surface=(d,clr=c,amount=.055,alpha=.34)=>'<path d="'+d+'" stroke="'+clr+'" stroke-opacity="'+alpha+'" stroke-width="1.4" fill="'+clr+'" fill-opacity="'+amount+'"/>';
+  const glyphs={
+   hall:'M-11 -3L0 -11 11 -3V10H-11ZM-4 10V0H4V10',
+   hub:'M-11 0L0 -11 11 0 0 11ZM-4 0L0 -4 4 0 0 4Z',
+   hangar:'M-11 10V-5L0 -12 11 -5V10ZM-6 -1H6M-6 4H6',
+   lift:'M-11 -4L-6 -10 -1 -4M-6 -10V8M1 4L6 10 11 4M6 10V-8',
+   asop:'M-11 -9H11V6H-11ZM0 6V10M-6 10H6M-5 2L0 -4 5 2',
+   hab:'M-11 -8V10M-11 3H11V10M-7 -2H-2V1H-7ZM1 -5H7L11 -2V3',
+   clinic:'M-3 -11H3V-3H11V3H3V11H-3V3H-11V-3H-3Z',
+   admin:'M-9 -10H9V10H-9ZM-5 -5H4M-5 0H4M-5 5H1',
+   shop:'M-10 -3V10H10V-3M-12 -3L-8 -10H8L12 -3ZM-4 10V3H4V10',
+   cargo:'M0 -12L11 -6V6L0 12 -11 6V-6ZM-11 -6L0 0 11 -6M0 0V12',
+   cz:'M-8 -5V-10H-3M3 -10H8V-5M8 5V10H3M-3 10H-8V5M-5 0L0 -5 5 0 0 5Z',
+   refine:'M-11 10V-2L-3 -7V-1L3 -4V-11H9L11 10ZM-6 4H6',
+   print:'M-7 -4V-11H7V-4M-7 5H-11V-4H11V5H7M-6 1H6V11H-6Z',
+   gate:'M-10 10V-10H10V10M-3 10V-10M3 10V-10',
+   board:'M-7 -10H3L8 -5V10H-7ZM-3 7V3M1 7V3M5 7V3M-3 -5H1',
+   timer:'M0 -10A10 10 0 1 0 .1 -10M0 -6V0L5 3',
+   cafe:'M-10 -4V2Q-10 9 -2 9Q6 9 6 2V-4ZM6 -3H10Q13 2 6 4M-5 -8V-10M1 -8V-10',
+   ship:'M0 -12L12 10 0 5 -12 10ZM0 -4V5',
+   exit:'M-3 -10H-11V10H-3M-4 0H11M5 -6L11 0 5 6'
+  }
+  const glyph=(key,x,y,clr=c,k=1)=>line(glyphs[key]||glyphs.hub,clr,2,1,'transform="translate('+x+' '+y+') scale('+k+')" stroke-linecap="round"');
+  const arrow=(x,y,angle,clr,scale)=>'<path d="M-7 -6L1 0 -7 6 7 0Z" fill="'+clr+'" transform="translate('+x+' '+y+') rotate('+angle+') scale('+scale+')"/>';
+  const sign=(x,y,w,h,clr,q)=>{
+   const d=plate(x-w/2,y-h/2,w,h,Math.min(13,h*.18));
+   return '<path d="'+d+'" fill="'+b+'"/>'+surface(d,clr,q?.13:.047,q?1:.52)+
+    (q?line('M'+(x-w/2+8)+' '+(y+h/2-6)+'h24M'+(x+w/2-32)+' '+(y-h/2+6)+'h24',clr,3,1):'')
+  };
+  const stop=(i,contents)=>{
+   const n=net.nodes[i];
+   return '<g role="button" tabindex="0" data-stop="'+i+'" aria-label="'+esc(tr(n.zh,n.en))+'" aria-pressed="'+String(i===from||i===to)+'"><title>'+esc(n.zh+' / '+n.en)+'</title>'+contents+'</g>'
+  }
+  const badges=(i,x,y)=>{
+   const letter=i===from?'A':i===to?'B':'';
+   if(!letter)return '';
+   return '<g data-static>'+surface(plate(x-12,y-11,24,22,4),tint(i),1,1)+label(x,y+6,letter,17,b)+'</g>'
+  };
+  const legend=(title,side)=>{
+   return '<g data-static>'+line('M10 29V8H37M863 8H890V29M10 375V397H37M863 397H890V375',c,2,.6)+
+    label(24,35,title,20,c,'start',650)+label(877,35,side,19,s,'end',570)+'</g>'
+  }
+  const render=(title,svg)=>'<svg viewBox="0 0 900 406" class="walk-station walk-directory" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+esc(title)+'">'+svg+'</svg>';
+  const edge=(xa,ya,xb,yb,on,clr,one=false,dash=false,extra=[])=>{
+   const route=[[xa,ya],...extra,[xb,yb]],d='M'+route.map(q=>q.join(' ')).join(' L');
+   const style=dash?'stroke-dasharray="10 8"':'';
+   const len=route.slice(1).map(([x,y],i)=>Math.hypot(x-route[i][0],y-route[i][1]));
+   const j=len.indexOf(Math.max(...len)),[x1,y1]=route[j],[x2,y2]=route[j+1];
+   const angle=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+   return line(d,clr,on?14:11,on?.22:.12,style)+line(d,clr,on?4:2.2,on?1:.56,style)+
+    (one||on?arrow((x1+x2)*.5,(y1+y2)*.5,angle,clr,on?1.43:1.1):'')
+  };
+  const areaButton=(i,x,y,w,h,name,note,hot)=>{
+   const ink=hot?r:c;
+   return '<g data-level="'+i+'" role="button" tabindex="0" aria-label="'+esc(name)+'">'+sign(x,y,w,h,ink,hot)+
+    '<g data-label-block>'+label(x-w/2+14,y+(note?-2:7),name,note?21:22,ink,'start')+
+    (note?label(x-w/2+14,y+21,note,16,s,'start',570):'')+'</g>'+arrow(x+w/2-14,y,0,ink,1)+'</g>'
+  };
+  if(net.id==='levski'){
+   // Four verified levels. Branching stops are directory entries rather than
+   // invented doors or distances along the central lift.
+   const floors=net.levels,spine=floors.map(q=>q[0]),names=levskiDecks;
+   const keys=['lift','gate','hangar','cargo','lift','hangar','clinic','hab','hab','ship','lift','shop','cz','shop','cafe','lift','refine','cargo','admin','admin','lift'];
+   const labels={1:['外气闸','Airlock'],2:['停机坪','Pads'],3:['货运甲板','Cargo'],5:['机库安检','Hangars'],6:['医院','Mercy'],7:['家与心','H & H'],8:['联盟公寓','Alliance'],9:['蒂奇船行','Teach’s'],11:['大集市','Bazaar'],12:['武器','Weapons'],13:['护甲','Armor'],14:['咖啡','Musain'],16:['精炼厂','Refinery'],17:['补给','Supply'],18:['运营处','Control'],19:['市政','Municipal'],20:['钻井站','Borehole']};
+   const title=tr('列夫斯基  /  中央梯','LEVSKI  /  CENTRAL LIFT')
+   if(focus==null){
+    let svg=legend(title,tr('点楼层放大  ·  站内导视','Select a deck  ·  directory'))
+    const Y=i=>88+86*i
+    svg+=line('M196 66V372M216 66V372',s,2,.56)
+    for(const e of path.filter(q=>q.line==='lift')){
+     const u=Y(spine.indexOf(e.a)),j=Y(spine.indexOf(e.b))
+     svg+=edge(206,u,206,j,true,r)
+    }
+    for(const [i,ids] of floors.entries()){
+     const hot=ids.some(marked),y=Y(i),ink=hot?r:c,q=ids.slice(1)
+     svg+=areaButton(i,92,y,154,68,'L0'+i,tr(...names[i]),hot)
+     svg+=stop(ids[0],sign(206,y,46,47,hot?r:c,hot)+glyph('lift',206,y,hot?r:c,1.12))
+     const width=640/q.length
+     svg+=line('M230 '+y+'H255',ink,3,.63)
+     for(const [j,id] of q.entries()){
+      const x=244+(j+.5)*width,h=marked(id),clr=h?tint(id):c
+      const txt=labels[id][en?1:0],f=Math.min(en?20.5:23,(width-10)/(txt.length*(en?.63:1)))
+      svg+=stop(id,sign(x,y,width-7,68,clr,h)+glyph(keys[id],x,y-13,clr,1.06)+label(x,y+22,txt,f,tint(id))+badges(id,x-width*.5+19,y-19))
+     }
+    }
+    return render(title,svg)
+   }
+   const z=Number(focus),items=floors[z].slice(1),x0=120,cy=225;
+   let svg=legend(title,'L0'+z+'  /  '+tr(...names[z]));
+   svg+=areaButton('all',111,92,184,53,tr('返回楼层','All decks'),'',false)
+   const cnt=items.length,col=Math.ceil(cnt/2),step=625/col;
+   const branch=(x,y,i)=>line('M'+x+' '+cy+'V'+y,marked(i)?r:c,marked(i)?4:2,marked(i)?1:.46);
+   const shaft=spine[z];
+   svg+=line('M'+x0+' '+cy+'H867',c,14,.13)+line('M'+x0+' '+cy+'H867',c,2,.56);
+   const pinX=j=>246+step*(.5+j%col);
+   for(const e of path){
+    const id=e.a===shaft?e.b:e.b===shaft?e.a:null;
+    if(id==null||!items.includes(id))continue;
+    const i=items.indexOf(id),x=pinX(i),y=i>=col?320:130;
+    svg+=e.b===shaft?edge(x,y,x0,cy,true,r,false,false,[[x,cy]]):edge(x0,cy,x,y,true,r,false,false,[[x,cy]])
+   }
+   svg+=stop(shaft,sign(x0,cy,192,91,marked(shaft)?r:c,marked(shaft))+glyph('lift',x0,cy-17,c,1.25)+label(x0,cy+24,tr('中央电梯','Central lift'),24,tint(shaft))+badges(shaft,48,202));
+   for(const [i,id] of items.entries()){
+    const x=pinX(i),y=i>=col?320:130,n=net.nodes[id],title=tr(n.zh,n.en),ink=marked(id)?tint(id):c,l=step-18;
+    svg+=branch(x,y,id)+stop(id,sign(x,y,l,91,ink,marked(id))+glyph(keys[id],x,y-18,ink,1.21)+label(x,y+22,title,Math.min(24,(l-14)/(title.length*(en?.58:1))),tint(id))+badges(id,x-l/2+17,y-23))
+   }
+   svg+=areaButton((z+1)%4,116,332,192,49,'L0'+((z+1)%4)+'   '+tr('换层','Switch'),'',false)
+   return render(title,svg)
+  }
+  const gh=net.station?.tag==='gh',wk=net.station?.tag==='wk',ps=net.station?.tag==='ps';
+  const cz=net.kind==='cz',coords=[],kinds=[],short=[],extras={},conditions={};
+  let title='',caption='',halo='';
+  const mark=(id,x,y,k,zh,us)=>{coords[id]=[x,y];kinds[id]=k;short[id]=[zh,us]}
+  if(gh){
+   title=tr('六角湾  /  换乘','GRIM HEX  /  TRANSFERS')
+   caption=tr('中庭与抵达层分开  ·  诊所看导视','Lounge ↕ Concourse  ·  Check clinic signs')
+   const ghPos={hangar:[105,98],lift:[315,98],hall:[534,98],asop:[780,98],clinic:[775,208],hub:[535,305],shop:[782,305],hab:[309,305],admin:[107,305]}
+   const tags={hub:['下层中庭','Concourse'],hall:['抵达大厅','Arrivals'],clinic:['医疗指引','Medical'],lift:['机库客梯','Lift'],shop:['武器与护甲','Skutters'],asop:['取船终端','ASOP'],admin:['交易终端','Admin']}
+   for(const [i,k] of net.ops.entries())mark(i,...ghPos[k],k,...(tags[k]||[net.nodes[i].zh,net.nodes[i].en]))
+   const hub=net.ops.indexOf('hub')
+   extras[hub+'-'+net.ops.indexOf('admin')]=[[535,374],[107,374]]
+   extras[net.ops.indexOf('hall')+'-'+net.ops.indexOf('clinic')]=[[641,98],[641,208]]
+   // Services on an unconfirmed level get a dashed lookup lead only.
+   halo=surface(plate(14,50,875,98,21),c,.04,.27)+surface(plate(14,255,875,135,21),c,.04,.27)+
+    '<g data-static>'+glyph('lift',482,201,c,1.15)+label(456,208,tr('中央电梯','Main lifts'),21,c,'end')+
+    label(38,208,tr('下层大屏  /  旧 38 酒吧','Atrium  /  Old ’38'),20,s,'start',550)+'</g>'
+  }else if(cz){
+   title=net.en+'   /   CZ';
+   if(net.id==='check'){
+    caption=tr('01 北翼   /   02 + 03 机库','01 NORTH   /   02 + 03 HANGAR')
+    mark(0,794,206,'gate','东／北入口','Entry 1 / 2')
+    mark(1,575,206,'print','西侧蓝卡机','Blue cards')
+    mark(2,575,103,'board','主板 01','Board 01')
+    mark(3,306,103,'lift','北线单向梯','North lift')
+    mark(4,111,210,'hangar','主板 02 + 03','Boards 02/03')
+    mark(5,306,322,'lift','南线单向梯','South lift')
+    extras['0-5']=[[794,322]];extras['1-3']=[[434,206],[434,103]]
+    extras['3-4']=[[111,103]];extras['5-4']=[[111,322]]
+    conditions['0-5']=[578,320,'两道蓝卡门','Two blue doors'];
+    conditions['1-3']=[307,208,'红卡＋蓝卡','Red + blue'];
+   }else if(net.id==='orbit'){
+    caption=tr('04 西翼   /   07 东北机库','04 WEST   /   07 NE HANGAR')
+    mark(0,659,324,'gate','入口 A／B／C','Access A–C')
+    mark(1,415,324,'hub','中央路口','Junction')
+    mark(2,415,208,'gate','红卡门后','Red door')
+    mark(3,136,208,'board','主板 04','Board 04')
+    mark(4,415,88,'gate','北侧蓝卡门','Blue doors')
+    mark(5,755,88,'hangar','主板 07','Board 07')
+    conditions['2-3']=[137,132,'西翼保险丝门','West fuse door'];
+    conditions['4-5']=[746,162,'两道蓝卡门','Two blue doors'];
+    conditions['0-1']=[652,251,'各过一道保险丝门','Fuse at each entry']
+   }else{
+    caption=tr('密室 05   /   金库高处 06','05 CRYPT   /   06 VAULT')
+    mark(0,112,210,'hub','幽灵竞技场','Ghost Arena')
+    mark(1,112,334,'print','密室卡机','Crypt card')
+    mark(2,403,250,'gate','密室卡门','Crypt gate')
+    mark(3,764,250,'board','主板 05','Board 05')
+    mark(4,403,94,'timer','定时门','Timer gate')
+    mark(5,764,94,'board','主板 06','Board 06')
+    extras['0-4']=[[112,94]]
+    conditions['0-1']=[360,337,'先取卡再回中庭','Get card, return']
+    conditions['2-3']=[742,337,'05 需要密室卡','05 · Crypt card']
+   }
+  }else{
+   const freight=net.ops.includes('cargo'),refine=net.ops.includes('refine'),zone=net.ops.includes('cz')
+   title=wk?tr('任务交付  /  货梯','DELIVERY  /  FREIGHT'):tr('站内换乘  /  客梯','TRANSFER  /  LIFTS')
+   caption=zone?tr('争夺区  /  任务图','CZ  /  Operation map'):tr('服务导视  ·  非比例图','Directory  ·  not to scale')
+   const coordsByType={
+    hangar:[96,205],lift:[286,205],hall:[485,205],asop:[485,84],hub:[677,205],shop:[677,84],hab:[485,333],clinic:[286,333],admin:[286,84],
+    cargo:[677,333],cz:[848,84],refine:[848,333],freight:[439,206],trade:[751,206]
+   }
+   if(ps)Object.assign(coordsByType,{hangar:[108,205],lift:[333,205],hall:[560,205],shop:[786,205],asop:[560,84],hab:[560,333],clinic:[786,333],admin:[786,84]})
+   if(wk)coordsByType.hangar=[138,206]
+   if(freight||refine||zone){
+    const h={hangar:88,lift:265,hall:444,hub:626,shop:626,clinic:265,asop:444,hab:444,cargo:626,cz:807,refine:807}
+    for(const [k,x] of Object.entries(h))coordsByType[k][0]=x
+   }else if(!ps&&!wk){
+    for(const k of ['hall','asop','hab'])coordsByType[k][0]=546
+    for(const k of ['lift','clinic'])coordsByType[k][0]=326
+    for(const k of ['hub','shop'])coordsByType[k][0]=776
+   }
+   const tags={hangar:['机库','Hangar'],hub:['换乘客梯','Transfer'],hall:['主大厅','Lobby'],shop:['商店与补给','Shops'],cargo:['货运中心','Cargo'],clinic:['诊所','Clinic'],refine:['精炼甲板','Refinery'],lift:['机库客梯','Lift'],cz:['争夺区','CZ entry'],asop:['取船终端','ASOP']}
+   for(const [i,k] of net.ops.entries())mark(i,...coordsByType[k],k,...(tags[k]||[net.nodes[i].zh,net.nodes[i].en]))
+   if(refine)extras[net.ops.indexOf('hub')+'-'+net.ops.indexOf('refine')]=[[807,205]]
+   if(wk){
+    for(const x of [230,256,282,608,634,660])halo+=surface(plate(x,140,20,26,4),c,.07,.4)
+   }else halo+=surface(plate(9,146,877,118,22),c,.05,.4)
+  }
+  let nodes='',lanes='';
+  for(const item of net.edges){
+   const i=item.a,j=item.b,u=coords[i],w=coords[j],code=i+'-'+j
+   const flow=path.find(e=>e.a===i&&e.b===j||e.b===i&&e.a===j)
+   const on=!!flow,flip=on&&flow.a!==i;
+   const clr=on?r:item.line==='lift'?c:s,ks=extras[code]||[];
+   const trail=flip?[...w,...u]:[...u,...w];
+   lanes+=edge(...trail,on,clr,item.one,item.line==='route',flip?ks.slice().reverse():ks)
+  }
+  for(const [id,pos] of coords.entries()){
+   const [x,y]=pos,hot=marked(id),ink=hot?tint(id):c,wide=cz||gh||wk,W=wide?176:154,H=wide?78:82;
+   const [zh,us]=short[id],q=tr(zh,us),k=kinds[id];
+   const size=Math.min(en?24:22,(W-16)/Math.max(q.length*(en?.59:1),1));
+   const text='<g data-label-block>'+label(x,y+(en?17:6),q,size,tint(id))+(en?'':label(x,y+30,us,Math.min(17,(W-16)/(us.length*.6)),hot?ink:s,'middle',550))+'</g>';
+   nodes+=stop(id,sign(x,y,W,H,ink,hot)+glyph(k,x,y-(en?17:25),ink,en?.89:.79)+text+badges(id,x-W/2+19,y-H/2+17));
+  }
+  for(const [key,[x,y,cn,us]] of Object.entries(conditions)){
+   const [i,j]=key.split('-').map(Number),on=path.some(e=>e.a===i&&e.b===j||e.a===j&&e.b===i),ink=on?r:s;
+   const name=tr(cn,us),L=name.length*(en?11.25:20.4);
+   nodes+='<g pointer-events="none"><rect x="'+(x-L*.5-10)+'" y="'+(y-15)+'" width="'+(L+20)+'" height="30" fill="'+b+'"/>'+label(x,y+6,name,19,ink)+'</g>'
+  }
+  return render(title,legend(title,caption)+halo+lanes+nodes)
+ }
  function diagram(net,from,to,path,aboard,focus){
   if(net.station)return stationDiagram(net,from,to,path);
   if(net.levels)return levelDiagram(net,from,to,path,focus);
@@ -306,14 +531,14 @@ const GroundNav=(()=>{
   }
   let focus=null,net=null,manualCity=false,lastPlace='',origin=null,target=null,aboard=false,stack=[],how='',mode='auto',fresh=null,actionKey='',nodeBefore=null,lastHint='',source='',forceGoal=false,busy=false;
   const name=n=>n?n.zh+' / '+n.en:'';
-  const next=(id,why,keep=false)=>{
+  const next=(id,why,keep=false,paint=true)=>{
    if(focus!=null&&net?.levels&&!net.levels[focus]?.includes(id))focus=null;
    origin=id;how=why;aboard=false;
    if(!keep){stack=[]}
-   draw();
+   if(paint)draw();
   };
-  const set=(city,orig=null,why='')=>{
-   focus=null;net=city;origin=orig;target=net?.station&&orig===net.goal?0:net?.goal??null;aboard=false;stack=[];how=why;forceGoal=false;draw()
+  const set=(city,orig=null,why='',paint=true)=>{
+   focus=null;net=city;origin=orig;target=net?.station&&orig===net.goal?0:net?.goal??null;aboard=false;stack=[];how=why;forceGoal=false;if(paint)draw()
   };
   let kind='';
   function choices(){
@@ -344,12 +569,19 @@ const GroundNav=(()=>{
   input.oninput=choices;input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&results.querySelectorAll('button').length===1)results.querySelector('button').click()};
   q('.route-city').onclick=()=>search('city');q('.route-from').onclick=()=>search('from');q('.route-to').onclick=()=>search('to');
   const mapPrefs=new Map();
+  let original=false;
+  const directory=()=>!!(net&&(net.station||net.id==='levski'||net.kind==='cz'));
+  const mapStyle=el('button','walk-style');
+  mapStyle.type='button';
+  mapStyle.onclick=e=>{e.stopPropagation();original=!original;draw()};
+  q('.walk-mode').after(mapStyle);
+
   function walkLens(){
    const box=q('.foot-plan'),svg=box.querySelector('svg'),lens=window.SLMapLens;
    box.__slDispose?.();box.dataset.lens=svg&&lens?'yes':'no';
    if(!svg||!lens||!net){host.removeAttribute('data-map-full');return}
    svg.setAttribute('data-interactive','');
-   const id=net.id+'-'+(focus??'all');
+   const id=net.id+'-'+(focus??'all')+'-'+(directory()&&!original?'directory':'base');
    if(!mapPrefs.has(id))mapPrefs.set(id,{zoom:1,offset:[0,0]});
    const opts=mapPrefs.get(id),bar=el('div','walk-lens');
    const en=window.StarDisplay?.en;
@@ -362,7 +594,7 @@ const GroundNav=(()=>{
     bar.append(btn);
    }
    box.append(bar);
-   lens.svgMap(box,opts,{onChange:o=>{
+   lens.svgMap(box,opts,{observeFirst:!!decks()?.fromSeat,onChange:o=>{
     bar.querySelector('[data-lens-opt=reset]').textContent=Math.round(o.zoom*100)+'%';
     bar.querySelector('[data-lens-opt=north]').textContent=['↑','→','↓','←'][o.turn/90]+' '+o.turn+'°';
    }});
@@ -387,12 +619,18 @@ const GroundNav=(()=>{
    const list=route(net,origin,target),step=list[0],here=net?.nodes[origin],to=net?.nodes[target],stop=net?.nodes[step?.b],line=lines[step?.line];
    const onlyEn=!!window.StarDisplay?.en;
    txt(q('.route-city span'),net?(onlyEn?'ON FOOT   /   '+(net.region?.[1]||'MAP'):net.en):onlyEn?'ON FOOT':'步行导航 / ON FOOT');
-   txt(q('.route-city b'),net?(onlyEn?net.en:net.zh)+'  ⌄':(fresh?.location?.map?.zh||fresh?.location?.map?.place||(onlyEn?'Select a place':'选择城市'))+'  ⌄');
+   txt(q('.route-city b'),net?(onlyEn?net.en:net.zh)+'  ⌄':((fresh?.location?.map?.place||fresh?.location?.map?.zh)?Utility.shortPlace(fresh.location.map.system,fresh.location.map.place,fresh.location.map.zh):(onlyEn?'Select a place':'选择城市'))+'  ⌄');
    txt(q('.walk-mode'),net?net.station?(window.StarDisplay?.en?'WAYFINDING':'导视 / SIGNS'):net.levels?'楼层 / LEVEL':net.kind==='mission'?'任务示意 / MISSION':net.kind==='cz'?'争夺区 / CZ':aboard?'乘车中 / ABOARD':'路线图 / TRANSIT':'地点 / LOCATION');
    const pureEN=onlyEn;
    txt(q('.route-from'),pureEN?(here?here.en:'From')+' ⌄':here?how+' · '+here.zh+' ⌄':'选择起点 / FROM ⌄');
    txt(q('.route-to'),pureEN?(to?'To '+to.en:'Find')+' ⌕':to?'去 '+to.zh+'  ⌕':'目的地 / FIND　⌕');
-   q('.foot-plan').innerHTML=net?diagram(net,origin,target,list,aboard,focus):'';
+   const show=directory();mapStyle.hidden=!show;
+   if(show){
+    txt(mapStyle,original?(onlyEn?'New':'新版'):(onlyEn?'Classic':'原图'));
+    mapStyle.title=original?(onlyEn?'Transfer map':'分区换乘图'):(onlyEn?'Use original diagram':'查看原版示意图');
+    mapStyle.setAttribute('aria-label',mapStyle.title)
+   }
+   q('.foot-plan').innerHTML=show&&!original?directoryDiagram(net,origin,target,list,focus):net?diagram(net,origin,target,list,aboard,focus):'';
    if(!net){
     // Without an indoor plan there is still a useful regional chart.
     // Only the compact map switch opens a picker, never an automatic transition.
@@ -413,7 +651,7 @@ const GroundNav=(()=>{
    txt(q('.walk-next small'),!net?(fresh?.location?.map?.system?'当前区域 / REGION':'区域待确认 / LOCATION'):!here?'起点待选 / START':step?aboard?'下一站 / NEXT STOP':badge||line[0]+' / '+line[1]:origin===target?'已到达 / ARRIVED':'未收录路线 / NO ROUTE');
    const stopAt=net?.id==='orison'&&step?.a===3&&step.b===2?net.nodes[1]:stop;
    const loc=fresh?.location?.map;
-   const place=loc?.zh&&!en?loc.zh:loc?.place||loc?.region||loc?.body||loc?.system||'';
+   const place=loc?Utility.shortPlace(loc.system,loc.place||loc.region||loc.body||loc.system,loc.zh):'';
    if(!net){
     txt(q('.walk-next b'),place||(en?'On foot':'步行中'));
     txt(q('.walk-next span'),loc?.place&&loc.place!==place?loc.place:'ON FOOT');
@@ -463,13 +701,18 @@ const GroundNav=(()=>{
    txt(actions.foot,m.control?.locked?'在电脑配对页允许触控后可用。':permitted.length?'点按一次，执行一个动作 / TAP ONCE':'座位或角色状态不支持此动作');
   };
   q('.gesture-show').onclick=()=>{actions.panel.hidden=false};
-  q('.walk-quest').onclick=()=>{
-   contract.panel.hidden=false;contract.body.replaceChildren();
+  q('.walk-quest').onclick=showContract;
+  function showContract(){
+   contract.panel.hidden=false;
    const c=fresh?.contract||{},pos=fresh?.location?.map;
-   const section=(label,v)=>{if(v)contract.body.append(el('small','',label),el('p','',v))};
+   const extra=window.SLContractCard?.update(contract,fresh),body=extra||contract.body;
+   body.replaceChildren();
+   const section=(label,v)=>{if(v)body.append(el('small','',label),el('p','',v))};
    section('所在地点 / REPORTED LOCATION',[pos?.zh,pos?.place].filter(Boolean).join(' / '));
-   section('跟踪任务 / CONTRACT',c.title);section('委托方 / ISSUER',c.giver);section('当前目标 / OBJECTIVE',c.objective);
-   if(c.total>0&&Number.isFinite(c.completed))section('已完成 / PROGRESS',c.completed+' / '+c.total);
+   if(!extra){
+    section('跟踪任务 / CONTRACT',c.title);section('委托方 / ISSUER',c.giver);section('当前目标 / OBJECTIVE',c.objective);
+    if(c.total>0&&Number.isFinite(c.completed))section('已完成 / PROGRESS',c.completed+' / '+c.total);
+   }
    if(net?.station){
     section(window.StarDisplay?.en?'WAYFINDING':'站内导视 / SIGNS',window.StarDisplay?.en?'Service connections only. Use in-station directions.':'按标识找服务区，左右和距离以站内实景为准。');
     const refs=['stuex',({ps:'ps',gt:'gates',wk:'wkl',gh:'grim'})[net.station.tag]||'rrs'];
@@ -478,7 +721,7 @@ const GroundNav=(()=>{
      const a=el('a','st-cite',src[window.StarDisplay?.en?2:0]+' ↗');
      a.href=src[1];a.target='_blank';a.rel='noopener noreferrer';
      if(window.monitor?.openMapSource)a.onclick=e=>{e.preventDefault();window.monitor.openMapSource(key)};
-     contract.body.append(a)
+     body.append(a)
     }
    }
    if(net&&origin!=null){
@@ -521,19 +764,22 @@ const GroundNav=(()=>{
     const live=now?h.slice().reverse().map(z=>locate(now,z)).find(x=>x!=null):undefined;
     const switched=place!==source;
     if(switched&&place){manualCity=false;nodeBefore=null;source=place}
-    if(!manualCity&&(!lastPlace||now!==net&&now||!now&&switched&&place))set(now||null,live??null,live!=null?'定位':'');
-    if(!manualCity&&now&&now===net&&live!=null&&live!==nodeBefore){next(live,'定位');nodeBefore=live}
+    // Resolve origin, destination and contract first. Do not build and
+    // measure the same SVG three times on the first on-foot telemetry frame.
+    if(!manualCity&&(!lastPlace||now!==net&&now||!now&&switched&&place))set(now||null,live??null,live!=null?'定位':'',false);
+    if(!manualCity&&now&&now===net&&live!=null&&live!==nodeBefore){next(live,'定位',false,false);nodeBefore=live}
     if(!forceGoal&&net&&c.objective){
      const goal=locate(net,c.objective);if(goal!=null&&goal!==origin)target=goal;
     }
     lastPlace=signature;draw();
-    if(!contract.panel.hidden)q('.walk-quest').click();
+    if(!contract.panel.hidden)showContract();
     if(!find.panel.hidden)choices();
    }
+   if(!contract.panel.hidden)window.SLContractCard?.update(contract,m);
    const quest=q('.walk-quest');
    const progress=c.total>0&&Number.isFinite(c.completed)?'  '+c.completed+'/'+c.total:'';
    txt(quest.querySelector('small'),c.title?'任务 / CONTRACT'+progress:'所在地点 / REPORTED');
-   txt(quest.querySelector('b'),c.title||[loc.zh,loc.place].filter(Boolean).join(' / ')||'位置待更新');
+   txt(quest.querySelector('b'),c.title||Utility.placeName(loc.system,loc.place,loc.zh)||(window.StarDisplay?.en?'Location pending':'位置待更新'));
    txt(quest.querySelector('span'),c.objective||'点此查看路线 / ROUTE DETAILS  ↗');
    const sky=(loc.time?(loc.timeBasis==='reference'?'参考时间 ':'当地时间 ')+loc.time+'  '+(FlightPages.phases[loc.phase]||''):'');
    if(sky!==lastHint){lastHint=sky;q('.walk-sky').replaceChildren(...sky.split(/(:)/).map(a=>a===':'?el('span','time-sep',a):a))}
@@ -550,7 +796,43 @@ const GroundNav=(()=>{
    theme();wallet.update(m,false);listActions(m);
    return true;
   }
-  return {update,get instrumentShip(){
+  function voice(id,value){
+   if(host.hidden||!fresh)return 'unavailable';
+   if(busy||!find.panel.hidden||!actions.panel.hidden)return 'blocked';
+   if(!contract.panel.hidden){
+    if(id!=='view.back')return id==='contract.open'?'unchanged':'blocked';
+    contract.close();return 'opened'
+   }
+   if(id==='contract.open'){
+    if(!fresh.contract?.title&&!fresh.contract?.objective)return 'unavailable';
+    showContract();return 'opened'
+   }
+   if(id==='engineering.open'||id==='view.back'&&!q('.sl-walk-monitor').hidden)return monitor.voice(id);
+   if(id==='walk.place'){
+    if(typeof value!=='string'||!Object.hasOwn(nets,value))return 'unavailable';
+    if(nets[value]===net)return 'unchanged';
+    if(aboard||forceGoal||stack.length||how==='手选'||host.hasAttribute('data-map-full'))return 'blocked';
+    manualCity=true;set(nets[value]);return 'opened'
+   }
+   if(!net)return 'unavailable';
+   if(id==='walk.open')return 'unchanged';
+   if(id==='view.back'){
+    if(focus==null)return 'unchanged';
+    focus=null;draw();return 'opened'
+   }
+   // L00 is surface. Here, unlike the lower-to-upper ship diagrams,
+   // descending the central lift increases its labelled level number.
+   if(!id.startsWith('deck.')||net.id!=='levski'||!net.levels?.length)return 'unavailable';
+   let target;
+   if(id==='deck.name')target=levskiDecks.findIndex(names=>names.some(s=>s.toLowerCase()===value));
+   else if(id==='deck.level')target=value;
+   else if(focus==null)return 'unavailable';
+   else target=focus+(['deck.next','deck.down'].includes(id)?1:-1);
+   if(target<0||target>=net.levels.length)return 'unavailable';
+   if(focus===target)return 'unchanged';
+   focus=target;draw();return 'opened'
+  }
+  return {update,voice,get visible(){return !host.hidden},get instrumentShip(){
    if(host.hidden||outside||!recentShip)return null;
    return decks()?.fromSeat||!q('.sl-walk-monitor').hidden?recentShip:null
   }};

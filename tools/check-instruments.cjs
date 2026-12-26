@@ -84,7 +84,7 @@ module.exports=async function check({page,phone,host,flight,set,wait,tap,visible
   if(name==='Orison'){
    await wait(640)
    assert.deepEqual(await page.evaluate(()=>{
-    const p=document.querySelector('.sl-port-scene'),c=document.querySelector('.sl-space-camera')
+    const p=document.querySelector('.sl-port-scene:not([data-mini])'),c=document.querySelector('.sl-space-camera')
     const state=[p.inert,getComputedStyle(p).opacity,c.inert,getComputedStyle(c).visibility]
     window.releasePortImage()
     delete window.releasePortImage
@@ -92,7 +92,7 @@ module.exports=async function check({page,phone,host,flight,set,wait,tap,visible
    }),[true,'0',false,'visible'])
   }
   await wait(510)
-  const panel=visible('.sl-port-scene:not([inert])')
+  const panel=visible('.sl-port-scene:not([inert]):not([data-mini])')
   await panel.waitFor()
   assert.match(await panel.innerText(),/地标示意/)
   assert.ok(await page.locator('.sl-space-camera').evaluate(c=>c.inert))

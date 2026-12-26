@@ -13,7 +13,9 @@ const ChartPoints=[
   "name": "Delamar",
   "x": -9.641672903,
   "y": -11.490734474,
-  "zh": "列夫斯基"
+  "zh": "德拉玛",
+  "type": "Asteroid",
+  "approx": true
  },
  {
   "system": "nyx",

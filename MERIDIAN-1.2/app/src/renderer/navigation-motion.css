@@ -24,3 +24,186 @@ html, body, .cockpit, .atlas, .brand-surface, button, [role=button] {-webkit-tap
 .atlas .nav-large:has(.sl-port-scene:not([inert])) .sl-space-camera{pointer-events:none}
 .sl-port-scene[inert]{pointer-events:none}
 @container (max-width:420px) or (max-height:160px){.sl-port-scene .sl-port-name{max-width:54%}.sl-port-scene .sl-port-en{top:51%;max-width:47%}.sl-port-scene .sl-port-code{letter-spacing:.025em}.sl-port-scene .sl-port-return{padding:.35em .5em}}
+
+/* A landmark is an inset of the same scene, with one tap target on its parent. */
+.orbits .sl-port-scene[data-mini]{pointer-events:none;touch-action:auto;container:portmini / size;display:flex;flex-direction:column;justify-content:center;row-gap:5%;mask-image:linear-gradient(to right,transparent,#000 2.4%,#000 97%,transparent)}
+.orbits .sl-port-scene[data-mini] :is(.sl-port-code,.sl-port-name,.sl-port-en){position:relative;inset:auto;left:4%;max-width:42%;margin:0;color:#ecf8ff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.18;white-space:normal;overflow-wrap:anywhere;text-shadow:0 1px 4px #030e16;letter-spacing:.018em}
+.orbits .sl-port-scene[data-mini] .sl-port-code{letter-spacing:.15em;color:var(--accent);font-size:clamp(8px,min(2.45cqw,9cqh),18px);-webkit-line-clamp:1}
+.orbits .sl-port-scene[data-mini] .sl-port-name{font-size:clamp(10px,min(4cqw,15cqh),33px);font-weight:650;text-wrap:balance}
+.orbits .sl-port-scene[data-mini] .sl-port-en{font-size:clamp(8px,min(2.7cqw,9.5cqh),19px);color:#c6dbe7}
+.orbits .sl-port-scene[data-mini][data-print=amber] :is(.sl-port-name,.sl-port-en){color:var(--accent)}
+@container portmini (height < 89px) or (width < 255px){.orbits .sl-port-scene[data-mini] .sl-port-en{display:none}}
+@container portmini (height < 55px) or (width < 180px){.orbits .sl-port-scene[data-mini] .sl-port-code{display:none}}
+
+.orbits .sl-space-camera[data-mini]{outline:0;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
+.orbits>.sl-nav-snapshot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.cockpit #phone-quantum .sl-qt-track:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative;min-width:0;flex:1 1 0;height:100%;overflow:hidden;margin-inline:.24em;cursor:pointer;align-self:center}
+.sl-qt-track .orbits{width:100%;height:100%;min-width:0;min-height:0}
+.sl-qt-track .orbits canvas{outline:none}
+/* The quantum course belongs to the instrument glass, including Drake's CRT.
+   Keep the manufacturer scan lines on top but remove the nested graph paper. */
+.cockpit[data-unit=phone].qt #phone-orbits,.sl-qt-track .orbits{margin:0;border:0;background:none;box-shadow:none}
+
+/* Station directory and optional public cargo reports. Keep touch targets inside the rail. */
+.atlas .stock-sheet{min-width:0;overflow-wrap:anywhere;container-type:inline-size}
+.atlas .stock-sheet .stock-pick{grid-template-columns:1fr minmax(0,1fr);margin-top:.18em}
+.atlas .stock-sheet .stock-pick :is(select,input){padding:.45em .3em;min-height:2.6em}
+.atlas .stock-sheet>.atlas-fine{margin:.28em 0}
+.atlas .stock-sheet .atlas-quote{display:grid;gap:.2em;padding:.45em .12em}
+.atlas .stock-sheet .atlas-quote small{grid-column:1/-1}
+@container(max-width:12em){.atlas .stock-sheet .stock-pick{grid-template-columns:1fr}}
+.atlas .stock-description{margin:.26em 0 .55em;font-size:.89em;line-height:1.45;color:var(--ink)}
+.atlas .stock-about{margin:.18em 0 .28em;text-align:left}
+.atlas .stock-about summary{cursor:pointer;color:var(--accent);padding:.36em .12em;line-height:1.3;font-size:.84em}
+.atlas .stock-about[open]{border-bottom:1px solid var(--line)}
+.atlas .stock-about button{font-size:.84em;white-space:normal;overflow-wrap:anywhere;width:100%}
+.atlas .stock-refresh{display:flex;align-items:center;justify-content:space-between;gap:.25em .55em;flex-wrap:wrap;margin:.38em 0 .16em}
+.atlas .stock-refresh .atlas-fine{margin:0;line-height:1.35;flex:1 1 7em;padding:0}
+.atlas .stock-refresh .is-old{color:var(--warning,#efc178)}
+.atlas .stock-sheet .stock-refresh .atlas-action{width:auto;flex:0 0 auto;max-width:100%;min-width:0;border:1px solid var(--line);color:var(--accent);margin:0;font-size:.82em;min-height:2.2em;line-height:1.36;white-space:normal;max-width:100%;padding:.35em .55em;align-self:center}
+.atlas .stock-refresh .atlas-action:disabled{opacity:.64}
+.atlas .stock-items .atlas-quote b{min-width:0;overflow-wrap:anywhere}
+
+/* Bilingual station market. Give long inventory labels their own row on narrow displays. */
+.atlas .stock-sheet .stock-about button{line-height:1.36;min-height:2.25em;height:auto;text-align:start}
+.atlas .stock-sheet .stock-description{font-size:.82em}
+.atlas .stock-sheet .stock-pick{grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr)}
+.atlas .stock-sheet .stock-pick :is(select,input){min-width:0;width:100%;font-size:.8em}
+.atlas .stock-sheet .stock-pick input::placeholder{opacity:1;color:var(--soft)}
+.atlas .stock-sheet .stock-about summary,.atlas .stock-sheet>.atlas-fine{white-space:normal;overflow-wrap:anywhere}
+@container(max-width:16em){.atlas .stock-sheet .stock-pick{grid-template-columns:minmax(0,1fr)}}
+
+/* Place and facility names share a single locale switch; station sketches
+   stay clear of both the bilingual caption and top-right map return. */
+.map-detail.atlas .nav-region:has(.sl-region-en){flex-direction:column;row-gap:.04em;min-height:2.74em;padding:.18em .1em .33em}
+.map-detail.atlas .nav-region .sl-region-en{display:block;color:inherit;font:500 .77em/1.05 B,"Microsoft YaHei UI",sans-serif;letter-spacing:.04em}
+.map-detail.atlas .nav-region[data-here=true]::after{bottom:.098em;height:.102em}
+.sl-port-scene:not([data-mini]) .sl-port-code{max-width:65%;font-size:clamp(9px,min(1.93cqw,4.6cqh),18px);letter-spacing:.063em;line-height:1.11}
+.sl-port-scene:not([data-mini]) .sl-port-hint{max-width:75%;font-size:clamp(9px,min(1.62cqw,4.2cqh),17px);letter-spacing:.012em}
+.sl-port-scene:not([data-mini]) .sl-port-return{padding:.5em .64em;max-width:29%;font-size:clamp(10px,min(2.1cqw,5.1cqh),19px)}
+.orbits .sl-port-scene[data-mini] .sl-port-code{letter-spacing:.025em;max-width:49%;font-size:clamp(8px,min(2.61cqw,9.4cqh),17px)}
+@container portmini (height >= 59px) and (width >= 166px){
+ .orbits .sl-port-scene[data-mini] .sl-port-en{display:-webkit-box;max-width:44%;font-size:clamp(8px,min(2.73cqw,9.8cqh),19px)}
+}
+@container portmini (width < 262px) or (height < 85px){
+ .orbits .sl-port-scene[data-mini]{row-gap:2%}
+ .orbits .sl-port-scene[data-mini] .sl-port-code{max-width:56%;letter-spacing:0;font-size:clamp(7px,min(3cqw,10cqh),9px)}
+ .orbits .sl-port-scene[data-mini] .sl-port-name{font-size:clamp(9px,min(4cqw,13cqh),12px);max-width:47%}
+}
+
+.sl-space-status{max-width:70%;font-size:clamp(10px,min(1.93cqw,4.55cqh),18px);letter-spacing:.022em}
+
+/* Near-square inner screens share one live map. The same named grid cells
+   survive rotation and keep manufacturer transitions and all target IDs. */
+.cockpit[data-spread] .flight-head .brand-mark{max-width:3.28em;justify-self:start}
+.cockpit[data-spread] .flight-head .brand-mark img{max-width:100%}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .instrument{
+ --fold-map:60fr;--fold-systems:40fr;
+ grid-template-rows:11.5% 28.5% 33.6% 8.2% 14.2% 4%;
+ grid-template-columns:minmax(0,var(--fold-map)) minmax(0,var(--fold-systems));column-gap:2.8cqw;
+ grid-template-areas:"identity identity" "flight flight" "nav health" "service service" "commands commands" "foot foot"
+}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .flight-head{grid-area:identity}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .main-instruments{display:contents}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) :is(#phone-flight,#phone-quantum,.battle-data,.cargo-data){grid-area:flight;min-width:0}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .side-instrument{grid-area:nav;padding:.36em 0;min-height:0;border-top:1px solid var(--line)}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .side-instrument::before{display:none}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .ship-condition{
+ grid-area:health;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+ align-items:center;gap:0;padding:.46em 0 .46em 1.55cqw;position:relative;border:0;border-block-start:1px solid var(--line)
+}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .ship-condition::before{content:'';position:absolute;inset:.65em auto .65em -.25em;width:1px;background:linear-gradient(var(--accent) 8%,var(--line) 8% 92%,var(--accent) 92%);pointer-events:none}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .ship-condition .meter{font-size:min(1.76cqw,1.95cqh);padding:.15em 0}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .ship-condition .meter b{font-size:1.72em;line-height:1.06}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .ship-condition .meter i{height:.52em;margin-top:.36em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-faces{font-size:min(1.47cqw,1.68cqh);display:flex;gap:.2em;justify-content:space-around;align-items:center;border:0;border-top:1px solid var(--line);padding:.66em 0 0}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-faces b{font-size:1.31em;margin-top:.24em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-service{grid-area:service;border-block-start:1px solid var(--line)}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip{grid-area:commands}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .system-line{grid-area:foot}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .switch-nav{font-size:min(1.8cqw,1.96cqh);gap:.45em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .switch-nav button{min-height:2.32em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) .map-area{font-size:min(1.55cqw,1.8cqh);min-width:0}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-quantum{padding:.45em 0;row-gap:.24em}
+.cockpit[data-spread] #phone-quantum .qt-top{gap:.64em;align-items:center}
+.cockpit[data-spread] #phone-quantum .qt-route{min-width:0;flex:1;display:flex;align-items:baseline;gap:.6em;font-size:.86em}
+.cockpit[data-spread] #phone-quantum .qt-route strong{font-size:1.41em}
+.cockpit[data-spread] #phone-quantum .meter{flex:0 0 36%;font-size:.82em}
+.cockpit[data-spread] #phone-quantum .qt-controls{height:min(2.08em,4.1cqh);margin-top:0}
+.cockpit[data-spread] #phone-quantum #phone-qsecondary{font-size:.97em}
+.cockpit[data-spread] #phone-quantum #phone-qswitch{min-width:8.1em;font-size:.85em}
+.cockpit[data-spread] #phone-quantum #phone-progress{margin:0;height:1.25em}
+.cockpit[data-spread] #phone-quantum #phone-progress i{height:.21em}
+.cockpit[data-spread] #phone-quantum #phone-progress small{font-size:.98em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip .flight-status:not(:has(.counter:not([hidden]))){
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);
+ align-items:stretch;box-sizing:border-box;gap:.44em;height:100%;padding:.38em 0
+}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip .flight-status:not(:has(.counter:not([hidden])))>[data-key]{
+ height:100%;min-height:0;font-size:min(1.84cqw,2cqh);padding-inline:.58em;line-height:1.16;gap:.36em
+}
+:where(html:not([lang=en])) .cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip .flight-status>[data-key] small{display:none}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip .flight-status>[data-key=door][role=group]{
+ grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:1.36em minmax(0,1fr) minmax(0,1fr);
+ padding:.09em .21em .18em;gap:.12em;align-items:center
+}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip .flight-status>[data-key=door] [data-door-action]{grid-column:1/-1;min-height:0;font-size:.97em}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip [data-door-action=dooropen]{grid-row:2}
+.cockpit[data-spread]:is([data-page=home],[data-page=combat],[data-page=cargo]) #phone-strip [data-door-action=doorclose]{grid-row:3}
+.cockpit[data-spread][data-maker=drak][data-page=home] #phone-flight .kinematics .readout :is(b,#phone-altitude,#phone-speed.long){font-size:min(var(--readout-max),5.55cqh);letter-spacing:-.045em}
+.cockpit[data-spread][data-maker=drak][data-page=home] #phone-bearing{font-size:min(4.3cqw,3.2cqh)}
+.cockpit[data-unit=phone].qt[data-page=home] .main-instruments:has(>.side-instrument[hidden]){grid-template-rows:minmax(0,1fr)}
+/* The centre stays NAV on the left and integrity on the right. Every
+   maker uses the same telemetry, proportions and touch order stay stable. */
+.cockpit[data-spread] .instrument{--fold-pane:color-mix(in srgb,var(--accent) 6%,transparent)}
+.cockpit[data-spread] #phone-strip .flight-status>[data-key=door][role=group]>.gate-action{align-self:stretch;height:100%;margin:0}
+.cockpit[data-spread][data-page=combat] .battle-data{max-height:none;height:100%;overflow:hidden}
+.cockpit[data-spread][data-page=combat] .battle-data .battle-low{align-self:center}
+.cockpit[data-spread][data-maker=drak] .ship-condition .meter>div{border-left:.2em solid var(--accent);padding-inline-start:.54em}
+.cockpit[data-spread][data-maker=drak] .ship-condition .meter.low>div{border-color:currentColor}
+.cockpit[data-spread][data-maker=drak] .ship-condition{background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--fold-pane) calc(10% - 1px) 10%)}
+.cockpit[data-spread][data-maker=rsi] .instrument{--fold-map:61fr;--fold-systems:39fr}
+.cockpit[data-spread][data-maker=rsi] .ship-condition>.meter{background:linear-gradient(110deg,var(--fold-pane),transparent);padding:.53em .74em;clip-path:polygon(.65em 0,100% 0,100% calc(100% - .65em),calc(100% - .65em) 100%,0 100%,0 .65em);border-left:.25em solid var(--accent)}
+.cockpit[data-spread][data-maker=rsi] .ship-condition>.meter i{transform:skewX(-22deg)}
+.cockpit[data-spread][data-maker=orig] .instrument{--fold-map:57fr;--fold-systems:43fr}
+.cockpit[data-spread][data-maker=orig] .ship-condition .meter{background:linear-gradient(115deg,var(--fold-pane),transparent);border-radius:1.7em;padding:.62em 1em}
+.cockpit[data-spread][data-maker=orig] .ship-condition .meter i{height:.25em}
+.cockpit[data-spread][data-maker=orig] #phone-strip .flight-status>[data-key]{border-radius:1.25em;text-align:center;justify-items:center}
+.cockpit[data-spread][data-maker=orig] #phone-strip [data-key=door]>.gate-action{border-radius:1.2em}
+.cockpit[data-spread][data-maker=aegs] .ship-condition .meter>div{flex-direction:row-reverse}
+.cockpit[data-spread][data-maker=aegs] .ship-condition .meter i{mask-image:repeating-linear-gradient(90deg,#000 0 calc(25% - 3px),transparent calc(25% - 3px) 25%)}
+.cockpit[data-spread][data-maker=anvl] .ship-condition .meter{border-inline:.15em solid var(--line);padding:.12em .72em}
+.cockpit[data-spread][data-maker=anvl] .ship-condition .meter i{height:.69em;mask-image:repeating-linear-gradient(90deg,#000 0 calc(6.25% - 3px),transparent calc(6.25% - 3px) 6.25%)}
+.cockpit[data-spread][data-maker=misc] .ship-condition .meter{border-radius:.48em;background:var(--fold-pane);padding:.46em .64em}
+.cockpit[data-spread][data-maker=misc] .ship-condition .meter i{height:.66em}
+.cockpit[data-spread][data-maker=crus] .ship-condition .meter{padding:.32em .68em .5em;border-inline-end:.22em solid var(--accent);background:linear-gradient(110deg,transparent,var(--fold-pane))}
+.cockpit[data-spread][data-maker=crus] #phone-strip .flight-status>[data-key]{border-radius:.06em .9em .06em .9em}
+.cockpit[data-spread][data-maker=argo] .ship-condition .meter>div,
+.cockpit[data-spread][data-maker=grin] .ship-condition .meter>div{padding:.26em .38em;background:var(--fold-pane);border-left:.27em solid var(--accent)}
+.cockpit[data-spread][data-maker=argo] .ship-condition .meter i{mask-image:repeating-linear-gradient(112deg,#000 0 8px,transparent 8px 11px)}
+.cockpit[data-spread][data-maker=grin] .ship-condition .meter i{height:.72em;mask-image:repeating-linear-gradient(90deg,#000 0 calc(12.5% - 2px),transparent calc(12.5% - 2px) 12.5%)}
+.cockpit[data-spread][data-maker=cnou] .ship-condition .meter{border-left:.22em solid var(--accent);padding-inline:.67em}
+.cockpit[data-spread][data-maker=krig] .ship-condition .meter{padding:.6em .81em;border-inline:1px solid var(--line);border-radius:1.55em}
+.cockpit[data-spread][data-maker=krig] .ship-condition .meter i{mask-image:none;height:.23em}
+.cockpit[data-spread][data-maker=tmbl] .ship-condition .meter{padding:.5em .76em;border:1px solid var(--line);background:var(--fold-pane)}
+.cockpit[data-spread][data-maker=grey] .ship-condition .meter{padding:.3em .65em;background:linear-gradient(100deg,var(--fold-pane) 78%,transparent 78.4%);border-inline-start:.16em solid var(--accent)}
+.cockpit[data-spread][data-maker=mrai] .ship-condition .meter{border-inline-start:.32em solid var(--accent);padding:.38em .73em;transform:skew(-6deg);margin-inline:.22em}
+.cockpit[data-spread][data-maker=gama] .ship-condition .meter{background:linear-gradient(90deg,transparent,var(--fold-pane),transparent);clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);padding:.56em 1.65em}
+.cockpit[data-spread][data-maker=espr] .ship-condition .meter{background:var(--fold-pane);border-radius:2.2em .2em;padding:.42em 1.12em}
+.cockpit[data-spread][data-maker=espr] .ship-condition .meter i{height:.29em}
+.cockpit[data-spread][data-maker=xnaa] .ship-condition .meter{background:linear-gradient(110deg,var(--fold-pane),transparent);padding:.4em 1.1em;border-radius:2em;border-inline-start:.2em solid var(--accent)}
+.cockpit[data-spread][data-maker=banu] .ship-condition .meter{padding:.32em .84em .5em;border-bottom:1px solid var(--line);border-radius:0 0 1.2em 1.2em}
+.cockpit[data-spread][data-maker=banu] .ship-condition .meter i{height:.3em}
+.cockpit[data-spread][data-maker=vncl] .ship-condition .meter i{transform:skewX(-29deg);height:.63em;mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%)}
+/* Wide cover glass keeps the star map in a real third column.
+   The left 30% must fit seven full-width glyphs or “Distance to arrival”
+   without encroaching on the center track. Keep the main value at full size. */
+.cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])){
+ grid-template-columns:minmax(0,30fr) minmax(0,33fr) minmax(0,37fr);grid-template-rows:minmax(0,1fr)
+}
+.cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])) .qt-copy{grid-area:1/1}
+.cockpit[data-unit=phone] #phone-quantum .sl-qt-track:not([hidden]){grid-area:1/2;min-height:0}
+.cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])) .qt-fig{grid-area:1/3}
+.cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])) #phone-qtitle{font-size:min(4.16cqw,32cqh)}
+.cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])) #phone-qenglish{font-size:min(1.44cqw,13.2cqh)}
+:lang(en) .cockpit[data-unit=phone] #phone-quantum .qt-display:has(.sl-qt-track:not([hidden])) #phone-qtitle{font-size:min(3.18cqw,32cqh)}

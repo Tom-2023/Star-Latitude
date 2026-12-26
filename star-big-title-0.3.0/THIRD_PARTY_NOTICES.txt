@@ -115,6 +115,23 @@ packages. Build tools and any materials they supply retain their own terms.
 
 B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.5 第二轮确认片段，按标题动画节奏分段、调平并淡入淡出。B 款在原重音之后接入。A 和 D 的来源沿用上方记录。原始航空录音的修改日期为 2026-12-24，压缩包内的 THIRD_PARTY_NOTICES.txt 包含相应音源的许可说明。
 
+Star Latitude 0.5.0 · 舰内警铃 / Onboard alarms
+
+A–D source collection / 录音汇集页
+https://www.policeinterceptor.com/navysounds.htm
+A  navy-a.wav  newgq1.wav           AN/SIA-114B General Alarm
+B  navy-b.wav  cvn78alarms.wav      USS Gerald R. Ford commissioning alarm test
+C  navy-c.wav  cvn77alarms.wav      USS George H.W. Bush commissioning alarm test
+D  navy-d.wav  LPD27 flight crash.wav  USS Portland DIAS flight crash alarm
+E  navy-e.wav  大羽本地音效库 25876  M50 电子合成警报循环.mp3
+
+以上为剪辑、滤波、调平和循环处理的片段，D、E 另有变速。来源页的公有领域判断和本地条目编号不构成授权。现有记录未逐条确认这五条录音的软件再分发许可。项目代码许可不涵盖第三方录音，再利用前请自行核实相应权利。列出来源不代表官方背书。
+These are edited loops. D and E also have speed adjustments. The collection page and local library record do not establish redistribution rights for these five recordings. Code licensing does not grant rights to the recordings. Verify those rights before further use. No official endorsement is implied.
+
+evac-general.wav · separate edited evacuation cue / 独立通用撤离警报
+guitarguy1985, t128.wav · https://freesound.org/people/guitarguy1985/sounds/51909/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+
 GPL v2 for the edited FlightGear audio files
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991

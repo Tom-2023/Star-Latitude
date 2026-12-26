@@ -6,11 +6,21 @@ function account(){
  const {app,safeStorage}=require('electron');
  return require('./telemetry/ledger.cjs').create(require('node:path').join(app.getPath('appData'),'Star Latitude Instruments'),safeStorage)
 }
+function referenceData(){
+ const path=require('node:path'),fs=require('node:fs')
+ const dir=path.join(require('electron').app.getPath('appData'),'Star Latitude Instruments')
+ fs.mkdirSync(dir,{recursive:true})
+ const arms=require('./arms-sync.cjs').singleton
+ const mining=require('./mining-reference.cjs')
+ arms.init(dir);mining.init(dir)
+ return {arms,mining,prices:require('./station-quotes.cjs').singleton}
+}
 function start(host=null){
 const launchArgs=host?.args||process.argv;
 const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
 const {HardwareSampler}=require('./hardware.cjs');
+const panelChrome=require('./renderer/panel-chrome.js');
 
 const {physical,pick,layout}=require('./displays.cjs');
 const name='Star Latitude Panels',root=path.resolve(__dirname,'..'),ui=path.join(__dirname,'renderer');
@@ -32,13 +42,32 @@ const readDisplay=()=>{
  const greeting=normalizeWelcome(settings.greeting);
  if(greeting.mode==='off'){greeting.nickname='';greeting.lines=[]}
  if(greeting.mode==='seat')greeting.lines=[];
- return {instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto','planet'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ // A receiver needs timing only. Never send a local path or a custom sound.
+ const audioEnabled=settings.audioEnabled!==false;
+ const tourVolume=Number.isInteger(settings.alertVolume)?Math.max(0,Math.min(100,settings.alertVolume)):55;
+ const speechTime=key=>{
+  if(!audioEnabled||!tourVolume||!['computer','phone'].includes(settings.alerts?.[key]))return 0;
+  try{
+   const file=path.join(path.dirname(consoleFile),'AlertClips',key+'.json');
+   const info=fs.lstatSync(file);
+   if(!info.isFile()||info.size>427180)return true;
+   const clip=JSON.parse(fs.readFileSync(file,'utf8'));
+   if(clip.level===0||clip.on===false)return 0;
+   if(typeof clip.pcm==='string'&&clip.pcm){
+    const ms=Buffer.byteLength(clip.pcm,'base64')/32;
+    if(ms>=40&&ms<=10000)return Math.ceil(ms)+(key==='cabinPA'?2200:0)
+   }
+  }catch{}
+  return true
+ };
+ return {audioEnabled,briefingVoice:settings.briefingVoice!==false,tourSignals:!!host,tourVoice:settings.tourVoice!==false&&tourVolume>0,tourVolume,tourCaptions:settings.tourCaptions!==false,tourGreetingCaptain:speechTime('welcomeCaptain'),tourGreetingPilot:speechTime('welcomePilot'),tourCabin:speechTime('cabinPA'),originBoot:settings.originBoot==='carry'?'carry':'classic',idleNews:settings.idleNews!==false,pilotTour:settings.pilotTour!==false,phoneBriefings:settings.phoneBriefings===true,nyxBriefing:settings.nyxBriefing!==false,missionBriefings:settings.missionBriefings!==false,captainTour:settings.captainTour===true,qvTrigger:['off','arrival'].includes(settings.qvTrigger)?settings.qvTrigger:'contract',instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto','planet'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:audioEnabled&&Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
 fs.mkdirSync(profile,{recursive:true});
 if(!host)app.setPath('userData',profile);
 const miningReference=require('./mining-reference.cjs');miningReference.init(profile);
+const armsRef=require('./arms-sync.cjs').singleton;armsRef.init(profile);
 const mineJournal=require('./mining-log.cjs').miningLog(profile);
 function mineLog(row){
  if(demo||!needed()||!latest)return {error:'offline'};
@@ -93,12 +122,37 @@ function revealPair(w){
 let preferred='auto',steady=false,desktop=true,mobile=false;
 let adapter='',pairWindow,minimized=false,flipped=false;
 let tour=arg(launchArgs,'tour');
-const mode=()=>({demo,highlights,tour,steady,kind:linkKind,displayPrefs});
+const news=require('./official-news.cjs').create({dir:profile,send:items=>{
+ if(closing)return;
+ send('control',{news:items});
+ publishBoth('official-news',items)
+}});
+let deck
+const viewRelay=require('./voice-view-relay.cjs').create()
+function viewAction(id,value,source){
+ if(!source||demo||closing||!deckActive||linkKind!=='connected'||source!==deck.voiceSeat()||evacuation())return 'blocked'
+ const peers=[]
+ if(localVisible()&&loaded)peers.push({key:win.webContents,send:packet=>send('voice-view',packet)})
+ eachPhone(h=>{if(!h.idle&&h.peer)peers.push({key:h.peer,send:packet=>h.send('voice-view',packet)})})
+ return viewRelay.deliver(peers,id,value)
+}
+const voiceSnapshot=()=>!demo&&!closing&&host?.voice?.()?.visible?.()||null;
+function voiceState(){
+ const value=voiceSnapshot();
+ send('voice-input-status',value);publishBoth('voice-input-status',value)
+}
+const evacuation=()=>!demo&&!closing&&host?.evacuation?.()||0
+function evacuationState(){
+ const id=evacuation()
+ send('evacuation',id);eachPhone(h=>h.send('evacuation',h.permitted()?id:0))
+}
+const mode=()=>({evacuation:evacuation(),demo,highlights,tour,steady,kind:linkKind,displayPrefs,news:news.snapshot(),voice:voiceSnapshot()});
 function persist(){try{fs.writeFileSync(cfgFile,JSON.stringify({target:preferred,steady,desktop,mobile,adapter,flipped,protect}))}catch{log('Display settings could not be saved')}}
 
 try{const cfg=JSON.parse(fs.readFileSync(cfgFile,'utf8')),v=cfg.target;steady=cfg.steady===true;
 protect=cfg.protect!==false;flipped=cfg.flipped===true;desktop=cfg.desktop!==false;mobile=cfg.mobile===true;adapter=typeof cfg.adapter==='string'?cfg.adapter:'';if(typeof v==='string')preferred=v}catch{}
 function selectOutputs(argv){
+ if(host&&arg(argv,'deck-only')){desktop=false;mobile=false;return}
  if(arg(argv,'add-right')){preferred='right';desktop=true;mobile=false;return}
  if(arg(argv,'add-phone')){mobile=true;desktop=false;return}
  if(arg(argv,'right'))preferred='right';
@@ -126,6 +180,7 @@ function send(topic,value){
 function publish(kind,label){
  if(!demo&&linkKind!==kind)diagnostics.link(kind,label);
  linkKind=kind;
+ replaySignal();
  if(kind!=='connected')latest=null;
  send('telemetry-status',{kind,paired:connected()});publishBoth('status',{kind});
  if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
@@ -138,14 +193,53 @@ function secret(){
  return ''
 }
 function localVisible(){return desktop&&!hidden&&!minimized&&alive(win)}
-function needed(){return !closing&&(localVisible()||connected())}
+let deckActive=false;
+function needed(){return !closing&&(localVisible()||connected()||deckActive&&!demo)}
+function useDeck(active){
+ if(!host||closing||deckActive===(active===true))return
+ deckActive=active===true
+ sync()
+}
+let stopMineWatch=null;
+function startMineWatch(){
+ if(host?.syncReferences||stopMineWatch||closing)return;
+ stopMineWatch=miningReference.duringSession(ok=>log('mining refresh '+(ok?'ok':'kept cached table')));
+ app.once('before-quit',stopMineWatch);
+}
 function monitorHardware(){
  if(!hardware)return;
+ if(arg(launchArgs,'deck-only')&&(localVisible()||connected()))startMineWatch();
  const useClock=(localVisible()&&scene==='clock')||slots.some(s=>s.host?.active&&s.host.idle);
+ news.set(!closing&&displayPrefs.idleNews,!demo&&useClock,displayPrefs.language);
  if(!closing&&useClock)hardware.start();
  else {hardware.stop();lastSample=null}
 }
+// The desktop slot may be the local panel or a second laptop. Prefer the local panel if both exist.
+function replayMask(){
+ let mask=loaded&&localVisible()?2:0
+ for(const s of slots)if(s.host?.active)mask|=s.unit()==='desktop'?2:1
+ return mask
+}
+function replaySignal(){
+ if(!host?.replay?.started())return
+ host.replay.signal?.(demo||closing?0:replayMask(),{kind:demo||closing?'idle':linkKind,paired:connected()})
+}
+function replayWatch(){
+ if(!host?.replay||closing)return
+ replaySignal()
+ const visible=localVisible()
+ if(alive(win)&&loaded)win.webContents.send('replay-watch',!demo&&visible&&host.replay.wants('desktop'))
+ for(const s of slots)if(s.host?.active){
+  const id=s.unit()
+  s.host.send('replay-watch',!demo&&!(id==='desktop'&&visible)&&host.replay.wants(id))
+ }
+}
+function replayFrame(model){
+ if(!host?.replay?.started()||demo||closing)return
+ host.replay.frame(model,replayMask())
+}
 function sync(){
+ replayWatch()
  if(closing)return;
  if(!needed()||demo){
   if(link){link.stop();link=null}
@@ -201,6 +295,7 @@ const touch=require('./touch-consent.cjs').consent(profile,Date.now,index);
 let pairSequence=index*100000000,touchIssue=false;
 const phoneEnabled=()=>!!bridge?.active&&!demo&&touch.enabled(bridge.session);
 function emitTouch(){
+ if(bridge?.active&&evacuation())bridge.send('evacuation',phoneEnabled()?evacuation():0);
  if(latest&&!demo&&Date.now()-latest.timestamp<500)bridge?.frame(latest);
  updateTray();pushPair();
 }
@@ -236,7 +331,7 @@ function mobileEvent(reason){
  if(reason==='idle')waitForResume();
  if(reason==='leave'&&!bridge.ticket())bridge.stop();
  if(reason==='paired'||reason==='resumed'){
-  clearTimeout(standbyTimer);
+  clearTimeout(standbyTimer);replayWatch();
   // A brief background pause or a change of display mode must not turn a
   // known device into a replacement invitation.
   if(reason==='paired'||!bridge.ticket()?.replacement){
@@ -268,7 +363,9 @@ async function bindPhone(value,force=false){
  choices=networks();
  const current=choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
- if(!bridge)bridge=new MobileHost({mineLog,walletHistory,pinView:key=>host?.pinView?.(unit(),key),siteCatalog:host?.siteCatalog,change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
+ if(!bridge)bridge=new MobileHost({phoneMic,voiceViewReceipt:viewRelay.receipt,mineLog,walletHistory,silenceAlarm:id=>!closing&&!demo&&host?.muteEvacuation?.(id),voiceWake:valid=>host?.voice?.()?.wake('phone',valid)===true,replayState:packet=>{
+   if(!demo&&!closing&&(unit()!=='desktop'||!localVisible()))host?.replay?.event(unit(),packet)
+  },pinView:key=>host?.pinView?.(unit(),key),siteCatalog:host?.siteCatalog,armsCatalog:armsRef.read,stationQuotes:(site,update)=>require('./station-quotes.cjs').singleton.site(site,update),change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,'phone'),permitted:phoneEnabled});
  if(!current){bridge.stop();lanError=tr('没有可用的局域网地址，请连接 Wi-Fi 或有线网络。','Connect to Wi-Fi or Ethernet.');sync();pushPair();return}
  if(!bridge.listening||bridge.net.address!==current.address||bridge.net.netmask!==current.netmask){
   const promise=bridge.open(current,index===0?42880:42883);sync();
@@ -321,6 +418,9 @@ async function bindPhone(value,force=false){
    open:()=>bindPhone(bridge?.net?.address),reloadPhone,forgetTouch,grant:changeTouch};
 }
 const slots=[makeSlot(0),makeSlot(1)];
+const phoneMic=require('./phone-mic.cjs').createPhoneMic({
+ read:()=>!closing&&mobile&&!demo?slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host:null
+});
 function currentSlot(){return slots[selected]}
 function connected(){return slots.some(s=>s.host?.active)}
 function eachPhone(cb){for(const s of slots)if(s.host?.active)cb(s.host)}
@@ -347,15 +447,15 @@ function pair(){
  }
  const area=screen.getPrimaryDisplay().workArea;
  const w=new BrowserWindow({width:Math.min(area.width-18,856),height:Math.min(area.height-45,526),useContentSize:true,
-  show:false,title:name+tr('  /  移动设备','  /  Mobile devices'),resizable:false,maximizable:false,autoHideMenuBar:true,backgroundColor:'#091b28',titleBarStyle:'hidden',titleBarOverlay:{color:'#091b28',symbolColor:'#b7dedf',height:34},
+  show:false,title:name+tr('  /  移动设备','  /  Mobile devices'),resizable:false,maximizable:false,autoHideMenuBar:true,...panelChrome.native(displayPrefs),
   icon:path.join(root,'assets','icon.ico'),webPreferences:{...webPreferences('pair-preload.cjs'),backgroundThrottling:true}});
- pairWindow=w;secureWindow(w);
+ pairWindow=w;secureWindow(w);panelChrome.watch(w,()=>displayPrefs);
  w.on('closed',()=>{
   if(pairWindow!==w)return;
   pairWindow=null;closeAllInvites();
   sync()
  });
- w.loadFile(path.join(ui,'pair.html'),{query:{lang:displayPrefs.language}}).then(()=>{
+ w.loadFile(path.join(ui,'pair.html'),{query:panelChrome.query(displayPrefs)}).then(()=>{
   if(w!==pairWindow||!alive(w))return;
   pushPair();revealPair(w);currentSlot().open()
  }).catch(()=>{if(w===pairWindow){w.destroy();dialog.showErrorBox(name,tr('无法打开配对页，请完整解压运行包。','Unpack the entire folder before pairing.'))}})
@@ -375,7 +475,15 @@ function restartLink(){
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:host?'':secret(),attach:host?.attach,
    cashBook:host?.cashBook,makeStore:host?null:()=>require('./telemetry/ledger.cjs').historyStore(profile,safeStorage),
    onCapabilities:diagnostics.capabilities,
-   onFrame:(model,debug)=>{latest=model;diagnostics.frame(model,debug);send('telemetry',model);eachPhone(b=>b.frame(model))},
+   onFrame:(model,debug)=>{
+     if(model.contract&&host?.contractReference){
+      try{
+       const reference=host.contractReference(model.contract);
+       if(reference)model.contract={...model.contract,reference};
+      }catch{} // A missing localization must never interrupt telemetry.
+     }
+     latest=model;diagnostics.frame(model,debug);send('telemetry',model);eachPhone(b=>b.frame(model));replayFrame(model)
+   },
    onStatus:s=>publish(s.kind,s.label),
    log:{error:msg=>{if(String(msg).startsWith('Telemetry model mapping'))diagnostics.error();const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
@@ -512,7 +620,7 @@ function place(force=false){
  });
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),{query:{lang:displayPrefs.language,boot:String(displayPrefs.boot),shift:displayPrefs.pixelShift?'on':'off'},hash:demo&&tour?'tour':demo&&highlights?'highlights':''}).then(()=>{
    if(w!==win||!alive(w))return;
-   loaded=true;syncFocus(true);
+   loaded=true;syncFocus(true);replayWatch();voiceState();evacuationState();
    send('telemetry-status',{kind:linkKind});
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
@@ -522,18 +630,18 @@ function place(force=false){
      const clamp=()=>{if(w===win&&alive(w)&&target&&!closing&&!w.isMinimized())fitted(w)};
      w.on('resized',clamp);w.on('moved',clamp);
    }else if(!hidden)w.showInactive();
-   send('control',{visible:localVisible(),steady,displayPrefs});sync();
+   send('control',{visible:localVisible(),steady,displayPrefs,news:news.snapshot()});sync();
    log('display '+(normal?'window':physical(target).join('x'))+' / '+(demo?'demo':'monitor'));updateTray()
  }).catch(()=>{if(w===win){dialog.showErrorBox(name,tr('找不到仪表文件。请先完整解压，再运行启动脚本。','Panel files missing. Extract the complete package.'));if(host)switchDisplay('dual');else app.quit()}})
 }
 function configure(){
  if(host){host.configure();return}
  if(alive(settings)){settings.show();settings.focus();return}
- const w=new BrowserWindow({width:546,height:430,useContentSize:true,resizable:false,maximizable:false,show:false,
-  title:name+tr(' / 遥测设置',' / Telemetry'),backgroundColor:'#101214',icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
- settings=w;secureWindow(w);
+ const w=new BrowserWindow({width:546,height:457,useContentSize:true,resizable:false,maximizable:false,show:false,
+  title:name+tr(' / 遥测设置',' / Telemetry'),...panelChrome.native(displayPrefs),icon:path.join(root,'assets','icon.ico'),webPreferences:webPreferences('settings-preload.cjs')});
+ settings=w;secureWindow(w);panelChrome.watch(w,()=>displayPrefs);
  w.on('closed',()=>{if(settings===w)settings=null});
- w.loadFile(path.join(ui,'settings.html'),{query:{lang:displayPrefs.language}}).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
+ w.loadFile(path.join(ui,'settings.html'),{query:panelChrome.query(displayPrefs)}).then(()=>{if(alive(w)){w.show();w.focus()}}).catch(()=>log('settings unavailable'));
 }
 function handleSecond(args){
  const stop=stopTargets(args);if(stop){switchDisplay(stop);return}
@@ -551,14 +659,15 @@ function handleSecond(args){
 if(!host&&(!app.requestSingleInstanceLock()||stopTargets(launchArgs)))app.quit();
 else{
  if(!host)app.on('second-instance',(_e,args)=>{app.whenReady().then(()=>handleSecond(args))});
- app.on('before-quit',()=>{closing=true;clearInterval(focusTimer);clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
+ app.on('before-quit',()=>{closing=true;phoneMic.close(true);news.close();clearInterval(focusTimer);clearTimeout(screenTimer);clearPair();link?.stop();hardware?.stop();tray?.destroy()});
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
   const checkPrefs=()=>{
    const next=readDisplay();if(JSON.stringify(next)===JSON.stringify(displayPrefs))return
-   displayPrefs=next;updateTray()
+   displayPrefs=next;updateTray();monitorHardware()
    for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
+   for(const w of [settings,pairWindow])if(alive(w))panelChrome.paint(w,displayPrefs)
    publishBoth('display-prefs',displayPrefs)
   }
   fs.watchFile(consoleFile,{interval:800,persistent:false},checkPrefs)
@@ -579,7 +688,7 @@ else{
    if(action==='swap'){
     if(!connected()||slots.some(s=>s.host?.approval))return;
     flipped=!flipped;persist();pushPair();updateTray();
-    publishBoth('mode',{demo,highlights,tour});return
+    for(const slot of slots)if(slot.host?.active)slot.host.send('mode',{demo,highlights,tour,swapTo:slot.unit()});return
    }
    if(action==='stop'){
     currentSlot().stop();
@@ -609,14 +718,38 @@ else{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
    return mineLog(row)
   });
+  ipcMain.handle('arms-index',(e,stamp)=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
+   return armsRef.read(stamp)
+  });
   ipcMain.handle('site-index',(e,stamp)=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
    return typeof stamp==='string'&&/^\d{0,16}$/.test(stamp)?host?.siteCatalog?.(stamp)||null:null
+  });
+  ipcMain.handle('station-quotes',(e,site,refresh)=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
+   return require('./station-quotes.cjs').singleton.site(site,refresh===true&&!demo).then(r=>r&&{...r,demo:!!demo})
   });
   ipcMain.handle('mining-data',(e,refresh)=>{
     if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
     return refresh===true?miningReference.update():miningReference.read();
   });
+  ipcMain.on('replay-state',(e,msg)=>{
+   if(demo||closing||!host?.replay?.wants('desktop')||!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return
+   host.replay.event('desktop',msg)
+  })
+  ipcMain.handle('evac-current',event=>{
+    if(!alive(win)||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return 0
+    return evacuation()
+  })
+  ipcMain.handle('evac-mute',(event,id)=>{
+    if(demo||closing||!alive(win)||!localVisible()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return false
+    return !!host?.muteEvacuation?.(id)
+  })
+  ipcMain.on('panel-voice-view-reply',(event,sequence,status)=>{
+   if(!demo&&!closing&&alive(win)&&localVisible()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame)
+    viewRelay.receipt(sequence,event.sender,status)
+  })
   ipcMain.handle('manual-control',(event,key,token)=>{
     if(!alive(win)||!localVisible()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)return 'DENIED';
     if(gameFront())return 'DENIED';
@@ -641,10 +774,7 @@ else{
       restartLink();return 'ok'
     }catch{log('local setting failed');return 'storage'}
   });
-  if(!demo||host){
-   const stopRefresh=miningReference.duringSession(ok=>log('mining refresh '+(ok?'ok':'kept cached table')));
-   app.once('before-quit',stopRefresh);
-  }
+  if((!demo||host)&&!arg(launchArgs,'deck-only'))startMineWatch();
   const icon=nativeImage.createFromPath(path.join(root,'assets','icon.png'));
   tray=new Tray(icon.isEmpty()?nativeImage.createFromPath(path.join(root,'assets','icon.ico')):icon.resize({width:32,height:32}));
   tray.on('click',show);
@@ -662,18 +792,29 @@ else{
   sync();
   if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
   if(arg(launchArgs,'configure'))configure()
-  return {handle:handleSecond,read:outputStatus,
+  deck=require('./deck-control.cjs').createDeckControl({
+   read:()=>deckActive&&host&&!demo&&!closing&&link&&linkKind==='connected'?latest:null,manual,viewAction
+  });
+  return {handle:handleSecond,refreshAudio:checkPrefs,read:outputStatus,phoneMic,replayWatch,useDeck,deck,voiceState,viewAction,evacuationState,
+   boardingSpeech:(key,ms)=>{
+    if(closing||demo||!['welcomeCaptain','welcomePilot','cabinPA'].includes(key)||!Number.isInteger(ms)||ms<0||ms>15000)return
+    // No audio, hull identifiers or custom file names on the control channel.
+    if(localVisible())send('control',{boarding:{key,ms}})
+    for(const slot of slots)if(slot.unit()==='desktop'&&slot.host?.active)slot.host.send('tour-speech',{key,ms})
+   },
    brief:key=>{
-    if(closing||demo||key!=='tsg')return;
-    const local=localVisible()&&scene!=='clock',active=slots.filter(s=>s.host?.active&&!s.host.idle);
-    const displays=active.filter(s=>s.unit()==='desktop');
-    if(local)send('control',{brief:key});
-    for(const s of (local||displays.length?displays:active))s.host.send('brief',{key,full:s.unit()==='desktop'})
+    if(closing||demo||!['tsg','hathor','onyx','orison','nyx'].includes(key))return
+    if(key==='tsg'?displayPrefs.qvTrigger==='off':key==='nyx'?!displayPrefs.nyxBriefing:!displayPrefs.missionBriefings)return
+    if(localVisible()&&scene!=='clock')send('control',{brief:key})
+    for(const s of slots){
+     if(!s.host?.active||s.host.idle)continue
+     if(s.unit()==='desktop'||displayPrefs.phoneBriefings)s.host.send('brief',{key,full:true})
+    }
    },
    announcementHull:()=>!closing&&!demo&&latest?.ship&&Date.now()-latest.timestamp<2600?
     {className:latest.ship.className,size:latest.ship.size,padType:latest.ship.padType}:undefined,
    alertPhone:cue=>{
-    if(closing||demo)return false;
+    if(closing||demo||(!displayPrefs.audioEnabled&&cue&&cue.live!=='stop'))return false;
     const b=slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host;
     if(!b)return false;
     b.send('flight-alert',cue);return true
@@ -686,4 +827,4 @@ else{
 // Shared in the desktop main process. Existing and newly paired devices use
 // the same verified table on the next telemetry sample, without reconnecting.
 function useClock(table){Object.assign(require('./telemetry/clock-table.cjs'),table)}
-module.exports={start,account,useClock,companion:()=>require('./companion-download.cjs'),download:dir=>require('./companion-download.cjs').createDownload(dir)};
+module.exports={start,account,useClock,referenceData,companion:()=>require('./companion-download.cjs'),download:dir=>require('./companion-download.cjs').createDownload(dir)};

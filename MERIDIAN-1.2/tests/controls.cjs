@@ -119,7 +119,17 @@ async function check(browser,unit,en,width,height,full){
   await tap('.control-pad [data-close]')
   for(const key of ['flight','combat','cargo','work','home']){
    await switchPage(key)
-   if(key==='combat'||key==='home'){
+   if(key==='combat'){
+    // Enhanced combat keeps the map visible. Its power key opens a sheet.
+    assert.equal(await $('.switch-nav [data-view=power]').count(),0)
+    await tap('.combat-power-key')
+    const circuits=page.locator('.combat-power:visible .power-grid button:visible')
+    await circuits.first().waitFor()
+    assert.equal(await circuits.count(),4)
+    await fit('.combat-power .power-grid button')
+    await tap('.combat-power header button')
+    await page.locator('.combat-power:visible').waitFor({state:'hidden'})
+   }else if(key==='home'){
     await tap('.switch-nav [data-view=nav]')
     await tap('.switch-nav [data-view=power]')
     await fit('.power-grid button')
@@ -205,6 +215,6 @@ async function check(browser,unit,en,width,height,full){
 ;(async()=>{
  const browser=await chromium.launch({executablePath:(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'),headless:true,args:['--disable-background-networking']})
  try{
-  for(const [i,[w,h]] of viewports.entries())await check(browser,[2,5,6].includes(i)?'desktop':'phone',[2,4,7].includes(i),w,h,true)
+  for(const [i,[w,h]] of viewports.entries())if(process.env.SL_QA_CASE===undefined||Number(process.env.SL_QA_CASE)===i)await check(browser,[2,5,6].includes(i)?'desktop':'phone',[2,4,7].includes(i),w,h,true)
  }finally{await browser.close()}
 })().catch(e=>{console.error(String(e.stack||e).slice(0,620));process.exitCode=1})

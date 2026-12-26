@@ -7,7 +7,7 @@
  const plans={},labels={}
  function facility(id){
    const rooms=[],edges=[],pins=[],levels=[],sections=[],byKey=new Map()
-   plans[id]={guide:true,rooms,edges,pins,levels,sections}
+   plans[id]={guide:true,siteKeys:[],rooms,edges,pins,levels,sections}
    function sheet(code,zh,en,brief,info){
      const z=sections.length
      levels.push([z,null]);sections.push({code,zh,en,brief,info})
@@ -15,7 +15,7 @@
    function site(key,kind,zh,en,x,y,width=15,height=9){
      if(byKey.has(key)||labels[en]&&labels[en]!==zh)throw Error('Duplicate landmark '+key)
      const index=rooms.length
-     byKey.set(key,index);labels[en]=zh
+     plans[id].siteKeys.push(key);byKey.set(key,index);labels[en]=zh
      const type=({med:'med',in:'gate',exit:'gate',hatch:'vent',ladder:'gate',lift:'lift',door:'gate',power:'area',core:'area',tram:'hall'})[kind]||'room'
      rooms.push([sections.length-1,type,x,-y,x-width/2,-y-height/2,x+width/2,-y+height/2])
      pins.push([index,kind,en,x,-y])
@@ -196,6 +196,47 @@
    site('side','exit','侧门','Side door',90,13,14)
    site('crawl','exit','爬行通道','Crawlspace',65,40,17)
    link('gate stack > ledge duct > key > side','key > crawl')
+ }
+ // Panel coordinates (percent), not world coordinates. Hash by landmark so a
+ // new/renamed site falls back to the old sheet instead of reassigning a pin.
+ // The trunk only changes contrast on existing links. It grants no access.
+ const charts={
+   C1:[{east:[89,50,16,23],north:[65,15,18,22],jct:[65,50,20,28],fuses:[40,50,17,22],print:[14,50,21,30],central:[32,15,16,22],red:[11,15,15,22],south:[32,85,21,22],'s-lift':[11,85,15,22]},'east jct fuses print'],
+   C2:[{n1:[12,62,18,31],n2:[39,62,23,39],cb1:[39,17,19,25],blue:[65,62,17,26],'n-lift':[87,34,18,32]},'n1 n2 cb1'],
+   C3:[{n:[12,20,18,27],s:[12,80,18,27],hangar:[39,50,27,70],cb23:[66,50,20,32],exit:[88,20,17,25],cargo:[88,80,17,25]},'n hangar cb23|s hangar'],
+   O1:[{in0:[16,85,23,22],f0:[16,57,19,19],in1:[50,85,23,22],f1:[50,57,19,19],in2:[84,85,23,22],f2:[84,57,19,19],cross:[50,34,26,19],red:[50,11,19,15]},'cross red'],
+   O2:[{r:[69,84,20,23],branch:[69,49,19,26],west:[49,49,13,20],printer:[31,49,15,24],cb4:[11,49,16,24],loot:[11,15,16,22],nf:[69,15,15,20],blue:[89,15,15,20]},'r branch west printer cb4|branch nf blue'],
+   O3:[{gate:[12,72,18,35],hang:[41,51,30,73],cb7:[72,24,21,32],lift:[85,72,20,32]},'gate hang cb7'],
+   R1:[{hub:[40,42,25,28],timer:[40,11,20,16],south:[40,67,16,15],crypt:[40,88,20,17],east:[64,42,14,19],waste:[86,42,21,24],sw:[19,58,16,18],last:[14,87,23,19]},'crypt south hub timer'],
+   R2:[{start:[11,50,16,21],second:[33,50,18,29],high:[33,14,18,21],fork:[58,50,18,26],gate:[58,85,16,20],board:[85,85,20,21],freight:[85,50,21,23],end:[85,14,19,20]},'start second fork gate board|second high'],
+   S1:[{air:[37,80,22,28],hall:[37,44,23,29],east:[64,44,19,24],fuse:[87,44,17,24],gate:[14,18,21,25]},'air hall east fuse|hall gate'],
+   S2:[{stack:[12,75,18,32],ledge:[12,24,18,25],duct:[37,24,21,24],key:[64,24,23,27],side:[88,24,17,25],crawl:[64,75,20,28]},'stack ledge duct key'],
+   L:[{bay:[50,88,29,17],asop:[50,65,18,15],desk:[50,40,25,21],left:[15,40,21,28],right:[85,40,21,28],med:[50,13,24,18]},'bay asop desk|left desk right'],
+   A:[{stg:[12,84,18,24],cave:[12,50,16,20],con:[38,50,23,30],back:[38,85,17,22],ctrl:[38,15,19,21],fuel:[65,50,18,23],rings:[87,50,15,24],core:[87,15,17,23],store:[65,85,20,22]},'stg cave con fuel rings core'],
+   B4:[{rec:[17,24,25,34],shaft:[50,24,19,29],ops:[50,73,26,36],drop:[83,73,21,30]},'rec shaft ops drop'],
+   B6:[{xeno:[37,23,23,34],energy:[72,23,23,31],stair:[12,23,16,26],data:[37,75,24,33],server:[65,75,19,30],well:[88,75,15,27]},'xeno data server well|xeno stair'],
+   B8:[{sl8:[12,32,17,22],lab:[40,32,21,26],pens:[72,14,25,19],lobby:[87,43,17,23],at:[40,79,24,28],lift:[66,79,17,25],one:[88,79,16,23]},'sl8 lab|sl8 at lift one'],
+   SB:[{sb:[12,24,17,27],guard:[12,75,18,28],freight:[36,24,20,29],inspect:[36,75,21,31],shuttle:[63,75,20,27],security:[87,75,18,27],up:[87,24,17,28]},'sb freight inspect shuttle security up'],
+   H:[{entry:[11,54,16,23],ante:[33,54,17,21],disposal:[33,86,19,20],reagent:[53,54,15,21],specimen:[78,54,22,28],lad:[61,16,14,21],el:[92,16,13,21],console:[77,16,13,21]},'entry ante reagent specimen']
+ }
+ for(const plan of Object.values(plans)){
+   plan.sections.forEach((sheet,z)=>{
+     const [sizes,trunk]=charts[sheet.code]||[]
+     if(!sizes)return
+     const chart={},main=[],ids={}
+     for(const [id,kind] of plan.pins){
+       if(plan.rooms[id][0]!==z)continue
+       const key=plan.siteKeys[id]
+       if(!sizes[key])return
+       chart[id]={box:sizes[key],key,kind};ids[key]=id
+     }
+     for(const leg of trunk.split('|')){
+       const route=leg.split(' ').map(k=>ids[k])
+       for(let i=1;i<route.length;i++)main.push([route[i-1],route[i]])
+     }
+     sheet.diagram={chart,main}
+   })
+   delete plan.siteKeys
  }
  const api={plans,labels}
  if(typeof window==='object'){

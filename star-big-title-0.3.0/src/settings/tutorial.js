@@ -1,4 +1,5 @@
 // First-run walkthrough and a permanent sidebar entry. No password is handled on this page.
+import {networkHelp} from './network.js'
 import {statementTour} from './statement-tour.js'
 export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
  let step=-1,platform='',visible=false,pending=0,tick,report={},invitation;
@@ -56,46 +57,55 @@ export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
  }
  function render(){
   visible=true;
-  const apple=platform==='ios',android=platform==='android',web=android&&!hasAPK();
-  const tabs=[z('选设备','Device'),apple||web?z('网页连接','Web access'):z('装应用','Install'),z('扫码配对','Pair'),z('验证连接','Verify'),z('aUEC 账单','aUEC'),z('使用仪表','Explore')];
+  const laptop=platform==='laptop',harmony=platform==='harmony',other=laptop||harmony,apple=platform==='ios',android=platform==='android',web=android&&!hasAPK();
+  const tabs=[z('选设备','Device'),other&&!laptop?z('连接方式','Connect'):apple||web||other?z('网页连接','Web access'):z('装应用','Install'),z('扫码配对','Pair'),z('验证连接','Verify'),z('aUEC 账单','aUEC'),z('使用仪表','Explore')];
   const pages=[
    [z('你用哪种设备？','Choose your display'),z('先将电脑与移动设备连到同一可信局域网。电脑可以插网线。','Connect your PC and devices to the same trusted network. The PC can use Ethernet.'),
     z('手机和平板都可以用。没有实体副屏时，可让第二台设备显示右侧仪表。','No extra monitor is required. A second phone or tablet can show the full panel.'),
     z('只看电脑端功能，可以跳过配对。','Skip pairing to explore the PC controls.')],
-   apple?[z('用 Safari 打开星纬','Open in Safari'),z('点「打开网页配对码」，选择手机或副屏布局。用 iPhone 或 iPad 的相机扫电脑上的码，选择 Safari。','Choose Open web pairing QR, then Phone or Panel. Scan the code on this PC with Camera and open it in Safari.'),
-     z('可直接使用网页。要全屏使用，配对后点分享 → 添加到主屏幕，在 10 分钟内从主屏幕打开。','Use the browser directly, or choose Share → Add to Home Screen after pairing. Launch it within ten minutes.'),
+   apple?[z('用 Safari 打开星纬','Open in Safari'),z('电脑选择手机或副屏布局。用相机扫码，在 Safari 选同样的用途，再点连接。默认是手机仪表盘。','Pick Phone or Panel on the PC. Scan with Camera and choose the matching role in Safari. Phone is the default.'),
+     z('使用电脑麦克风。要全屏使用，配对后点分享 → 添加到主屏幕，在 10 分钟内从主屏幕打开。','Use the PC mic. For full screen, choose Share → Add to Home Screen after pairing. Launch it within ten minutes.'),
      z('主屏幕没接续时，先在电脑刷新配对码，再在网页请求连接，核对两边数字。','If the shortcut does not reconnect, refresh the QR on the PC and request a connection in the app. Check both codes.')]:
     web?[z('用浏览器连接安卓设备','Android web access'),z('这一版不含 APK。保持电脑和手机连接同一可信局域网。','This build has no APK. Keep both devices on the same trusted network.'),
      z('点「打开网页配对码」，用系统相机扫码，再用手机浏览器打开。','Choose Open web pairing QR. Scan with Camera and open in your browser.'),
-     z('如果已安装星纬，也可以直接用应用内的相机扫配对码。','If you already have the app, its scanner works with the same pairing QR.')]:
+     z('浏览器用电脑麦克风。已安装星纬也可用应用内相机扫码。','Browsers use the PC microphone. If you have the app, you can scan with its camera instead.')]:
     [z('下载安卓应用','Install on Android'),z('点右边生成下载码，用系统相机或浏览器扫码，将 APK 存到手机。','Create the download QR. Scan with your camera or browser and save the APK.'),
-     z('核对来源后打开 APK。已有旧版就选「更新」覆盖安装，无需卸载。已是新版可直接下一步。','Verify the source, then open the APK. Choose Update to install over the old app. No need to uninstall. Skip if current.'),
+     z('核对来源再安装，已有旧版选「更新」。安卓 beta.12 扫码用作仪表时，麦克风可选仅本次使用、始终允许或取消授权。','Verify the source and install. Choose Update over an older build. Android beta.12 offers Once, Always while using the dashboard, or Cancel.'),
      z('此码只提供安装包，有效 10 分钟。等下载完成再翻页。也可选择用网页配对。','This QR serves the APK for 10 minutes. Wait for the download to finish. Web pairing is also available.')],
    [z('一台设备，一个配对码','One code per device'),z('点下方「打开配对」，选手机布局或副屏布局。每个位置只连接一台。','Open pairing below. Choose Phone or Panel. Each slot connects one device.'),
-    apple?z('用系统相机扫码，选择 Safari。看到已连接后再添加到主屏幕。','Scan with Camera and open Safari. Add to Home Screen once connected.'):z('打开安卓「星纬」用应用内相机扫码。网页版可用系统相机扫码。','Open Star Latitude and scan with its camera, or scan with your system camera for web mode.'),
+    apple?z('Safari 选「手机仪表盘」或「作为副屏」，与电脑一致。连接后再添加到主屏幕。','Match the PC role in Safari. Add to Home Screen once connected.'):web?z('用手机浏览器扫码打开，选择和电脑相同的布局。','Scan and open in a browser, then match the PC layout.'):z('安卓选「手机仪表盘」或「作为副屏」。要用手机收音，选仪表盘，用应用扫一次配对码。','On Android choose Phone dashboard or Panel. For phone audio, select the dashboard and scan once in the app.'),
     z('第二台选另一个空位，再扫新码。点「互换布局」即可交换两台的画面。','For a second device select the empty slot and scan its new QR. Swap layouts to switch their views.')],
    [z('核对连接和触控','Check the connection'),z('电脑验证这台设备后，默认勾选「始终允许」。点「完成」才生效。也可选只读、仅本次或 30 天，随时在配对页撤销。','Verified devices preselect Always. Press Done to grant access, or choose read-only, Once or 30 days. Revoke in Pairing.'),
-    apple?z('先从主屏幕打开星纬再授权。更换网址或清除网站数据后需重新确认。','Authorize from the Home Screen app. A new address or cleared website data requires approval again.'):z('验证通过才可长期授权。两台设备分别设置，应用重装后需重新确认。','Only verified devices can be remembered. Authorize each separately and again after reinstalling.'),
+    apple?z('先从主屏幕打开星纬再授权。更换网址或清除网站数据后需重新确认。','Authorize from the Home Screen app. A new address or cleared website data requires approval again.'):!web&&!other?z('要用手机收音，请允许触控。按系统返回键管理麦克风，待命时不收音。','For phone audio, allow touch. Use Back to manage the microphone. Standby does not capture audio.'):z('验证通过才可长期授权。两台设备分别设置，应用重装后需重新确认。','Only verified devices can be remembered. Authorize each separately and again after reinstalling.'),
     z('游戏端「游戏遥测操作」(Game Telemetry Actions) 也要设为「是」。只看数据时不用开。','To control the game set Game Telemetry Actions to Yes. Leave it off for a read-only display.')],
    [z('开始使用','Explore your displays'),z('飞行时点模式切换面板，点 NAV 或 SYS 切换星图与系统。采矿与打捞可从作业页切回。','Tap the flight mode to switch pages. NAV and SYS switch map and systems. Use Work to return to mining or salvage.'),
     z('手机点 NAV 旁的舱图图标看甲板和武备。离座后自动换图，右上角可手动切换「舱图」与「步行导航」。','Tap the deck icon by NAV for decks and weapons. Maps switch automatically on foot. Use the button at the top right to switch manually.'),
     z('地点大字可拖动、吸附和缩放。电脑副屏可在「副屏与动画」固定页面。随时在侧栏重看教程。','Drag, snap or resize titles. Pin a page in Displays. Reopen this tutorial from the sidebar at any time.')]];
+  if(other){
+   pages[1]=laptop?[z('把另一台电脑当副屏','Use a spare computer'),z('游戏电脑点「打开网页配对码」，选「副屏布局」。','On the gaming PC, open web pairing and select Panel layout.'),
+    z('在另一台 Windows 或 Mac 的 Edge、Chrome 或 Safari 输入配对窗显示的完整 http 地址，带上端口。','Type the displayed http address including its port into Edge, Chrome or Safari on your Windows PC or Mac.'),
+    z('选「连接并全屏」，对照六位数字后在游戏电脑上批准。无需安装主程序。','Choose Connect full screen and approve matching digits on the gaming PC. No second installation needed.')]:
+    [z('鸿蒙手机 · 仪表盘优先','HarmonyOS · phone dashboard first'),z('鸿蒙 6 / 7 打开星纬仪表盘，默认「手机仪表盘」。未装测试版也可用系统浏览器扫码，无需安卓 APK。','On HarmonyOS 6 or 7 open Star Latitude. It defaults to the phone dashboard. You can also scan with the system browser. No Android APK required.'),
+    z('两端选相同布局。0.1.6 调试版扫码前可选仅本次使用、始终允许或取消授权。「作为副屏」或手输地址只收仪表数据。','Match both layouts. Choose Once, Always while using the dashboard, or Cancel before scanning in 0.1.6. Panel mode and manual addresses connect the dashboard only.'),
+    z('在电脑上确认触控。已在一台指定设备测试扫码和语音。仪表不留麦克风顶栏，按系统返回管理收音。浏览器用电脑麦克风。','Authorize touch on the PC. QR pairing and voice were tested on one device. Use Back to manage the mic. Browsers use the PC mic.')]
+   pages[2][2]=z('已连接可直接下一步。切勿在副屏输入游戏口令，配对只需核对电脑上的数字。','Already connected? Continue. Match the digits on the PC. Never enter the game passphrase on a display.')
+  }
   const track='<nav class="walk-track">'+[z('游戏遥测','Telemetry'),...tabs].map((t,i)=>'<button data-walk="'+(i-1)+'" aria-current="'+(step===i-1)+'" '+(i>1&&i<5&&!platform?'disabled':'')+'><i>0'+(i+1)+'</i>'+t+'</button>').join('')+'</nav>';
   if(step===-1){
    const option=(zh,en,what,main=false)=>'<div class="game-option'+(main?' copy-row':'')+'"><div><b>'+z(zh,en)+'</b><small>'+z(en,zh)+'</small></div><strong>'+what+'</strong></div>';
    const points=[
     z('在游戏里按 Esc，点「选项」(Options)，找到下面这个标签页。','Press Esc in Star Citizen, select Options and open this tab.'),
-    z('按右侧名称找到「本地服务访问」和「游戏遥测」，设为「仅本地」和「是」。','Set Local Services Access to Local Only and Game Telemetry to Yes.'),
+    z('「本地服务访问」选「外部」，「游戏遥测」和「游戏遥测操作」都选「是」。改完等服务重启。','Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Wait for the service to restart.'),
     z('点「游戏遥测访问口令」这一行复制。回星纬，粘贴到口令框，点「连接」。','Click Game Telemetry Passphrase to copy it. Paste in the Star Latitude passphrase field and press Connect.')
    ];
    const line=i=>'<div class="walk-step"><b>'+(i+1)+'</b><p>'+points[i]+'</p></div>';
    root.innerHTML=track+'<div class="walk-stage telemetry-steps"><section><small>STAR CITIZEN　/　5.0</small><h2>'+z('从游戏复制访问口令','Copy your game passphrase')+'</h2>'+line(0)+
     '<div class="game-tab"><b>'+z('通讯、面部捕捉、VR &amp; 头瞄','Comms, FOIP, VR &amp; Head Tracking')+'</b><small>'+z('Comms, FOIP, VR &amp; Head Tracking','通讯、面部捕捉、VR &amp; 头瞄')+'</small></div>'+line(1)+line(2)+
-    '<p class="game-warning">'+z('不要点「重新生成」(Regenerate)，它会让旧口令失效。请勿分享口令或截图。','Regenerate invalidates your old passphrase. Never share it or a screenshot of it.')+'</p></section>'+
+    '<p class="game-warning">'+z('外部允许其他电脑连接，通信未加密，仅限可信网络。只看数据可关闭操作。勿重新生成或分享口令。','External permits LAN access without encryption. Trusted networks only. Actions are optional for viewing. Do not share or regenerate the passphrase.')+'</p></section>'+
     '<aside class="game-options"><small>'+z('游戏选项对照　/　示意','GAME OPTIONS　/　REFERENCE')+'</small>'+
-    option('本地服务访问','Local Services Access',z('仅本地','Local Only')+'<small>'+z('Local Only','仅本地')+'</small>')+
+    option('本地服务访问','Local Services Access',z('外部','External')+'<small>'+z('External','外部')+'</small>')+
     option('游戏遥测','Game Telemetry',z('是 · Yes','Yes'))+
-    option('游戏遥测操作','Game Telemetry Actions',z('需要操控时开启','For controls'))+
+    option('游戏遥测操作','Game Telemetry Actions',z('是 · Yes','Yes'))+
     option('游戏遥测调试信息','Game Telemetry Debug Info',z('查看帧率与延迟','For FPS and ping'))+
     option('游戏遥测访问口令','Game Telemetry Passphrase',z('在游戏内点此项','Click in game'),true)+
     '<p>'+z('本机端口','PC endpoint')+' <code>127.0.0.1:2942</code><br>'+z('星纬自动连接，无需填端口。手机使用另一个配对码，不用输入游戏口令。','No port entry required. Your phone pairs by a separate QR code and never needs the game passphrase.')+'</p><button class="ref" data-open="sdk">'+z('查看 RSI 官方说明 ↗','RSI instructions ↗')+'</button></aside></div>'+
@@ -105,19 +115,22 @@ export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
   if(step===4)return statementTour(root,z,btn,track);
   const row=pages[step===5?4:step];
   const controls=step===1&&android&&!web;
-  const actions=step===0?'<div class="walk-choice">'+btn('ios','iPhone / iPad','hot')+btn('android',z('安卓 · Android','Android'),'hot')+'</div>':
+  const actions=step===0?'<div class="walk-choice">'+btn('ios','iPhone / iPad','hot')+btn('android',z('安卓 · Android','Android'),'hot')+btn('harmony',z('鸿蒙 6 / 7','HarmonyOS 6 / 7'))+btn('laptop',z('电脑副屏 · Windows / Mac','Windows / Mac display'))+'</div>':
     step===1?btn('pair',z('打开网页配对码','Open web pairing QR'),controls?'secondary':'hot'):
     step===2||step===3?btn('pair',z('打开配对','Open pairing'),'hot'):'';
   const audio='<aside class="walk-audio"><small>AUDIO</small><h2>'+z('换成自己的提示音','Use your own sounds')+'</h2>'+
+   '<p>'+z('新安装时内置声音默认开启，告警和欢迎语从电脑播放。点「音频设置 → 声音总开关」全端静音，恢复后保留原音量。只关一项就选「关闭」。任务简报和舰船导览可在页顶单独关，标题音效在「地点标题」里关。','Built-in sounds start on, with PC alerts and greetings. Audio settings → Master audio mutes all devices and preserves levels. Choose Off on individual cues, switch off mission or tour voices at the top, or open Titles for title sounds.')+'</p>'+
    '<p>'+z('进「音频设置」，选分类，点音效名下方百分比旁的「＋」，再点「选择音频」。','Open Audio settings, choose a category, then click the + next to a cue’s percentage and select Choose audio.')+'</p>'+
    '<p>'+z('选一段 WAV 或 MP3，最长 10 秒。退出倒计时只选一声，最长 0.9 秒。','Pick a WAV or MP3 up to 10 seconds long. For Exit ticks, choose one tick up to 0.9 seconds.')+'</p>'+
    '<p>'+z('看到「已保存」后点「试听」，按需调单项音量。想换回去，点「恢复默认音源」。','Once Saved appears, click Test and adjust the level. Reset sound restores the default for this cue.')+'</p>'+
-   '<button type="button" class="secondary" data-page="alerts">'+z('打开音频设置　↗','Open audio settings　↗')+'</button></aside>';
+   '<button type="button" class="secondary" data-page="alerts">'+z('打开音频设置　↗','Open audio settings　↗')+'</button>'+
+   '<p>'+z('语音控制默认关。选电脑或已授权的手机麦克风，试麦只看电平。确认开启后试试「伊森 打开星图」。任务简报在「副屏与动画」设置，手机默认不播。','Voice control is off by default. Select a PC or authorized phone mic. Test levels, then enable wake words to try “Eason, open map”. Set briefings under Displays. Phone playback is opt-in.')+'</p>'+
+   '<button type="button" class="secondary" data-page="voice">'+z('查看语音控制　↗','Voice control　↗')+'</button></aside>';
   root.innerHTML=track+
-   '<div class="walk-stage"><section><small>STAR LATITUDE　/　'+(step===0?'SETUP':apple?'iOS':android?'ANDROID':'PC')+'</small><h2>'+row[0]+'</h2>'+
+   '<div class="walk-stage"><section><small>STAR LATITUDE　/　'+(step===0?'SETUP':apple?'iOS':harmony?'HARMONYOS':android?'ANDROID':'PC')+'</small><h2>'+row[0]+'</h2>'+
     row.slice(1).map((t,i)=>'<div class="walk-step"><b>'+(i+1)+'</b><p>'+t+'</p></div>').join('')+actions+'</section>'+
     (step===5?audio:'<aside id="apk-panel">'+(controls?'<span class="walk-icon">↓</span>'+btn('apk',z('生成 APK 下载码','Create APK QR'),'hot')+'<small>'+z('限可信局域网','Trusted networks only')+'</small>':fig(report.devices)+'<strong data-live></strong>')+'</aside>')+'</div>'+
-   '<footer>'+btn('home',step===5?z('完成，去连接','Finish & connect'):z('稍后再看','Maybe later'),step===5?'hot':'quiet')+
+   (step<=3?networkHelp(z):'')+'<footer>'+btn('home',step===5?z('完成，去连接','Finish & connect'):z('稍后再看','Maybe later'),step===5?'hot':'quiet')+
    btn('back',z('上一步','Back'))+(step===0?btn('pc',z('只使用电脑','PC only')):'')+
    (step===5?btn('guide',z('查看功能介绍','Field guide')):step?btn('next',controls?z('已安装，去配对','Installed · Pair'):z('下一步','Next'),step===2||step===3||step===1&&!controls?'secondary':'hot'):'')+'</footer>';
   status();if(controls&&invitation)code()
@@ -126,7 +139,7 @@ export function tutorial({root,api,local,go,flash,hasAPK=()=>true}){
   const key=e.target.closest('[data-walk]')?.dataset.walk;
   if(!key)return;
   if(key==='pc'){platform='';jump(4);return}
-  if(key==='ios'||key==='android'){platform=key;jump(1);return}
+  if(['ios','android','harmony','laptop'].includes(key)){platform=key;jump(1);return}
   if(key==='apk'){await openDownload();return}
   if(key==='pair'){
    const button=e.target.closest('[data-walk]');

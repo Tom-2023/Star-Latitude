@@ -68,7 +68,10 @@ const FlightPages=(()=>{
   const end=document.createElement('div');end.className='cargo-end';cargo.append(end);end.append(cargo.querySelector('.cargo-stop'),loader);
   const job=cargo.querySelector('.cargo-job'),detail=Utility.popup(host,'job-detail','跟踪任务','CONTRACT');
   job.setAttribute('role','button');job.tabIndex=0;job.title='展开完整任务 / DETAILS';
-  job.onclick=()=>{const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}
+  let spokenContract=false;
+  function showContract(){
+    if(window.SLContractCard){detail.panel.hidden=false;window.SLContractCard.update(detail,lastModel);return}
+    const c=lastModel?.contract;if(!c?.title&&!c?.objective)return;detail.panel.hidden=false;detail.body.replaceChildren();for(const line of [c.title,c.giver,c.objective,Number.isFinite(c.completed)&&c.total>0?c.completed+' / '+c.total:''])if(line){let p=document.createElement('p');p.textContent=line;detail.body.append(p)}
     const tag=[c.title,c.objective,c.giver].join(' '),target=/tactical strike|战术打击|战术小队|gabe windell/i.test(tag)?'tsg':window.FieldAtlas?.match(tag);
     if(target&&window.FieldAtlas){
      const open=document.createElement('button');open.type='button';open.className='sl-job-brief';
@@ -76,6 +79,7 @@ const FlightPages=(()=>{
      open.onclick=()=>{detail.close();FieldAtlas.open(target,{brief:true})};detail.body.append(open)
     }
    };
+  job.onclick=showContract;
   end.firstChild.onclick=()=>job.click();
   job.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();job.click()}};
   const showTabs=visible=>{const opening=visible&&tabs.hidden;tabs.hidden=!visible;if(opening)Cockpit.motion?.page(tabs);n.mode.setAttribute('aria-expanded',String(!!visible))};
@@ -177,8 +181,11 @@ const FlightPages=(()=>{
    const ammo=combat.querySelectorAll('.battle-ammo b');
    write(ammo[0],num(count('DECOY')));write(ammo[1],num(count('NOISE')));
    write(combat.querySelector('.battle-mode'),m?.flight?.masterMode||'—');
-   write(combat.querySelector('.battle-preset'),m?.weapons?.preset||'');
-   if(simple())write(compactTape,'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+height.compact+'　·　'+(m?.weapons?.preset||'武器 / WEAPONS'));
+   const original=m?.weapons?.preset||'',preset=combat.querySelector('.battle-preset');
+   const group=typeof FireControl==='undefined'?original:FireControl.presetTitle(original,!!window.StarDisplay?.en);
+   write(preset,group);
+   if(preset.title!==original)preset.title=original;
+   if(simple())write(compactTape,'速度 VEL  '+num(m?.flight?.speedMps)+' m/s　·　'+height.compact+'　·　'+(group||'武器 / WEAPONS'));
    else battleTape(m?.flight,height,m?.ship?.className||m?.ship?.name);
   }
   function freight(m){
@@ -217,7 +224,7 @@ const FlightPages=(()=>{
    const pinnedWork=fixed==='mining'||fixed==='salvage'
    const native=pinnedWork?fixed.toUpperCase():natural
    const capable=!!(m?.flags?.hasVehicle&&native&&(!travel||pinnedWork)&&!threat);
-   const urgent=!!m&&(threat||(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)||
+   const urgent=!!m&&(threat||
      (travel&&Number.isFinite(m.quantum?.etaSeconds)&&m.quantum.etaSeconds<=3));
    if(changed){
     if(threat&&!travel)view('combat',false)
@@ -236,12 +243,22 @@ const FlightPages=(()=>{
    if(!resume.hidden)write(resume,window.StarDisplay?.en?'Resume pinned':'返回常驻页');
    if(urgent)showTabs(false);
    engineering.update(m,page==='combat',urgent,still);
+   // Treat a near-square inner screen as two instrument columns on either rotation.
+   // An off-screen pilot panel has no dimensions. Measuring it on exit
+   // would force an early layout of the still-mounting deck and walk maps.
+   const hidden=!m?.flags?.hasVehicle&&host.hidden,w=hidden?0:host.clientWidth,h=hidden?0:host.clientHeight;
+   const spread=!desktop&&w>=540&&h>=480&&w*10>=h*8&&w*10<=h*13;
+   if(spread!==host.hasAttribute('data-spread'))host.toggleAttribute('data-spread',spread);
    for(const key of cabinKeys){
-    key.hidden=!m?.flags?.hasVehicle||!m.ship||!window.ShipAtlas||(key.parentElement!==bar&&host.clientWidth<=host.clientHeight);
+    key.hidden=!m?.flags?.hasVehicle||!m.ship||!window.ShipAtlas||(key.parentElement!==bar&&(spread||w<=h));
     key.disabled=urgent;
    }
    if(m?.source==='demo'&&m.demoRun!==lastModel?.demoRun&&m.demoPage)view(m.demoPage,false);
-   if(page!=='cargo'||lastModel?.contract?.title!==m?.contract?.title)detail.close();
+   if(detail.panel.hidden)spokenContract=false;
+   if(spokenContract&&(urgent||threat||host.inert||!m?.flags?.hasVehicle||m.context?.menuOpen||lastModel?.contract?.title!==m?.contract?.title||
+      lastModel?.contract?.id!==m?.contract?.id||!(m?.contract?.title||m?.contract?.objective))){detail.close();spokenContract=false}
+   if(page!=='cargo'&&!spokenContract||(!window.SLContractCard&&lastModel?.contract?.title!==m?.contract?.title))detail.close();
+   else if(!detail.panel.hidden)window.SLContractCard?.update(detail,m);
    lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native,height,{planning:pinnedWork&&(!working||native!==m.context.op),urgent});host.dataset.page=page;host.dataset.view=side;
    for(const b of tabs.children)b.setAttribute('aria-current',String(b.dataset.page===page));
    const enriched=page==='combat'&&!simple();
@@ -257,12 +274,12 @@ const FlightPages=(()=>{
     b.setAttribute('aria-pressed',String(b.dataset.view===side))
    }
    const inQ=(fixed==='quantum'||fixed==='auto'&&travel)&&page==='home';
-   rail.hidden=onDuty||inQ&&!desktop&&host.clientWidth>host.clientHeight;
+   rail.hidden=onDuty||inQ&&!desktop&&!spread&&w>h;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
    n.map.hidden=side!=='nav';power.hidden=side==='nav'&&(page!=='combat'||circuits.panel.hidden);combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
    const visible=onDuty?native:inQ?'qt':page;
    const right=rail.hidden?'':side;
-   if(shown&&m?.flags?.hasVehicle&&!FlightStatus.threat(m)&&!(Number.isFinite(m.defense?.hull)&&m.defense.hull<=10)){
+   if(shown&&m?.flags?.hasVehicle&&!FlightStatus.threat(m)){
     const changed=visible!==shown;
     if(changed&&shown!=='qt')Cockpit.motion?.page(onDuty?host.querySelector('.ops-unit'):inQ?n.quantum:page==='combat'?combat:page==='cargo'?cargo:n.flight);
     if(right&&right!==instrument&&shown!=='qt')Cockpit.motion?.page(side==='power'?power:n.map,changed?1:0)
@@ -295,7 +312,16 @@ const FlightPages=(()=>{
    }
    return inQ;
   }
-  return {update,engineering,tabs,hideMenu(){showTabs(false);circuits.close()},unpinMap(){if(previousPin==='map')override=true}};
+  function voice(id){
+   if(id==='view.back'&&!detail.panel.hidden){detail.close();spokenContract=false;return 'opened'}
+   if(id!=='contract.open')return engineering.voice(id);
+   const c=lastModel?.contract;
+   if(!c?.title&&!c?.objective)return 'unavailable';
+   if(!detail.panel.hidden)return 'unchanged';
+   showContract();spokenContract=!detail.panel.hidden;
+   return spokenContract?'opened':'unavailable'
+  }
+  return {update,voice,engineering,tabs,hideMenu(){showTabs(false);circuits.close()},unpinMap(){if(previousPin==='map')override=true}};
  }
  return {mount,phases};
 })();

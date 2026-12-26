@@ -364,8 +364,8 @@ body[data-device=mobile] #word{color:#91e4d8}
 .cockpit .ready-button[data-state=pending]{color:var(--ink);background:var(--sub);border:1px solid var(--line);box-shadow:none;opacity:1}
 .cockpit .ready-button:enabled:active{filter:brightness(.83)}
 .cockpit .ready-button:focus-visible{outline:2px solid var(--ink);outline-offset:-.32em}
-/* Landing Services are confirmed via mobiGlas. These are local help topics. */
-.cockpit .service-sheet>section{width:min(91%,43em);box-sizing:border-box}
+/* All purchases remain in mobiGlas. Only the exposed player wrist toggle is sent. */
+.cockpit .service-sheet>section{width:min(90%,38em);box-sizing:border-box}
 .cockpit .service-sheet .svc-site{display:flex;align-items:baseline;flex-wrap:wrap;gap:.18em .72em;margin:.18em 0 .75em}
 .cockpit .svc-site h3{font-size:1em;line-height:1.35;margin:0 auto 0 0;overflow-wrap:anywhere}
 .cockpit .svc-site span{font-size:.9em;color:var(--accent);font-weight:600}
@@ -377,11 +377,8 @@ body[data-device=mobile] #word{color:#91e4d8}
 .cockpit .service-sheet .ground-options button[aria-pressed=false]:hover{border-color:var(--accent);color:var(--accent);background:var(--sub)}
 .cockpit .service-sheet .ground-options button:active{filter:brightness(.8)}
 .cockpit .service-sheet small:empty{display:none}
-.cockpit .svc-how{border-left:.25em solid var(--accent);background:var(--sub);padding:.6em .84em;margin:.85em 0 .1em}
-.cockpit .svc-how b{font-size:1.06em;color:var(--accent)}
-.cockpit .svc-how p{margin:.23em 0 0;line-height:1.45}
-.cockpit .service-sheet footer{display:block;border-top:1px solid var(--line);font-size:.9em;padding-top:.56em;color:var(--soft)}
-@container(max-aspect-ratio: 6/5){.cockpit .service-sheet{font-size:clamp(12px,3.48cqw,45px)}.cockpit .service-sheet>section{padding-inline:.92em}.cockpit .service-sheet header{gap:.42em}.cockpit .service-sheet header small{display:none}.cockpit .service-sheet .svc-site{display:grid;row-gap:.35em}.cockpit .service-sheet .ground-options{gap:.32em}.cockpit .service-sheet .ground-options button{padding-block:.94em}.cockpit .service-sheet .ground-options small{font-size:.73em;letter-spacing:.06em}}
+.cockpit .service-sheet footer{display:block;text-align:center;border-top:1px solid var(--line);font-size:.94em;min-height:1.4em;padding-top:.62em;color:var(--soft);text-wrap:balance}
+@container(max-aspect-ratio: 6/5){.cockpit .service-sheet{font-size:clamp(12px,min(3.48cqw,2.82cqh),45px)}.cockpit .service-sheet>section{padding-inline:.92em}.cockpit .service-sheet header{gap:.42em}.cockpit .service-sheet header small{display:none}.cockpit .service-sheet .svc-site{display:grid;row-gap:.35em}.cockpit .service-sheet .ground-options{gap:.32em}.cockpit .service-sheet .ground-options button{padding-block:.94em}.cockpit .service-sheet .ground-options small{font-size:.73em;letter-spacing:.06em}}
 /* Once the seat is vacated, the ship channel cannot establish which side of the airlock the actor is on. */
 .ground-nav .walk-frame[hidden],.ground-nav .foot-select[hidden]{display:none!important}
 .foot-select{width:min(88%,1140px);height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:4cqh;color:var(--ink);font:500 min(2.2cqw,4cqh)/1.25 var(--face)}
@@ -524,7 +521,10 @@ body[data-device=mobile] #word{color:#91e4d8}
 }
 .cockpit .flight-status>[data-key=door][role=group]>b{font-weight:600;color:var(--ink)}
 .cockpit .flight-status>[data-key=door][role=group][data-report=OPENED]>b{color:var(--amber)}
-.cockpit .flight-status>[data-key=door][role=group] small{display:none}
+:where(html:not([lang=en])) .cockpit .flight-status>[data-key=door][role=group] small{display:none}
+/* English labels are the only control names. Use the full label size, including in the compact door grid. */
+html[lang=en] .cockpit[data-unit=phone] .flight-status>[data-key]>span>small,
+html[lang=en] .cockpit[data-unit=phone] .qt-top .meter span>small{font-size:inherit;letter-spacing:inherit;color:inherit}
 .cockpit .flight-status [data-key=door]>.gate-action{
  appearance:none;box-sizing:border-box;font:inherit;font-size:.91em;font-weight:650;letter-spacing:0;
  line-height:1;min-width:0;width:100%;height:100%;padding:0;color:var(--ink);background:color-mix(in srgb,var(--accent) 7%,transparent);
@@ -547,7 +547,7 @@ body[data-device=mobile] #word{color:#91e4d8}
 .cockpit .qt-top .meter{min-width:0}
 @container(max-aspect-ratio:6/5){
  .cockpit .qt-top,.cockpit[data-unit=desktop] .qt-top{grid-template-columns:minmax(0,1fr) minmax(0,39%);gap:.52em}
- .cockpit .qt-top .meter small{display:none}
+ :where(html:not([lang=en])) .cockpit .qt-top .meter small{display:none}
 }
 
 /* Flight atlas: continuous illuminated glass across the whole transition. */
@@ -649,3 +649,51 @@ body[data-device=mobile] #word{color:#91e4d8}
 .atlas .stock-items .atlas-quote{grid-template-columns:minmax(0,1fr) auto}
 .atlas .stock-items .atlas-quote strong{font-size:1.06em}
 .atlas .stock-items .atlas-quote small{font-size:.81em}
+
+/* A hinge is opaque space. Keep overlays and the instrument in the same
+   uninterrupted region; visual insets are already included here. */
+html[data-split=pane] body[data-device=mobile]>:is(.cockpit,.departure,.ground-nav,.ship-boot,#link,#actions,.emergency-warning,.sl-hull-perimeter,.sl-crew-console,.sl-fire,.sl-atlas,.sl-brief.sb-standalone,.sl-briefing){
+ inset:auto!important;left:var(--sl-x)!important;top:var(--sl-y)!important;
+ width:var(--sl-w)!important;height:var(--sl-h)!important;box-sizing:border-box;
+ padding:0!important;--sl-insets:0}
+html[data-split=pane] body[data-device=mobile] #actions{overflow-y:auto}
+
+/* iPhone Sensor Housing · keep the flight header & lower controls aligned.
+   The gesture area and the camera cutout are two different constraints. */
+html[data-iphone],html[data-iphone] body{color-scheme:dark;background-color:#090b0d;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html[data-iphone] body:before{content:"";position:fixed;pointer-events:none;inset:-100px;z-index:-1;background:#090b0d}
+html[data-iphone] body[data-device=mobile]>.cockpit{overflow:hidden;box-sizing:border-box}
+@media(orientation:landscape){
+ html[data-iphone] body[data-device=mobile]>.cockpit[data-unit=phone]:has(#phone-quantum:not([hidden])){
+  padding-inline:0!important;
+  --sl-qi:max(0px,calc(var(--sl-island-depth,64px) + 6px - 2.8vw));
+  --sl-ql:var(--sl-qi);--sl-qr:var(--sl-qi)}
+ html[data-island=left] .cockpit[data-unit=phone]:has(#phone-quantum:not([hidden])){--sl-qr:0px!important}
+ html[data-island=right] .cockpit[data-unit=phone]:has(#phone-quantum:not([hidden])){--sl-ql:0px!important}
+ html[data-iphone] body[data-device=mobile] .cockpit[data-unit=phone] #phone-quantum :is(.qt-display,.qt-controls){padding-inline:var(--sl-ql) var(--sl-qr)}
+ html[data-iphone] body[data-device=mobile] .cockpit[data-unit=phone]:has(#phone-quantum:not([hidden])) .ship-condition>.meter:first-child>div{padding-left:var(--sl-ql)}
+ html[data-iphone] body[data-device=mobile] .cockpit[data-unit=phone]:has(#phone-quantum:not([hidden])) :is(#phone-faces,#phone-progress){padding-right:var(--sl-qr)}
+}
+
+.sl-control-arrow{width:.8em;height:.8em;vertical-align:-.002em;margin-inline-start:.32em;display:inline-block;flex:none;color:currentColor;pointer-events:none}
+/* Do not rely on orientationchange/ResizeObserver order for safety margins.
+   iOS updates env() as part of the same layout pass as its media queries. */
+@media (orientation:landscape){
+ html[data-iphone]{
+   --sl-top:env(safe-area-inset-top,0px)!important;
+   --sl-bottom:env(safe-area-inset-bottom,0px)!important;
+   --sl-left:env(safe-area-inset-left,0px)!important;
+   --sl-right:env(safe-area-inset-right,0px)!important;
+   --sl-edge:max(var(--sl-left),var(--sl-right))!important;
+   --sl-x:var(--sl-left)!important;--sl-y:var(--sl-top)!important;
+   --sl-w:calc(100vw - var(--sl-left) - var(--sl-right))!important;
+   --sl-h:calc(100dvh - var(--sl-top) - var(--sl-bottom))!important}
+}
+@media (orientation:portrait){
+ html[data-iphone]{
+  --sl-top:max(var(--sl-fallback-top,0px),env(safe-area-inset-top,0px))!important;
+  --sl-bottom:max(var(--sl-fallback-bottom,0px),env(safe-area-inset-bottom,0px))!important;
+  --sl-left:0px!important;--sl-right:0px!important;
+  --sl-edge:0px!important;--sl-x:0px!important;--sl-y:var(--sl-top)!important;
+  --sl-w:100vw!important;--sl-h:calc(100dvh - var(--sl-top) - var(--sl-bottom))!important}
+}

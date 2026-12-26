@@ -251,7 +251,9 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   if(qt&&m.quantum.state==='TRAVELING'){
    const progress=Math.max(0,Math.min(1,1-m.quantum.etaSeconds/8.3));
    Object.assign(m.location.map,{origin:'Crusader',destination:'microTech',progress});
-   m.quantum.remainingM=30500000000*(1-progress);m.resources.qf=Math.round(78-progress*17);
+   m.quantum.remainingM=30500000000*(1-progress);m.resources.qf=78-progress*17;
+   m.quantum.travelProgress=progress;
+   m.quantum.leg={progress,seconds:progress*8.3,km:30500000*progress,kmps:30500000/8.3,spentPct:progress*17,projectedPct:progress>=.25?17:null};
   }
   if(fight){
    const a=Math.min(4,Math.max(0,Math.floor((t-.15)/.95)));

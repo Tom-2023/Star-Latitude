@@ -39,10 +39,10 @@ const strings = {
     label:'Game Telemetry Passphrase', saved:'Saved passphrase', reuse:'Leave blank to reuse',
     connect:'Connect', disconnect:'Disconnect', cancel:'Cancel', forget:'Forget passphrase',
     reveal:'Show passphrase', mask:'Hide passphrase',
-    hint:'Enable Game Telemetry in Star Citizen, then click the passphrase to copy it.',
+    hint:'Trusted LAN only. Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Click the passphrase to copy.',
     savedHint:'Connect with the saved passphrase or paste a new one to replace it.',
     activeHint:'Titles are on. Press Ctrl + Alt + F8 in game to replay the current location.',
-    waitHint:'Start Star Citizen and enable Game Telemetry. Retrying automatically.',
+    waitHint:'Check External access, Game Telemetry and Game Telemetry Actions. Retrying automatically.',
     connectingHint:'Connecting to Star Citizen on this PC…',
     invalid:'Paste a valid passphrase from the game settings (up to 128 ASCII characters).',
     auth:'The game rejected the passphrase. Copy it again from the game settings.',
@@ -51,7 +51,7 @@ const strings = {
     save:'Connected, but the passphrase could not be saved on this PC.',
     forgetError:'Could not delete the saved passphrase. Check folder permissions.',
     settingsError:'Could not save this setting. Check folder permissions.',
-    help:'In Star Citizen, open Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes. Click Game Telemetry Passphrase and paste it here. Titles appear when the game is in the foreground. Use windowed or borderless mode.',
+    help:'In Star Citizen, open Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to External, both Game Telemetry and Game Telemetry Actions to Yes. Trusted networks only. Click Game Telemetry Passphrase and paste it here. Titles appear when the game is in the foreground. Use windowed or borderless mode.',
     privacy:'Operational diagnostics and mining notes remain on this PC. Your paired device receives local display data. Consult Privacy and logs in the field guide.',
     credits:'Independent, unofficial tool. Neither endorsed nor supported by RSI or Cloud Imperium Games. Chinese location names come from TheWanderingCitizen/SCCL via 42KIT. Locations without a matching translation use the in-game name.',
     scope:'Independent additions use MITNC-1.0. Upstream projects retain MIT and Apache-2.0. Translations retain CC BY-NC-SA 4.0. Other materials have their own terms.',
@@ -70,10 +70,10 @@ const strings = {
     label:'游戏遥测访问口令', saved:'已保存口令', reuse:'留空使用已保存的口令',
     connect:'连接', disconnect:'断开连接', cancel:'取消', forget:'清除口令',
     reveal:'显示口令', mask:'隐藏口令',
-    hint:'在游戏设置中开启 Game Telemetry，点击 Game Telemetry Passphrase 复制口令。',
+    hint:'仅限可信局域网。游戏本地服务选「外部」，游戏遥测和游戏遥测操作都选「是」，再点击访问口令复制。',
     savedHint:'可直接使用已保存的口令连接，也可粘贴新口令进行替换。',
     activeHint:'标题已开启。在游戏中按 Ctrl + Alt + F8 可重播当前地点。',
-    waitHint:'请启动游戏并开启 Game Telemetry，应用会自动重试。',
+    waitHint:'请确认本地服务选「外部」，游戏遥测和游戏遥测操作都选「是」。正在重试。',
     connectingHint:'正在连接本机的 Star Citizen…',
     invalid:'请粘贴有效的游戏遥测口令，最多 128 个 ASCII 字符。',
     auth:'游戏拒绝了此口令，请回到游戏设置重新复制。',
@@ -82,7 +82,7 @@ const strings = {
     save:'已连接，但口令未能加密保存到本机。',
     forgetError:'无法清除已保存的口令，请检查文件夹权限。',
     settingsError:'无法保存设置，请检查文件夹权限。',
-    help:'打开游戏设置 → Comms, FOIP, VR & Head Tracking，将 Local Services Access 设为 Local Only，Game Telemetry 设为 Yes。点击 Game Telemetry Passphrase 后在此粘贴。游戏处于前台时才会显示标题，建议使用窗口或无边框模式。',
+    help:'打开游戏设置 → Comms, FOIP, VR & Head Tracking，将 Local Services Access 设为外部（External），游戏遥测和游戏遥测操作都选「是」。仅限可信网络。点击 Game Telemetry Passphrase 后在此粘贴。游戏处于前台时才会显示标题，建议使用窗口或无边框模式。',
     privacy:'操作诊断和采矿记录仅在本机保留，已配对的手机接收仪表数据。详见功能介绍中的隐私与日志。',
     credits:'独立非官方工具，未获 RSI 或 Cloud Imperium Games 背书或支持。中文地名来自星际公民汉化组的 TheWanderingCitizen/SCCL 仓库，经 42KIT 获取。未匹配时显示游戏原名。',
     scope:'星纬新增独立代码与文档采用 MITNC-1.0，原项目采用 MIT 和 Apache-2.0。社区译文沿用 CC BY-NC-SA 4.0，其他资料按各自许可。',
@@ -123,7 +123,7 @@ for (const [key,option] of Object.entries(titleOptions)) {
 function updateLevel() {
   const volume = $('volume').value
   $('level').value = volume + '%'
-  $('previewSound').disabled = !current.sound || !volume
+  $('previewSound').disabled = current.audioEnabled===false || !current.sound || !Number(volume)
 }
 function timingText(state,value){
  const initial=TitleMotion.schedule(state),sched=TitleMotion.schedule({...state,[initial.key]:Number(value)||initial.hold})

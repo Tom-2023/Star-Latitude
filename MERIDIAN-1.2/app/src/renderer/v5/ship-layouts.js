@@ -21,6 +21,15 @@ const DeckIndex=(()=>{
   }
   return null
  }
+ // These classes share one saved loadout and layout, but carry different in-game labels.
+ function classLabel(x,row){
+  const alt=row?.classLabel
+  if(!alt||!x)return null
+  const cls=clean(x.className||x.class_name)
+  if(cls)return cls===clean(alt.cls)?alt:null
+  const fields=typeof x==='string'?[x]:[x.nameEn,x.name,x.nameZh]
+  return fields.some(n=>n&&(clean(n)===clean(alt.name)||clean(n)===clean(alt.zh)||clean(n)===clean(alt.cls)))?alt:null
+ }
  const keys={
   aftGrid:['机库货格','Hangar grid','cargo'],bridge:['舰桥','Bridge','helm'],pilot:['驾驶舱','Cockpit','helm'],seat:['驾驶席','Pilot seat','helm'],crew2:['副驾驶','Co-pilot','helm'],cabin:['客舱','Cabin','hab'],captain:['船长室','Captain’s cabin','captain'],crew:['船员舱','Crew quarters','bunk'],bunk:['卧铺','Bunk','bunk'],mess:['食堂','Mess hall','mess'],galley:['厨房','Galley','mess'],lounge:['休息区','Lounge','hab'],guest:['客房','Guest suites','bunk'],brief:['简报室','Briefing','hab'],engineering:['工程舱','Engineering','engine'],power:['动力室','Power plant','engine'],module:['可换模块','Module bay','module'],craft:['制造台','Fabrication','tool'],component:['组件舱','Components','engine'],workshop:['维修工坊','Workshop','tool'],medical:['医疗区','Med bay','med'],pods:['逃生舱','Escape pods','escape'],lockers:['装备柜','Lockers','hab'],armory:['军械库','Armory','arm'],jump:['空降座椅','Jump seats','seat'],control:['炮控席','Turret control','control'],turret:['有人炮塔','Manned turret','gun'],gunner:['炮手席','Gunner seat','gun'],remote:['遥控炮塔','Remote turret','remote'],guns:['炮塔区','Turret bay','gun'],torp:['鱼雷舱','Torpedoes','arm'],bomb:['炸弹舱','Bomb bay','arm'],brig:['拘留舱','Holding cells','arm'],grid:['货仓','Cargo hold','cargo'],cargo:['货格','Cargo grid','cargo'],box:['货箱','Cargo pod','cargo'],outside:['外挂货架','External cargo','cargo'],loading:['装卸口','Cargo access','loading'],loadlift:['货梯','Freight lift','loading'],roof:['顶部货舱门','Cargo roof','loading'],garage:['车库','Garage','garage'],vehicle:['载具舱','Vehicle bay','garage'],repair:['车辆维修区','Vehicle service','tool'],hangar:['机库','Hangar','hangar'],pad:['飞行甲板','Flight deck','hangar'],baydoor:['机库门','Hangar door','loading'],snub:['子机泊位','Snub berth','hangar'],craftpad:['小型机库','Snub hangar','hangar'],lift:['内部电梯','Internal lift','lift'],stairs:['楼梯','Stairs','lift'],ladder:['内梯','Ladder','lift'],hatch:['登舰口','Boarding','hatch'],canopy:['座舱盖','Canopy','hatch'],entry:['舱门','Entry door','hatch'],airlock:['气闸','Airlock','airlock'],ramp:['坡道','Ramp','ramp'],rear:['后坡道','Aft ramp','ramp'],front:['前坡道','Bow ramp','ramp'],dock:['对接口','Docking port','dock'],outer:['外部电梯','Entry lift','outer'],ladderOut:['登舰梯','Entry ladder','hatch'],sides:['侧舱门','Side doors','hatch'],lab:['实验室','Lab','tool'],scan:['扫描席','Scanner','tool'],mining:['采矿席','Mining','tool'],salvage:['打捞席','Salvage','tool'],processing:['处理区','Processing','tool'],drones:['无人机区','Drones','tool'],tow:['牵引位','Tractor','tool'],command:['指挥舱','Command pod','helm'],op:['操作室','Operations','helm'],hab:['生活区','Habitation','hab'],map:['制图室','Cartography','tool'],trucks:['车辆舱','Vehicle hold','garage'],doors:['货舱门','Cargo doors','loading'],exit:['车门','Cab door','hatch'],bay:['任务舱','Mission bay','module'],pilotLift:['驾驶舱电梯','Pilot lift','outer'],nose:['前部舱门','Bow door','hatch'],airSide:['侧气闸','Side airlock','airlock'],gunTop:['背部炮塔','Dorsal turret','gun'],gunLower:['腹部炮塔','Ventral turret','gun'],seatTop:['上炮塔席','Dorsal gunner','gun'],gunSide:['侧炮塔','Side turret','gun'],gRear:['尾炮塔','Aft turret','gun'],sRamp:['侧坡道','Side ramp','ramp'],rearLift:['后电梯','Aft lift','outer'],midLift:['中部电梯','Main lift','lift']
  };
@@ -240,6 +249,6 @@ const DeckIndex=(()=>{
  }
  const listed=rows.filter(s=>plans[s.base||s.id]);
  const missing=rows.filter(s=>s.kind==='ship'&&!plans[s.base||s.id]);
- return {rows,listed,missing,plans,medical,keys,exits,clean,byId,identify,configuration,profile};
+ return {rows,listed,missing,plans,medical,keys,exits,clean,byId,identify,classLabel,configuration,profile};
 })();
 if(typeof module!=='undefined')module.exports=DeckIndex;

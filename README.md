@@ -1,6 +1,60 @@
 # 星纬 · Star Latitude
 
-> **0.5.0 测试版预览**　正在验收。当前可下载的 Windows 版仍是 [0.4.11](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11)。下方是本次新增与更新的内容。
+**星纬 QQ 群　981910367**　有更好的建议，想一起把星纬做得更好，或者就想找几个人组队开船、聊聊新点子，都欢迎来。
+
+[0.5.0 宣传片与功能演示](docs/pilot-05-video.md)
+
+**Pilot 05 · 0.5.0 测试版 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
+
+> **安装前请先看发布页的版本号。** 这里介绍的是 0.5.0 的改动。若下载页还没列出 0.5.0，请继续使用已发布的版本。源码进度和可下载的版本可能不同。[查看 0.5.0 说明](docs/0.5.0-beta.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
+
+> **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
+
+**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
+
+在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
+
+> **[MIT + NO CLAUDE](LICENSE-Star-Latitude)**　星纬原创部分按[组件许可](LICENSE)发布。未经授权，Anthropic 及代表其行事的 Claude 系统不得爬取、复制或用于模型训练、评测和蒸馏。上游及第三方组件沿用原许可。
+>
+> 该限制仅适用于许可索引第 5 项列出的星纬原创内容，包括独立编写的安卓客户端、审阅页、图标生成器、独立构建工具和原创文档。个人为自己的用途选用工具，适用许可第 2(c) 条。
+
+| RSI 北极星 · 分区上电 | 德雷克海盗船 · 扫描启动 |
+| :---: | :---: |
+| [![RSI 北极星 · 分区上电](docs/showcase/polaris.webp)](docs/showcase/polaris.webp) | [![德雷克海盗船 · 扫描启动](docs/showcase/corsair.webp)](docs/showcase/corsair.webp) |
+
+[查看全部 308 段启动动画](docs/STARTUP.md)　·　256 个舰船条目和 52 个地面载具条目，含同系列变体。以上为演示数据。
+
+## 安装前请先看
+
+星纬免费、非官方。在本机读取游戏开放的遥测，生成标题、仪表和操作回执。操作需要本人授权、游戏允许相应动作。点按按钮、使用实体键或开启语音后说出指令，才会发出相应请求。实际执行以游戏回传为准。部分地点只有资料卡，地图和理论伤害仅供参考。旧版没有记录的 aUEC 交易无法补回。
+
+- 手机连接仅限本人受信任的局域网，页面和 WebSocket 未加密。配对链接、游戏口令、OBS 源地址和诊断 ZIP 请留在本机。版本检查会访问 GitHub，网络不通时可自动切换到 CNB 和 GH-Proxy，可在软件中关闭自动切换。资料同步会按所选项目访问对应公开数据源。待机官网简讯会访问 RSI 官网，中文译文在本机生成，可在「副屏与动画」关闭简讯。上述服务可收到 IP 等正常请求信息。游戏遥测不会随资料请求上传。
+- 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
+- 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
+
+[▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
+
+**[Windows x64 完整包和校验文件](https://github.com/Tom-2023/Star-Latitude/releases/latest)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases/latest) · [扫码黑屏和防火墙排查](docs/LAN.md) · [返回 0.4.11](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11)
+
+**0.5.0 改了哪些地方**　安卓可选手机仪表盘或副屏。炮手和舰长增加全船航向，站点与商店补了中英文。改了主动关机时的故障灯、撤离口令与警铃混音，以及折叠屏和竖屏布局。想了解我上回拿铁甲和银河跑货的情况，见 [0.4.11 热修](docs/0.4.11-hotfix.zh-CN.md)。
+
+| 想试的功能 | 从哪儿进 | 先了解一下 |
+| --- | --- | --- |
+| 手机或闲置电脑接收仪表 | [使用教程和设备选择](docs/USAGE.md#第一次连接) | Windows 游戏电脑运行主程序。其他设备只负责接收画面或发送经授权的控制请求 |
+| 舰内导览、米拉的尼克斯一介绍、任务简报 | 副屏与动画 | 27 个船型分别配有驾驶员、舰长导览，只在副屏播。驾驶员默认开，舰长默认关。手机播放任务简报需单独开启 |
+| 仪表记录、分段回放、OBS 字幕 | [连接与启动 → 仪表录屏](docs/REPLAY.md) | 实验功能。`.slrec` 重画仪表，游戏画面另用 OBS 捕获 |
+| 语音指令、资料查询、实体键 | [语音控制](docs/VOICE-CONTROL.md) · [实体控制台](docs/DECK-RECEIVERS.md) | 默认不监听。可用电脑或已授权的原生手机麦克风，查船价、标配武器、量子引擎和矿点。按键和 N4 Pro 条屏仍需实机核对 |
+| 更换音效或单独调音量 | 音频设置 → 百分比旁的「＋」 | 支持本机可解码的音频。导入、试听与还原详见[教程](docs/USAGE.md#音频设置) |
+
+**已在用 0.4.5 至 0.4.11**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
+
+**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。0.5.0 建议搭配安卓 0.2.1-beta.12。
+
+首次使用请校验文件并完整解压，在新目录双击 `Star Latitude.exe`。04b 需要一次手动安装，请先从托盘退出旧版，保留原目录。
+
+[查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
+
+感谢 [GrakePCH 的 Star Big Title](https://github.com/GrakePch/star-big-title) 和 [喵5厨的 MERIDIAN](https://github.com/NoctiluxM5/MERIDIAN)。星纬在两者基础上整合了桌面控制台、地点标题和移动仪表。提交改动前请先阅读[组件许可](LICENSE)。
 
 ## 0.5.0 动态预览
 
@@ -32,56 +86,11 @@
 
 [更新说明和使用提醒](docs/0.5.0-beta.zh-CN.md)　·　[查看发布页](https://github.com/Tom-2023/Star-Latitude/releases)　·　[反馈问题](https://github.com/Tom-2023/Star-Latitude/issues)
 
-## 上一版 · 0.4.11
-
-
-**Pilot 04d · v0.4.11 Beta 2 热修 · Windows x64 · 免费的《星际公民》双屏仪表与地点标题工具**
-
-> **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
-
-**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
-
-在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
-
-> **[MIT + NO CLAUDE](LICENSE-Star-Latitude)**　星纬原创部分按[组件许可](LICENSE)发布。未经授权，Anthropic 及代表其行事的 Claude 系统不得爬取、复制或用于模型训练、评测和蒸馏。上游及第三方组件沿用原许可。
->
-> 该限制仅适用于许可索引第 5 项列出的星纬原创内容，包括独立编写的安卓客户端、审阅页、图标生成器、独立构建工具和原创文档。个人为自己的用途选用工具，适用许可第 2(c) 条。
-
-| RSI 北极星 · 分区上电 | 德雷克海盗船 · 扫描启动 |
-| :---: | :---: |
-| [![RSI 北极星 · 分区上电](docs/showcase/polaris.webp)](docs/showcase/polaris.webp) | [![德雷克海盗船 · 扫描启动](docs/showcase/corsair.webp)](docs/showcase/corsair.webp) |
-
-[查看全部 308 段启动动画](docs/STARTUP.md)　·　256 个舰船条目和 52 个地面载具条目，含同系列变体。以上为演示数据。
-
-## 安装前请先看
-
-星纬免费、非官方。它在本机读取游戏允许的遥测，生成标题、仪表和操作回执。只有本人在电脑授权、游戏开放对应动作且主动按下按钮时，才可能向游戏发出单项操作。部分地点只有资料卡，地图和理论伤害不能替代实况。旧版没有记录的 aUEC 交易无法补回。
-
-- 手机连接仅限本人受信任的局域网，页面和 WebSocket 未加密。配对链接、游戏口令和诊断 ZIP 请留在本机。启动检查版本会访问 GitHub，网络不通时可自动切换到 CNB 和 GH-Proxy，可在软件中关闭自动切换。天体时间每三天联网校对一次，矿业资料检查访问 SC Miner，可选的站点同步访问 GitHub 和 StarMap.space。对方能收到 IP 等正常请求信息。游戏遥测不会随资料请求上传。
-- 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
-- 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
-
-[▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
-
-**[下载 Windows x64 完整包](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.11/Star-Latitude-0.4.11-win-x64.zip)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases) · [校验值](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.11/Star-Latitude-0.4.11-win-x64.zip.sha256) · [安装与回退](docs/UPDATES.md) · [更新公告](CHANGELOG.md) · [本地检查范围](docs/TESTING.md)
-
-**[0.4.11 热修](docs/0.4.11-hotfix.zh-CN.md)**　轻点手机左上角厂标查看配载与武备。补上中途连入欢迎语、工业风副屏 CRT 和玻璃控件细节，调整 B 款音效。今天拿铁甲跟银河跑了几个拉货任务，实测了一部分功能。船和地图的建模都还只是个大概，很多细节我还没改好。北极星的外形、宽度还有剖面图也得再改。[0.4.9 新增和实验功能](docs/0.4.9-beta2.zh-CN.md)
-
-**已在用 0.4.5 至 0.4.9**　退出游戏，在星纬电脑首页点右上角版本栏 →「检查更新」→「更新并重启」。确认后星纬会下载、校验、原位替换并保留上一版，不用打开网页。群测版与公开版都能这样升级。
-
-**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。安卓仍为 beta.7，已装用户不用重装。
-
-首次使用请校验文件并完整解压，在新目录双击 `Star Latitude.exe`。04b 需要一次手动安装，请先从托盘退出旧版，保留原目录。
-
-[查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
-
-感谢 [GrakePCH 的 Star Big Title](https://github.com/GrakePch/star-big-title) 和 [喵5厨的 MERIDIAN](https://github.com/NoctiluxM5/MERIDIAN)。星纬在两者基础上整合了桌面控制台、地点标题和移动仪表。提交改动前请先阅读[组件许可](LICENSE)。
-
 ## 界面预览
 
-下面是星纬客户端和移动仪表的界面截图，点图可以放大。读数、位置、交易和席位来自演示数据。想自己试，打开电脑端 **副屏与动画 → 换船预览 → 分类选看**。
+以下为不同版本的客户端和移动仪表演示，点图可以放大。画面中的位置、交易和席位使用演示数据。当前布局请看电脑端 **副屏与动画 → 换船预览 → 分类选看**。
 
-### 战术打击群 · QV 提取站
+### 战术打击群 · QV 提取站首发版回顾
 
 [![尼克斯战术打击群任务简报，舰队进入 QV 提取站外围](docs/showcase/qv-briefing.webp)](https://www.bilibili.com/video/BV1irSWzKEcB/)
 
@@ -91,7 +100,9 @@
 
 **离线试看**　副屏与动画 → 换船预览 → 分类选看 → 地图 → 任务与副本 → 战术打击群 → 行动简报。无需先接合约。
 
-**实机触发仍在测试**　打开地点标题，量子抵达尼克斯 QV 提取站并被识别后，星纬会在标题播完时尝试播放。图中的敌我位置、增援和航线仅作示意，请以游戏内合约和现场情况为准。
+**自动播放**　围攻奥里森、玛瑙设施、哈索尔与 QV 均有英文配音和中英字幕，玛瑙有 17 条合约讲解和 3 条浏览讲解。默认从首次读到匹配的跟踪合约起计时，约 45 秒后在步行或飞行的安全时机播放。到第 60 秒仍受量子航行、席位或其他提示影响就跳过。QV 也可改成抵达播放或只手动。新安装的音频默认开启，想安静可在「音频设置」关闭。
+
+**自动触发仍在测试**　可选「抵达即播」「仅接取后」或「只手动」。手机默认不播。片中的敌我位置、增援和路线用于讲解，实际情况请以游戏为准。
 
 ### 巡航与战斗
 
@@ -184,7 +195,7 @@ npm.cmd --prefix star-big-title-0.3.0 start
 
 若自动获取 Electron 失败，可从 [Electron 45.8.2](https://github.com/electron/electron/releases/tag/v45.8.2) 取得官方 Windows x64 压缩包，在安装依赖后执行 `python tools/prepare.py --electron-zip <ZIP路径>`。脚本用已锁定 npm 包内的摘要校验文件。不要用其他版本替换。
 
-如需独立的未签名本地测试目录，退出开发窗口后运行以下命令。使用新目录名可保留上次构建。
+如需独立的未签名本地测试目录，先按[实体控制台构建说明](docs/DECK-RECEIVERS.md)准备 `devices/decks/dist` 下的两份插件包，退出开发窗口后运行以下命令。使用新目录名可保留上次构建。
 
 ```powershell
 npm.cmd --prefix star-big-title-0.3.0 run build:win
@@ -196,7 +207,9 @@ python tools/assemble.py
 
 ## 安卓与 iOS
 
-iOS 使用局域网网页和 Safari 主屏入口，不需要付费账号。安卓可用网页，也可构建带扫码功能的原生外壳。本次 Windows 完整包内附星纬 0.2.1-beta.7，扫码安装后再扫配对码。安卓与 iOS 都可以在「使用教程」中选择平台，直接扫描配对码。请仅在可信的私人网络中启用，勿向公网转发端口。
+iPhone 和 iPad 用 Safari。安卓建议用 0.2.1-beta.12。系统相机扫「使用教程 → 安卓」的下载码，装过旧版选「更新」。打开应用后可跳过麦克风授权。要用手机收音，请选「手机仪表盘」，用应用扫一次电脑的普通配对码，在电脑允许触控，再到「语音控制」选择输入并确认。试麦只传电平。iPhone、iPad、浏览器和「作为副屏」布局使用电脑麦克风。仪表连接只用于可信私人网络，请勿向公网转发端口。
+
+[闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。鸿蒙 0.1.6 已在一台指定设备上实测扫码配对和语音开关星图。调试包不能在其他设备通用。
 
 构建 APK 需要已完成上方桌面依赖与 `build:ui` 步骤、JDK 17 或兼容版本、Android SDK Platform 36、Build Tools 36.0.0 及 [ZXing core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/)。将 `JAVA_HOME`、`ANDROID_HOME`、`ZXING_CORE` 分别指向 JDK 根目录、SDK 根目录和原始 JAR 文件。若目录布局不同，使用 `ANDROID_TOOLS` 与 `ANDROID_JAR` 覆盖工具目录和平台文件。
 
@@ -235,9 +248,13 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone view, secondary dashboard and arrival overlays. On 0.4.5, exit the game and use the version button → Check now → Update and restart. From 0.4.6, choosing Not this time defers the prompt until you reopen the console. For new installs, download the [Windows x64 ZIP and checksum](https://github.com/Tom-2023/Star-Latitude/releases/latest), verify the checksum and extract everything to a new writable folder. Launch `Star Latitude.exe`. The [upgrade guide](docs/UPDATES.md#english) explains the initial manual upgrade from 04b. Source-only previews and the [vehicle index](docs/VEHICLES.md) are included in the repository. Use the PowerShell build steps above with Node.js 24, Python 3.11+ and Windows x64. A browser is sufficient for either mobile platform. The ZIP includes the optional signed Android beta 7 companion. The updater can fall back to CNB and GH-Proxy. You can turn this off in Settings.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. These notes describe 0.5.0. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.4.11, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.12 with 0.5.0 or a browser on Android and iOS. The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
-Before installing, review the [data guide](docs/USAGE.md#privacy). Your data stays on your PC and paired local peripherals. The LAN link is unencrypted. GitHub receives release checks, downloads and any issue draft you choose to open. SC Miner receives mining reference requests. Optional site sync uses GitHub and StarMap.space. These services see normal request metadata such as IP addresses. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
+The 27 supported ships have separate pilot and captain tours on the secondary display. Pilot tours are on by default and captain tours are opt-in. Siege of Orison, Onyx (17 contract and 3 overview tracks), Hathor and QV include English narration and bilingual captions. By default a briefing can start on foot or in flight 45 to 60 seconds after the app first sees the matching tracked contract. If a warning, quantum travel or another conflict lasts through that window, open the briefing manually. Mission playback on phones is opt-in.
+
+Built-in audio is on by default. Voice control and wake-word listening are off. On Android beta.12 you can skip mic access. To use it later, scan the regular phone dashboard pairing code in the app, allow touch on the PC and grant mic access on the phone. Choose the phone in Voice Control and confirm before listening. Tests send levels only. The HarmonyOS 0.1.6 debug client passed QR pairing and voice commands to open and close the star map on one designated device. Browsers, iPhone, iPad and display-only clients use the PC microphone.
+
+Before installing, review the [data guide](docs/USAGE.md#privacy). Dashboard traffic uses an unencrypted LAN connection. Authorized native phone audio uses a separate encrypted link to the paired Windows PC for local recognition. Keep pairing links, OBS source URLs and recording files private. Release checks, optional reference sync and idle news use external services that can see request metadata such as your IP address. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 
 Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. After standing up, you can switch between the deck and pedestrian views. A multicrew vessel defaults to the onboard view. Local diagrams, medical coverage and time calculations are references, not live positions.
 

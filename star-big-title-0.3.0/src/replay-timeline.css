@@ -1,0 +1,90 @@
+/* The event drawer collapses without changing any instrument's native aspect ratio. */
+#workspace{position:relative;display:flex;gap:16px;min-height:0;min-width:0}
+#panes{min-width:0;flex:1}
+#units[hidden]+#journal{margin-left:auto}
+#journal{display:inline-flex;align-items:center;gap:8px}
+#journal svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.5;fill:none}
+#journal[aria-expanded=true]{color:var(--accent);background:#163c44;border-color:#559895}
+#event-count,#clip-count{color:var(--accent);font:13px Consolas,monospace}
+#log{flex:0 0 clamp(300px,22vw,398px);min-width:0;min-height:0;padding:13px 12px 11px;border:1px solid var(--line);background:linear-gradient(#102735,#0e202e);border-radius:10px;display:flex;flex-direction:column;gap:10px}
+#log .head,.options{display:flex;align-items:center;gap:8px;min-width:0}
+#log .head button{height:29px;border:0;background:none;color:var(--dim);padding:0 8px}
+#log .head button[aria-pressed=true]{color:var(--light);box-shadow:inset 0 -2px var(--accent);border-radius:0}
+#log .head #collapse{margin-left:auto;font:20px/1 Arial,sans-serif}
+#log .head button:hover,.event:hover,#segments button:hover{color:var(--accent);background:#245064}
+#log-view,#clip-view{display:flex;flex-direction:column;flex:1;gap:8px;min-height:0}
+#log select,#log input,#go{font:inherit;background:#0a1925;border:1px solid #34515d;border-radius:6px;height:31px;color:var(--light);padding-inline:8px;appearance:auto;min-width:0;font-size:13px}
+#log input{flex:1;min-width:20%}
+#log select{max-width:60%}
+#log input::placeholder{color:var(--dim)}
+#signal-note,#clip-hint,#save-note,#log-status,#summary{font-size:12px;line-height:1.5;color:var(--dim)}
+#summary{color:var(--accent)}
+#indices,#segments{position:relative;overflow:auto;min-height:0;flex:1;scrollbar-color:#375967 transparent;scrollbar-width:thin}
+#indices>div{position:relative}
+#indices .event{position:absolute;left:0;width:100%;height:57px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;gap:0 8px;padding:6px 10px;text-align:left;border:0;background:transparent;border-bottom:1px solid #96eeff16;border-radius:0;transition:background-color .13s ease}
+#indices .event:before{content:"";position:absolute;left:0;width:3px;height:42%;border-radius:3px;background:var(--category)}
+#indices .event:hover{background:#205061}
+#indices .event.chosen{background:#29596282}
+.event .at,.event small{font:12px/1.3 Consolas,monospace;color:var(--category)}
+.event strong,.event span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event strong{font-weight:600;font-size:13px}
+.event span{font-weight:400;font-size:12px;color:#b3cdda}
+.event small{font-size:11px;opacity:.85}
+.event small[data-via=calc]{color:#ffcc82}
+#clip-view #save-mode{max-width:100%;flex-shrink:0}
+#export{background:var(--accent);color:#07212a;flex-shrink:0}
+#segments .pick{display:flex;align-items:center;height:54px;gap:6px;border-bottom:1px solid #96eeff16}
+#segments .pick button{height:42px;border:0;padding:0 7px;background:transparent;color:var(--dim)}
+#segments .pick button:first-child{flex:1;min-width:0;font:600 12px/1.4 Consolas,monospace;color:var(--light);text-align:left}
+#segments .pick small{display:block;font:11px/1.2 "Segoe UI",sans-serif;color:var(--accent);margin:2px 0 0}
+#save-note{overflow-wrap:anywhere}
+#ticks{height:35px;position:relative;margin:4px 6px 0}
+#ticks canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#ruler{pointer-events:none;position:absolute;inset:0 auto -8px 0;width:1px;background:#cbf9ffbd;left:var(--pos,0%)}
+#tip,#hint{position:absolute;z-index:6;background:#142d3b;box-shadow:0 4px 12px #0005;border:1px solid #4a7788;border-radius:7px;padding:7px 12px;font-size:13px;line-height:1.45;color:var(--light);max-width:min(95vw,440px);pointer-events:none;white-space:pre-line}
+#tip{bottom:calc(100% + 5px);color:#d4efef}
+#hint{position:fixed;left:50%;bottom:clamp(106px,16vh,210px);transform:translateX(-50%);text-align:center}
+.seek{height:19px;margin-bottom:5px}
+#timer{border:0;margin:0;padding:0 8px;background:none;height:35px}
+#timer:hover{background:#183140;color:var(--accent)}
+#go{width:139px;font:14px Consolas,monospace}
+#entry{display:flex;align-items:center;gap:5px;margin-left:auto}
+#entry button{height:31px;padding-inline:9px;font-size:12px}
+#entry #clear{font-size:16px}
+#entry .cutpoint{display:inline-flex;gap:7px;align-items:center}
+#entry kbd{display:block;font:600 12px Consolas,monospace;color:var(--accent);border:1px solid #75a8ac80;min-width:18px;padding-block:1px;border-radius:3px}
+#entry .set{background:#20636d61;color:var(--accent);border-color:#478089}
+#add:not(:disabled){background:#17414c;color:var(--accent)}
+#prev,#next{color:var(--accent)}
+#opening{z-index:10}
+@media(max-width:1140px){
+ .tools{gap:5px}.right{display:none}#entry button{padding-inline:7px}.tools label{margin-left:auto;font-size:12px}
+ #rate{margin-left:3px;padding-inline:6px}
+ #log{flex-basis:280px}
+ #journal{padding-inline:10px}.state,#note{display:none}
+}
+@media(max-width:970px){
+ #log{position:absolute;inset:0 0 0 auto;width:min(340px,100%);z-index:5;box-shadow:-10px 8px 24px #03070c96}
+ #journal svg,#back,#ahead,.tools label span,#entry kbd,#event-count{display:none}
+ .tabs button{padding-inline:9px}header{gap:6px}
+ .legend em{overflow:hidden;text-overflow:ellipsis}
+ #layout{padding-inline:8px}
+ #timer{font-size:12px;padding-inline:5px}
+ #entry .set{font-size:11px}
+}
+@media(max-width:775px){
+ #layout,.brand small,.brand svg,.tools label,#clear{display:none}
+ #entry #clear:not(:disabled){display:block}
+ .tools{gap:4px}.tools .square{height:29px;width:28px}
+ #entry{gap:3px}#entry button{padding-inline:5px;font-size:11px}
+ #go{width:108px;font-size:12px}
+ #rate{font-size:11px}
+}
+@media(max-height:570px){
+ #log{padding:7px;gap:5px}#log-view,#clip-view{gap:5px}
+ #signal-note,#clip-hint{display:none}
+ #ticks{height:28px;margin-top:1px}
+ #log select,#log input,#log #export{height:26px}
+ .seek{height:19px;margin-bottom:2px}
+ #hint{bottom:90px}
+}

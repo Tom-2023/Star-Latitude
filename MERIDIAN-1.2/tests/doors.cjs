@@ -87,3 +87,30 @@ test('telemetry cadence, stream holes and FPS/loss are independent, sampled and 
  assert.equal(rows[1].serverFps,27);assert.equal(rows[2].samples,20);assert.equal(rows[4].gapMs,3100);
  assert.equal(rows[2].clientFps,60.5);assert.equal(rows[2].lossPct,.1)
 })
+
+test('coupled toggle-only, disabled and unknown state, door lock prerequisites',()=>{
+ const map=(ifcs,door='CLOSED')=>commandMap({...seat(door),flight:{ifcs}},new Set(['v_ifcs_vector_decoupling_toggle','v_toggle_all_doorlocks']));
+ assert.equal(map({coupled:false}).coupled,'v_ifcs_vector_decoupling_toggle');
+ assert.equal(map({coupled:true,canCouple:false}).coupled,undefined);
+ assert.equal(map({canCouple:true}).coupled,undefined);
+ assert.equal(map({}).lock,'v_toggle_all_doorlocks');
+ for(const d of ['OPENED','UNSPECIFIED','CLOSING'])assert.equal(map({},d).lock,undefined);
+});
+test('discovery can recover without reconnect, stale toggle blocked, no action replay',async()=>{
+ let now=3000,queries=0;const calls=[];
+ const link={stream:true,actionMetadata:{},client:{
+  listTriggerableActions(r,m,o,cb){if(++queries===1)return cb(new Error('warming up'));cb(null,{actions:['v_ifcs_vector_decoupling_toggle','v_toggle_all_doorlocks'].map(actionName=>({actionName}))})},
+  triggerGameAction(r,m,o,cb){calls.push(r.actionName);cb(null,{status:'TRIGGER_GAME_ACTION_STATUS_OK'})}
+ }};
+ const c=commands(()=>link,()=>now),v=seat('CLOSED');v.flight={ifcs:{coupled:true}};
+ const pump=async()=>{c.frame(v);await new Promise(setImmediate)};
+ await pump();now+=1499;await pump();assert.equal(queries,1);
+ now++;await pump();await pump();assert.equal(queries,2);
+ const tok=v.control.token;v.flight.ifcs.coupled=false;now+=50;await pump();
+ assert.equal(await c.press('coupled',tok),'STALE');
+ assert.equal(await c.press('lock',v.control.token),'OK');
+ now+=1200;await pump();assert.deepEqual(calls,['v_toggle_all_doorlocks']);
+ v.ship.className='DRAK_Ironclad';now+=20;await pump();await pump();
+ assert.equal(queries,3);assert.equal(await c.press('coupled',v.control.token),'OK');
+ assert.deepEqual(calls,['v_toggle_all_doorlocks','v_ifcs_vector_decoupling_toggle']);
+});

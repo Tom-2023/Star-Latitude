@@ -141,10 +141,22 @@ const Utility=(()=>{
   }
   return {update}
  }
+ function shortPlace(system,name,zh){
+  const str=typeof name==='string'?name.trim():'';
+  const ref=typeof SiteGuide5!=='undefined'&&str?SiteGuide5.find(system,str):null;
+  const cn=typeof zh==='string'&&/[\u3400-\u9fff]/.test(zh)?zh:'';
+  if(window.StarDisplay?.en)return ref?.name||str||cn||'—';
+  const body=typeof SiteGuide5!=='undefined'?SiteGuide5.bodies?.[SiteGuide5.bodyName(str)]?.[2]:'';
+  const builtins={stanton:'斯坦顿',pyro:'派罗',nyx:'尼克斯',crusader:'十字军',arccorp:'弧光星',microtech:'微科星',hurston:'赫斯顿',orison:'奥里森','area18':'十八区','new babbage':'新巴贝奇',lorville:'洛威尔',levski:'列夫斯基','grim hex':'六角湾','grimhex':'六角湾','seraphim station':'炽天使空间站'};
+  const local=cn||ref?.zh||body||builtins[str.toLowerCase()];
+  if(local)return local;
+  if(typeof SiteGuide5!=='undefined'&&str&&str.length<=96){const extra=SiteGuide5.rows.find(row=>row.system===String(system).toLowerCase()&&row.name===str);if(extra?.zh)return extra.zh}
+  return str||'—';
+ }
  function placeName(system,name,zh){
   const ref=typeof SiteGuide5!=='undefined'&&name?SiteGuide5.find(system,name):null;
   const hasCJK=s=>/[\u3400-\u9fff]/.test(s||'');
-  const left=hasCJK(zh)?zh:ref?.zh||zh;
+  const left=hasCJK(zh)?zh:ref?.zh||(name?shortPlace(system,name,zh):zh);
   const right=hasCJK(name)?ref?.name||name:name||ref?.name;
   if(window.StarDisplay?.en)return right||left||'';
   return [...new Set([left,right].filter(Boolean))].join(' / ');
@@ -175,48 +187,67 @@ const Utility=(()=>{
   const sheet=popup(host,'service-sheet','着陆服务','LANDING SERVICES');
   const en=()=>!!window.StarDisplay?.en;
   let onPad=false;
-  const serviceInfo=[
-   ['补充燃油','Refuel','选氢燃料或量子燃料，调整数量并核对费用。','Select hydrogen or quantum fuel, set the amount and review the price.'],
-   ['修复船体','Repair','选择维修，核对损伤和报价，再确认服务。','Select Repair and check the damage and quote before confirming.'],
-   ['补充弹药','Restock','选择重新补给，核对弹药和反制措施的补充费用。','Select Restock and review the cost for ammunition and countermeasures.']
-  ];
-  sheet.body.innerHTML='<div class="svc-site"><h3></h3><span></span></div><div class="ground-options"></div><section class="svc-how" aria-live="polite"><b></b><p></p></section>';
+  const serviceInfo=[['补充燃油','Refuel'],['修复船体','Repair'],['补充弹药','Restock']];
+  sheet.body.innerHTML='<div class="svc-site"><h3></h3><span></span></div><div class="ground-options"></div>';
   const choices=sheet.body.querySelector('.ground-options');
-  const how=sheet.body.querySelector('.svc-how');
+  sheet.foot.setAttribute('role','status');
+  const local=(zh,english)=>en()?english:zh;
+  // The game exposes a toggle, not the current wrist state. Consume the
+  // first deliberate choice only. Switching topics must never send it twice.
+  let wristState='',owner='',epoch=0,used=false,cooling=false,note=0;
+  function resetWrist(fresh=false){
+   epoch++;if(fresh)used=false;clearTimeout(note);note=0;
+  }
+  function wristUI(){
+   if(sheet.panel.hidden||note)return;
+   const line=!onPad?local('请先着陆，留在驾驶席。','Land and stay in the pilot seat.'):
+    wristState==='locked'?local('只读模式。请在游戏里按 F1 打开手环。','Read only. Press F1 in game.'):
+    wristState!=='live'?local('请在游戏里按 F1，选择「着陆服务」。','Press F1 and select Landing Services in game.'):
+    used||cooling?local('请在手环里选择「着陆服务」，核对费用。','Select Landing Services and review the quote in game.'):
+    local('点一项切换手环。手环已打开时请直接在游戏中操作。','Tap once for mobiGlas. Already open? Continue in game.');
+   put(sheet.foot,line);
+  }
+  function flash(line){
+   clearTimeout(note);put(sheet.foot,line);
+   note=setTimeout(()=>{note=0;wristUI()},2200);
+  }
+  async function sendWrist(e){
+   if(!e.isTrusted||sheet.panel.hidden||document.hidden||wristState!=='live'||used||cooling)return;
+   used=true;const id=epoch;
+   flash(local('正在请求手环…','Requesting mobiGlas…'));
+   const code=await FlightDeck.press('mobiglas').catch(()=>null);
+   if(id!==epoch||sheet.panel.hidden)return;
+   flash(code==='OK'?local('手环请求已发送，请在游戏里继续。','mobiGlas request sent. Continue in game.'):
+    code==='FILTERED'||code==='MAP_INACTIVE'?local('游戏暂不允许，请在游戏里按 F1。','Unavailable in this mode. Try F1 in game.'):
+    code==='RATE_LIMITED'?local('刚操作过，请先查看手环。','Recent request. Check your wrist first.'):
+    local('未确认请求，请在游戏中查看手环。','Not confirmed. Check mobiGlas in game.'));
+  }
   const serviceIcons=['M3 20h12M5 20V4h9v16M5 11h9m0 2h1a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 0 3 0V9l-4-4m4 5h-2v-3','M13 6a5 5 0 0 0-1 5l-8 7a1.7 1.7 0 0 0 2.4 2.4l7-8a5 5 0 0 0 6.5-6l-3.8 3.3-2-2 3.4-3.9A5 5 0 0 0 13 6Z','M4 19h16M5 16V8l2.5-4L10 8v8Zm9 0V8l2.5-4L19 8v8ZM5 11h5m4 0h5'];
   function explain(index){
-   const info=serviceInfo[index];
    const english=en();
    [...choices.children].forEach((button,i)=>{
     button.setAttribute('aria-pressed',String(i===index));
     put(button.querySelector('b'),serviceInfo[i][english?1:0]);
     put(button.querySelector('small'),english?'':serviceInfo[i][1].toUpperCase());
    });
-   const label=info?(english?info[1]:info[0]+' / '+info[1]):(english?'Select a topic':'选择一项查看步骤');
-   put(how.querySelector('b'),label);
-   const land=onPad?'':english?'Request landing and park first. ':'先呼叫空管并在指定机位停稳。';
-   put(how.querySelector('p'),land+(info?info[english?3:2]:(english?'Stay in the pilot seat. Open mobiGlas and choose Landing Services.':'留在驾驶位，打开手环，进入「着陆服务」。')));
-   if(info&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    how.getAnimations?.().forEach(a=>a.cancel());
-    how.animate?.([{opacity:.65,transform:'translateY(.2em)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
-   }
+   wristUI();
   }
   serviceInfo.forEach((_,i)=>{
    const b=el('button');b.type='button';b.setAttribute('aria-pressed','false');
    b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+serviceIcons[i]+'"/></svg><b></b><small></small>';
-   b.onclick=()=>explain(i);choices.append(b);
+   FlightDeck.guardGesture(b,'mobiglas');
+   b.onclick=e=>{explain(i);sendWrist(e)};choices.append(b);
   });
   guide.onclick=()=>{
    if(guide.hidden)return;
    const english=en();
-   const title=english?'Landing guide':'地勤指引';
+   const title=english?'Landing Services':'地勤服务';
    put(sheet.panel.querySelector('header strong'),title);
    sheet.panel.setAttribute('aria-label',title);
-   put(sheet.panel.querySelector('header small'),english?'MOBIGLAS':'LANDING SERVICES');
+   put(sheet.panel.querySelector('header small'),'MOBIGLAS');
    put(sheet.panel.querySelector('header button'),english?'Back　×':'返回　×');
    put(sheet.body.querySelector('.svc-site span'),english?'F1  ›  mobiGlas  ›  Landing Services':'F1  ›  手环  ›  着陆服务');
-   put(sheet.foot,english?'Guide only. Review the quote and confirm in game.':'此处只显示步骤，不会下单。请在游戏手环中核价并确认。');
-   sheet.panel.hidden=false;explain(-1);
+   resetWrist(true);sheet.panel.hidden=false;explain(-1);
   };
   document.addEventListener('sl-ground-guide',()=>{if(!guide.hidden)guide.click()});
   function update(m,travel,combat){
@@ -238,6 +269,14 @@ const Utility=(()=>{
    // Undefined as DOMTokenList.toggle's optional force inverts the class once per frame.
    const here=pilot&&(airport||m?.control?.keys?.includes('atc')===true);
    onPad=parked;
+   const a=m?.control,ok=here&&!quiet&&onPad&&!a?.locked&&a?.keys?.includes('mobiglas')&&a.token;
+   const next=ok?'live':a?.locked?'locked':'manual';
+   const who=ok?[String(a.token).split('-')[0],m.ship?.className,x.seatName].join('|'):'';
+   const held=ok&&['pending','sent'].includes(FlightDeck.state('mobiglas'))||false;
+   if(cooling!==held){cooling=held;wristUI()}
+   if(next!==wristState||who!==owner){
+    wristState=next;owner=who;resetWrist();wristUI();
+   }
    const command=FlightStatus.launchKey(m);
    const on=command==='power',off=command==='ready',engine=command==='engine';
    const visible=!!(ship&&x.role==='PILOT'&&!travel&&!combat&&command&&host.dataset.page!=='combat'&&host.dataset.page!=='work'&&(prep||off||engine));
@@ -283,14 +322,15 @@ const Utility=(()=>{
     b.disabled=pending;
     if(b.getAttribute('aria-busy')!==String(pending))b.setAttribute('aria-busy',String(pending));
     b.dataset.hold=String(FlightDeck.holdStill());
-    put(b.firstChild,phase==='sent'?'已发送':phase==='pending'?'发送中':k==='atc'?'申请起降':k==='dock'?'申请对接':'申请装卸区');
+    put(b.firstChild,phase==='sent'?'已发送':phase==='pending'?'发送中':k==='atc'?(en()?'ATC':'申请起降'):k==='dock'?'申请对接':'申请装卸区');
+    if(k==='atc')put(b.lastChild,en()&&!pending?'':'ATC');
    }
-   guide.hidden=false;put(guide,en()?'GUIDE ↗':'地勤指引 ↗');
+   guide.hidden=false;put(guide,en()?'SERVICE ↗':'地勤服务 ↗');
    if(!sheet.panel.hidden&&sheet.panel.dataset.parked!==String(parked)){
     sheet.panel.dataset.parked=String(parked);explain([...choices.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'));
    }
   }
   return {update};
  }
- return {wallet,popup,services,bill,placeName};
+ return {wallet,popup,services,bill,placeName,shortPlace};
 })();

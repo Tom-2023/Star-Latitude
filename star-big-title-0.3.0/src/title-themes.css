@@ -185,3 +185,109 @@
 @keyframes stampLanding{0%,20%{opacity:0;transform:translateY(-.32em)}36%,77%{opacity:1;transform:none}91%,100%{opacity:0;transform:translateY(.19em)}}
 @keyframes briefMeta{0%,17%{opacity:0}28%,79%{opacity:1}94%,100%{opacity:0}}
 @keyframes briefData{0%,26%{opacity:0;transform:translateY(-.16em)}42.85%,71.43%{opacity:1;transform:none}88%,100%{opacity:0;transform:translateY(.15em)}}
+
+/* The full-length cut retains its existing type, spacing and grid.
+   Only the two identity rows may grow into already available space. */
+.location-group[data-style=cinematic]:not([data-compact-b]) .intel-row:not(.ship-sales){
+ font-size:var(--b-roster,1em)
+}
+/* Compact place names use a single route-and-time line. */
+.location-group[data-style=cinematic][data-compact-b]{
+ grid-template-areas:"meta meta" "main badge" "sub badge" "details details";
+ grid-template-columns:auto minmax(max-content,1fr);
+ --title-aqua:#9be3ef;--title-pale:#c9eff5;
+ color:#f5f9fb
+}
+.location-group[data-style=cinematic][data-side=right][data-compact-b]{
+ grid-template-areas:"meta meta" "badge main" "badge sub" "details details";
+ grid-template-columns:minmax(max-content,1fr) auto
+}
+.location-group[data-style=cinematic][data-compact-b] .title-meta {
+ font-size:.965em; gap:.91em; padding-block-end:.77em; margin-block-end:.84em;
+ min-height:2.4em; align-items:center; color:#c4ebf3;
+ border-bottom-color:#c8ecf382
+}
+.location-group[data-style=cinematic][data-compact-b] .title-meta .title-route{
+ font-size:.97em;letter-spacing:.115em;color:#dfeff4
+}
+.location-group[data-style=cinematic][data-compact-b] .title-meta .title-notch {
+ width:.76em;height:.76em;background:var(--title-aqua)
+}
+.location-group[data-style=cinematic][data-compact-b] .title-meta .title-scale{
+ width:2.92em;opacity:.73;height:.735em;flex-shrink:0
+}
+.location-group[data-style=cinematic][data-compact-b] .title-meta .title-clock{
+ position:static;align-self:center;display:flex;align-items:center;gap:.59em;
+ margin:0!important;line-height:1!important;font:600 calc(.98em * var(--details))/1 var(--mono)!important;
+ letter-spacing:.04em!important;color:#d7edf4!important;
+ font-variant-numeric:tabular-nums;text-shadow:0 .1em .24em #03132199
+}
+.location-group[data-style=cinematic][data-compact-b] .clock-digits {
+ display:inline-flex;align-items:baseline;font-size:1.54em;font-weight:600;
+ font-family:var(--sans);letter-spacing:.048em;color:#fff
+}
+.location-group[data-style=cinematic][data-compact-b] .time-sep{
+ animation:none!important;opacity:.88!important
+}
+.location-group[data-style=cinematic][data-compact-b] .location-main{
+ font-size:5.66em!important;line-height:1.02!important;
+ letter-spacing:.024em!important;max-inline-size:12.2em;text-wrap:balance
+}
+.location-group[data-style=cinematic][data-compact-b] .location-sub {
+ font-size:calc(1.94em * var(--details))!important;letter-spacing:.235em!important;
+ margin-block-start:.195em!important;line-height:1.35!important;color:var(--title-pale)
+}
+.location-group[data-style=cinematic][data-compact-b] .title-stamp {
+ align-self:center;gap:.49em;margin-left:1.18em;padding-left:1.28em;
+ border-color:#bceaf080
+}
+.location-group[data-style=cinematic][data-compact-b][data-side=right] .title-stamp{
+ margin:0 1.18em 0 0;padding:0 1.28em 0 0
+}
+.location-group[data-style=cinematic][data-compact-b] .title-stamp .maker-logo{
+ width:7.13em;height:4.03em
+}
+.location-group[data-style=cinematic][data-compact-b] .title-stamp .stamp-text{
+ font-size:.89em;letter-spacing:.09em;color:#c9ecf4
+}
+.location-group[data-style=cinematic][data-compact-b] .title-intel{
+ margin-block-start:.84em;padding-block-start:.65em;gap:.38em;
+ font:500 calc(1.18em * var(--details))/1.15 var(--sans);
+ border-top-color:#b4e6ed6f
+}
+.location-group[data-style=cinematic][data-compact-b] :is(.intel-label,.task-label){
+ inline-size:10.55em!important;font-size:.81em;letter-spacing:.025em;color:#b7deed
+}
+.location-group[data-style=cinematic][data-compact-b] .intel-row{
+ min-height:1.98em;gap:.74em
+}
+.location-group[data-style=cinematic][data-compact-b] .intel-name{
+ font-weight:600;letter-spacing:.008em;line-height:1.04
+}
+.location-group[data-style=cinematic][data-compact-b] .intel-row .maker-logo{
+ width:3.56em;height:1.91em
+}
+.location-group[data-style=cinematic][data-compact-b] .ship-sales .maker-logo{
+ width:2.95em;height:1.66em
+}
+.location-group[data-style=cinematic][data-compact-b] .motto{
+ font-size:.735em;letter-spacing:.025em;color:#cbdee5;opacity:.95
+}
+.location-group[data-style=cinematic][data-compact-b] .task-copy{
+ max-width:27em;white-space:normal;text-wrap:balance;overflow-wrap:anywhere
+}
+.location-group[data-style=cinematic][data-compact-b][data-no-badge]{
+ grid-template-columns:auto;grid-template-areas:"meta" "main" "sub" "details"
+}
+.location-group[data-style=cinematic][data-compact-b][data-one-line]{
+ grid-template-areas:"meta meta" "main badge" "details details"
+}
+.location-group[data-style=cinematic][data-compact-b][data-one-line][data-side=right]{
+ grid-template-areas:"meta meta" "badge main" "details details"
+}
+.location-group[data-style=cinematic][data-compact-b][data-no-badge][data-one-line]{
+ grid-template-areas:"meta" "main" "details"
+}
+.location-group[data-style=cinematic][data-compact-b][data-locale=zh] .location-main{
+ font-size:5.6em!important
+}

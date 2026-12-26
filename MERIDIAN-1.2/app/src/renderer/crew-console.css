@@ -73,10 +73,20 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
 .sl-command-plot .sa-shell{fill:url(#sl-cm-hatch);stroke:currentColor;stroke-width:3.1}
 .sl-command-plot :is(.sa-glass,.sa-panels,.sa-spine,.sa-ribs){stroke-width:2;stroke:currentColor;fill:none;opacity:.65}
 .sl-command-plot .sl-sectors{fill:none;stroke-width:11;stroke-linecap:round}
+.sl-command-plot .sl-hull-mask{pointer-events:none}
+.sl-command-plot .sl-pass{transform:translateX(-65px)}
 .sl-command-plot .sl-post-dot{stroke:var(--base);stroke-width:3}
 .sl-command-plot .sl-post-dot.sl-selected{fill:#ffe19a;stroke:#ff9c48;stroke-width:10;r:19}
-.sl-hull{position:relative;display:grid;text-align:center;background:color-mix(in srgb,var(--base) 88%,transparent);padding:.1em .52em;color:var(--ink)}
-.sl-command-plot :is(.sl-hull,.sl-ship-scan,.sl-sector-num){pointer-events:none}
+:is(.sl-cm-left,.sl-condition)>.sl-hull{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:.84em;min-width:0;line-height:1.12;white-space:nowrap;pointer-events:none;padding:.17em .53em .18em;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 65%);color:var(--accent)}
+:is(.sl-cm-left,.sl-condition)>.sl-hull small{font-size:.81em;letter-spacing:.1em;color:var(--ink)}
+:is(.sl-cm-left,.sl-condition)>.sl-hull b{font-size:1.24em;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+:is(.sl-cm-left,.sl-condition)>.sl-hull.sl-weak{color:#ff886a}
+.sl-hull-track{appearance:none;display:block;width:100%;min-width:0;height:.32em;align-self:center;border:0;color:inherit;background:color-mix(in srgb,currentColor 19%,transparent)}
+.sl-hull-track::-webkit-progress-bar{background:transparent}
+.sl-hull-track::-webkit-progress-value{background:currentColor}
+.sl-hull-track::-moz-progress-bar{background:currentColor}
+.sl-crew-console[data-maker=drak] .sl-hull-track{mask-image:repeating-linear-gradient(90deg,#000 0 calc(4% - 2px),transparent calc(4% - 2px) 4%)}
+.sl-command-plot :is(.sl-ship-scan,.sl-sector-num){pointer-events:none}
 .sl-command-plot .sl-pick-post{cursor:pointer;outline:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sl-pick-post:is(:hover,:focus-visible) circle:first-child{fill:color-mix(in srgb,var(--accent) 16%,transparent);stroke:currentColor;stroke-width:2}
 .sl-pick-post:has(.sl-selected) circle:first-child{stroke:#ffe4a2;stroke-width:2.5;stroke-dasharray:38 15}
@@ -89,7 +99,7 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
 .sl-factory-size{display:grid;grid-template-columns:2.7em 1fr 3.45em;align-items:center;gap:.6em;color:var(--accent);font-variant-numeric:tabular-nums}
 .sl-factory-size div{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));background:color-mix(in srgb,var(--accent) 5%,transparent);gap:.16em;height:.6em}
 .sl-factory-size i{display:block;background:var(--accent);opacity:.83;transform:skewX(-14deg)}
-.sl-hull b{font-size:1.55em}.sl-ship-scan{position:absolute;left:.4em;top:.4em;font:500 .69em/1.2 var(--face);letter-spacing:.16em}
+.sl-ship-scan{position:absolute;left:.4em;top:.4em;font:500 .69em/1.2 var(--face);letter-spacing:.16em}
 .sl-overview-list,.sl-cm-sum{display:grid;grid-template-columns:1fr 1fr;gap:.55em}
 .sl-cm-sum{grid-template-columns:1fr 1fr 1fr}
 .sl-st{display:grid;gap:.28em;padding:.38em .56em;background:color-mix(in srgb,var(--accent) 6%,transparent)}
@@ -126,7 +136,7 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
  .sl-crew-console[data-quiet=false] .sl-ping{transform-origin:500px 240px;animation:sl-cm-wave 4s ease-out infinite}
  .sl-crew-console[data-quiet=false] [data-flash=true] svg{animation:sl-signal 1.35s ease-in-out infinite}
 }
-@keyframes sl-cm-run{0%,16%{transform:translateX(-65px)}75%,100%{transform:translateX(1050px)}}
+@keyframes sl-cm-run{0%,16%{transform:translateX(-65px)}75%,100%{transform:translateX(1100px)}}
 @keyframes sl-cm-wave{0%{transform:scale(.4);opacity:0}45%{opacity:.85}100%{transform:scale(1.16);opacity:0}}
 @keyframes sl-signal{50%{opacity:.44}}
 
@@ -274,10 +284,176 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
 @container (max-aspect-ratio:5/4){.sl-brief.sb-v2 .sb-captions[data-who]{--sb-size:min(3.36cqw,2.01cqh);gap:.4cqh}}
 
 /* Paired phones keep the existing maker artwork and its entrance motion. */
-.cockpit[data-unit=phone] .brand-mark .sl-phone-deck{position:absolute;inset:0;z-index:1;display:grid;align-items:end;justify-items:center;overflow:visible;padding:0;border:0;background:none;color:var(--accent,currentColor);font:inherit;cursor:pointer;touch-action:manipulation}
-.sl-phone-deck span{transform:translateY(28%);padding:.11em .36em;border-radius:.35em;color:var(--accent,#9de3ef);background:var(--bg,#0a1a24);box-shadow:inset 0 0 0 1px currentColor;font:600 clamp(9px,1.25vmin,14px)/1.15 "Microsoft YaHei",sans-serif;white-space:nowrap}
-.sl-phone-deck:active span{transform:translateY(28%) scale(.93)}
+.cockpit[data-unit=phone] .brand-mark{height:83%;width:5.2em}
+.cockpit[data-unit=phone] .ship-ident{min-width:0;grid-template-columns:minmax(0,1fr);cursor:pointer}
+.cockpit[data-unit=phone] .sl-ship-line{display:flex;align-items:center;gap:.65em;min-width:0;overflow:visible}
+.cockpit .sl-ship-line #phone-ship{flex:0 1 auto;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cockpit .sl-ship-line #phone-ship:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.cockpit[data-unit=phone] .sl-ship-line .sl-phone-deck{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;
+ box-sizing:border-box;min-width:0;font-size:clamp(10px,.79em,19px);letter-spacing:.02em;
+ line-height:1.24;padding:.19em .49em;color:color-mix(in srgb,var(--accent) 80%,var(--ink));
+ background:color-mix(in srgb,var(--accent) 9%,transparent);
+ border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+ border-radius:.28em;touch-action:manipulation;white-space:nowrap}
+.cockpit .sl-ship-line .sl-phone-deck::after{content:"";position:absolute;inset:-.35em -.24em}
+.cockpit[data-maker=rsi] .sl-ship-line .sl-phone-deck{border-radius:0;clip-path:polygon(.46em 0,100% 0,100% calc(100% - .46em),calc(100% - .46em) 100%,0 100%,0 .46em)}
+.cockpit[data-maker=drak] .sl-ship-line .sl-phone-deck{border-radius:0;border-style:dashed}
+.cockpit[data-maker=orig] .sl-ship-line .sl-phone-deck{border-radius:1.3em}
+.cockpit[data-unit=phone] .sl-ship-line .sl-phone-deck:active{background:var(--accent);color:var(--base)}
+.sl-phone-deck:active span{transform:scale(.94)}
+@container (max-aspect-ratio:1/1){
+ .cockpit[data-unit=phone] .brand-mark{width:3.55em;height:83%}
+ .cockpit[data-unit=phone] .sl-ship-line{gap:.42em}
+ .cockpit[data-unit=phone] .sl-ship-line .sl-phone-deck{font-size:clamp(9px,.71em,17px);padding:.16em .33em}
+}
 .ship-ident:has(.sl-phone-welcome) #phone-ship-role{display:none!important}
 .ship-ident .sl-phone-welcome{color:var(--accent,currentColor);font:600 clamp(11px,2.7vmin,18px)/1.1 "Microsoft YaHei",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){.sl-phone-welcome{animation:sl-phone-greet 3.2s ease both}.sl-phone-deck span{transition:transform .15s ease}}
 @keyframes sl-phone-greet{0%,100%{opacity:0}10%,85%{opacity:1}}
+
+@container(min-aspect-ratio:6/5){.cockpit .flight-network .network{padding:.28em .1em .38em;line-height:1.1}}
+
+/* Persistent seat identity. The boarding animation lands on the logo and name. */
+:is(.sl-crew-console,.sl-fire) .seat-identity{display:flex;align-items:center;gap:.68em;flex:1 1 31%;order:-2;max-width:45%;overflow:hidden}
+:is(.sl-crew-console,.sl-fire) .seat-maker{display:block;width:3.1em;height:2.55em;object-fit:contain;filter:brightness(0) invert(1);flex:none}
+:is(.sl-crew-console,.sl-fire) .seat-copy{min-width:0;line-height:1.25}
+:is(.sl-crew-console,.sl-fire) .seat-copy :is(b,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+:is(.sl-crew-console,.sl-fire) .seat-copy small{font-size:.72em;color:var(--accent);letter-spacing:.05em}
+:is(.sl-crew-console,.sl-fire) .seat-copy b{font-size:1.05em;font-weight:660}
+:is(.sl-crew-console,.sl-fire) .seat-copy b[data-long=true]{font-size:.9em}
+.sl-crew-console .seat-identity.seat-captain .seat-copy{display:flex;flex-direction:column-reverse;min-width:0;flex:1 1 0}
+.sl-crew-console .seat-identity.seat-captain .seat-yard{letter-spacing:.015em;font-variant-numeric:tabular-nums;font-size:.75em;line-height:1.25}
+:is(.sl-crew-console,.sl-fire) .seat-bearing{line-height:1.17;flex:none;text-align:end;order:1}
+:is(.sl-crew-console,.sl-fire) .seat-bearing small{display:block;color:var(--soft);font-size:.72em;letter-spacing:.045em}
+:is(.sl-crew-console,.sl-fire) .seat-bearing strong{font:600 1.68em/1.05 var(--digits);color:var(--accent);font-variant-numeric:tabular-nums}
+:is(.sl-crew-console,.sl-fire) :is(.seat-maker,.seat-identity)[hidden]{display:none}
+.sl-crew-console .sl-station-head{gap:.95em}
+.sl-crew-console .sl-station-head .sl-exit{order:2}
+.sl-fire .fc-top{gap:.9em}
+.sl-fire .fc-top .fc-config{width:17%}
+.sl-fire .fc-top .fc-id{flex:1 1 21%}
+.sl-fire .fc-top .fc-id b{font-size:1.16em}
+.sl-fire .fc-top .fc-ready{gap:.3em;flex-direction:column-reverse}
+.sl-fire .fc-top .fc-ready strong{font-size:1.46em}
+.sl-fire .fc-ready span{font-size:.72em}
+@media(max-aspect-ratio:5/4),(max-width:580px){
+ .sl-crew-console .sl-station-head,.sl-fire .fc-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.46em .65em}
+ .sl-fire .fc-top{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto}
+ :is(.sl-crew-console,.sl-fire) .seat-identity{max-width:none;grid-column:1/3;grid-row:1}
+ :is(.sl-crew-console,.sl-fire) .seat-bearing{grid-column:3;grid-row:1}
+ .sl-fire .fc-top .fc-config{width:auto}
+ .sl-crew-console .sl-station-head .sl-position{max-width:none;grid-column:1/3;white-space:nowrap}
+ .sl-crew-console .sl-station-head>small{display:none}
+ .sl-crew-console .sl-station-head .sl-exit{font-size:.82em;min-height:2.45em}
+}
+@media(max-height:380px) and (min-aspect-ratio:5/4) {
+ .sl-fire .fc-top,.sl-crew-console .sl-station-head{display:flex;font-size:.89em;gap:.55em}
+ .sl-fire .fc-top .fc-config{width:15%}
+ .sl-crew-console .sl-station-head .sl-position{max-width:23%}
+}
+
+/* Crew workspace. Keep the systems log scrollable without moving the hull
+   and the selected rack, even when a foldable changes orientation. */
+.sl-condition,.sl-lock-range,.sl-state-key{display:none}
+.sl-crew-console[data-seat=engineer] .sl-overview-list .sl-st{align-content:center;gap:.37em}
+.sl-overview-list .sl-hull-track{margin-top:.2em;height:.25em}
+.sl-st.sl-weak{color:#ff8764}
+.sl-state-history{display:flex;flex:1;flex-direction:column;min-height:0}
+.sl-engine-log{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sl-event-row{display:flex;gap:.7em;border-top:1px solid var(--line);align-items:center;padding:.63em 0;font-size:.86em}
+.sl-event-row time{font-size:.9em;font-variant-numeric:tabular-nums;color:var(--soft)}
+.sl-event-row b{margin-left:auto;text-align:end;color:var(--accent);font-weight:600}
+.sl-event-row[data-level=minor] b,.sl-state-key span:nth-child(2){color:#ffc065}
+.sl-event-row[data-level=major] b,.sl-state-key span:nth-child(3){color:#ff8764}
+.sl-crew-console .sl-state-key{font-size:.76em;gap:1.35em;color:var(--soft);justify-content:space-between;line-height:1.4}
+.sl-state-key span:not(:first-child)::before{content:"";display:inline-block;vertical-align:.16em;width:.5em;height:.5em;background:currentColor;margin-right:.45em;transform:rotate(45deg)}
+.sl-crew-console .sl-lock-range{grid-column:1/-1;background:linear-gradient(to right,color-mix(in srgb,var(--accent) 8%,transparent),color-mix(in srgb,var(--accent) 2%,transparent));border-top:1px solid var(--line);padding:.85em 1.15em .72em;flex-direction:column;gap:.75em;justify-content:space-evenly}
+.sl-crew-console .sl-range-head{display:flex;gap:.45em;align-items:center;justify-content:space-between}
+.sl-range-head small{margin-left:1em;font-weight:500}
+.sl-range-rack{color:var(--accent);letter-spacing:.05em;white-space:nowrap}
+.sl-range-row{display:grid;grid-template-columns:1.05fr minmax(0,4fr) 1.3fr;align-items:center;gap:1.15em}
+.sl-range-current{display:block;white-space:nowrap;color:var(--accent);font-variant-numeric:tabular-nums}
+.sl-range-current small{display:block;margin-bottom:.42em}
+.sl-range-current b{font-size:1.46em;letter-spacing:.01em}
+.sl-range-current span{font-size:.9em;margin-left:.32em}
+.sl-plan-marker{text-align:right}
+.sl-lock-range[data-zone=outside] .sl-plan-marker b{color:#ffc065;font-size:1.03em}
+.sl-range-dial{position:relative;height:3.6em;margin-top:.05em}
+.sl-range-axis{position:absolute;inset:0 .52em auto;height:2.75em;pointer-events:none;color:var(--accent)}
+.sl-range-axis::before{content:"";position:absolute;inset:0 0 auto;height:.72em;opacity:.64;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10%) 0 0/100% 100% no-repeat,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 2%) 0 0/100% 45% no-repeat}
+.sl-range-axis::after{content:"";position:absolute;inset:1em 0 auto;height:.35em;background:currentColor;opacity:.17}
+.sl-range-zone{position:absolute;top:1em;height:.35em;background:currentColor}
+.sl-range-axis small{position:absolute;top:2.45em;white-space:nowrap}
+.sl-crew-console input.sl-distance-pick{position:absolute;left:0;top:-.3em;width:100%;height:2.95em;min-height:0;appearance:none;border:0;background:transparent;color:var(--ink);padding:0;margin:0;cursor:ew-resize;touch-action:pan-y;font:inherit}
+.sl-distance-pick::-webkit-slider-runnable-track{height:1.7em;background:none}
+.sl-distance-pick::-webkit-slider-thumb{appearance:none;height:1.7em;width:1.04em;background:currentColor;clip-path:polygon(0 0,100% 0,100% 73%,50% 100%,0 73%)}
+.sl-distance-pick::-moz-range-thumb{height:1.7em;width:1.04em;background:currentColor}
+.sl-distance-pick:focus-visible{outline:1px dashed var(--accent);outline-offset:.14em}
+.sl-crew-console .sl-range-key{line-height:1.3}
+.sl-crew-console[data-maker=orig] :is(.sl-lock-range,.sl-st,.sl-condition,.sl-cm-ledger [data-system]){border-radius:.76em;overflow:hidden}
+.sl-crew-console[data-maker=drak] .sl-cm-ledger [data-system]{border-left:0;border-bottom:2px solid currentColor}
+@media (orientation:landscape) and (min-aspect-ratio:7/5){
+ .sl-crew-console[data-seat=engineer] .sl-state-history{min-height:6em}
+ .sl-crew-console[data-seat=engineer] .sl-station-main>.sl-cm-right{justify-content:flex-start}
+ .sl-crew-console[data-seat=engineer] .sl-overview-list .sl-st{gap:.18em}
+ .sl-crew-console[data-seat=engineer] .sl-overview-list .sl-hull-track{margin-top:.03em}
+}
+@media (min-aspect-ratio:39/50) and (max-aspect-ratio:7/5) and (min-width:478px) and (min-height:436px){
+ .sl-crew-console.brand-surface:is([data-seat=torpedo],[data-seat=engineer]){font-size:clamp(11px,min(2.1vw,2.14vh),36px);gap:1.35vh}
+}
+@container (min-aspect-ratio:3/4) and (max-aspect-ratio:7/5) and (min-width:445px) and (min-height:410px){
+ .sl-crew-console:is([data-seat=engineer],[data-seat=torpedo]) .sl-station-main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:1.35cqh 2.2cqw;overflow:hidden;font-size:clamp(10.5px,min(2.19cqw,2.18cqh),38px)}
+ .sl-crew-console:is([data-seat=engineer],[data-seat=torpedo]) .sl-station-main>section{overflow:auto;padding:.64em .38em .5em}
+ .sl-crew-console:is([data-seat=engineer],[data-seat=torpedo]) .sl-station-main>section.sl-cm-right{padding:.72em .82em}
+ .sl-crew-console[data-seat=engineer] .sl-condition{display:flex;flex:1 0 10em;flex-direction:column;min-height:0}
+ .sl-crew-console[data-seat=engineer] .sl-condition .sl-command-plot{height:auto;min-height:0;flex:1;background-color:color-mix(in srgb,var(--base) 38%,transparent)}
+ .sl-crew-console[data-seat=engineer] .sl-condition .sl-sector-num{font-size:.84em}
+ .sl-crew-console[data-seat=engineer] .sl-condition .sl-ship-scan{display:none}
+ .sl-crew-console[data-seat=engineer] .sl-condition+.sl-overview-list .sl-st:first-child{display:none}
+ .sl-crew-console[data-seat=engineer] .sl-condition+.sl-overview-list .sl-st:nth-child(2){grid-column:1/-1}
+ .sl-crew-console[data-seat=engineer] .sl-overview-list .sl-st{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:.72em .68em;align-items:center}
+ .sl-crew-console[data-seat=engineer] .sl-overview-list .sl-st progress{grid-column:1/-1;margin:.38em 0 0}
+ .sl-crew-console[data-seat=engineer] .sl-station-main .sl-state-history{flex:1 0 5.7em;border-top:1px solid var(--line);padding-top:.55em;margin-top:.34em}
+ .sl-crew-console[data-seat=engineer] .sl-station-main .sl-state-key{display:flex;padding-top:.42em}
+ .sl-crew-console[data-seat=engineer] .sl-cm-ledger{gap:.48em}
+ .sl-crew-console[data-seat=engineer] .sl-cm-ledger [data-system]{min-height:3.44em;padding:.55em .56em;font-size:.91em;gap:.35em}
+ .sl-crew-console[data-seat=engineer] .sl-cm-ledger [data-system] b{white-space:nowrap}
+ .sl-crew-console[data-seat=engineer] .sl-cm-ledger [data-system]:last-child{grid-column:1/-1}
+ .sl-crew-console[data-seat=torpedo] .sl-station-main:has(.sl-lock-range){grid-template-rows:minmax(0,1fr) clamp(9em,21cqh,13.5em)}
+ .sl-crew-console[data-seat=torpedo] .sl-lock-range{display:flex}
+ .sl-crew-console[data-seat=torpedo] .sl-cm-left h3{margin-block:.12em .34em}
+ .sl-crew-console[data-seat=torpedo] .sl-cm-left .sl-tube-grid{flex:1 0 auto;align-content:stretch;max-height:22em}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid button{align-content:center;gap:.52em;padding:.64em .62em;min-height:4.8em}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid:is([data-racks="1"],[data-racks="2"]) button{align-content:stretch;grid-template-rows:auto auto minmax(2.7em,1fr);padding:.86em}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid:is([data-racks="1"],[data-racks="2"]) button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 15%,var(--base));color:var(--ink);border-color:var(--accent);box-shadow:inset .26em 0 var(--accent)}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid:is([data-racks="1"],[data-racks="2"]) button[aria-pressed=true] .sl-tube-cells{color:var(--accent)}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid:is([data-racks="1"],[data-racks="2"]) .sl-tube-cells{gap:4%;justify-content:center;align-items:center;padding-block:.34em;background:linear-gradient(0deg,transparent 0 22%,currentColor 22% calc(22% + 1px),transparent calc(22% + 1px) 69%,currentColor 69% calc(69% + 1px),transparent calc(69% + 1px) 100%);border-block:1px dashed var(--line)}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid:is([data-racks="1"],[data-racks="2"]) .sl-tube-cells i{height:auto;max-height:100%;max-width:1.12em;aspect-ratio:1/6;clip-path:polygon(50% 0,78% 11%,78% 33%,100% 49%,78% 49%,78% 80%,100% 96%,68% 96%,68% 100%,32% 100%,32% 96%,0 96%,22% 80%,22% 49%,0 49%,22% 33%,22% 11%)}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid button:only-child{grid-column:1/-1}
+ .sl-crew-console[data-seat=torpedo] .sl-tube-grid button span{letter-spacing:.035em}
+ .sl-crew-console[data-seat=torpedo] .sl-cm-left .sl-muted{margin:.12em 0}
+ .sl-crew-console[data-seat=torpedo] .sl-reload{display:flex;flex-direction:column;justify-content:space-between;flex:1}
+ .sl-crew-console[data-seat=torpedo] .sl-reload .sl-crew-fact{padding:.5em .1em}
+ .sl-crew-console[data-seat=torpedo] .sl-reload select{width:100%}
+ .sl-crew-console[data-seat=torpedo] .sl-reload h3{margin:.12em 0 .3em}
+ .sl-crew-console[data-seat=torpedo] .sl-reload .sl-muted{margin:.4em 0 .14em}
+}
+
+@container (max-aspect-ratio: 11/20) and (min-height:660px){
+ .sl-crew-console[data-seat=engineer] .sl-condition{display:flex;flex-direction:column;gap:.6em}
+ .sl-crew-console[data-seat=engineer] .sl-condition .sl-command-plot{min-height:0;height:22cqh;flex:none}
+ .sl-crew-console[data-seat=engineer] .sl-condition .sl-ship-scan{display:none}
+ .sl-crew-console[data-seat=engineer] .sl-condition+.sl-overview-list{grid-template-columns:repeat(3,1fr)}
+ .sl-crew-console[data-seat=engineer] .sl-condition+.sl-overview-list .sl-st:first-child{display:none}
+ .sl-crew-console[data-seat=engineer] .sl-engine-log{max-height:6.6em}
+ .sl-crew-console[data-seat=engineer] .sl-cm-ledger [data-system]{padding:.5em}
+ .sl-crew-console[data-seat=engineer] .sl-station-main>.sl-cm-right{margin-top:auto}
+ .sl-crew-console[data-seat=torpedo] .sl-lock-range{display:flex;flex:none;padding:.6em .84em;margin-top:auto}
+ .sl-crew-console[data-seat=torpedo] .sl-range-row{grid-template-columns:1fr auto;gap:.5em}
+ .sl-crew-console[data-seat=torpedo] .sl-range-dial{grid-row:2;grid-column:1/-1}
+ .sl-crew-console[data-seat=torpedo] .sl-range-current b{font-size:1.16em}
+ .sl-crew-console[data-seat=torpedo] .sl-range-current small{display:inline;margin-right:.72em}
+}
+
+.sl-crew-console[data-seat=engineer] .sl-condition .sl-command-plot.sl-clean-600{background-image:none;background-color:transparent}

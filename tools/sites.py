@@ -33,13 +33,13 @@ for k,v in old.items():
  n=v['en'];p=old[k[:-1]]['en'] if k[-1].isalpha()else ''
  bodies[n]=[s,p,'代码尔'if n=='Daymar'else v['zh'],k]
  for ref in [k,n,v['zh']]:alias[key(ref)]=n
-bodies['Delamar']=['nyx','','德拉马','Delamar'];alias['delamar']='Delamar'
+bodies['Delamar']=['nyx','','德拉玛','Delamar'];alias['delamar']='Delamar'
 for al,n in {'pyroone':'Pyro I','pyrofour':'Pyro IV','pyrofive':'Pyro V','microtech':'microTech','mycroTech':'microTech','delamar':'Delamar','代码尔':'Daymar'}.items():alias[key(al)]=n
 def parent(n,s):
  t=alias.get(key(n),'')
  return t if t and bodies[t][0]==s else ''
 zhExtra={
- 'Daymar':'代码尔','Delamar':'德拉马','Seraphim Station':'赤天使空间站','Levski':'列夫斯基','Grim HEX':'格里姆黑克斯','QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Ruin Station':'废墟空间站','Area18':'十八区','Orison':'奥里森','Checkmate':'死局空间站',
+ 'Daymar':'代码尔','Delamar':'德拉玛','Seraphim Station':'炽天使空间站','Levski':'列夫斯基','Grim HEX':'六角湾','QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Ruin Station':'废墟空间站','Area18':'十八区','Orison':'奥里森','Checkmate':'死局空间站',
  'Orbituary':'轨道讣闻站','Solanki Platform':'索兰基平台','Brushwood Platform':'布鲁什伍德平台','Hartmoore Platform':'哈特摩平台','Admin Platform':'行政平台','Administration Platform':'行政平台','New Babbage':'新巴贝奇','Lorville':'洛维尔','Port Tressler':'特雷斯勒港','Security Post Kareah':'卡利亚安保站','Baijini Point':'拜基尼站','Everus Harbor':'埃弗勒斯港','Covalex Shipping Hub Gundo':'科瓦莱克冈多货运中心',
  "Shubin Complex FOE-759":"舒宾设施 FOE-759","Nam's Hub":'纳姆枢纽',"Dohm's Complex":'多姆综合设施',"Burchard's Main Site":'伯查德主基地','Covalex Complex U3QN17':'科瓦莱克设施 U3QN17',
 }

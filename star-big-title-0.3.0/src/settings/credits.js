@@ -12,7 +12,7 @@ const sources=[
   ["Mildly Useless · 星纬","TITLE CUES / WARNINGS","B、C 的新版长短音效由 CC0 素材分层制作。A、D 沿用原作提示音。五组告警由星纬合成。","Styles B and C mix CC0 samples. A and D retain the original title cue. All five alerts are synthesized by Star Latitude.",[["uiTick","打字短音 · CC0","Typing · CC0"],["uiPaper","翻页声 · CC0","Paper · CC0"]]],
   ["Anonimski · russiandoll · Qvantor","LEGACY TACTICAL CUE","早期 3C 提示音采用键盘实录和 Chisper 短音。旧版文件留作版本记录。","The earlier 3C mix used keyboard recordings and Chisper effects. It is kept in version history.",[["soundM","IBM M2 · CC0","IBM M2 · CC0"],["soundSoft","键盘 · 公有领域","Keyboard · Public domain"],["soundBits","故障声 · CC0","Glitch · CC0"]]],
   ["CCU Ladder · Star Citizen Wiki","WEAPONS CHECK","抽查空挂点、可用口径与出厂装件。请以游戏当前版本为准。","Secondary check of empty mounts, size ranges and stock guns. Check your live build.",[["ccuGuns","武备对照","Loadouts"],["wikiFit","型号资料","Ship pages"]]],
-  ["RSI · Star Citizen Wiki · LatticeWorks","HULL REGISTER","交叉核对 2026 年新增载具、型号名称、座舱和甲板功能。空间关系由星纬绘制，舰体轮廓和未测量舱段按示意显示。部分特别版共用基础结构。","Cross-checks for 2026 arrivals, names, seating and deck functions. Schematics by Star Latitude. Some variants share a base arrangement.",[["matrix","舰船矩阵","Ship matrix"],["year26","开发年表","Timeline"],["yearGame","5.0 记录","5.0 changes"],["yearShips","可飞记录","Flyable history"],["libRef","解放者","Liberator"],["hyunRef","海恩","Hyūn"],["guarRef","守护者 MX","Guardian MX"],["auroraRef","极光 Mk II","Aurora Mk II"],["deckUpdates","逐艘清单","Coverage"]]],
+  ["RSI · Star Citizen Wiki · LatticeWorks","HULL REGISTER","交叉核对 2026 年新增载具、型号名称、座舱和甲板功能。空间关系由星纬绘制，舰体轮廓和未测量舱段按示意显示。部分特别版共用基础结构。","Cross-checks for 2026 arrivals, names, seating and deck functions. Schematics by Star Latitude. Some variants share a base arrangement.",[["matrix","舰船矩阵","Ship matrix"],["year26","开发年表","Timeline"],["yearGame","5.0 记录","5.0 changes"],["yearShips","可飞记录","Flyable history"],["libRef","解放者","Liberator"],["hyunRef","混元","Hyūn"],["guarRef","守护者 MX","Guardian MX"],["auroraRef","极光 Mk II","Aurora Mk II"],["deckUpdates","逐艘清单","Coverage"]]],
   [
   "EverArk · RSI · Star Citizen Wiki",
   "ARMAMENT REFERENCES",
@@ -362,7 +362,7 @@ const video=[
     "fortune",
     "星际快报",
     3706971981088844,
-    "财富号译名",
+    "财运译名",
     "Fortune name"
   ],
   [

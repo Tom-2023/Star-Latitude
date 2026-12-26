@@ -1,6 +1,7 @@
 // Star Latitude · role instruments. The view selector never changes a seat or sends a command.
 'use strict';
 const CrewConsole=(()=>{
+ let scanSerial=0;
  const en=()=>!!window.StarDisplay?.en;
  const t=(a,b)=>en()?b:a;
  const txt=(e,x)=>{if(e&&e.textContent!==String(x))e.textContent=String(x)};
@@ -59,7 +60,7 @@ const CrewConsole=(()=>{
   "MISL_S12_IR_BEHR_Executor": "EX-T12-IR “执行者” 鱼雷",
   "MISL_S12_IR_TALN_Calamity": "灾星 XII-IR 鱼雷"
 };
- const ammoTitle=(k,item)=>en()?item[0]:(names[k]||item[0]);
+ const ammoTitle=(k,item,full=false)=>en()||!names[k]?item[0]:full&&names[k]!==item[0]?names[k]+' / '+item[0]:names[k];
  const seeker={IR:'红外',EM:'电磁',CS:'截面',Missile:'导弹',Bomb:'炸弹'};
  function stock(row,ship){
   if(typeof SLOrdnance==='undefined')return null;
@@ -88,7 +89,8 @@ const CrewConsole=(()=>{
   const root=el(document.body,'section','sl-crew-console brand-surface');
   root.hidden=true;root.ariaLabel=t('舰员仪表','Crew station');
   const header=el(root,'header','sl-station-head'),badge=el(header,'div','sl-position');
-  const name=el(header,'b'),hint=el(header,'small');
+  let shipSummary=null;
+  const renderShip=CrewStation.stationHeader(header),hint=el(header,'small');
   const exit=el(header,'button','sl-exit',t('仪表 ↗','Panel ↗'));
   const tabs=el(root,'nav','sl-station-tabs'),body=el(root,'div','sl-station-main');
   const footer=el(root,'footer'),info=el(footer,'span'),plan=el(footer,'button','',t('甲板与武备 ↗','Deck plan ↗'));
@@ -120,16 +122,60 @@ const CrewConsole=(()=>{
   function fact(parent,label,value){
    const h=el(parent,'div','sl-crew-fact');el(h,'small','',label);el(h,'b','',value)
   }
-  function diagram(parent){
+  // 600i engineering view. Both deck variants share the rounded canopy and
+  // swept nacelles. Derive the moving sweep's clipping path from the same skin.
+  function originSixGauge(uid){
+   const skin='M78 240C78 216 106 185 159 166C275 124 380 91 468 69C526 55 528 13 591 7C634 3 698 22 758 43C819 65 850 85 872 122C898 167 922 210 922 240C922 270 898 313 872 358C850 395 819 415 758 437C698 458 634 477 591 473C528 467 526 425 468 411C380 389 275 356 159 314C106 295 78 264 78 240Z';
+   const roof='M177 240C177 209 371 144 522 143C655 142 744 166 744 240C744 314 655 338 522 337C371 336 177 271 177 240Z';
+   const lens='M472 240C472 199 519 185 583 185C645 185 685 194 685 240C685 286 645 295 583 295C519 295 472 281 472 240Z';
+   const rim='M91 240C104 192 210 163 348 132C500 98 656 82 762 171C785 190 796 211 798 240';
+   const shoulder='M264 138C425 92 508 105 636 87C693 79 759 78 810 100C859 122 880 174 884 201C830 163 797 139 713 137';
+   const jet='M473 68C536 56 556 30 612 30C688 30 765 55 823 82C741 59 682 65 603 79C565 86 517 88 477 88';
+   const visor='M94 240C115 208 171 192 239 180C196 193 146 220 140 240';
+   const half=
+    '<path d="'+shoulder+'" fill="currentColor" fill-opacity=".065" stroke-width="4.6"/>'+
+    '<path d="'+jet+'" fill="currentColor" fill-opacity=".11" stroke-opacity=".76" stroke-width="3.6"/>'+
+    '<path d="'+rim+'" stroke-width="5"/>'+
+    '<path d="'+visor+'" fill="currentColor" fill-opacity=".35" stroke-width="3.6"/>'+
+    '<path d="M309 203C430 158 625 128 697 192M675 139C750 157 770 201 770 240M782 170C815 188 829 217 829 240" stroke-width="3.7" stroke-opacity=".48"/>'+
+    '<path d="M756 93Q808 104 824 134M837 181Q883 216 880 240" stroke-width="5.8" stroke-linecap="round" stroke-opacity=".7"/>';
+   return '<defs><clipPath id="'+uid+'"><path d="'+skin+'"/></clipPath>'+
+    '<linearGradient id="'+uid+'Skin" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop stop-color="currentColor" stop-opacity=".16"/><stop offset=".32" stop-color="currentColor" stop-opacity=".03"/>'+
+    '<stop offset=".53" stop-color="currentColor" stop-opacity=".09"/><stop offset=".72" stop-color="currentColor" stop-opacity=".02"/>'+
+    '<stop offset="1" stop-color="currentColor" stop-opacity=".13"/></linearGradient></defs>'+
+    '<g class="sl-origin-six" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor">'+
+    '<path class="sl-six-skin" d="'+skin+'" fill="url(#'+uid+'Skin)" stroke-width="6.1"/>'+
+    '<g>'+half+'</g><g transform="translate(0 480) scale(1 -1)">'+half+'</g>'+
+    '<path d="'+roof+'" class="sl-six-roof" fill="url(#'+uid+'Pearl)" stroke-width="4.5" stroke-opacity=".82"/>'+
+    '<path d="'+lens+'" class="sl-six-window" fill="var(--base)" fill-opacity=".76" stroke-width="5.5"/>'+
+    '<path d="M495 240C495 213 526 205 582 205C641 205 669 213 669 240C669 267 641 275 582 275C526 275 495 267 495 240Z" stroke-width="3.4" opacity=".54"/>'+
+    '<path d="M220 240C246 239 282 219 319 219C354 219 360 227 360 240C360 253 354 261 319 261C282 261 246 241 220 240Z" fill="currentColor" fill-opacity=".18" stroke-width="3.4"/>'+
+    '</g>'
+  }
+  function diagram(parent,stations=true){
    const plot=el(parent,'div','sl-command-plot');
-   const marks=db?.ref?.places||[],parts=marks.filter(x=>x.pos&&/^[MR]/.test(x.code));
-   const figure=model&&typeof SLArmPlot!=='undefined'?SLArmPlot.shape(model,false,'slCommandOutline'):'';
+   // Engineering only. Keep weapon seats projected onto the deck plan.
+   if(!stations&&[model?.base,last?.ship?.className,last?.ship?.nameEn,last?.ship?.name].some(n=>/^(?:orig(?:in(?:jumpworks)?)?)?600i/.test(normal(n))))plot.classList.add('sl-clean-600');
+   const marks=stations&&db?.ref?.places||[],parts=marks.filter(x=>x.pos&&/^[MR]/.test(x.code));
+   // Use a per-plot fragment id: outgoing and incoming panels can overlap.
+   // The clip must stay in hull coordinates. Moving the clipped element itself
+   // would move the clip with the sweep and light up empty space outside.
+   const mask='slCommandOutline'+(++scanSerial),beam=mask+'Beam';
+   const figure=plot.classList.contains('sl-clean-600')?originSixGauge(mask):model&&typeof SLArmPlot!=='undefined'?SLArmPlot.shape(model,false,mask):'';
+   const wave=figure?'<defs><linearGradient id="'+beam+'" x1="0" y1="0" x2="1" y2="0">'+
+    '<stop stop-color="currentColor" stop-opacity="0"/><stop offset=".62" stop-color="currentColor" stop-opacity=".07"/>'+
+    '<stop offset=".88" stop-color="currentColor" stop-opacity=".215"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>'+
+    '</linearGradient></defs><g class="sl-hull-mask" clip-path="url(#'+mask+')" pointer-events="none" aria-hidden="true">'+
+    '<g class="sl-pass"><path d="M-92 -2Q-58 240 -92 482H23Q55 240 23 -2Z" fill="url(#'+beam+')"/>'+
+    '<path d="M15 -2Q47 240 15 482" stroke="currentColor" stroke-width="1.6" stroke-opacity=".48" fill="none"/></g></g>':'';
    plot.innerHTML='<svg viewBox="-130 -111 1260 702" aria-hidden="true">'+
     '<defs><pattern id="sl-cm-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="currentColor" opacity=".34"/></pattern></defs>'+
     '<g fill="none" stroke="currentColor" opacity=".21"><path d="M-100 240H1100M500 -90V570" stroke-dasharray="8 11" stroke-width="2"/><ellipse cx="500" cy="240" rx="568" ry="289" stroke-dasharray="3 6"/><ellipse class="sl-ping" cx="500" cy="240" rx="534" ry="270" stroke-width="2"/></g>'+
     '<g class="sl-sectors">'+['M-72 341Q-134 240 -72 139','M1072 341Q1134 240 1072 139','M-16 401Q500 688 1016 401','M-16 79Q500 -208 1016 79'].map((d,i)=>'<path d="'+d+'" data-face="'+i+'"/>').join('')+'</g>'+
-    (figure||'')+(figure?'<rect class="sl-pass" clip-path="url(#slCommandOutline)" x="0" y="0" width="54" height="480" fill="currentColor" opacity=".15"/>':'')+
-    parts.map(x=>'<circle class="sl-post-dot" fill="currentColor" data-point="'+x.code+'" cx="'+x.pos[0]*10+'" cy="'+(100-x.pos[1])*4.8+'" r="12"/>').join('')+'</svg>';
+    (figure||'')+wave+
+    parts.map(x=>{const [px,py]=typeof SLArmPlot!=='undefined'&&SLArmPlot.project?SLArmPlot.project(model,x):[x.pos[0]*10,(100-x.pos[1])*4.8];
+     return '<circle class="sl-post-dot" fill="currentColor" data-point="'+x.code+'" cx="'+px+'" cy="'+py+'" r="12"/>'}).join('')+'</svg>';
    const svg=plot.querySelector('svg');
    if(parts.length){
     svg.removeAttribute('aria-hidden');
@@ -158,7 +204,11 @@ const CrewConsole=(()=>{
     const node=el(plot,'span','sl-sector-num');node.dataset.index=i;
     el(node,'small','',t(cn,us));el(node,'b').dataset.read='quad'+i
    });
-   const hull=el(plot,'span','sl-hull');el(hull,'small','',t('船体','HULL'));el(hull,'b').dataset.read='hull';
+   // Keep the hull gauge out of the shield and turret hit area, at every aspect ratio.
+   const hull=el(parent,'div','sl-hull');
+   el(hull,'small','',t('船体完整度','HULL'));
+   const rail=el(hull,'progress','sl-hull-track');rail.max=100;rail.value=0;rail.setAttribute('aria-hidden','true');
+   el(hull,'b').dataset.read='hull';
    const ttl=el(plot,'em','sl-ship-scan',parts.length?t('点选炮位','TURRETS ↗'):model?t('轮廓示意','HULL PROFILE'):t('仅显示护盾分区','SHIELD SECTORS'));
    if(model)ttl.title=t('请以实际舰船为准','Illustrative position only');
    return plot
@@ -175,10 +225,10 @@ const CrewConsole=(()=>{
    a.guns.forEach((slot,i)=>{
     const gun=SLArms.guns[db.read(a,i)];
     if(Number.isFinite(gun?.dps)){total+=gun.dps;known++}
-    fact(pane,'S'+slot.size+'   '+(gun?t(gun.zh||gun.name,gun.name):t('空挂点','Empty')),gun?safe(gun.dps)+' DPS':'—');
+    fact(pane,'S'+(gun?.size||slot.size)+'   '+(gun?t(gun.zh||gun.name,gun.name):t('空挂点','Empty')),gun?safe(gun.dps)+' DPS':'—');
     if(gun)el(pane,'small','',SLArms.desc(gun,en())+'   ·   '+safe(gun.rpm)+' RPM')
    });
-   if(known===a.guns.length)fact(pane,t('合计峰值','Peak total'),safe(total)+' DPS');
+   if(known&&known===a.guns.length)fact(pane,t('合计峰值','Peak total'),safe(total)+' DPS');
    el(pane,'small','sl-muted',t('预设','Local')+' · '+(db.current()?.name||t('出厂配置','Stock'))+'   /   '+t('在位情况未回传','Occupancy unavailable'))
   }
   function racksForJob(){
@@ -191,18 +241,18 @@ const CrewConsole=(()=>{
    const row=racksForJob()[pickRack],pane=body.querySelector('.sl-reload');
    if(!row||!pane)return;
    const [mount,rack,size,key,count]=row,base=SLOrdnance.items[key];pane.replaceChildren();
-   const tube=/torpedo/i.test(mount+' '+rack);
-   const labelRack=tube?t('鱼雷发射架','Torpedo rack'):t('导弹架','Missile rack');
+   const tube=/torpedo/i.test(mount+' '+rack)||/^IFR-810/i.test(rack);
+   const labelRack=tube?t('鱼雷发射架','Torpedo rack'):base[4]==='Bomb'?t('挂弹架','Bomb rack'):t('导弹架','Missile rack');
    const spot=mount.toLowerCase();
    const side=/(?:left|_l$)/.test(spot)?t('左舷','Port'):/right|_r$/.test(spot)?t('右舷','Starboard'):'';
    const deck=/upper|top/.test(spot)?t('上层','Upper'):/lower/.test(spot)?t('下层','Lower'):'';
    el(pane,'h3','',[side,deck,labelRack+' '+(pickRack+1),size?'S'+size:''].filter(Boolean).join(' · '));
    const desc=el(pane,'small','',t('出厂弹药','Stock')+'  /  S'+base[1]+'  '+ammoTitle(key,base)+' × '+count);
-   desc.title=rack||mount;
+   desc.title=labelRack+' '+(pickRack+1)+' · '+ammoTitle(key,base,true);
    const label=el(pane,'label','sl-station-choice',t('本机规划 · 同规格参考','Local plan · same size'));
    const s=el(label,'select');s.ariaLabel=t('弹药型号','Ordnance');
    for(const [id,it]of Object.entries(SLOrdnance.items)){
-    if(id===key||base[1]&&it[1]===base[1]&&it[4]===base[4])s.add(new Option((id===key?'● ':'')+ammoTitle(id,it),id))
+    if(id===key||base[1]&&it[1]===base[1]&&it[4]===base[4])s.add(new Option((id===key?'● ':'')+ammoTitle(id,it,true),id))
    }
    const loc='sl-ordnance-v1:'+normal(stockInfo[0])+':'+mount+':'+key;
    let choice=key;
@@ -210,6 +260,7 @@ const CrewConsole=(()=>{
    const details=el(pane,'div'),flag=el(pane,'small','sl-muted');s.value=choice;
    function fill(){
     const q=SLOrdnance.items[s.value];details.replaceChildren();
+    if(job==='torpedo')rangePlot(q,count);
     const mode=q[3]||q[4];
     fact(details,t('制导','Guidance')+'   /   S'+q[1]+' × '+count,en()||!seeker[mode]?mode:seeker[mode]+' '+mode);
     if(!en())el(details,'small','sl-muted',q[0]);
@@ -221,6 +272,59 @@ const CrewConsole=(()=>{
    s.onchange=()=>{fill();try{localStorage.setItem(loc,s.value);flag.textContent=t('已保存到本机 · 未修改游戏','Saved locally · game unchanged')}catch{flag.textContent=t('保存失败','Save failed')}};
    fill()
   }
+  // A local range ruler for the selected loadout. Never a live target, lock
+  // or time-to-hit. Use only stock data; no extrapolation from the ship speed.
+  let testMetres=null;
+  function rangePlot(q,count){
+   let band=body.querySelector('.sl-lock-range');
+   const [,size,,,,speed,min,max]=q;
+   if(!Number.isFinite(min)||!Number.isFinite(max)||min<0||max<=min){band?.remove();return}
+   if(!band)band=el(body,'div','sl-lock-range');
+   band.replaceChildren();
+   const top=el(band,'div','sl-range-head');
+   const name=el(top,'strong','',t('锁定距离参考','Lock envelope'));
+   el(name,'small','',t('本机试算','Local estimate'));
+   el(top,'b','sl-range-rack','#'+String(pickRack+1).padStart(2,'0')+'   /   S'+size+'  ×  '+count);
+   const row=el(band,'div','sl-range-row'),read=el(row,'div','sl-range-current');
+   el(read,'small','',t('参考距离','Test distance'));
+   const value=el(read,'b'),unit=el(read,'span','','km');
+   const rule=el(row,'div','sl-range-dial'),leg=el(rule,'div','sl-range-axis');
+   const end=Math.ceil(max*1.12/1000)*1000;
+   const pos=n=>(n/end*100)+'%';
+   const zone=el(leg,'div','sl-range-zone');
+   zone.style.left=pos(min);zone.style.right=pos(end-max);
+   const format=m=>Number((m/1000).toFixed(2)).toString();
+   const near=el(leg,'small','sl-range-min',format(min)+' km'),far=el(leg,'small','sl-range-max',format(max)+' km');
+   near.style.left=pos(min);far.style.right=pos(end-max);
+   const input=el(rule,'input','sl-distance-pick');
+   input.type='range';input.min='0';input.max=String(end);input.step=[50,10,1].find(step=>min%step===0&&max%step===0)||1;
+   input.setAttribute('aria-label',t('选择参考距离，单位米','Test distance in metres'));
+   input.value=String(Math.min(end,testMetres??min));
+   const summary=el(row,'div','sl-range-current sl-plan-marker');
+   const note=el(summary,'small'),result=el(summary,'b');
+   const live=()=>{
+    const distance=Number(input.value),inside=distance>=min&&distance<=max;
+    const km=format(distance);
+    value.textContent=km;unit.textContent='km';
+    input.setAttribute('aria-valuetext',km+' km');
+    band.dataset.zone=inside?'inside':'outside';
+    note.textContent=inside?t('在参考区间内','Within range'):distance<min?t('低于下限','Below minimum'):t('高于上限','Above maximum');
+    result.textContent=inside&&speed>0?t('约 ','≈ ')+(distance/speed).toFixed(1)+' s':inside?'—':t('区间外','Out of range');
+   };
+   input.oninput=()=>{testMetres=Number(input.value);live()};
+   live();
+   el(band,'small','sl-range-key',t('拖动标尺试算等速飞行时间　未接入实战目标','Drag to estimate travel time at constant speed. No live target.'));
+  }
+  // The same log follows the free column when a device folds. Moving it,
+  // instead of rebuilding the station, keeps filters and scroll state intact.
+  function placeHistory(){
+   if(job!=='engineer'||root.hidden)return;
+   const log=body.querySelector('.sl-state-history'),ship=body.querySelector('.sl-condition');
+   if(!log||!ship)return;
+   const side=body.querySelector(getComputedStyle(ship).display==='none'?'.sl-cm-right':'.sl-cm-left');
+   if(side&&log.parentNode!==side)side.append(log)
+  }
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(placeHistory).observe(root);
   function build(){
    const role=job==='captain',weapons=db?.ref?.places?.filter(x=>/^[MR]/.test(x.code))||[];
    body.replaceChildren();body.dataset.tab=sub;root.dataset.seat=job;
@@ -251,18 +355,22 @@ const CrewConsole=(()=>{
     if(role){const a=el(left,'div','sl-cm-sum');stat(a,'fuel','氢燃料','Hydrogen');stat(a,'qf','量子燃料','Quantum');stat(a,'hold','额定货舱','Cargo');}else el(left,'h3','',t('发射架布局   /   出厂配置','RACK LAYOUT   /   STOCK'));
     const racks=racksForJob();
     if(racks.length){
-     const p=el(role?right:left,'div','sl-rack-list'+(role?'':' sl-tube-grid'));if(pickRack>=racks.length)pickRack=0;
+     const p=el(role?right:left,'div','sl-rack-list'+(role?'':' sl-tube-grid'));p.dataset.racks=String(racks.length);if(pickRack>=racks.length)pickRack=0;
      racks.forEach(([mount,rack,size,key,n],i)=>{
       const btn=el(p,'button','','#'+(i+1)+'  ·  S'+SLOrdnance.items[key][1]+' × '+n);
       if(!role){
        const side=/left|_l$/i.test(mount)?t('左舷','PORT'):/right|_r$/i.test(mount)?t('右舷','STBD'):'';
        const level=/upper/i.test(mount)?t('上层','UPPER'):/lower/i.test(mount)?t('下层','LOWER'):'';
-       btn.replaceChildren();el(btn,'span','',('#0'+(i+1)+'  /  '+side+' '+level).trim());
+       btn.replaceChildren();
+       const face=[side,level].filter(Boolean).join(' ')||t('发射架','Rack');
+       el(btn,'span','','#'+String(i+1).padStart(2,'0')+'  /  '+face);
+       if(racks.length===2&&side)btn.style.gridColumn=/left|_l$/i.test(mount)?'1':'2';
+       if(racks.length===2&&side)btn.style.gridRow='1';
        el(btn,'b','',ammoTitle(key,SLOrdnance.items[key])+'  × '+n);
-       const cells=el(btn,'div','sl-tube-cells');for(let j=0;j<n;j++)el(cells,'i');
+       const cells=el(btn,'div','sl-tube-cells');cells.setAttribute('aria-hidden','true');for(let j=0;j<n;j++)el(cells,'i');
        if(racks.length===4&&side&&level){btn.style.gridColumn=mount.includes('left')?'1':'2';btn.style.gridRow=mount.includes('upper')?'1':'2'}
       }
-      btn.title=mount;btn.setAttribute('aria-pressed',String(i===pickRack));btn.onclick=()=>{
+      btn.title=t('出厂弹架 ','Stock rack ')+(i+1)+' · '+ammoTitle(key,SLOrdnance.items[key],true);btn.setAttribute('aria-pressed',String(i===pickRack));btn.onclick=()=>{
        pickRack=i;Array.from(p.children).forEach((v,j)=>v.setAttribute('aria-pressed',String(i===j)));rackDetail()
       }
      });el(right,'div','sl-reload');rackDetail()
@@ -288,9 +396,21 @@ const CrewConsole=(()=>{
      item.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="'+row.path+'"/></svg>';
      el(item,'span','',t(row.zh,row.en));el(item,'b')
     }
-    if(!role){const metrics=el(right,'div','sl-overview-list');stat(metrics,'hull','船体','Hull');stat(metrics,'shield','护盾','Shields');stat(metrics,'fuel','氢燃料','Hydrogen');stat(metrics,'qf','量子燃料','Quantum');
-     el(right,'h3','',t('告警记录','Event history'));el(right,'div','sl-engine-log')}
+     if(!role){
+      const logPane=el(left,'div','sl-state-history');
+      el(logPane,'h3','',t('状态变化','Status changes'));
+      el(logPane,'div','sl-engine-log');
+      const canvas=el(right,'div','sl-condition');diagram(canvas,false);
+      const metrics=el(right,'div','sl-overview-list');
+      for(const [id,cn,us] of [['hull','船体','Hull'],['shield','护盾','Shield'],['fuel','氢燃料','Hydrogen'],['qf','量子燃料','Quantum']]){
+       const value=stat(metrics,id,cn,us),bar=el(value.parentNode,'progress','sl-hull-track');
+       bar.max=100;bar.dataset.capacity=id;bar.setAttribute('aria-hidden','true')
+      }
+      const legend=el(right,'div','sl-state-key');
+      el(legend,'span','',t('— 无回传','— No data'));el(legend,'span','',t('一般故障','Minor'));el(legend,'span','',t('严重故障','Major'));
+     }
    }
+   if(job==='engineer')placeHistory();
    if(!quiet&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&['orig','rsi','mrai'].includes(root.dataset.maker))
     for(const [i,v]of [left,right].entries())v.animate([{opacity:.28,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,delay:36*i,easing:'cubic-bezier(.2,.74,.22,1)',fill:'backwards'})
   }
@@ -299,10 +419,11 @@ const CrewConsole=(()=>{
    const fields={
     hull:pct(m.defense?.hull),shield:pct(m.defense?.shield),speed:safe(m.flight?.speedMps)+' m/s',
     course:FlightStatus.heading(m.flight?.heading),fuel:pct(m.resources?.hydrogen??m.resources?.h2),qf:pct(m.resources?.qf),
-    place:(!en()&&map.zh)||map.place||map.body||map.system||'—',dest:map.destination||m.quantum?.destinationName||'—',
+    place:Utility.shortPlace(map.system,map.place||map.body||map.system,map.zh),
+    dest:Utility.shortPlace(map.system,map.destination||m.quantum?.destinationName||m.quantum?.dest,map.destinationZh),
     crew:db?p.filter(x=>x.code[0]==='M').length+' / '+p.filter(x=>x.code[0]==='R').length:'—',
     faults:a.every(x=>x.state==='unknown')?'—':String(a.filter(x=>x.level>1).length),
-    hold:safe(m.ship?.cargoScu)+' SCU'
+    hold:shipSummary?.cap||'—'
    };
    const quads=m.defense?.faces||[];
    for(const n of body.querySelectorAll('.sl-sector-num')){
@@ -311,9 +432,20 @@ const CrewConsole=(()=>{
     n.classList.toggle('sl-weak',Number.isFinite(val)&&val<=15);
     fields['quad'+i]=pct(val)
    }
-   const key=JSON.stringify([fields,m.defense?.faces,a.map(r=>r.raw+':'+r.state),pages.engineering?.snapshot?.log?.length]);
+   const changes=pages.engineering?.snapshot?.log||[];
+   const key=JSON.stringify([fields,m.defense?.faces,a.map(r=>r.raw+':'+r.state),changes.length,changes[0]?.at]);
    if(cache===key)return;cache=key;
    for(const n of body.querySelectorAll('[data-read]'))txt(n,fields[n.dataset.read]);
+   for(const bar of body.querySelectorAll('[data-capacity]')){
+    const value=parseFloat(fields[bar.dataset.capacity]);bar.value=Number.isFinite(value)?Math.max(0,Math.min(100,value)):0;
+    bar.parentElement.classList.toggle('sl-weak',Number.isFinite(value)&&value<=15)
+   }
+   const rail=body.querySelector('.sl-hull>.sl-hull-track');
+   if(rail){
+    const value=m.defense?.hull;
+    rail.value=Number.isFinite(value)?Math.round(Math.min(100,Math.max(0,value))):0;
+    rail.parentElement.classList.toggle('sl-weak',Number.isFinite(value)&&value<=15)
+   }
    for(const n of body.querySelectorAll('[data-face]')){
     const list=m.defense?.faces||[],v=list.length===4||list.length===2&&n.dataset.face<2?list[n.dataset.face]:list.length===2?null:m.defense?.shield;
     n.style.stroke=Number.isFinite(v)&&v<=15?'#ff8069':'currentColor';
@@ -326,22 +458,43 @@ const CrewConsole=(()=>{
    }
    const log=body.querySelector('.sl-engine-log');
    if(log){
-    const data=pages.engineering?.snapshot?.log||[];log.replaceChildren();
-    for(const row of data.slice(0,4))fact(log,t(row.zh,row.en)||row.id||'—',label(row.state));
-    if(!data.length)el(log,'small','',t('本次连接暂无记录','No events this session'))
+    const stamp=changes.length+'-'+(changes[0]?.at||0);
+    if(log.dataset.stamp===stamp)return;
+    log.dataset.stamp=stamp;log.replaceChildren();
+    for(const row of changes){
+     const line=el(log,'div','sl-event-row');line.dataset.level=row.state;
+     el(line,'time','',new Date(row.at).toLocaleTimeString('en-GB'));
+     el(line,'span','',t(row.zh,row.en)||row.id||'—');
+     el(line,'b','',label(row.from)+' → '+label(row.state))
+    }
+    if(!changes.length)el(log,'small','',t('本次连接暂无变化','No changes this session'))
    }
   }
+  let seatLabel='',pilotAt=null;
   function update(m,k,still){
    quiet=!!still;last=m;
-   const next=CrewStation.role(m),identity=m?.ship&&m?.flags?.hasVehicle&&CrewStation.seated(m)?[k,m.ship.nameEn||m.ship.name].join('/'):'';
+   const ctx=m?.context;
+   const identity=m?.ship&&m?.flags?.hasVehicle&&CrewStation.seated(m)?[k,m.ship.className||m.ship.nameEn||m.ship.name].join('/'):'';
+   let next=CrewStation.role(m);
+   const label=String(ctx?.seatName||'').trim().toLowerCase(),same=!!identity&&identity===shipKey;
+   // A change of flight mode can send a sparse CREW packet. Keep the confirmed
+   // station and selected tab. Never infer captain from the ship or a preview.
+   if(same&&actual==='captain'&&(!label||label===seatLabel)&&(!ctx.motion||ctx.motion==='SEATED'||ctx.motion==='UNSPECIFIED')){
+    if(!next&&(!ctx.role||ctx.role==='CREW'||ctx.role==='UNSPECIFIED'))next=actual;
+    if(next==='pilot'&&!label){
+     pilotAt??=performance.now();
+     if(performance.now()-pilotAt<480)next=actual;
+    }else pilotAt=null;
+   }else pilotAt=null;
+   if(!same||label)seatLabel=label;
    if(shipKey!==identity||actual!==next){
-    seatMenu(identity?m.ship:null);shipKey=identity;actual=next;manual=dismissed=select.value='';displayKey='';chosen='';pickRack=0
+    seatMenu(identity?m.ship:null);if(shipKey!==identity)testMetres=null;
+    shipKey=identity;actual=next;manual=dismissed=select.value='';displayKey='';chosen='';pickRack=0
    }
    choice.hidden=!identity||next==='gunner';
-   const danger=FlightStatus.threat(m)||Number.isFinite(m?.defense?.hull)&&m.defense.hull<=10||
-    m?.quantum?.state==='TRAVELING'&&Number.isFinite(m.quantum.etaSeconds)&&m.quantum.etaSeconds<=3;
+   // Alerts layer over the current work station; do not drop rank, seat or tab.
    if(manual==='torpedo'&&!CrewStation.tubeConsole(m?.ship)){manual=select.value='';displayKey=''}
-   let target=identity&&next!=='gunner'&&!danger&&(manual||(next!==dismissed&&group[next]&&next));
+   let target=identity&&next!=='gunner'&&(manual||(next!==dismissed&&group[next]&&next));
    if(!target){
     if(!root.hidden){root.hidden=true;if(next!=='gunner')host.inert=false}
     displayKey='';return false
@@ -352,13 +505,30 @@ const CrewConsole=(()=>{
     pages.hideMenu();host.inert=true;root.hidden=false;root.dataset.maker=k;root.dataset.quiet=String(quiet);
     const row=DeckIndex.identify(m.ship);model=row?DeckIndex.profile(row):null;db=SLArms.open(model);stockInfo=stock(row,m.ship);
     badge.innerHTML=CrewStation.badge(job,en());
-    txt(name,Cockpit.shipName(m.ship));txt(hint,manual?t('席位预览','PREVIEW'):t('席位识别','DETECTED'));
-    txt(info,t('未返回在位人数  ·  武备为本地预设','Occupancy unavailable  ·  Reference loadouts')+(stockInfo?'  /  CSG 5.0':''));
+    txt(hint,manual?t('席位预览','PREVIEW'):t('席位识别','DETECTED'));
+    txt(info,job==='engineer'?t('本机时间  ·  状态以回传为准','Local time  ·  Reported status'):job==='torpedo'?t('本机配装参考','Local loadout')+(stockInfo?'  /  CSG 5.0':''):t('未返回在位人数  ·  武备为本地预设','Occupancy unavailable  ·  Reference loadouts')+(stockInfo?'  /  CSG 5.0':''));
     plan.hidden=!row;build()
    }
-   paint();return true
+   shipSummary=renderShip(m.ship,m.flight?.heading,k,en(),job);paint();return true
   }
-  return {update}
+  // Open only the existing read-only preview. A change of the live seat or
+  // ship still clears it in update(), and actual gunner input stays untouched.
+  function preview(id){
+   if(!root.hidden){
+    if(manual!=='gunner'||job!=='gunner')return 'blocked';
+    if(id==='gunner.open')return 'unchanged';
+    if(id!=='view.back')return 'blocked';
+    back();return 'opened'
+   }
+   if(id!=='gunner.open'||manual||actual!=='pilot'||!last?.ship||!shipKey||choice.hidden)return 'unavailable';
+   const row=DeckIndex.identify(last.ship);
+   const ref=row&&SLArms.resolve(DeckIndex.profile(row));
+   if(!ref?.places?.some(p=>/^[MR]/.test(p.code)))return 'unavailable';
+   manual=select.value='gunner';draw();
+   if(!root.hidden&&job==='gunner')return 'opened';
+   manual=select.value='';return 'unavailable'
+  }
+  return {update,preview,get previewGuns(){return !root.hidden&&manual==='gunner'&&job==='gunner'},get station(){return manual||dismissed?'':actual}}
  }
  return {mount,stock}
 })();

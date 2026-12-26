@@ -56,7 +56,9 @@ const root=path.resolve(__dirname,'../..');
   for(const name of ['补充弹药','修复船体','补充燃油']){
    const button=panel.locator('.ground-options button').filter({hasText:name});await button.click();await page.waitForTimeout(45);
    assert.equal(await button.getAttribute("aria-pressed"),"true");assert.equal(await panel.locator('[aria-pressed=true]').count(),1);
-   assert.ok((await panel.locator('.svc-how b').textContent()).includes(name));
+   assert.equal(await panel.locator('.ground-options [aria-pressed=true] b').textContent(),name);
+   // This fixture intentionally has no public mobiGlas action.
+   assert.match(await panel.locator('footer[role=status]').textContent(),/F1.*着陆服务/);
    assert.equal(await panel.locator("main").evaluate(n=>n.scrollWidth>n.clientWidth+2||n.scrollHeight>n.clientHeight+2),false,'Overflow '+width);
    if(name==='补充弹药'&&(width===844||width===390))await snap('guide-'+width);
   }

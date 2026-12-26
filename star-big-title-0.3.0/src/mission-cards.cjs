@@ -43,4 +43,18 @@ function missionCards(p,frame,mode,context,now=Date.now(),skipBody=false){
  if(skipBody)return next
  return {...common,missionStep:'body',mission:null,system:'',body:'',title:mode==='zh'?spec.body.zh:spec.body.en.toUpperCase(),subtitle:mode==='both'?spec.body.zh:'',nextCard:next}
 }
-module.exports={missionCards,profile}
+// Only the reported arrival is eligible. A chart selection, a body ancestor,
+// a gate exit and a similarly named QV station cannot start a briefing.
+function arrivalFilm(place,frame={},exit=null){
+ if(!place||exit)return null
+ const name=profile(place,frame)?.en
+ if(name==='Seeking Tactical Strike Group')return 'tsg'
+ if(name==='Hathor · Orbital Laser'||name==='Hathor · Alignment')return 'hathor'
+ if(name==='ASD · Onyx Facility')return 'onyx'
+ if(name==='Siege of Orison')return 'orison'
+ const p=entry(place),key=String(p?.id||place.id||''),en=label(place)
+ if(/^Nyx1$/i.test(key)||/^Nyx (?:I|1)$/i.test(en))return 'nyx'
+ if(/^Orison$/i.test(en)||/^Stanton2_Orison$/i.test(key))return 'orison'
+ return null
+}
+module.exports={missionCards,profile,arrivalFilm}

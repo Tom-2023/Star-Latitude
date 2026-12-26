@@ -3,7 +3,27 @@
 (() => {
 'use strict';
 const beats=[0,6600,13500,20300,26400,32500,38600,42600,48900,57900,64600,71200,78600,83400];
-const narration=window.SLBriefLines||[];
+// A translated group name also occurs on six unrelated solo contracts.
+// Only the principal title/key of the actively tracked, unfinished contract is evidence.
+function activeGroup(c){
+ const id=String(c?.id||'').trim()
+ if(!id||/^[0-]+$/.test(id)||c.total>0&&c.completed>=c.total||c.completed===true||c.finished===true||c.active===false||c.tracked===false||c.accepted===false||
+    /^(cancelled|canceled|failed|abandoned|completed|offered|expired|untracked)$/i.test(c.status||'')||Number.isSafeInteger(c.endsAt)&&c.endsAt<=Date.now())return false
+ const heading=String(c.title||'').normalize('NFKC').replace(/<[^>]{0,64}>/g,' ').split(/\\n|[\r\n\[【]/,1)[0].trim().replace(/\s+/g,' ')
+ return /^@?Intersec_TSG_Group_Title_001(?:,P)?$/i.test(heading)||/^(?:需要战术打击群|征集战术打击群|Seeking (?:a )?Tactical Strike Group)$/i.test(heading)
+}
+function canShow(){
+ if(window.latitudeUnit==='desktop')return true
+ const mobile=window.latitudeUnit==='phone'||!!window.mobileMode||!!window.document?.getElementById?.('phone-dashboard')
+ return !mobile||window.latitudePrefs?.phoneBriefings===true
+}
+function allowed(m){
+ if(!canShow())return false
+ const mode=window.latitudePrefs?.qvTrigger
+ if(mode==='off')return false
+ if(mode==null||mode==='contract')return activeGroup(m?.contract)
+ return mode==='arrival'
+}
 const cuts=[
 ["01  /  NYX","会合宁静号","Rendezvous","尼克斯 · 2956","NYX   /   2956","互安防务委托","InterSec Defense"],
 ["02  /  COVER","解除包围","Lift the siege","人民联盟 · 伊德里斯","P.A.   /   IDRIS","留下外围警戒组","Keep a guard on station"],
@@ -27,16 +47,61 @@ function shipMark(s){const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9
  const z=[s.className,s.role,s.name,s.nameEn,s.padType,s.size,s.id,s.model].join(' ');return /polaris|idris|perseus|hammerhead|ironclad|galaxy|600i|890|carrack|reclaimer|hercules|large|capital|大型|主力|北极星|伊德里斯/i.test(z)||Number(s.size)>=5?'heavy':/medium|400i|freelancer|cutlass|zeus|vanguard|中型/i.test(z)||Number(s.size)>=3?'medium':'light'}
 const end=beats.at(-1);
 const clamp=x=>Math.max(0,Math.min(1,x));
+let staged=null,requested=null
+const plateInk=name=>/drak|argo|cnou/i.test(name||'')
+function prepare({en=!!window.StarDisplay?.en,maker=document.querySelector('#phone-map')?.closest('[data-maker]')?.dataset.maker||document.body.dataset.maker}={}){
+ if(!canShow()||!window.requestIdleCallback||document.hidden||mounted||window.SLMissionFilm?.current)return
+ const mono=plateInk(maker),sig=[en,mono,shipClass].join('/')
+ if(requested===sig||staged?.sig===sig)return
+ requested=sig;staged=null
+ window.requestIdleCallback(()=>{
+   if(requested!==sig)return
+   requested=null
+   if(document.hidden||!canShow()||mounted||window.SLMissionFilm?.current)return
+   try{
+     const canvas=document.createElement('canvas')
+     const scene=SLStrikeDirector.director(canvas,en,false,mono,shipClass)
+     staged={canvas,scene,sig,pointer:scene(0,0,0)}
+   }catch{staged=null}
+ },{timeout:220})
+}
 function build(node,en,small){
+ const narration=window.SLBriefLines||[];
  const drake=/drak|argo|cnou/i.test(node.closest('[data-maker]')?.dataset.maker||document.body.dataset.maker||'');
  const theme=getComputedStyle(node).getPropertyValue('--accent').trim();
  const ink=drake?'#ffcd74':/^#[0-9a-f]{6}$/i.test(theme)?theme:'#99edeb', hot=drake?'#fff2c0':'#ffbd70';
  node.style.setProperty('--bs',ink);node.style.setProperty('--bh',hot);
- const canvas=node.querySelector('canvas'),g=canvas.getContext('2d',{alpha:true});
+ const ready=!small&&staged?.sig===[en,drake,shipClass].join('/')?staged:null
+ requested=staged=null
+ let canvas=node.querySelector('canvas')
+ if(ready){canvas.replaceWith(ready.canvas);canvas=ready.canvas}
  const name=node.querySelector('.sb-name'),desc=node.querySelector('.sb-desc'),index=node.querySelector('.sb-index'),line=node.querySelector('.sb-line'),prog=node.querySelector('.sb-progress b');
  const text=(a,b)=>en?b:a;
- const scene=SLStrikeDirector.director(canvas,en,small,drake,shipClass);
+ const scene=ready?.scene||SLStrikeDirector.director(canvas,en,small,drake,shipClass);
+ let prepared=!!ready
 
+ // Keep the original audio clock; type the dossier over chapter one.
+ const meta=document.createElement('div');meta.className='sb-brief-meta'
+ const brief=[
+   [text('年份','YEAR'),'2956  SET',160,690],
+   [text('地点','SITE'),text('尼克斯 · QV 提取站','NYX   /   QV EXTRACTION'),930,1050],
+   [text('任务','TASK'),text('守住宁静号  救出加布','DEFEND TRANQUILITY · EXTRACT GABE'),2110,1150]
+ ].map(([label,value,when,span])=>{
+   const row=document.createElement('div'),cap=document.createElement('span'),line=document.createElement('b')
+   cap.textContent=label;row.append(cap,line);meta.append(row)
+   return {row,line,value,when,span,last:-1}
+ })
+ name.parentNode.append(meta)
+ const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ function typeIntro(time){
+  for(const r of brief){
+   const f=calm?1:clamp((time-r.when)/r.span),n=Math.floor(f*r.value.length)
+   if(r.last!==n){
+    r.last=n;r.line.textContent=r.value.slice(0,n)
+    r.row.dataset.typing=n===r.value.length?'done':n?'now':'next'
+   }
+  }
+ }
  const sub=node.querySelector('.sb-captions'),subZh=sub.firstElementChild,subEn=sub.lastElementChild;
  const lineSvg=node.querySelector('.sb-lead'),lead=lineSvg.firstElementChild,spot=lineSvg.lastElementChild;
  const info=name.parentElement,buttons=[...node.querySelectorAll('.sb-abc button')];
@@ -45,6 +110,7 @@ function build(node,en,small){
   const i=Math.min(cuts.length-1,Math.max(0,beats.findLastIndex(v=>t>=v))),dt=t-beats[i],duration=beats[i+1]-beats[i],u=clamp(dt/duration),s=t*.001;
   const a=cuts[i],stamp=narration.findLastIndex(x=>t>=x[0]),cue=narration[stamp],
     secs=cue?cue[1]-cue[0]:0,clock=cue?t-cue[0]:-1;
+  if(i===0)typeIntro(t)
   if(i!==last){
     index.textContent=a[0];name.textContent=a[en?2:1];desc.textContent=a[en?6:5];line.textContent=a[en?4:3];
     for(const [n,b] of buttons.entries())b.setAttribute('aria-pressed',String(i-3===n));
@@ -68,13 +134,17 @@ function build(node,en,small){
    }
    captionIndex=stamp
   }
-  const fade=clamp(Math.min(clock/105,(secs-clock)/96)),appear=clamp(Math.min(dt/425,(duration-dt)/195));
+  const keep=cue&&stamp===narration.length-1
+  const fade=keep?clamp(clock/105):clamp(Math.min(clock/105,(secs-clock)/96))
+  const appear=i===cuts.length-1?clamp(dt/425):clamp(Math.min(dt/425,(duration-dt)/195))
   sub.style.opacity=String(fade);
   sub.style.transform='translateY('+(1-fade)*3+'px)';
   info.style.opacity=String(.18+.82*appear);
   info.style.transform='translateX('+((1-appear)**2)*9+'px)';
   prog.style.transform='scaleX('+clamp(t/end)+')';
-  const pointer=scene(i,u,s);
+  const pointer=prepared&&t===0?ready.pointer:scene(i,u,s);
+  prepared=false
+  if(!small&&!pointer)lineSvg.style.opacity='0';
   if(!small&&pointer){
    const v=prior<0||t-prior>300||t<=prior?1:1-Math.exp(-(t-prior)/122);prior=t;
    track=track.map((n,j)=>n+v*(pointer[j]-n));
@@ -86,13 +156,22 @@ function build(node,en,small){
   }
  }
 }
-function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0,dock=null,steady=false}={}){
- const root=document.createElement('section');root.className='sl-brief sb-v2'+(small?' sb-small':'');
+function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0,dock=null,steady=false,ground=false}={}){
+ if(!canShow()||!host?.isConnected||document.hidden)return null
+ if(window.SLMissionFilm?.current?.root?.isConnected)return null
+ if(mounted?.root?.isConnected)return mounted
+ mounted?.close(true)
+ const full=ground||!!dock||host===document.body||host.matches('.sf-viewport,.nav-map')
+ if(full){dock=ground?null:window.SLMissionTransit?.dock(dock||host)?.el||null;small=false}
+ const modal=full&&!!document.querySelector('dialog[open]')
+ const root=document.createElement(modal?'dialog':'section')
+ root.className='sl-brief sb-v2'+(small?' sb-small':'')+(full?' sb-cinema':'')
  const lang=(a,b)=>en?b:a;
- const auto=small||!!dock;
+ const auto=full||small;
+ const mobileCanvas=window.latitudeUnit==='phone'||!window.latitudeUnit&&window.document?.body?.dataset.device==='mobile';
+ let drawDue=0;
  const calm=steady||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(dock){
-   root.classList.add('sb-cinema');
    root.style.setProperty('--accent',getComputedStyle(dock).getPropertyValue('--accent'));
    root.dataset.maker=dock.closest('[data-maker]')?.dataset.maker||'rsi'
  }
@@ -102,22 +181,28 @@ function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0
  <div class="sb-captions"><span lang="zh-Hans"></span><span lang="en"></span></div><div class="sb-progress"><b></b></div><div class="sb-foot"><button data-cmd="prev" aria-label="${lang('上节','Previous')}">‹</button><button data-cmd="pause"></button><button data-cmd="next" aria-label="${lang('下节','Next')}">›</button>
  <span class="sb-abc">${['A','B','C'].map((k,i)=>'<button data-cmd="'+(i+3)+'">'+k+'</button>').join('')}</span>
  <small>${lang('战术示意','SCHEMATIC')}</small><button data-cmd="again" aria-label="${lang('重播','Replay')}">↺</button></div>`;
- host.appendChild(root);
- const pause=root.querySelector('[data-cmd=pause]'),paint=build(root,en,small);
+ const parent=full?document.body:host
+ parent.appendChild(root)
+ if(modal){try{root.showModal();root.tabIndex=-1;root.focus({preventScroll:true})}catch{root.remove();return null}}
+ const pause=root.querySelector('[data-cmd=pause]'),draw=build(root,en,small);
+ const progress=mobileCanvas&&full?window.SLMissionTransit?.rail?.(root,beats,en,cuts):null;
+ const paint=t=>{draw(t);progress?.update(t)};
  let now=beats[start]||0,base=performance.now()-now,frame=0,closed=false,held=false,last=-100;
   const sound=root.querySelector('[data-cmd=voice]')
   const voice=new Audio()
-  let enabled=!small,failed=false,playId=0,running=false
+  const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false
+  let enabled=true,failed=false,playId=0,running=false
   try{const choice=localStorage.getItem('sl.brief.voice.1');if(choice==='on'||choice==='off')enabled=choice==='on'}catch{}
   const voiceState=()=>{
-   sound.setAttribute('aria-pressed',String(enabled&&!failed));sound.textContent=failed?lang('仅字幕','CC'):enabled?lang('旁白 开','VO ON'):lang('旁白 关','VO OFF')
-   sound.title=failed?lang('音频暂不可用 点击重试','Voice unavailable. Retry'):lang('旁白与小队应答','Briefing and squad audio')
+   sound.disabled=!admitted()
+   sound.setAttribute('aria-pressed',String(admitted()&&enabled&&!failed));sound.textContent=failed?lang('仅字幕','CC'):admitted()&&enabled?lang('旁白 开','VO ON'):lang('旁白 关','VO OFF')
+   sound.title=!admitted()?lang('请在音频设置开启声音总开关和任务简报旁白','Enable master audio and mission narration in Audio settings'):failed?lang('音频暂不可用 点击重试','Voice unavailable. Retry'):lang('旁白与小队应答','Briefing and squad audio')
   }
-  voice.preload=enabled?'auto':'none';voice.src=new URL('v5/strike-voice.mp3',document.baseURI).href
+  voice.preload=admitted()&&enabled?'auto':'none';voice.src=new URL('v5/strike-voice.mp3',document.baseURI).href
   voiceState()
   function syncVoice(){
    const token=++playId
-   if(closed||!running||held||!enabled||failed||document.hidden){voice.pause();return}
+   if(!admitted()||closed||!running||held||!enabled||failed||document.hidden||root.dataset.flight==='hold'){voice.pause();return}
    const seek=()=>{if(token===playId&&!closed&&Math.abs(voice.currentTime-now/1000)>.075)voice.currentTime=now/1000}
    if(voice.readyState>=1)seek();else voice.addEventListener('loadedmetadata',seek,{once:true})
    voice.play().then(seek).catch(e=>{
@@ -126,84 +211,67 @@ function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0
     voiceState()
    })
   }
-  function stopVoice(){playId++;voice.pause();voice.removeAttribute('src');voice.load()}
+  function changed(){if(!closed){voiceState();syncVoice()}}
+  window.addEventListener?.('sl-audio-prefs',changed)
+  function stopVoice(){window.removeEventListener?.('sl-audio-prefs',changed);playId++;voice.pause();voice.removeAttribute('src');voice.load()}
   function changeVoice(){
+    if(!admitted())return
     if(failed){failed=false;voice.load();enabled=true}else enabled=!enabled
     try{localStorage.setItem('sl.brief.voice.1',enabled?'on':'off')}catch{}
     voiceState();syncVoice()
   }
-  // Prepaint the mission once inside the real navigation tile. A cold GPU may
- // take several hundred milliseconds to upload the canvas and its typefaces.
- // Only start the expansion after that paint, never halfway along its curve.
- let envelope=null;
- function voyage(out,onDone){
-   if(!dock||calm){onDone?.();return null}
-   const b=dock.getBoundingClientRect(),w=innerWidth,h=innerHeight;
-   const rect=b.width>64&&b.height>30?b:{x:w*.54,y:h*.17,width:w*.4,height:h*.29};
-   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
-   const move=(dx,dy,k)=>'translate3d('+dx+'px,'+dy+'px,0) scale('+k+')';
-   const r=Math.min(1,Math.max(rect.width/w,rect.height/h));
-   const crop=(h,v,rad)=>'inset('+h+'% '+v+'% round '+rad+'px)';
-   const start={transform:move(x-w/2,y-h/2,r),clipPath:crop(Math.max(0,50-50*rect.height/h/r),Math.max(0,50-50*rect.width/w/r),15),opacity:0};
-   const finish={transform:move(0,0,1),clipPath:crop(0,0,0),opacity:1};
-   root.style.transformOrigin='50% 50%';
-   const coords=[0,.08,.215,.40,.59,.80,1].map(u=>{
-     const p=u*u*(3-2*u),a=1-p,k=1-a*(1-r);
-     return {offset:u,transform:move((x-w/2)*a,(y-h/2)*a,k),
-      clipPath:crop(a*Math.max(0,50-50*rect.height/h/r),a*Math.max(0,50-50*rect.width/w/r),a*12),
-      opacity:clamp(u/.278)}
-   });
-   coords[0]=start;coords[coords.length-1]=finish;
-   const duration=out?1240:1410;
-   const anim=root.animate(coords,{duration,direction:out?'reverse':'normal',fill:'both'});
-   anim.pause();anim.currentTime=0;
-   let raf=0,prev=0,elapsed=0,cancelled=false;
-   const finishUp=()=>{if(!cancelled)onDone?.()};
-   const step=t=>{
-     if(cancelled)return;
-     if(!root.isConnected||document.hidden)return finishUp();
-     if(prev)elapsed+=Math.min(46,Math.max(0,t-prev));
-     prev=t;anim.currentTime=Math.min(duration,elapsed);
-     if(elapsed<duration)raf=requestAnimationFrame(step);
-     else finishUp()
-   };
-   raf=requestAnimationFrame(()=>{raf=requestAnimationFrame(step)});
-   return {cancel(){cancelled=true;cancelAnimationFrame(raf);anim.cancel()},progress:()=>Math.min(1,elapsed/duration)}
+ // Freeze the exact first/last image during the shared camera move. No
+ // outgoing atlas redraw or spoken line can race the return animation.
+ const transit=full?window.SLMissionTransit?.create(root,dock,calm,ground):null
+ let detached=false
+ function remove(){
+   progress?.close()
+   if(detached)return
+   detached=true;transit?.cancel()
+   if(modal&&root.open)root.close()
+   root.remove()
+   if(mounted?.root===root)mounted=null
+   if(current?.root===root)current=null
  }
- let removeTimer=0;
- function remove(){clearTimeout(removeTimer);envelope?.cancel();root.remove()}
- function close(instant=false){
+ function close(instant=false,restore=false){
    if(closed){if(instant)remove();return}
-   closed=true;stopVoice();cancelAnimationFrame(frame);
-   if(instant||!root.isConnected||document.hidden)return remove();
-   if(dock){
-    root.style.pointerEvents='none';
-    if(envelope&&envelope.progress()<1){
-      const current=getComputedStyle(root).transform,alpha=getComputedStyle(root).opacity;
-      envelope.cancel();root.style.transform=current;root.style.opacity=alpha;
-      root.animate([{opacity:alpha},{opacity:0}],{duration:240,fill:'both'});
-      removeTimer=setTimeout(remove,255);return
-    }
-    envelope?.cancel();envelope=voyage(true,remove);
-    removeTimer=setTimeout(remove,2500);return
-   }
-   root.classList.add('sb-exit');root.style.pointerEvents='none';
-   removeTimer=setTimeout(remove,470)
+   closed=true;stopVoice();cancelAnimationFrame(frame)
+   if(instant){remove();return}
+   const done=()=>{remove();if(restore)back()}
+   if(!transit||!root.isConnected||document.hidden)return done()
+   transit.exit(done)
  }
- function finish(){close(!auto);back()}
- function display(){
+ function finish(){close(false,true)}
+ function display(stamp=performance.now()){
    if(closed)return;
    if(!root.isConnected){close(true);return}
    if(!held)now=Math.max(0,performance.now()-base);
-   if(auto&&document.hidden){finish();return}
-   if(now>=end&&auto){finish();return}
+   if(!canShow()||auto&&document.hidden){finish();return}
+   if(now>=end&&auto){
+      now=end;playId++;voice.pause()
+      paint(end-1);last=end
+      if(transit)transit.hold(finish)
+      else finish()
+      return
+   }
    if(now>=end){now=end-1;held=true;voice.pause()}
    if(!voice.paused&&voice.readyState>=2&&Math.abs(now/1000-voice.currentTime)>.22&&!voice.seeking)voice.currentTime=now/1000
-   if(now-last>=(small?31:15)||held||now<last){paint(now);last=now}
+   // Phase-lock the mobile frame budget to rAF. Keep the dialogue on its
+   // existing wall clock even when one GPU frame takes longer than 33 ms.
+   if(held||now<last||(mobileCanvas?stamp+2>=drawDue:now-last>=(small?31:15))){
+     if(mobileCanvas)drawDue=(stamp-drawDue>33.34?stamp:drawDue)+1000/30
+     paint(now);last=now
+   }
    if(pause.dataset.held!==String(held)){pause.dataset.held=String(held);pause.textContent=held?'▶':'Ⅱ';pause.setAttribute('aria-label',lang(held?'播放':'暂停',held?'Play':'Pause'));}
    if(!held)frame=requestAnimationFrame(display);
  }
- function jump(t,p=false){cancelAnimationFrame(frame);now=Math.max(0,t);held=p;base=performance.now()-now;last=-100;running=true;syncVoice();display()}
+ function jump(t,p=false){
+   if(closed||!Number.isFinite(t))return
+   transit?.resume()
+   cancelAnimationFrame(frame);now=Math.min(end,Math.max(0,t));held=p
+   if(!running){paint(now);last=now;return}
+   base=performance.now()-now;last=-100;drawDue=0;syncVoice();display()
+ }
  root.addEventListener('click',e=>{
    e.stopPropagation();const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd||closed)return;
    const i=beats.findLastIndex(x=>x<=now);
@@ -215,38 +283,43 @@ function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0
    else jump(beats[+cmd]);
  });
  for(const ev of ['pointerdown','pointerup','dblclick','keydown'])root.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Escape'){e.preventDefault();finish()}});
- if(!auto)root.querySelector('[data-cmd=close]').focus({preventScroll:true});
- if(dock&&!calm){
-   paint(now);last=now;
-   envelope=voyage(false);
-   let going=true;
-   const warm=()=>{
-    if(closed||!root.isConnected)return;
-    if(document.hidden){finish();return}
-    if(going&&envelope.progress()<.568){frame=requestAnimationFrame(warm);return}
-    going=false;running=true;base=performance.now()-now;syncVoice();display()
-   };
-   frame=requestAnimationFrame(warm)
- }else {running=true;syncVoice();display()}
- return {close,jump,root}
+ if(modal){
+   root.addEventListener('cancel',ev=>{ev.preventDefault();finish()})
+   root.addEventListener('close',()=>{if(!closed)close(true)})
+ }
+ if(!auto)root.querySelector('[data-cmd=close]').focus({preventScroll:true})
+ const handle={close,jump,root,get time(){return now},get paused(){return held},duration:end}
+ mounted=handle
+ if(!small)window.SLStories?.remember?.('tsg')
+ pause.dataset.held='false';pause.textContent='Ⅱ';pause.setAttribute('aria-label',lang('暂停','Pause'))
+ paint(now);last=now
+ const begin=()=>{
+   if(closed)return
+   if(!root.isConnected||document.hidden||!canShow())return close(true)
+   running=true;base=performance.now()-now;syncVoice();display()
+ }
+ if(transit)transit.enter(begin)
+ else begin()
+ return handle
 }
-let pending=null,current=null;
-function clear(){pending=null;current?.close(true);current=null}
+let pending=null,current=null,mounted=null
+function clear(){requested=staged=null;pending=null;mounted?.close(true);current=null;mounted=null}
 function tick(host,m,blocked,still){
  if(m?.ship)shipClass=shipMark(m.ship);
  if(!pending&&!current)return;
- if(blocked||!host||!m?.ship||document.hidden||document.querySelector('dialog[open]'))return clear();
+ if(!canShow()||blocked||!host||!m?.ship||document.hidden||document.querySelector('dialog[open]'))return clear();
  if(current&&!current.root.isConnected)return clear();
  if(!pending||current)return;
- if(performance.now()-pending.at>6400)return clear();
+ if(performance.now()-pending.at>6400||!allowed(m))return clear();
  const rect=host.getBoundingClientRect(),hasMap=rect.width>=180&&rect.height>=60&&getComputedStyle(host).visibility!=='hidden'&&host.getClientRects().length&&!host.closest('.qt');
  if(!hasMap&&(!pending.full||performance.now()-pending.at<1900))return;
  const full=pending.full;pending=null;
  current=mount(full?document.body:host,{small:!full,dock:full?host:null,steady:still,back:()=>{current=null}})
 }
-window.StrikeBrief={mount,tick,clear,duration:end,beats:[...beats],queue(key,full=false){
- if(key!=='tsg'||current||pending||document.hidden||document.querySelector('dialog[open]'))return;
- pending={at:performance.now(),full}
+window.StrikeBrief={mount,tick,prepare,clear,stop:clear,get current(){return mounted},allowed,canShow,activeGroup,duration:end,beats:[...beats],queue(key,full=false){
+ if(!canShow()||key!=='tsg'||mounted||pending||window.SLMissionFilm?.current||document.hidden||document.querySelector('dialog[open]'))return;
+ prepare()
+ pending={at:performance.now(),full:full||window.latitudePrefs?.phoneBriefings===true};return true
 }};
 window.addEventListener('pagehide',clear);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});

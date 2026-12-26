@@ -15,7 +15,7 @@ function flight(){
  const c=model.context={...model.context,role:'PILOT',motion:'SEATED',game:'IN_GAME',op:'FLIGHT',menuOpen:false,
  lights:false,vtol:'RETRACTED',gear:'DEPLOYED',door:'CLOSED',doorLock:'UNLOCKED',power:{main:false,engine:false,shield:true,weapon:true},armistice:false}
  model.flight.speedMps=0;model.flight.altitude=0;model.flight.radarAltitude=0;model.flight.ifcs={coupled:true,gSafe:true}
- model.ship={name:'RSI Polaris',makerKey:'rsi',nameZh:'北极星',nameEn:'Polaris',manufacturer:'Roberts Space Industries',role:'Corvette',cargoScu:620}
+ model.ship={name:'RSI Polaris',makerKey:'rsi',nameZh:'北极星',nameEn:'Polaris',manufacturer:'Roberts Space Industries',role:'Corvette',cargoScu:576}
  const time=m=>new Date(2026,11,20,19,m).getTime()
  model.wallet={start:time(0),at:time(30),total:'128500',rowCount:2,rows:[[time(22),'-3500','128500'],[time(8),'12000','132000']]}
  return model
@@ -29,7 +29,7 @@ function walk(area){
 }
 async function check(browser,phone){
  let model=flight(),seq=0,timer,host
- const page=await browser.newPage({viewport:phone?{width:926,height:428}:{width:1366,height:768},deviceScaleFactor:1,hasTouch:phone})
+ const page=await browser.newPage({viewport:phone?{width:926,height:428}:{width:1366,height:768},deviceScaleFactor:process.env.SL_LOCAL_SUITE==='redmi'?3:1,hasTouch:phone})
  const errors=[],events=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack?.slice(0,270))})
  page.on('console',e=>{if(e.type()==='error'&&/STAR LATITUDE/i.test(e.text())){errors.push(e.text().slice(0,180));console.log(errors.at(-1))}})
@@ -50,8 +50,17 @@ async function check(browser,phone){
  const layout=async selector=>{
   const bad=await page.evaluate(sel=>[...document.querySelectorAll(sel)].filter(b=>b.offsetWidth&&b.checkVisibility()).flatMap(b=>{
    const t=b.getBoundingClientRect(),e=document.elementFromPoint(t.left+t.width/2,t.top+t.height/2)
-   return (t.left<0||t.right>innerWidth+.1||t.top<0||t.bottom>innerHeight+.1||!b.contains(e)||b.scrollWidth>b.clientWidth+2||b.scrollHeight>b.clientHeight+2)?[[b.className,t.x,t.width,b.scrollWidth,b.clientWidth,e?.className]]:[]
+   // The touch target is intentionally taller than the visible button.
+   // Measure actual glyphs and icons as well as the complete hit area.
+   const after=getComputedStyle(b,'::after')
+   const target=b.matches('#phone-quantum .qt-controls button')&&after.position==='absolute'&&after.content==='""'&&parseFloat(after.bottom)<0
+   const r=document.createRange();r.selectNodeContents(b)
+   const clipping=target&&([...r.getClientRects()].filter(g=>g.width&&g.height).some(g=>g.left<t.left-1||g.top<t.top-1||g.bottom>t.bottom+1||g.right>t.right+1)||
+     t.bottom-parseFloat(after.bottom)>innerHeight+1||t.top+parseFloat(after.top)<-1||
+     b.scrollHeight>b.clientHeight-parseFloat(after.bottom)+1)
+   return (t.left<0||t.right>innerWidth+.1||t.top<0||t.bottom>innerHeight+.1||!b.contains(e)||b.scrollWidth>b.clientWidth+2||clipping||(!target&&b.scrollHeight>b.clientHeight+2))?[[b.className,t.x,t.y,t.width,t.height,b.scrollWidth,b.clientWidth,b.scrollHeight,b.clientHeight,e?.className,innerWidth,innerHeight,getComputedStyle(b).lineHeight]]:[]
   }),selector)
+  if(out&&bad.length)await page.screenshot({path:path.join(out,(phone?'phone':'desktop')+'-layout-issue.png')})
   assert.deepEqual(bad,[],selector+' '+JSON.stringify(bad))
  }
  try{
@@ -61,16 +70,26 @@ async function check(browser,phone){
    window.act=[]
    if(!phone){
     window.monitor={onHardware(){},onControl:cb=>window.control=cb,onTelemetry:cb=>window.tm=cb,onTelemetryStatus:cb=>window.link=cb,report(){},manualControl:(...x)=>act.push(x)}
-    window.displaySettings={listen:cb=>window.pref=cb}
+    const listeners=[];window.displaySettings={listen:cb=>listeners.push(cb)};window.pref=v=>listeners.forEach(cb=>cb(v))
     let seq=0
     window.sendFrame=()=>{if(window.tm&&window.model)tm({...model,frameSeq:model.frameSeq??String(++seq),timestamp:Date.now()})}
    }
   },phone)
   if(phone){
-   host=new MobileHost({permitted:()=>false,press:async k=>{events.push(k);return 'DENIED'},state:()=>({unit:'phone',demo:false,kind:'connected',tour:false,displayPrefs:{boot:0,language:'zh',desktopPage:'combat'}})})
+   host=new MobileHost({permitted:()=>false,press:async k=>{events.push(k);return 'DENIED'},state:()=>({unit:process.env.SL_REMOTE_DESKTOP?'desktop':'phone',demo:false,kind:'connected',tour:false,displayPrefs:{boot:0,language:process.env.SL_QA_LANGUAGE||'zh',desktopPage:process.env.SL_REMOTE_DESKTOP?'auto':'combat'}})})
    await host.open({address:'127.0.0.1',netmask:'255.0.0.0'},0)
    timer=setInterval(()=>host.frame({...model,frameSeq:model.frameSeq??String(++seq),timestamp:Date.now()}),65)
-   await page.goto(host.invite().url)
+   const invite=host.invite()
+   if(process.env.SL_LOCAL_SUITE==='devices'){
+    await page.goto(host.origin)
+    await visible('#pair-screen').waitFor()
+    await tap('#pair-screen')
+    await page.waitForFunction(()=>/\d{6}/.test(document.querySelector('#link').innerText.replace(/\s+/g,'')))
+    assert.ok(host.approval,'no approval request')
+    assert.ok(await page.evaluate(()=>!!document.fullscreenElement),'not full screen')
+    assert.ok(!host.decision(true,host.approval.code==='000000'?'000001':'000000'))
+    assert.ok(host.decision(true,host.approval.code))
+   }else await page.goto(invite.url)
    await page.waitForSelector('#link.ready',{state:'attached',timeout:8200})
   }else{
    await page.goto(pathToFileURL(path.join(root,'renderer/index.html')).href+'?boot=0&lang=zh&shift=off')
@@ -78,6 +97,14 @@ async function check(browser,phone){
   }
   await visible('.cockpit').waitFor()
   await wait(450)
+  const extra=process.env.SL_LOCAL_SUITE
+  if(extra){
+   const suites={voiceviews:'check-voice-views',foldcrew:'check-fold-crew',redmi:'check-redmi',fold3:'check-fold3',prices:'check-prices',stories:'check-stories',matrix:'check-qt-matrix',ejection:'check-ejection',quantum:'check-quantum',devices:'check-devices',crew:'check-crew',boot:'check-boot',map:'check-map',missions:'check-pv',contracts:'check-contracts',freight:'check-freight',news:'check-news',route:'check-route'}
+   assert.ok(Object.hasOwn(suites,extra))
+   await require('./'+suites[extra]+'.cjs')({page,phone,host,flight,walk,set,wait,tap,visible,snap,events,pin})
+   assert.deepEqual(errors,[]);assert.deepEqual(events,[]);assert.deepEqual(await page.evaluate(()=>act),[])
+   return
+  }
   if(process.env.SL_CHECK_INSTRUMENTS==='1'){
    await require('./check-instruments.cjs')({page,phone,host,flight,set,wait,tap,visible,snap})
    assert.deepEqual(errors,[])
@@ -128,9 +155,20 @@ async function check(browser,phone){
    const ids=await page.evaluate(()=>motionIds)
    assert.ok(ids.includes('sl-press')&&ids.some(s=>s?.startsWith('sl-page-rsi')),JSON.stringify(ids))
    const counts=await page.evaluate(()=>{
-    const r={catalog:DeckIndex.rows.length,opened:0,loadouts:0,sheets:0}
+    const r={catalog:DeckIndex.rows.length,opened:0,loadouts:0,sheets:0,otherClasses:0}
     for(const ship of DeckIndex.rows){
-     ShipAtlas.open({name:ship.name,nameEn:ship.name,className:ship.classes?.[0],makerKey:ship.code},{fromHelm:true})
+     // Rows sharing a deck plan can have distinct in-game names. In
+     // particular ANVL_Lightning_F8 is the F8A, not the default F8C.
+     const alt=ship.classLabel
+     const primary=ship.classes?.find(c=>!alt||c.toLowerCase()!==alt.cls.toLowerCase())
+     if(alt){
+      if(!primary||!ship.classes.some(c=>c.toLowerCase()===alt.cls.toLowerCase()))throw Error('Missing distinct classes '+ship.id)
+      ShipAtlas.open({name:ship.name,nameEn:ship.name,className:alt.cls,makerKey:ship.code},{fromHelm:true})
+      const labels=document.querySelector('.sl-atlas[data-view=plan]:not([hidden]) .sl-picker')?.textContent
+      if(!labels?.includes(alt.name)||!labels.includes(alt.zh))throw Error('Wrong alternate label '+alt.cls+' '+labels)
+      r.otherClasses++
+     }
+     ShipAtlas.open({name:ship.name,nameEn:ship.name,className:primary,makerKey:ship.code},{fromHelm:true})
      const a=document.querySelector('.sl-atlas:not([hidden])')
      if(a?.dataset.view!=='plan'||!a.querySelector('.sl-picker').textContent.includes(ship.name))throw Error('Unmatched '+ship.id+' '+a?.textContent.slice(0,85))
      r.opened++
@@ -147,6 +185,7 @@ async function check(browser,phone){
     return r
    })
    assert.equal(counts.catalog,counts.opened)
+   assert.ok(counts.otherClasses>=3,'F8A, Polaris and Zeus share layouts with other hulls')
    console.log('Mobile',counts)
   }else{
    await snap('screen-base')

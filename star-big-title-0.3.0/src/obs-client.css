@@ -1,0 +1,12 @@
+/* Match the local ship-caption overlay with a virtual 15.4 vh subtitle window. */
+#obs-sub {
+ position:absolute;box-sizing:border-box;inset:auto 0 calc(5.3vh + max(35px,7.7vh));transform:translateY(50%);
+ text-align:center;color:#f6faf8;padding:.62em 5.4vw;
+ font:600 clamp(12px,min(2.05vw,2.618vh),68px)/1.34 "Segoe UI","Microsoft YaHei UI",sans-serif;
+ letter-spacing:.012em;text-shadow:0 1px 3px #000,0 0 6px #000d,0 3px 12px #000b;
+ background:radial-gradient(ellipse 53% 53%,#02081166,transparent);pointer-events:none
+}
+#obs-sub[hidden]{display:none}
+#obs-sub p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
+#obs-sub b{color:#ffda83;font-weight:700;margin-right:.5em}
+#obs-sub p:nth-child(2) b{margin-right:.36em}

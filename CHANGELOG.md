@@ -2,6 +2,34 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.5.0 · 2026-12-26
+
+### 新增 · Added
+
+- **pairing** 手机可选仪表盘或作为副屏。iPhone 和 iPad 用 Safari，浏览器和纯副屏使用电脑麦克风。鸿蒙 0.1.6 已在一台指定设备上实测扫码配对和语音开关星图。Mac 仍在试用。 Choose Phone dashboard or Panel. Use Safari on iPhone and iPad. Browsers and display-only devices use the PC microphone. HarmonyOS 0.1.6 QR pairing and voice commands to open and close the star map passed on one designated device. Mac support remains experimental.
+- **fly** 控制台可以换外观，待机画面和弹窗一起变。首次上电和起身离舰会显示对应船厂的过场。 New console themes also apply to standby and dialogs. Boarding and departure sequences reflect the ship manufacturer.
+- **interiors** 27 个船型各有驾驶员、舰长两套配音导览，只在副屏播放。驾驶员默认开，舰长默认关。部分舱室还没在游戏里逐间走过，图示仅供参考。 Each of 27 ships has narrated pilot and captain tours on the secondary display. Pilot tours default on and captain tours off. Some rooms still need in-game verification.
+- **chart** 【实验】米拉介绍尼克斯一。围攻奥里森、哈索尔、QV 和玛瑙均有英文配音和双语字幕。玛瑙含 17 条合约和 3 条浏览讲解。默认从首次读到跟踪合约起算，步行或飞行时第 45 至 60 秒找机会播，错过可手动看。手机默认不播。 Experimental. Mira introduces Nyx I. Orison, Hathor, QV and Onyx have English narration and bilingual captions. Onyx has 17 contracts and 3 guides. By default, briefings play when safe on foot or in flight 45–60 seconds after first seeing a tracked contract. Missed one? Play it manually. Phone playback is opt-in.
+- **geodb** 可调资料同步间隔，超时或校验失败时保留原数据。语音能查船价、出厂火炮、量子引擎购买地点和矿表。资料可能落后于游戏，缺少记录不代表没有。 Choose a reference sync interval. Failed checks keep existing data. Ask for ship prices, stock guns, quantum drive sellers or the ore index. Listings may lag the game and missing data does not rule out availability.
+- **fly** 【实验】仪表记录和分段回放只存仪表状态。语音默认关闭，试麦只看电平。常驻时叫「伊森」，按键唤醒默认用小键盘加号或 Shift 加等号。开启后可说「打开星图」「下一层」或在驾驶席发出操作指令。请核对回传。实体键与条屏仍待实机验证。 Experimental. Replay stores dashboard states only. Voice control is off by default. Mic tests check levels only. Once enabled, try “open map” or “next deck”. Verify pilot actions in game. Physical keys and strip displays still need device tests.
+
+### 修复 · Fixed
+
+- **pairing** 补上了游戏遥测、游戏遥测操作和外部访问三处设置。手机扫码黑屏时，教程可打开防火墙设置，按需放行本应用，不用关闭整个防火墙。 The guide covers telemetry, actions and external access. If pairing stalls, use the firewall settings link to allow the app without disabling the firewall.
+- **fly** 调整舰长、炮手和工程席的入场、标志位置和中英文名称，补上整船航向。舰长不再因战斗状态变化被切回驾驶员仪表。 Updated seat transitions, logos and labels, added ship heading and kept captains on their own panels in combat.
+- **chart** 修正六角湾和列夫斯基的站点卡与商店双语信息。德拉玛本体和碎石带会分层转动，奥里森到炽天使的镜头不再来回摆。 Updated Grim HEX and Levski details and shop labels. Delamar rotates within its moving debris belt. The Orison to Seraphim transition no longer rocks back.
+- **audio** 正常断电不再点亮盾、武器等故障灯。主电源和引擎关闭保留灰蓝提示。撤离口令与警铃可以调平衡，滑块居中就是默认混音。 Turning systems off no longer lights fault indicators for shields, weapons and related systems. Power and engine status stay neutral. The center position restores the original evacuation voice and alarm mix.
+- **audio** 拉起提醒根据雷达高度和下降速度提前估算，普通关机不再当严重故障。没有前方障碍物距离或自毁倒计时数据。 Pull-up timing now uses radar altitude and descent rate. Normal shutdowns are no longer faults. No forward range or self-destruct countdown is available.
+
+### 调整 · Changed
+
+- **updates** 【0.5.0 测试版】星纬 QQ 群 981910367。有建议、想一起做点东西，或者想找人组队开船、聊聊新点子，都欢迎来。反馈问题时，麻烦带上船名、座位、设备型号和操作步骤。 0.5.0 test build. Join QQ group 981910367 to share ideas, contribute or find a crew. Include ship, seat, device and steps in bug reports.
+- **pairing** 安卓建议更新到 0.2.1-beta.12。安装后用星纬扫一次手机仪表配对码，电脑允许触控。麦克风可选仅本次使用、始终允许或取消授权。仅在仪表前台按授权使用，系统权限过期需重新确认。移除了挤压仪表的长条，旋转后只恢复待命，不自动收音。 Update Android to 0.2.1-beta.12. In the app scan the phone dashboard code once and allow touch on the PC. Choose Once, Always while using the dashboard, or Cancel. OS permissions can expire. The status bar no longer shifts the dashboard. Rotation restores standby only.
+- **fly** 手机、平板和副屏按屏幕比例调整。接近方形的折叠内屏左边看星图，右边看船体和护盾，舱门上下分开。已测模拟尺寸，真机的转屏和首次开场还需要反馈。 Flight layouts now adapt to the display. Near-square screens put the map on the left and hull and shields on the right, with stacked door buttons. Please report rotation and first-start issues on real devices.
+- **armory** 炮位按席位显示武器和已知性能。秒伤和击毁时间是参考估算，缺资料时不填假数字。 Turret loadouts follow the seat. DPS and time to kill are estimates where data is available.
+- **audio** 新装默认有声，可在「音频设置」一键静音。全舰撤离默认喊三遍后循环警铃，可改为持续循环或共 40 秒。轻点全屏只收画面，点本次静音或用托盘菜单可停声。不同船型会换声线。 Sound is on for new installs. Mute all in Audio settings. Evacuation defaults to three announcements followed by the bell, with continuous and 40-second options. Tap to dismiss the image. Use Mute this alarm or the tray to silence it. Voices vary by ship.
+- **updates** 更新前请备份配置和预设。遇到兼容问题，可从发布页下载 0.4.11，在另一目录解压试用。反馈日志前请先检查个人信息，别发配对码或密码。 Back up settings and presets before updating. If problems arise, try 0.4.11 in a separate folder. Remove private information and never share pairing codes or passwords.
+
 ## 0.4.11 · 2026-12-24
 
 ### 新增 · Added

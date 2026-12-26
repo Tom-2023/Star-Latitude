@@ -5,11 +5,14 @@
 
 初次使用在首页阅读来源和说明。无需游戏账号或密码。
 Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP, VR & Head Tracking）。
-「本地服务访问 / Local Services Access」选「仅本地 / Local Only」，「游戏遥测 / Game Telemetry」选「是 / Yes」。
+「本地服务访问 / Local Services Access」选「外部 / External」，「游戏遥测 / Game Telemetry」与「游戏遥测操作 / Game Telemetry Actions」均选「是 / Yes」。仅在可信网络使用，外部会允许其他电脑连接。更改后等服务重启再连接。
 点「游戏遥测访问口令 / Game Telemetry Passphrase」复制，回星纬粘贴后点「连接」。端口自动识别。
 手机与电脑需在可信局域网内。点击左侧使用教程，按手机类型扫码。
 安卓如需安装，先在「使用教程 → 安卓」扫描 APK 下载码，装好后再扫配对码。无安装包时可用浏览器。苹果用 Safari。
-需要手机操控时开启「游戏遥测操作 / Game Telemetry Actions」。新设备验证通过后预选「始终允许」，在电脑点「完成」生效。可改只读，授权可撤销。
+安卓 beta.12 和鸿蒙调试版手机麦克风可选仅本次使用、始终允许或取消授权。仅在手机仪表前台按授权使用。语音默认关闭。可喊伊森或在游戏前台用小键盘加号、Shift 加等号唤醒。
+妙联宝或 Elgato 请在主程序「实体控制台」点「打开插件目录」，安装 resources/decks 里的对应插件，再输入六位配对码。
+只读可不开操作。扫码黑屏看「使用教程 → 选设备 → 扫码黑屏」，不用关闭防火墙。另一台电脑选副屏布局，在浏览器输入配对窗的地址。
+新设备验证通过后预选「始终允许」，在电脑点「完成」生效。可改只读，授权可撤销。
 配对地址、口令与日志请仅留本机。局域网通信未加密，切勿做端口转发。
 更新可选自动、GitHub 或国内 CNB。先核验签名，等你确认后才下载并重启。更新前请先退出游戏。
 手机与副屏点「服务器 FPS」或「延迟 PING」看余额，再点「明细」。复制后去聊天框粘贴，检查后自己发送。
@@ -28,7 +31,8 @@ Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP
 Extract all files to a new folder. Exit previous tray instances and launch Star Latitude.exe.
 Open Tutorial to pair on a trusted LAN. The local link is unencrypted. Keep pairing codes private.
 On Android, scan the tutorial download QR if an APK is included. Install, then scan the pairing QR. Web access also works. Use Safari on iOS.
-Esc → Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to Local Only and Game Telemetry to Yes.
+The native phone dashboard offers Once, Always while in use or Cancel. Voice control is off by default. For MiraBox or Elgato install the matching plugin in resources/decks and enter the pairing code.
+Esc → Options → Comms, FOIP, VR & Head Tracking. Set Local Services Access to External, Game Telemetry and Game Telemetry Actions to Yes. External allows LAN access. Use a trusted network only. Wait for the service to restart.
 Click Game Telemetry Passphrase to copy it. Paste it in the PC app and click Connect. Keep the passphrase private.
 For controls, enable Game Telemetry Actions. New verified devices preselect Always. Click Done on the PC to apply, or choose read-only. Access can be revoked.
 Tap FPS or ping for your balance, then Details. Copy and paste into chat to share. The deck and local maps switch automatically on foot.

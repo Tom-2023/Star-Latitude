@@ -1,0 +1,4 @@
+dist/
+!icons/
+!icons/*.png
+!icons/*.svg

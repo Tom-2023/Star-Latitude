@@ -6,6 +6,8 @@ const SLDeckPlans=(()=>{
  const cap=(n,a,b)=>Math.min(b,Math.max(a,n));
  const extras=typeof SLCabinBriefs!=='undefined'?SLCabinBriefs:require('./cabin-briefs.js');
  const data={...SLDeckPoints,...extras.catalog};
+ const tour=typeof CommandTourSpec!=='undefined'?CommandTourSpec:
+  typeof module==='object'&&module.exports?require('./command-tour-spec.js'):null;
  for(const id of ['ironclad','ironcladassault']){
   const ref=data[id];
   if(ref?.levels?.length===4){
@@ -18,8 +20,302 @@ const SLDeckPlans=(()=>{
  for(const [edition,hull]of Object.entries(extras.equivalents)){
   const source=data[hull];if(source)data[edition]={...source,shared:hull}
  }
+ // Additional planforms. Input stations use the existing per-mille deck frame,
+ // positive Y to port. Dimensions set the *display aspect*, never navigation
+ // distances or load limits. A folded manufacturer's width is not a span.
+ // Data sources and disagreements are documented in docs/TOUR-COVERAGE.md.
+ const charts=Object.create(null);
+ function defineCharts(){
+  const split=s=>s.trim().split(/\s+/).map(q=>q.split(',').map(Number));
+  const flip=ps=>ps.map(([x,y])=>[x,-y]),both=ps=>[ps,flip(ps)];
+  const half=s=>{const p=split(s);return p.concat(flip(p).reverse())};
+  const tile=(x,y,w,h,c=4)=>[[x+c,y],[x+w-c,y],[x+w,y+c],[x+w,y+h-c],[x+w-c,y+h],[x+c,y+h],[x,y+h-c],[x,y+c]];
+  const pair=(...args)=>both(tile(...args));
+  const bank=(x,y,w,h,n,step)=>Array.from({length:n},(_,i)=>tile(x+step*i,y,w,h,Math.min(5,h*.12)));
+  function register(key,opt){
+   const [length,beam,height]=opt.size,parts=opt.parts;
+   const extent=ps=>[Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[1]))];
+   const aperture=extent(parts.flat()),d=length/1000,q=beam/(aperture[1]-aperture[0]);
+   const top=p=>p.map(([x,y])=>[x*d,y*q]),side=p=>p.map(([x,y])=>[x*d,height*y/100]);
+   const ribs=split(opt.elevation),skin=ribs.map(([x,h])=>[x,h]).concat(ribs.slice().reverse().map(([x,,k])=>[x,k]));
+   const sidePanels=[];
+   for(let i=1;i<ribs.length;i++){
+    const [x,t,b]=ribs[i-1],[xx,tt,bb]=ribs[i],w=xx-x;
+    if(w<25)continue;
+    sidePanels.push(side([[x,t*.81+b*.19],[xx,tt*.81+bb*.19],[xx-w*.12,bb*.74+tt*.26],[x,b*.74+t*.26]]));
+   }
+   const [gx,gy,gw,gh,gz]=opt.glass,glassPlan=top(tile(gx,gy,gw,gh,Math.min(9,gh*.18)));
+   const [center,cap,...panelLines]=opt.plates.map(top);
+   const body={
+    id:key,style:'chart-'+key,chart:true,parts:parts.map(top),minY:aperture[0]*q,length,beam,height,
+    sideParts:[side(skin),...(opt.extras||[]).map(side)],voids:[],panelLines,
+    drawing:{center,cap,glassPlan,glassSide:side(tile(gx,gz,gw,10,3)),sidePanels,louvers:[]},
+    doors:[],decks:[],stations:[],scales:opt.stations||{},datum:opt.datum||0,
+    note:opt.note,labels:opt.labels,
+    // Actual bridge and post fixes use the same chart for display and hit tests.
+    survey:opt.survey||[0,1,0,1]
+   };
+   charts[key]=body;return body
+  }
+
+  // The Caterpillar's command pod lies to port. The cargo spine is offset,
+  // with four lateral bays, a separate bow compartment and a single dorsal fin.
+  register('caterpillar',{
+   size:[111.5,39.5,13.4],
+   parts:[
+    split('0,-20 72,-25 90,-18 475,-18 502,-26 682,-26 724,-36 825,-36 870,-20 888,28 861,74 690,79 534,78 494,70 96,70 66,79 0,73'),
+    split('494,-17 501,-52 590,-177 644,-177 637,-59 614,-59 608,-94 564,-81 533,-11'),
+    split('481,123 538,93 636,94 690,119 666,142 610,155 551,155 496,137'),tile(545,-86,48,194),
+    ...[-1,1].flatMap(s=>[tile(754,28+78*s-16*(s<0?1:0)-24,138,52,14),tile(805,28+34*s-18,195,35,9),tile(723,28+62*s-24,84,52,6)])],
+   plates:[tile(47,-11,446,76),tile(542,111,113,30),
+    ...bank(99,-10,88,75,4,97),...bank(92,-7,6,70,5,97),
+    tile(557,-61,24,162),tile(619,-10,148,58),tile(704,21,121,14),
+    tile(821,-16,150,20),tile(821,52,150,20),tile(762,-84,100,42),tile(762,90,100,42)],
+   elevation:'0,61,31 72,69,26 150,70,27 481,72,27 541,86,19 697,84,20 746,88,11 824,81,15 891,83,44 1000,86,58',
+   glass:[549,115,35,24,65],stations:{M1:[.16,.39],M2:[.70,.39]},
+   note:['舰艏在左。驾驶舱在左舷指挥模块，右舷设牵引站。','Bow left. Command pod to port, tractor station to starboard.']
+  })
+  // The passenger section and equipment are fixed. Show the racks deployed
+  // without stretching the crew section to fill the length of the spindle.
+  register('hullb',{
+   size:[71,16.7,10.7],survey:[0,.683,0,.687],
+   parts:[half('0,23 26,47 104,74 176,90 308,96 349,116 409,116 447,62 447,22 760,22 765,68 793,116 843,104 910,104 981,71 1000,57'),
+    ...both(tile(455,20,147,72)),...both(tile(610,20,147,72)),...both(split('97,52 164,112 184,106 148,59'))],
+   plates:[half('8,11 88,43 286,50 394,47 440,21'),tile(799,-42,152,84),...bank(454,-90,149,180,2,156),...bank(477,-82,4,164,9,31),
+    ...pair(202,57,163,28),...pair(780,51,132,27)],
+   elevation:'0,54,43 60,66,34 153,75,27 294,81,18 378,85,17 446,78,26 450,59,42 752,59,42 759,78,26 948,77,28 1000,84,23',
+   extras:[tile(460,5,140,90),tile(614,5,140,90)],glass:[13,-22,45,44,52],
+   stations:{R1:[.225,.50],P1:[.08,.36],P2:[.08,.64]},
+   note:['展开示意。居住与工程位于舰艏，后方两组外挂货架。','Extended view. Crew and engineering forward, two rack banks aft.']
+  })
+  register('retaliator',{
+   size:[70.5,44,13.5],
+   parts:[half('0,4 38,37 148,112 207,123 343,101 456,69 570,81 642,118 708,118 766,82 939,68 974,59 777,40 705,25 929,25 1000,12'),
+    ...both(split('669,97 751,195 904,313 933,289 792,123 726,95')),
+    ...both(split('731,94 842,141 929,199 979,190 918,129 792,77')),
+    ...both(split('100,84 128,94 179,204 147,171')),...pair(456,99,212,60),...pair(551,76,146,94)],
+   plates:[half('34,16 174,55 330,34 498,23 702,18 976,10'),tile(498,-25,174,50),
+    ...pair(165,49,112,37),...pair(603,49,132,46),...pair(462,118,160,24),
+    ...both(split('666,111 867,281 893,261 762,133'))],
+   elevation:'0,47,44 76,68,31 165,87,21 229,86,35 428,69,36 535,63,37 632,69,24 693,75,19 773,68,31 1000,54,42',
+   extras:[split('770,62 900,94 941,94 998,70 930,56'),split('835,45 940,15 892,41')],glass:[92,-22,63,44,68],
+   note:['A、B 模块按舱段标识，实际载荷以装配为准。','Bays A and B show module positions. Check the fitted modules.']
+  })
+  // Apollo and Hermes use the same forward crew section. Their aft sections
+  // have different doors, proportions and provisions. Do not label every room
+  // on the ambulance as a medical bed.
+  for(const name of ['apollotriage','apollomedivac','hermes']){
+   const cargo=name==='hermes',armor=name==='apollomedivac';
+   register(name,{
+    size:[73,cargo?58:54,14],survey:cargo?[0,1,0,1]:[0,.993,0,1],
+    parts:[half(cargo?'0,12 36,81 115,153 267,226 338,237 606,180 843,151 980,100 1000,79':
+     '0,16 33,86 117,165 287,231 421,205 686,164 860,162 960,135 1000,68'),
+     ...both(split('624,120 714,271 856,276 760,118')),
+     ...both(split('599,259 662,201 744,199 803,222 921,240 1000,301 980,315 836,340 679,337')),
+     ...both(split('706,309 735,338 858,383 816,340'))],
+    plates:[half('26,40 280,74 558,67 948,54 986,29'),half('474,19 557,73 670,17'),
+     ...both(split('191,116 346,212 619,159 474,83')),
+     ...pair(713,256,161,52),...pair(758,272,215,27),
+     ...(armor?[tile(350,-44,192,88),...pair(263,76,247,47)]:cargo?[tile(283,-93,514,186),...bank(382,-83,18,166,5,81)]:[tile(296,-49,241,98),...pair(224,89,133,27)])],
+    elevation:'0,57,44 92,68,25 232,72,22 539,91,19 626,83,14 772,75,22 973,65,33 1000,61,44',
+    extras:[split('684,62 976,89 925,66 788,54')],glass:[34,-65,63,130,59],
+    note:cargo?['货舱位于工程舱后方，后部坡道通往舱外。','The cargo hold is aft of engineering. The ramp opens astern.']:
+     ['医疗舱位于中段，进入前请核对左、右舷床位模块。','Medical bays amidships. Verify both port and starboard modules.']
+   })
+  }
+  // Mk IV. The cargo-frame Taurus is longer and carries a lower tractor.
+  // The Aquila's round bow and scanner, and Phoenix's aft salon, are distinct.
+  for(const variant of ['andromeda','aquila','taurus','phoenix']){
+   const cargo=variant==='taurus',explorer=variant==='aquila',salon=variant==='phoenix';
+   const q=cargo?36:0,span=cargo?189:213;
+   register('constellationmkiv'+variant,{
+    size:cargo?[70,27.8,15.3]:salon?[63.5,27.8,15.3]:[62,26.6,16.3],
+    parts:[half((explorer?'0,11 6,32 18,47 38,63 75,74':'0,24 57,71 110,78')+
+       ' 152,88 222,85 337,77 385,90 440,101 635,103 739,96 855,77 883,50 928,50 954,25'),
+      ...both([[497+q,139],[533+q,177],[571+q,span],[688+q,span],[736+q,171],[851,161],[997,114],[938,106],[971,91],[1000,62],[896,67],[737+q,67],[644+q,131]]),
+      ...both([[490+q,126],[572+q,152],[743+q,141],[813,112],[787,81],[616+q,86],[543+q,76]]),
+      ...both([[105,74],[138,133],[204,142],[283,132],[352-q,88],[256,78]])],
+    plates:[tile(193,-36,211,72),tile(407,-66,298+q,132),
+     ...pair(169,93,94,30),...pair(552+q,129,163,36),
+     ...both([[663+q,106],[796,144],[903,128],[964,92],[836,102],[730,90]]),
+     ...(salon?[tile(466,-27,214,54)]:cargo?[...bank(430,-50,67,100,4,75),tile(854,-32,59,64)]:
+        explorer?[tile(210,-24,81,48),...pair(416,53,205,18)]:[...bank(461,-41,77,82,3,84),...pair(366,76,302,22)])],
+    elevation:'0,57,49 118,67,36 177,68,35 244,66,35 364,65,41 469,73,30 657,73,28 770,75,28 923,64,47 961,59,53',
+    extras:[split('498,30 556,11 718,3 938,25 775,30 622,40'),split('626,68 733,97 795,96 1000,79 882,72 731,72')],
+    glass:explorer?[4,-28,39,56,52]:[10,-21,48,42,49],
+    note:salon?['下层为货台位置示意，上层设客房与会客区。','Lower cargo platform schematic. Guest cabins and lounge above.']:
+     cargo?['中部加长货舱，船腹改用牵引台。','Extended cargo bay amidships, tractor station below.']:
+     explorer?['圆弧舰艏，舰顶为扫描席，舰腹为载人炮位。','Rounded bow. Scanning above and a manned turret below.']:
+     ['中部货运升降台与工程区分层显示。','The cargo platform and engineering area are shown separately.']
+   })
+  }
+  register('redeemer',{
+   size:[51,25,14],
+   parts:[half('0,3 58,28 100,48 243,68 319,77 354,127 482,134 554,103 638,97 668,66 841,38 941,34 943,10'),
+     ...both(split('834,32 925,139 991,142 907,29')),
+     ...both(split('338,62 356,180 476,187 498,81')),
+     ...pair(340,177,394,62),...pair(355,125,118,62)],
+   plates:[tile(193,-53,381,106),tile(441,-59,119,118),...pair(350,179,354,40),...pair(350,103,94,52),
+    ...pair(319,66,236,22),half('579,27 692,31 925,14')],
+   elevation:'0,42,37 112,61,22 233,72,19 361,74,11 476,84,18 612,80,32 724,78,58 848,81,61 940,85,77 1000,98,89',
+   extras:[tile(342,3,409,30),tile(352,43,399,22)],glass:[51,-18,53,36,47],
+   note:['下层为登舰坡道和起居区，上层设舰桥、军械库与设备间。','Ramp and living area below. Bridge, armory and components above.']
+  })
+  const valk={
+   size:[48,38,12],parts:[half('0,28 62,41 71,111 244,198 596,167 611,147 901,145 993,125 1000,80 959,55'),
+    ...both(split('450,156 554,348 610,366 564,150')),...both(split('869,110 911,266 968,266 972,104')),
+    ...pair(213,206,161,108),...pair(624,154,217,91),...pair(289,168,45,82),...pair(507,337,88,32)],
+   plates:[tile(176,-75,676,150),tile(376,-69,183,138),...pair(231,220,110,70),...pair(657,167,155,51),
+    ...pair(298,87,287,37),...bank(610,-74,46,148,5,58)],
+   elevation:'0,53,41 83,70,28 165,80,23 298,82,10 394,94,8 655,94,13 777,87,15 880,80,48 981,76,53 1000,71,58',
+   glass:[14,-28,69,56,54],stations:{R1:[.55,.038],R2:[.55,.962]},
+   labels:['驾驶与车辆层/Flight & vehicles','战术与生活层/Tactical & habitation'],
+   note:['两侧乘员席和车辆舱在下层，战术席与起居区在上层。','Troop seats and vehicles below. Tactical stations and bunks above.']
+  }
+  for(const k of ['valkyrie','valkyrieliberatoredition'])register(k,valk)
+  register('mercury',{
+   size:[55,51,19],parts:[
+    split('0,-41 82,-164 244,-207 344,-256 406,-381 456,-461 524,-453 810,-366 854,-266 937,-228 986,-188 947,-154 965,-113 976,56 968,119 1000,167 922,220 852,244 801,371 585,461 483,463 431,351 311,264 130,213 117,133 258,124 305,95 81,53 0,35'),
+    ...pair(541,124,406,76)],
+   plates:[tile(198,-44,584,88),tile(389,-93,223,182),
+    ...both(split('284,226 514,400 746,367 802,302 723,225')),
+    ...both(split('414,268 533,313 763,305 740,282 567,276')),
+    tile(461,-178,394,55),tile(461,125,394,55),...bank(694,-105,46,210,4,63)],
+   elevation:'0,43,37 125,59,32 308,73,18 438,83,12 536,91,9 613,91,7 815,75,17 941,72,28 1000,55,47',
+   glass:[25,-37,84,71,43],
+   note:['舰桥在前，货舱在后。上下炮位为挂载投影。','Bridge forward and cargo aft. Turret markers show mount projections.']
+  })
+  // Corsair plan uses the survey spread. The published 30 m width describes
+  // a different configuration and must never compress the long starboard wing.
+  register('corsair',{
+   size:[56.11,64.88,25],parts:[
+    split('0,127 43,83 154,73 195,32 323,22 387,3 439,-36 531,-32 596,19 785,41 905,48 956,73 977,112 986,156 964,209 760,232 566,230 456,244 251,227 204,219 106,196 0,162'),
+    split('466,-77 543,-209 793,-573 861,-576 857,-230 887,-194 869,-179 854,-85 686,-111 627,-32'),
+    split('474,266 590,389 754,568 842,573 832,407 814,285 677,291 616,248'),
+    tile(533,-90,252,131),tile(533,217,249,134),tile(545,-26,91,293)],
+   plates:[tile(241,68,554,111),tile(616,93,244,93),tile(553,-74,206,87),tile(558,244,195,89),
+    split('571,-147 790,-503 826,-499 821,-365 729,-359'),split('591,-114 734,-315 827,-321 820,-169'),
+    split('592,368 774,531 802,514 788,361'),...bank(587,66,19,146,5,63)],
+   elevation:'0,48,40 79,57,37 327,62,34 544,66,30 767,69,30 955,58,39 993,55,48',
+   extras:[split('560,64 769,100 818,100 799,60'),split('551,31 783,1 828,1 798,38')],
+   glass:[72,105,72,61,50],datum:140,
+   stations:{M1:[.233,.337],M2:[.233,.454],R1:[.68,.38],P1:[.082,.356],P2:[.082,.401],P3:[.099,.361],P4:[.099,.402],P5:[.6,.155],P6:[.6,.155]},
+   note:['此处为展翼示意，右舷长翼在图上方。停机宽度不适用于展翼图。','Wings spread. The long starboard wing is above. Parked width differs.']
+  })
+  register('railen',{
+   size:[67,53,52],survey:[0,1,0,.83],parts:[
+    half('0,38 68,119 116,169 228,204 349,217 526,219 711,183 927,107 1000,42'),
+    ...both(split('166,171 244,330 293,440 384,474 430,398 416,223 313,145')),
+    ...both(split('490,144 521,329 682,378 918,279 994,147 937,36'))],
+   plates:[half('54,31 178,136 408,181 555,135 803,105 979,37'),tile(189,-71,145,142),
+    ...both(split('221,184 308,348 382,421 358,272 334,164')),
+    ...both(split('571,193 685,319 786,249 713,146')),...both(split('725,133 807,239 934,169 894,76'))],
+   elevation:'0,55,45 86,69,32 179,76,25 302,82,16 493,78,18 677,68,21 839,65,27 1000,57,43',
+   extras:[split('22,55 281,100 349,98 263,65'),split('34,44 269,0 343,2 230,38')],
+   glass:[42,-58,78,116,53],stations:{M1:[.34,.107],M2:[.34,.893]},
+   note:['前部为舰桥，两侧通往炮台。外架与主舱分开标识。','Bridge forward. Turrets to either side. External racks shown separately.']
+  })
+ }
+ defineCharts()
+ function chartFor(m){
+  const key=typeof m==='string'?m:m?.base||m?.ship?.id||m?.id;
+  return charts[key]||charts[data[key]?.shared]||null
+ }
+ function drawChart(d,h){
+  const scale=1080/h.length,margin=55,mid=margin-h.minY*scale;
+  d.bh=Math.ceil(h.beam*scale)+margin*2;
+  d.chart=h.id;
+  const orgX=x=>60+x*scale,orgY=y=>mid+y*scale;
+  function line(pts){
+   // Use one consistent nonzero winding for overlapping panels and booms.
+   const area=pts.reduce((w,[x,y],i)=>{const [a,b]=pts[(i+1)%pts.length];return w+x*b-y*a},0);
+   return 'M'+(area<0?pts.slice().reverse():pts).map(([x,y])=>Math.round(orgX(x))+' '+Math.round(orgY(y))).join('L')+'Z'
+  }
+  const key='ds-frame-'+h.id;
+  d.outline=h.parts.map(line).join('');
+  const pane=[h.drawing.center,h.drawing.cap,...h.panelLines].map((q,i)=>path(line(q),i%6===1?'ds-armor':'ds-plate')).join('');
+  const center=Math.round(orgY(h.datum*h.length/1000));
+  d.geometry='<defs><clipPath id="'+key+'"><path d="'+d.outline+'"/></clipPath></defs>'+
+   '<g clip-path="url(#'+key+')">'+pane+path(line(h.drawing.glassPlan),'ds-portglass')+
+   path('M60 '+center+'H1140','ds-stitch')+many(19,j=>path('M'+(114+54*j)+' '+(center-3)+'v6','ds-plate'))+'</g>';
+  const [x,kx,y,ky]=h.survey,sx=1.08*kx,sy=1.08*ky;
+  return {X:u=>Math.round(60+1.08*x+sx*u),Y:u=>Math.round(mid+1.08*y+sy*u),sx,sy}
+ }
+ function arrangeChart(source,m,ix,replace){
+  const id=m.base;
+  if(id==='mercury'){
+   // These are mount projections. They are not additional entrances.
+   source.push(ix?['mUp',610,0]:['mDown',560,0])
+   if(!ix){
+    for(const q of source)if(q[0]==='hold'&&q[2]<-105)q[0]='hidden';
+    for(const q of source)if(q[0]==='ops')q[0]='access'
+   }else{
+    for(const q of source){
+     if(q[0]==='pass'&&q[1]>=500&&q[1]<540)q[0]='servers';
+     if(q[0]==='pass'&&q[2]>170)q[0]='sensorRoom'
+    }
+   }
+  }
+  if(id==='caterpillar'&&ix===1){
+   // The port command module's habitation compartment lies in front of the bridge.
+   replace(v=>v[0]==='pass'&&v[1]===578&&v[2]===130||v[0]==='hab'&&v[2]>100,
+    ['podship',606,129,57,32],['hab',548,130,52,29]);
+   source.push(['mUp',154,28])
+  }
+  if(id==='hullb'){
+   replace(v=>v[0]==='external');
+   for(const y of [-82,82])for(const x of [773,1000])source.push(['external',x,y,197,91])
+  }
+  if(id==='retaliator'){
+   for(const q of source){
+    if(q[0]==='pass'&&q[1]===584&&q[2]===0)q[0]='moduleB';
+    if(q[0]==='pass'&&q[1]===262&&q[2]===0)q[0]='moduleA';
+    if(q[0]==='pass'&&q[1]===308&&q[2]<0)q[0]='wc';
+    // The five gun emplacements are already marked. This is a crew console, not a sixth gun.
+    if(q[0]==='turret'&&q[1]===254)q[0]='auxiliary';
+    if(q[0]==='pilot'&&q[1]===148)q[0]='pass'
+   }
+  }
+  if(id.startsWith('constellationmkiv')&&ix===m.refPlan.levels.length-1){
+   // Dual mounts share one axis. Offset their labels fore/aft so both can
+   // be selected independently. Aquila and Taurus retain only one gun.
+   const both=!/(taurus|aquila)$/.test(id);
+   if(!id.endsWith('aquila'))source.push(['mUp',both?145:160,0]);
+   if(!id.endsWith('taurus'))source.push(['mDown',both?192:160,0]);
+  }
+  if(id==='constellationmkivphoenix'){
+   if(ix===0){
+    // No mapped lower corridor. Indicate only the cargo platform beneath
+    // the guest deck, without moving stray upper-deck bed markers downstairs.
+    replace(()=>true,['freight',559,0,258,101])
+   }else{
+    for(const q of source){
+     if(q[0]==='pass'&&q[1]===608)q[0]='salon';
+     if(q[0]==='hab'&&q[1]>400)q[0]='guest'
+    }
+   }
+  }
+  if(id==='constellationmkivandromeda'&&ix===1)source.push(['freight',575,0,271,95])
+  if(id==='valkyrie'||id==='valkyrieliberatoredition'){
+   source.push(ix?['mUp',480,0]:['mDown',210,0]);
+   if(!ix)source.push(['pilot',82,0,77,46]);
+   if(!ix)for(const q of source){
+    if(q[0]==='pass'&&q[1]===326)q[0]='dropSeats';
+    if(q[0]==='hold'&&q[1]>545)q[0]='garage'
+   }
+   else for(const q of source){
+    if(q[0]==='pass'&&q[1]===290)q[0]='ops';
+    if(q[0]==='pass'&&q[1]===298)q[0]='shower'
+   }
+  }
+ }
  const defaults={perseus:1,polaris:3,idrism:5,idrisp:5,ironclad:0,ironcladassault:0,hullc:0,railen:1,tyilui:1,tiburon:1,hermes:0};
  const words={...extras.moreTerms,
+  access:'检修口/Sublevel hatch/exit/exit/69',hidden:'隐蔽货舱/Hidden hold/bay/cargo/86',
+  sensorRoom:'扫描室/Scanning/mech/chamber/68',servers:'服务器间/Servers/mech/engine/59',
+  moduleA:'A 模块/Bay A/base/chamber/81',moduleB:'B 模块/Bay B/base/chamber/81',
+  salon:'会客区/Salon/base/mess/76',guest:'客房/Guest suite/bed/hab/70',
+  dropSeats:'乘员区/Troop seats/bed/chamber/79',shower:'淋浴间/Shower/base/chamber/30',
   aft:'尾门/Aft door/exit/exit/85',air:'维生/Life support/mech/engine/17',arms:'军械库/Armory/arm/chamber/57',atc:'飞行管制/Flight control/helm/control/72',
   bay:'机库/Hangar/base/hangar/86',baydoor:'机库门/Bay door/exit/exit/81',bomb:'炸弹舱/Bomb bay/arm/chamber/68',bridge:'舰桥/Bridge/helm/helm/99',brief:'简报室/Briefing/base/chamber/69',
   brig:'拘留舱/Brig/arm/chamber/68',bunk:'铺位/Bunk/bed/hab/24',capt:'船长室/Captain/bed/hab/85',console:'工程终端/Terminal/mech/chamber/18',
@@ -34,7 +330,7 @@ const SLDeckPlans=(()=>{
   ops:'指挥室/Operations/helm/helm/83',over:'货仓上层/Upper hold/base/hangar/80',pass:'通道/Passage/base/stairs/10',pilot:'驾驶舱/Cockpit/helm/helm/98',
   pod:'逃生舱/Escape pod/exit/exit/42',power:'发电机/Power plant/mech/engine/19',rack:'武器架/Gun rack/arm/chamber/16',ramp:'坡道/Ramp/exit/exit/96',
   ready:'整备室/Ready room/arm/chamber/69',scan:'扫描台/Scanner/mech/chamber/49',seatG:'炮手 · 下遥控/Gunner · lower/amber/control/91',shield:'护盾发生器/Shield/mech/engine/16',
-  spindle:'货架中轴/Spindle/mech/cargo/76',stairs:'楼梯/Stairs/lift/stairs/59',station:'炮控席/Gunner/amber/control/82',supply:'医疗补给/Med supply/med/cargo/55',
+  spindle:'货架中轴/Spindle/mech/cargo/76',stairs:'楼梯/Stairs/lift/stairs/59',station:'炮控席/Gunner/amber/control/82',auxiliary:'操作席/Crew station/base/control/72',supply:'医疗补给/Med supply/med/cargo/55',
   t2c:'T2 · 单床/T2 · 1 BED/med/med/98',t2w:'T2 · 四床/T2 · 4 BEDS/med/med/98',t3w:'T3 · 四床/T3 · 4 BEDS/med/med/98',
   tender:'小艇舱/Tender bay/base/hangar/91',torp:'鱼雷舱/Torpedoes/arm/chamber/80',tow:'牵引台/Tractor/mech/chamber/63',
   turret:'炮塔位/Turret/amber/control/91',wc:'卫生间/WC/base/chamber/18',work:'维修区/Workshop/mech/engine/88',
@@ -107,6 +403,7 @@ const SLDeckPlans=(()=>{
    for(let j=source.length-1;j>=0;j--)if(what(source[j]))source.splice(j,1);
    source.push(...withList)
   };
+  if(chartFor(m))arrangeChart(source,m,ix,replace);
   if(m.base==='hammerhead'){
     for(const a of source){
      if(a[0]==='turret'&&Math.abs(a[2])<128&&a[1]<858)a[0]='pass'
@@ -349,13 +646,13 @@ const SLDeckPlans=(()=>{
    for(const port of [false,true]){
     const idx=+port,v=port?277:168,name=port?'左':'右',side=port?'Port':'Stbd';
     zone('grid_'+(idx+1),'grid',303,v,frontW,83,name+'前货格',side+' fore grid',84,{group:'grid'+idx});
-    d.furniture+=mesh(303,v,frontW,83,9,4);
+    d.furniture+=mesh(303,v,frontW,83,20,6);
     if(assault){
      zone('vehicle'+idx,'garage',545,v-2,rearW,87,'车位 0'+(idx+1),'Parking 0'+(idx+1),96,{group:'parking'+idx,cls:'parking',tags:'bays',info:[name+'舷车位位于后段维修区前方，不属于货运网格。',side+' parking ahead of the workshop, without cargo snap points.']});
      d.furniture+=path('M552 '+(v+16)+'v-11h21M632 '+(v+5)+'h18v11M552 '+(v+67)+'v11h21M632 '+(v+78)+'h18v-11','ds-park-line')+many(2,l=>rect(572+40*l,v+8,22,6,'ds-wheel',2)+rect(572+40*l,v+68,22,6,'ds-wheel',2));
     }else{
      zone('grid_'+(idx+3),'grid',545,v,rearW,83,name+'后货格',side+' aft grid',88,{group:'rear'+idx});
-     d.furniture+=mesh(545,v,rearW,83,5,4)
+     d.furniture+=mesh(545,v,rearW,83,10,6)
     }
    }
    lane('crossway','M665 103H707V143H694V377H706V425H665Z',682,264,'后横廊','Crossway',69);
@@ -472,15 +769,210 @@ const SLDeckPlans=(()=>{
   }
   return d
  }
+ // Use one metre scale in both axes. Do not stretch the shoulders to fit labels.
+ // The labels are resolved by MapLens and follow zoom and portrait rotation.
+ // The flat navigation plate uses the guide's own forward projection.
+ // Quantise the projected relief into five paths to avoid hundreds of SVG nodes
+ // per phone repaint. It is decorative. Room hit-testing still uses deck data.
+ const skinCache=new WeakMap();
+ function shellPlate(h,xyPath){
+  if(!tour?.skin)return '';
+  const saved=skinCache.get(h);
+  if(saved)return saved;
+  const model=tour.skin(h),bands=['','','','',''];
+  for(const f of model.faces){
+   const p=f.points;
+   let a=0;
+   for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[i][0]*p[j][1]-p[j][0]*p[i][1];
+   if(Math.abs(a)<.44||f.mid[2]<h.height*.36)continue;
+   const group=f.ink?3:Math.min(2,Math.floor(f.k*7));
+   bands[group]+=xyPath(p);
+  }
+  for(const p of model.edges)bands[4]+=xyPath(p,false);
+  const g='<g data-layer="hull-projection" pointer-events="none">'+bands.map((b,i)=>
+   '<path d="'+b+'" stroke="'+(i===3?h.colors[1]:h.colors[0])+'" stroke-width=".8" stroke-opacity="'+[.18,.22,.28,.37,.42][i]+
+   '" fill="'+(i===4?'none':i===3?h.colors[1]:h.colors[0])+'" fill-opacity="'+[.025,.055,.098,.095,0][i]+'"/>').join('')+'</g>';
+  skinCache.set(h,g);return g
+ }
+
+ // Shared navigation key. Use thin spurs and broad through-lines; all lines
+ // remain behind the labelled compartments and never capture input.
+ function routePlate(floor,X,Y){
+  const wrap=(d,k)=>'<path d="'+d+'" class="dr-'+k+'"/>'
+  let main='',spur='',nodes='',steps=''
+  for(const p of floor.lanes){
+   let d=''
+   for(let n=0;n<p.xy.length;n+=2)d+=(n?'L':'M')+X(p.xy[n])+' '+Y(p.xy[n+1])
+   if(p.role==='spur')spur+=d
+   else main+=d
+  }
+  for(const [x,y] of floor.nodes)nodes+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="4.3"/>'
+  for(const a of floor.transfers){
+   const stairs=a.kind==='stairs'||a.kind==='ladder'
+   const x=X(a.x),y=Y(a.y),r=stairs?10:11
+   const sym=stairs?'M-6 5H-2V1H2V-3H6':'M-5 -2L0 -6L5 -2M-5 2L0 6L5 2'
+   steps+='<g transform="translate('+x+' '+y+')"><rect x="'+-r+'" y="'+-r+'" width="'+2*r+'" height="'+2*r+'" rx="3"/><path d="'+sym+'"/></g>'
+  }
+  const clear=floor.lanes.filter(p=>p.role!=='spur').flatMap(p=>{
+   const segments=[]
+   for(let i=2;i<p.xy.length;i+=2)segments.push([X(p.xy[i-2]),Y(p.xy[i-1]),X(p.xy[i]),Y(p.xy[i+1]),5])
+   return segments
+  })
+  for(const a of floor.transfers)clear.push([X(a.x),Y(a.y),X(a.x),Y(a.y),12])
+  return ['<g class="dr-net" data-clearway="'+clear.flat().join(',')+'" pointer-events="none">'+wrap(main,'casing')+wrap(spur,'spur')+wrap(main,'trunk')+
+     '<g class="dr-node">'+nodes+'</g></g>','<g class="dr-shift" pointer-events="none">'+steps+'</g>']
+ }
+ function surveyDeck(i,d,h){
+  const floor=h.decks[i],scale=1120/h.length,mid=Math.ceil(scale*h.beam*.5)+46;
+  d.review=true;d.bh=mid*2;d.idris=h.style==='idris';
+  const {add,lane}=guideTools(d),X=n=>Math.round(40+n*scale),Y=n=>Math.round(mid+n*scale);
+  const xyPath=(pts,close=true)=>'M'+pts.map(([x,y])=>X(x)+' '+Y(y)).join('L')+(close?'Z':'');
+  const block=(x,y,w,b)=>square(x-w/2,y-b/2,w,b,Math.min(w/6,b/6,6));
+  const lines=(pts,cls='ds-plate')=>path(xyPath(pts,false),cls);
+  // Put all plates inside the hull clip. Mirrored contours have opposite
+  // orientation, so make each one clockwise to keep the overlapped mount solid.
+  d.outline=h.parts.map(p=>xyPath(clockwise(p))).join('')+h.voids.map(p=>xyPath(clockwise(p).slice().reverse())).join('');
+  function clockwise(p){
+   let total=0;
+   for(let j=0;j<p.length;j++){
+    const a=p[j],b=p[(j+1)%p.length];total+=a[0]*b[1]-a[1]*b[0];
+   }
+   return total<0?p.slice().reverse():p
+  }
+  let plate=h.panelLines.map((p,j)=>path(xyPath(p),j%9===6?'ds-armor':'ds-plate')).join('');
+  for(const p of [h.drawing.cap,h.drawing.center])plate+=path(xyPath(p),'ds-plate');
+  for(const [x,y,count,step] of h.drawing.louvers){
+   for(const side of [-1,1])for(let n=0;n<count;n++){
+    const a=x+n*step,b=side*y;plate+=lines([[a,b-1.3],[a+.55,b+1.3]])
+   }
+  }
+  const clip='ds-hull-'+h.id+'-'+i;
+  d.geometry='<defs><clipPath id="'+clip+'"><path d="'+d.outline+'"/></clipPath></defs>'+
+   '<g clip-path="url(#'+clip+')" opacity="'+(d.idris?'.14':'.73')+'">'+shellPlate(h,xyPath)+plate+path(xyPath(h.drawing.glassPlan),'ds-portglass')+
+    lines([[0,0],[h.length,0]],'ds-stitch')+'</g>';
+  // The plan is only a guide. Draw corridors only along identified runs, never
+  // generate doors or a shortest path between arbitrarily adjacent spaces.
+  for(const [j,p] of floor.lanes.entries()){
+   const span=scale*p.width;
+   for(let n=2;n<p.xy.length;n+=2){
+    const ax=X(p.xy[n-2]),ay=Y(p.xy[n-1]),bx=X(p.xy[n]),by=Y(p.xy[n+1]);
+    const w=Math.abs(ax-bx)+span,b=Math.abs(ay-by)+span;
+    const x=(ax+bx)/2,y=(ay+by)/2;
+    const r=Math.max(5,span*.5),len=Math.max(1,Math.hypot(ay-by,bx-ax)),vx=r*(ay-by)/len,vy=r*(bx-ax)/len;
+    const poly=d.idris?'M'+[ax+vx,ay+vy]+'L'+[bx+vx,by+vy]+'L'+[bx-vx,by-vy]+'L'+[ax-vx,ay-vy]+'Z':block(x,y,w,b);
+    if(!d.idris)d.surface+=path(poly,'ds-walkable');
+    const spur=p.role==='spur';
+    lane('pass_'+j+'_'+n,poly,x,y,d.idris?(spur?'支路':'主廊'):'通廊',d.idris?(spur?'Branch':'Main corridor'):'Passage',5,{group:'pass',info:[floor.zh+'　·　通廊方向示意',floor.en+' · Indicative corridor']});
+   }
+  }
+  function grids(a){
+   for(const [cx,cy,n,m] of tour.grids(a)){
+    const k=scale*1.25*(a.gridScale||1),w=n*k,b=m*k,x=X(cx)-w/2,y=Y(cy)-b/2;
+    const ln=[];
+    for(let q=0;q<=n;q++)ln.push('M'+(x+q*k)+' '+y+'v'+b);
+    for(let q=0;q<=m;q++)ln.push('M'+x+' '+(y+q*k)+'h'+w);
+    d.furniture+=path(ln.join(''),'ds-load-net')
+   }
+  }
+  for(const a of floor.rooms){
+   const x=X(a.x),y=Y(a.y),w=scale*a.l,b=scale*a.w;
+   const tag=a.kind==='pass'?'corridor':undefined;
+   // A tractor, exploration suite or shared aft seats have no gun ID.
+   const kind=a.kind==='station'?({scan:'scan',tractor:'tow',station:/^starlancer/.test(h.id)?'auxiliary':a.kind}[a.id]||a.kind):a.kind;
+   const item=add(a.id,kind,xyPath(tour.compartment(a)),x,y,w,b,a.zh,a.en,a.rank,{pin:a.pin,group:a.group,tags:tag});
+   item.depth=Math.round(1000*a.x/h.length);
+   d.pois[a.id]=[item.depth,Math.round(a.y*scale)];
+   item.clutter=a.rank<52;
+   // Keep the most useful landmarks at 1×. The smaller stations remain
+   // selectable and return to their own priority in a filter or when zoomed.
+   if(floor.rooms.length>16&&a.rank<80)item.previewRank=Math.min(a.rank,42);
+   if(floor.rooms.length>25&&a.rank<88&&!['arms','brig'].includes(a.id))item.previewRank=Math.min(a.rank,45);
+   const fore=a.x<h.length*.34?['前段','Fore']:a.x>h.length*.657?['后段','Aft']:['中段','Midships'];
+   const side=Math.abs(a.y)<.1?['中线','Centre']:a.y>0?['左舷','Port']:['右舷','Starboard'];
+   d.info[a.id]=a.nav||[floor.zh+'　·　'+fore[0]+' / '+side[0],floor.en+' · '+fore[1]+' / '+side[1]];
+   if(['freight','lift','ladder','gunLift','stairs','entry'].includes(a.kind)){
+    const linked=h.decks.filter(p=>p!==floor&&p.rooms.some(q=>a.id===q.id&&q.kind===a.kind&&Math.abs(q.x-a.x)<1.5&&Math.abs(q.y-a.y)<1.5));
+    if(!a.nav&&linked.length)d.info[a.id]=['同一位置另有标记　·　'+linked.map(p=>p.zh).join('、'),'Also marked here · '+linked.map(p=>p.en).join(' / ')]
+   }
+   if(a.beds?.length===1)d.medics[a.id]=a.beds[0][0];
+   if(a.beds?.length>1){
+    // Idris: treatment bed to port and a separate four-bed ward to starboard.
+    for(const [tier,count] of a.beds){
+     const key=a.id+'T'+tier,ly=y+(tier===2?1:-1)*b*.265,lx=x+w*.18;
+     add(key,tier===2?'t2c':'t3w',block(lx,ly,w*.55,b*.375),lx,ly,w*.55,b*.375,'T'+tier+' · '+count+'床','T'+tier+' × '+count,77,{pin:true}).previewRank=42;
+     d.medics[key]=tier
+    }
+   }
+   if(a.stairLink){
+    // Treads and a direction chevron distinguish the side stair from a lift.
+    const dir=a.stairLink==='hab'?1:-1
+    const tread=j=>x+(j/7-.5)*w*.8
+    d.furniture+='<g class="ds-fixture '+item.cls+'">'+
+     many(6,j=>path('M'+tread(j+1)+' '+(y-b*.39)+'v'+(b*.78),'ds-plate'))+
+     '<path fill="none" stroke="currentColor" stroke-width="2.2" d="M'+(x-dir*w*.32)+' '+y+'h'+(dir*w*.64)+'m'+(-dir*w*.16)+' '+(-b*.22)+'l'+(dir*w*.16)+' '+(b*.22)+'l'+(-dir*w*.16)+' '+(b*.22)+'"/></g>'
+    continue
+   }
+   if(a.fittings){
+    for(const [u,v,len,wid,detail] of tour.fittings(a)){
+     const q=detail==='berth'?u-len*.24:u
+     d.furniture+=path(block(X(u),Y(v),len*scale,wid*scale),'ds-plate')+
+      lines([[q,v-wid*.5],[q,v+wid*.5]],'ds-stitch')
+    }
+    continue
+   }
+   if(a.mesh||a.subgrids){grids(a);continue}
+   if(a.cells){
+    const step=w/a.cells;
+    d.furniture+=many(a.cells,j=>path(block(x-w*.5+step*(j+.5),y,step*.79,b*.69),'ds-plate'));
+    continue
+   }
+   if(a.beds){
+    for(const [tier,count] of a.beds){
+     const step=w*.74/count,dy=a.beds.length>1?y+(tier===2?1:-1)*b*.265:y;
+     const bw=Math.min(step*.73,b*.34),bh=Math.min(b*(a.beds.length>1?.29:.54),bw*1.84);
+     d.furniture+=many(count,j=>{
+      const cx=x-w*.37+step*(j+.5)
+      return path(block(cx,dy,bw,bh),'ds-plate')+path(block(cx,dy-bh*.25,bw*.8,bh*.16),'ds-stitch')
+     })
+    }
+    continue
+   }
+   if(a.kind==='pass')continue;
+   d.furniture+='<g class="ds-fixture '+item.cls+(item.clutter?' dr-dot':'')+'">'+fitting(a.kind,x,y,w,b,item.symbol,!a.pin)+'</g>'
+  }
+  if(d.idris){
+   const [net,symbols]=routePlate(floor,X,Y)
+   d.surface+=net;d.doors+=symbols;
+   if(floor.id==='main'){
+    const keep={med:108,dockP:108,dockS:106,hold:104,capt:102,shaft:110,arms:103,brig:103,console:90,mess:90,bunks:96,downS:98,downP:98,front:85}
+    for(const a of d.rooms)if(a.kind!=='pass')a.previewRank=keep[a.k]||39
+   }
+  }
+  d.summary=floor.hint;
+  d.hints={
+   stores:['只标固定货网和货运通道，装箱按配载页逐格计算。','Secured grids and freight access. Use the load planner to pack boxes.'],
+   guns:['炮位和操作台分开标记。点已关联的炮位查看配置。','Mounts and control seats are distinct. Tap a linked gun to inspect the fit.'],
+   exits:['绿色为舱口，紫色为垂直通道。出舱前请确认气压。','Access points in green. Vertical travel in violet. Check pressure before exiting.'],
+   corridor:d.idris?['青色粗线为主廊，细线为支路。琥珀色阶梯为楼梯，双箭头为升降梯。','Wide cyan lines are main corridors. Thin lines are branches. Amber steps and chevrons mark stairs and lifts.']:['仅表示已知通道走向，转角和舱门请看实舰导视。','Corridor directions only. Check ship signage for turns and doors.']
+  };
+  return d
+ }
  function layout(m,i){
   const deck=m.refPlan, [label,raw]=deck.levels[i],d=D.sheet(),id=m.base;
   const {rooms,points,pass}=arrange(raw,m,i);
   d.bw=1200;d.bh=512;d.catalog=true;d.overview=deck.kind;d.shared=deck.shared;d.surfaceVehicle=m.ship.kind==='surface';d.info={};d.pois={};d.medics={};
   if(id==='ironclad'||id==='ironcladassault')return ironcladDeck(m,i,d);
+  if(deck.review)return surveyDeck(i,d,deck.review);
   const model=family(id,m.ship.code);
-  const {sy,edge}=fitHull(m,model),sx=1.075;
-  const X=n=>Math.round(61+n*sx),Y=n=>Math.round(256+n*sy);
-  frame(d,model,edge,X,sx);
+  const chart=chartFor(m);
+  let X,Y,sx,sy;
+  if(chart){
+   ({X,Y,sx,sy}=drawChart(d,chart))
+  }else{
+   const fit=fitHull(m,model);sx=1.075;sy=fit.sy;
+   X=n=>Math.round(61+n*sx);Y=n=>Math.round(256+n*sy);
+   frame(d,model,fit.edge,X,sx)
+  }
   for(const [,x,y,w,h] of pass){
    const u=X(x),v=Y(y),a=Math.max(9,w*sx),b=Math.max(8,h*sy);
    d.surface+=path(square(u-a*.5,v-b*.5,a,b,Math.min(7,a*.22,b*.22)),'ds-walkable')
@@ -500,6 +992,11 @@ const SLDeckPlans=(()=>{
    q.kind=k;q.isZone=area;q.rank=lead;q.size=[w,h];q.depth=xx;
    q.quantity=item.amount||1;
    q.clutter=term.rank<36||k==='stairs'&&rooms.length>26||k==='ladder'&&rooms.length>14;
+   if(chart&&(k==='mUp'||k==='mDown')){
+    q.previewRank=44;
+    d.info[key]=[k==='mUp'?'上炮位投影，具体入口请看舰内标识。':'下炮位投影，具体入口请看舰内标识。',
+     (k==='mUp'?'Dorsal':'Ventral')+' mount projection. Check ship signage for access.']
+   }
    if(k==='bunk')q.clutter=false;
    if(k==='stairs'&&rooms.length>26)q.rank=34;
    if(k==='dock'||k==='turret'||k==='gunLift'){
@@ -533,7 +1030,7 @@ const SLDeckPlans=(()=>{
    }
    d.furniture+='<g class="ds-fixture '+term.cls+(q.clutter?' dr-dot':'')+'">'+fitting(k,x,y,w,h,term.sym,area)+'</g>'
   }
-  d.summary=deck.note||textHint[id]||textHint[model]||[label.split('/')[0]+' · 点击舱位查看方位，缩放查看标记。','Tap a compartment for its orientation or zoom for details.'];
+  d.summary=chart?.note||deck.note||textHint[id]||textHint[model]||[label.split('/')[0]+' · 点击舱位查看方位，缩放查看标记。','Tap a compartment for its orientation or zoom for details.'];
   d.hints={stores:['只高亮有货运功能的舱位和货格。重合货格合并示意。','Cargo areas and grids. Coincident markers are grouped.'],
    guns:['点击炮位核对内外位置和武备。','Select a gun station to inspect the mount and loadout.'],
    exits:['绿松石色标出舱口，淡紫色标垂直通道。通行前确认气压。','Green marks exits, violet marks vertical access. Check pressure before opening.']};
@@ -541,12 +1038,18 @@ const SLDeckPlans=(()=>{
  }
  function adapt(m){
   const id=m.base;
-  const ref=data[id]||data[m.ship.id];
+  let ref=data[id]||data[m.ship.id];
   if(!ref)return m;
-  m.refPlan=ref;m.open=defaults[id]??ref.first??ref.levels.length-1;
-  m.decks=ref.levels.map(([lbl],i)=>{const [zh,en]=lbl.split('/');return {zh,en,columns:[[id+'_'+i]],kind:'survey'}});
+  const labels=chartFor(m)?.labels;
+  if(labels)ref={...ref,levels:ref.levels.map(([name,q],i)=>[labels[i]||name,q])};
+  const h=tour?.hulls[id]||tour?.hulls[ref.shared];
+  // Keep the reviewed two-variant Drake plan with its fifth lookout stop.
+  const detailed=h&&h.style!=='ironclad';
+  m.refPlan=detailed?{...ref,review:h,levels:h.decks.map((f,n)=>[f.zh+'/'+f.en,ref.levels[n]?.[1]||[]])}:ref;
+  m.open=detailed?h.focus:defaults[id]??ref.first??ref.levels.length-1;
+  m.decks=m.refPlan.levels.map(([lbl],i)=>{const [zh,en]=lbl.split('/');return {zh,en,columns:[[id+'_'+i]],kind:'survey'}});
   return m
  }
- return {adapt,layout,terms,data,family,outline,ironShell};
+ return {adapt,layout,terms,data,family,outline,ironShell,chartFor};
 })();
 if(typeof module!=='undefined')module.exports=SLDeckPlans;

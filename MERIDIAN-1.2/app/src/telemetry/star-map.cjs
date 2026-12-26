@@ -55,13 +55,72 @@ function starMap(hierarchy){
  const gate=places.map(p=>gateway(system,p.name)).find(Boolean);
  return {system,body,place,zh,level,...(gate?{gate}:{}),...(station?{stationId:station.id}:{}),...(city?{city}:{}),region:region||'',site:String(site||'').slice(0,120)};
 }
+// Per-vehicle odometer, based solely on valid consecutive samples. A missing
+// destination may hide the chart leg but never the percentage or fuel delta.
+// Values are observed percentages of the tank, not litres or a drive rating.
+function quantumMeter(){
+ let run=null,prior=null,receipt=null;
+ const valid=x=>Number.isFinite(x)&&x>=0&&x<=1e14;
+ function reset(){run=prior=receipt=null}
+ function sample(q,fuel,now){
+  if(!q){reset();return}
+  const flying=q.state==='TRAVELING',target=norm(q.dest||''),reading=valid(fuel)&&fuel<=100?fuel:null;
+  if(!flying){
+   if(run?.seen&&now-run.at<=1400){
+    const atGoal=run.length>0&&run.remaining===0;
+    receipt={at:now,stats:{...run.stats,completed:atGoal}};
+    if(reading!=null&&run.base!=null&&reading<=run.base)receipt.stats.spentPct=+(run.base-reading).toFixed(3)
+   }
+   run=null;prior={at:now,reading,target,distance:q.remainingM,aligned:q.state==='ALIGNING'};
+   if(receipt&&now-receipt.at<=6500&&now>=receipt.at&&!prior.aligned)q.lastLeg=receipt.stats;
+   else receipt=null;
+   return
+  }
+  receipt=null;
+  const distance=q.remainingM;
+  if(run&&(now<run.at||now-run.at>1700||(target&&run.target&&run.target!==target)||
+   (valid(distance)&&run.seen&&distance>run.remaining+Math.max(5000,run.length*.003)))){run=null;prior=null}
+  if(!run){
+   const fresh=prior&&now>=prior.at&&now-prior.at<=1300&&!(target&&prior.target&&target!==prior.target);
+   const aligned=fresh&&prior.aligned&&valid(prior.distance)&&prior.distance>0&&valid(distance)&&prior.distance>=distance&&prior.distance<=distance*1.1+20000;
+   run={target,at:now,start:now,length:aligned?prior.distance:null,seen:false,base:fresh&&prior.reading!=null?prior.reading:reading,partial:!fresh,remaining:null};
+  }
+  prior=null;
+  if(!run.target&&target)run.target=target;
+  if(!valid(distance)){
+   if(run.seen&&now-run.at<=700){q.travelProgress=run.stats.progress;q.leg={...run.stats,held:true}}
+   return
+  }
+  if(!run.seen){
+   if(run.length==null&&distance<=0)return;
+   if(run.length==null)run.length=distance;
+   run.start=now;run.initial=distance;run.seen=true;
+  }
+  if(reading!=null&&run.base==null){run.base=reading;run.partial=true}
+  if(reading!=null&&run.base!=null&&reading>run.base+.03)run.invalidFuel=true;
+  run.at=now;run.remaining=Math.min(run.remaining??distance,distance);
+  const progress=Math.min(1,Math.max(0,1-run.remaining/run.length)),seconds=(now-run.start)/1000;
+  const used=reading!=null&&!run.invalidFuel&&run.base!=null?Math.max(0,run.base-reading):null;
+  const covered=run.length-run.remaining,speed=seconds>=1&&run.initial>run.remaining?(run.initial-run.remaining)/(seconds*1000):null;
+  const stats={progress,partial:run.partial,seconds:+seconds.toFixed(1),km:Math.round(covered/1000)};
+  if(speed!=null)stats.kmps=+speed.toFixed(1);
+  if(used!=null)stats.spentPct=+used.toFixed(3);
+  // Extrapolate only once enough fuel and distance have actually been observed.
+  if(used!=null&&used>=.05&&seconds>=2&&progress>=.15&&progress<1&&!run.partial){
+   stats.projectedPct=+(used/progress).toFixed(2)
+  }
+  q.travelProgress=progress;q.leg=run.stats=stats
+ }
+ return {reset,sample}
+}
 function trackRoute(){
+ const meter=quantumMeter();
  let leg=null,last=null,previous=null,entry=null;
- function reset(){leg=previous=last=entry=null}
+ function reset(){meter.reset();leg=previous=last=entry=null}
  function update(m,raw,now=Date.now()){
   const ship=m.ship?.className||m.ship?.name;
   if(!ship||!m.flags?.hasVehicle){reset();return}
-  if(last&&(last.ship!==ship||now-last.now>1700))reset();
+  if(last&&(last.ship!==ship||now<last.now||now-last.now>1700))reset();
   const map=m.location.map,qt=m.quantum,q=raw?.vehicle?.state?.quantumTravel;
   const active=qt?.state==='TRAVELING';
   const system=map?.system||last?.system;
@@ -72,6 +131,8 @@ function trackRoute(){
    const gate=gateway(map.system,last.system+' Gateway');
    leg=previous=null;entry=gate?{gate,when:now}:null
   }
+  if(last?.system&&map?.system&&last.system!==map.system)meter.reset();
+  meter.sample(qt,m.resources?.qf??qt?.fuel,now);
   if(arrival||(entry&&now-entry.when>90000))entry=null;
   if(map&&entry&&!active)map.entryGate=entry.gate;
   if(!active){
@@ -86,11 +147,11 @@ function trackRoute(){
     if(!leg||leg.target!==key||leg.system!==system||rem>leg.start*1.01+1000){
      const from=!last?.traveling&&previous?.system===system&&now-previous.when<1800?anchor(previous)||previous.entryGate||'':'';
      entry=null;
-     leg={system,origin:from,target:key,start:rem};previous=null;
+     leg={system,origin:from,originName:from?(previous.site||previous.place||from):'',originZh:from?(previous.zh||''):'',target:key,start:rem};previous=null;
     }
-    const progress=leg.start>0?Math.max(0,Math.min(1,1-rem/leg.start)):null;
+    const progress=qt.travelProgress??(leg.start>0?Math.max(0,Math.min(1,1-rem/leg.start)):null);
     if(!map)m.location.map={system,place:'',body:'',level:'system'};
-    Object.assign(m.location.map,{origin:leg.origin,destination:gateway(system,goal.name)||goal.body,destName:goal.name.slice(0,120),destZh:goal.zh,progress});
+    Object.assign(m.location.map,{origin:leg.origin,...(leg.originName?{originName:leg.originName,originZh:leg.originZh}:{}),destination:gateway(system,goal.name)||goal.body,destName:goal.name.slice(0,120),destZh:goal.zh,progress});
    }
   }
   last={ship,now,system,traveling:active};
@@ -98,4 +159,4 @@ function trackRoute(){
  return {reset,update};
 }
 // Location hierarchy can confirm a different system, but cannot time a jump tunnel.
-module.exports={starMap,trackRoute,placeOf,norm};
+module.exports={starMap,trackRoute,placeOf,norm,quantumMeter};

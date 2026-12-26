@@ -37,10 +37,25 @@ const TitleFace=(()=>{
   }
   return digits;
  }
+ // The short cut is the same in the overlay and the settings preview.
+ // Only compact names can share the route line with the local clock.
+ function shortName(data){
+  if(data.missionStep)return false;
+  const lines=[data.title,data.subtitle].filter(Boolean);
+  return lines.length>0&&lines.every(value=>{
+    const s=String(value).trim();
+    return /[\u3400-\u9fff]/.test(s)?Array.from(s.replace(/\s/g,'')).length<=4:Array.from(s).length<=11;
+  });
+ }
  function apply(root,data,settings){
   const style=settings.titleStyle,lang=settings.mode||'both';
   const both=(zh,en)=>lang==='zh'?zh:lang==='en'?en:zh+' / '+en;
   root.dataset.style=style;
+  const compact=style==='cinematic'&&shortName(data);
+  root.toggleAttribute('data-compact-b',compact);
+  root.removeAttribute('data-no-badge');
+  root.removeAttribute('data-one-line');
+  root.style.removeProperty('--b-roster');
   root.dataset.side=style==='original'?'center':style!=='engineering'&&settings.titleSide==='right'?'right':'left';
   root.dataset.bilingual=String(!!data.subtitle);
   root.dataset.timing=settings.titleTiming==='long'?'long':'short';
@@ -103,6 +118,12 @@ const TitleFace=(()=>{
    stamp.append(icon,el('span','stamp-text',logo(owner)?both('属地','LOCAL'):both('本船','VESSEL')));
   }
   meta.append(el('i','title-notch'),el('span','title-channel',style==='military'?both('区域简报','SECTOR BRIEF'):both('抵达','ARRIVAL')),el('span','title-route',site),el('i','title-scale'));
+  if(compact){
+    root.dataset.locale=lang;
+    meta.append(clock);
+    root.toggleAttribute('data-no-badge',!icon);
+    root.toggleAttribute('data-one-line',!data.subtitle);
+  }
   if(style==='military'){
     meta.replaceChildren();
     if(site)meta.append(el('span','title-route',site));

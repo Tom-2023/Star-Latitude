@@ -59,3 +59,7 @@ body[data-state=online] section{padding-bottom:4px}
 #pair-slots #swap:disabled{opacity:.43;cursor:default}
 #pair-count{font:14px B;color:var(--soft)}
 footer button{font-size:15px;padding-inline:13px}
+#lan-url{margin:8px 0 10px;display:flex;align-items:baseline;gap:10px;color:var(--soft);font-size:14px;flex-wrap:wrap}
+#lan-url code{font:600 16px/1.4 Consolas,monospace;color:var(--a);user-select:text}
+body:is([data-state=scan],[data-state=replace]) #sub{min-height:0;font-size:15px;line-height:1.5}
+body[data-state=scan] h1{margin-block:6px 11px}

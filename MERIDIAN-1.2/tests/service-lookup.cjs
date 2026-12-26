@@ -15,7 +15,16 @@ test('Every registered ship keeps its manufacturer, model and pad or size after 
  const ships=roster.filter(s=>s.kind==='ship')
  assert(ships.length>=256)
  for(const h of ships){
-  const row=shipProfile({name:h.name,className:h.classes?.[0]})
+  const alt=h.classLabel
+  if(alt){
+   const other=shipProfile({name:h.name,className:alt.cls})
+   assert.equal(other.nameEn,alt.name)
+   assert.equal(other.nameZh,alt.zh)
+   assert.equal(other.makerKey,h.code)
+   assert(other.padType||other.size,alt.cls)
+  }
+  const primary=h.classes?.find(cls=>!alt||cls.toLowerCase()!==alt.cls.toLowerCase())
+  const row=shipProfile({name:h.name,className:primary})
   assert.equal(row.nameEn,h.name)
   assert.equal(row.makerKey,h.code)
   assert(row.manufacturer,h.id)

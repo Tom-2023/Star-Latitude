@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>星纬副屏</string>
+<key>CFBundleDisplayName</key><string>星纬副屏</string>
+<key>CFBundleIconFile</key><string>Display.icns</string>
+<key>CFBundleExecutable</key><string>Display</string>
+<key>CFBundleIdentifier</key><string>app.starlatitude.receiver</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>0.2</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>连接你指定的星纬游戏电脑以展示副屏仪表。</string>
+<key>NSAppTransportSecurity</key><dict>
+ <key>NSAllowsLocalNetworking</key><true/>
+ <key>NSExceptionDomains</key><dict>
+  <key>192.168.0.0/16</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
+  <key>10.0.0.0/8</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
+  <key>172.16.0.0/12</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>
+ </dict>
+</dict>
+</dict></plist>

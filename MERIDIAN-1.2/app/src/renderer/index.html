@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAR LATITUDE LIVE</title>
 <link rel="stylesheet" href="emergency.css">
-<link rel="stylesheet" href="flight-status.css"><link rel="stylesheet" href="workbench.css"><link rel="stylesheet" href="ship-atlas.css"><link rel="stylesheet" href="field-atlas.css"><link rel="stylesheet" href="navigation-motion.css"><link rel="stylesheet" href="freight.css"><link rel="stylesheet" href="fire-control.css"><link rel="stylesheet" href="crew-console.css">
+<link rel="stylesheet" href="flight-status.css"><link rel="stylesheet" href="v5/contract-card.css"><link rel="stylesheet" href="workbench.css"><link rel="stylesheet" href="ship-atlas.css"><link rel="stylesheet" href="field-atlas.css"><link rel="stylesheet" href="navigation-motion.css"><link rel="stylesheet" href="freight.css"><link rel="stylesheet" href="fire-control.css"><link rel="stylesheet" href="crew-console.css"><link rel="stylesheet" href="command-tour.css">
 <style>
 @font-face{font-family:B;font-weight:500;src:url(fonts/Barlow-Medium.ttf)}
 @font-face{font-family:B;font-weight:600;src:url(fonts/Barlow-SemiBold.ttf)}
@@ -16,8 +16,13 @@ html,body{width:100%;height:100%;margin:0;background:#090B0D;color:#f5f4ef}
 body{display:grid;place-items:center;overflow:hidden;user-select:none;font:22px B, sans-serif}
 body>canvas{display:none!important}
 #loading{position:absolute;color:#adb4ba;letter-spacing:3px;font:600 21px B,sans-serif;text-align:center}
-</style></head><body data-mode="live">
-<div id="loading">STAR LATITUDE &nbsp; 0.2.1</div>
+</style><link rel="stylesheet" href="v5/mission-film.css">
+<link rel="stylesheet" href="idle.css">
+<link rel="stylesheet" href="voice-hud.css">
+<link rel="stylesheet" href="v5/voice-catalog.css">
+<link rel="stylesheet" href="ship-presence.css">
+</head><body data-mode="live">
+<div id="loading">STAR LATITUDE</div>
 <main id="desktop-dashboard" hidden></main><div id="stage-caption" hidden></div>
 <script src="v5/pixel-shift.js"></script><script src="v5/locale.js"></script>
 <script src="v5/meridian.js"></script>
@@ -45,16 +50,22 @@ body>canvas{display:none!important}
 <script src="v5/mining-core.js"></script>
 <script src="v5/mining.js"></script>
 <script src="v5/operations.js"></script>
-<script src="v5/engineering.js"></script><script src="v5/flight-pages.js"></script><script src="v5/flight-roster.js"></script><script src="v5/ship-layouts.js"></script><script src="v5/recovery-centres.js"></script><script src="v5/medical-range.js"></script><script src="v5/map-lens.js"></script><script src="v5/deck-surface.js"></script><script src="v5/deck-points.js"></script><script src="v5/cabin-briefs.js"></script><script src="v5/deck-reference.js"></script><script src="v5/arms-data.js"></script><script src="v5/arms-core.js"></script><script src="v5/arm-plot.js"></script><script src="v5/armory.js"></script><script src="v5/freight-grids.js"></script><script src="v5/freight-core.js"></script><script src="v5/freight.js"></script><script src="v5/ship-atlas.js"></script>
+<script src="v5/engineering.js"></script><script src="v5/contract-card.js"></script><script src="v5/flight-pages.js"></script><script src="v5/flight-roster.js"></script><script src="v5/command-tour-fleet.js"></script><script src="v5/command-tour-spec.js"></script><script src="v5/command-tour-lines.js"></script><script src="v5/command-tour.js"></script><script src="v5/ship-layouts.js"></script><script src="v5/recovery-centres.js"></script><script src="v5/medical-range.js"></script><script src="v5/map-lens.js"></script><script src="v5/deck-surface.js"></script><script src="v5/deck-points.js"></script><script src="v5/cabin-briefs.js"></script><script src="v5/deck-reference.js"></script><script src="v5/arms-data.js"></script><script src="v5/arms-core.js"></script><script src="v5/arm-plot.js"></script><script src="v5/armory.js"></script><script src="v5/freight-grids.js"></script><script src="v5/freight-core.js"></script><script src="v5/freight.js"></script><script src="v5/ship-atlas.js"></script>
 <script src="v5/field-index.js"></script><script src="v5/field-plans.js"></script><script src="v5/field-guides.js"></script><script src="v5/field-tours.js"></script><script src="v5/field-atlas.js"></script><script src="v5/station-guide.js"></script><script src="v5/ground-data.js"></script><script src="v5/ground.js"></script>
 <script src="v5/sites-5.js"></script>
 <script src="v5/station-stock.js"></script>
+<script src="v5/station-zh.js"></script>
 <script src="v5/station-market.js"></script>
 <script src="v5/atlas-ui.js"></script>
-<script src="v5/cabin-audio.js"></script><script src="v5/warning-audio.js"></script><script src="v5/flight-audio.js"></script><script src="v5/alert-tone.js"></script><script src="v5/crew-station.js"></script><script src="v5/fire-control.js"></script><script src="v5/ordnance.js"></script><script src="v5/strike-hulls.js"></script><script src="v5/strike-scene.js"></script><script src="v5/strike-lines.js"></script><script src="v5/strike-brief.js"></script><script src="v5/crew-console.js"></script><script src="v5/cockpit.js"></script>
+<script src="v5/cabin-audio.js"></script><script src="v5/warning-audio.js"></script><script src="v5/flight-audio.js"></script><script src="v5/alert-tone.js"></script><script src="v5/crew-station.js"></script><script src="v5/story-player.js"></script><script src="v5/fire-control.js"></script><script src="v5/ordnance.js"></script><script src="v5/strike-hulls.js"></script><script src="v5/strike-scene.js"></script><script src="v5/strike-lines.js"></script><script src="v5/mission-film.js"></script><script src="v5/mission-film-orison.js"></script><script src="v5/mission-film-nyx.js"></script><script src="v5/mission-film-onyx.js"></script><script src="v5/mission-film-hathor.js"></script><script src="v5/strike-brief.js"></script><script src="v5/crew-console.js"></script><script src="v5/cockpit.js"></script>
 <script src="v5/boot-timing.js"></script>
 <script src="v5/mirai-boot.js"></script>
+<script src="v5/idle.js"></script>
+<script src="v5/voice-hud.js"></script>
+<script src="v5/voice-catalog.js"></script>
+<script src="v5/voice-views.js"></script>
 <script src="v5/departure.js"></script>
+<script src="v5/ship-presence.js"></script>
 <script src="v5/ship-boot.js"></script>
-<script src="v5/player.js"></script>
+<script src="v5/replay-probe.js"></script><script src="v5/player.js"></script>
 </body></html>

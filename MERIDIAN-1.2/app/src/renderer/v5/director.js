@@ -10,7 +10,7 @@ const isFault=x=>/^(MINOR|MAJOR)/.test(x||'');
 const criticalAlertsBy=dangers=>dangers.some(d=>/^(MISSILE|PROXIMITY|HP|HULL|O2|KEEP HELMET ON|WATER|FOOD)(\s|$)/.test(String(d||'')));
 const inside=(x,a,b)=>finite(x)&&x>=a&&x<=b;
 const CFG=Object.freeze({
-  stable:300, approachIn:400, approachOut:800, minAGL:0, enterAGL:250, leaveAGL:350,
+  stable:300, ambiguousCrew:1320, approachIn:400, approachOut:800, minAGL:0, enterAGL:250, leaveAGL:350,
   slow:45, stale:500, offline:2500, drop:0.75, hit:2450, planet:1600, tint:1200,
   gap:3000, tintGap:10000, hp:40, hpRearm:45, hpRecovery:2000, hull:30, hullClear:35
 });
@@ -116,8 +116,21 @@ class AutoDirector {
   if(want!==current){
    if(this.candidate?.id!==want)this.candidate={id:want,at:now};
    const fast=want==='quantum'||current==='quantum';
+   const ambiguous=want==='crew'&&['pilot','gunner'].includes(current);
+   let confirmed=false;
+   if(ambiguous){
+     // A generic CREW sample often interrupts pilot/gunner telemetry. Shorten
+     // the hold only after the same explicit station has stayed on the same
+     // ship for a full interval. Do not inherit time spent on a different job.
+     const seats=typeof CrewStation!=='undefined'?CrewStation:
+      typeof module!=='undefined'&&module.exports&&typeof require==='function'?require('./crew-station.js'):null;
+     const job=seats?.role?.(m);
+     const key=['captain','engineer','torpedo'].includes(job)?job+'/'+(m.ship?.className||m.ship?.name||''):'';
+     if(key!==this.candidate.seat){this.candidate.seat=key;this.candidate.seatAt=now}
+     confirmed=!!key&&now-this.candidate.seatAt>=CFG.stable;
+   }
    if((fast&&(current!=='standby'||this.count>=2))||
-     (now-this.candidate.at>=(want==='crew'&&['pilot','gunner'].includes(current)?1320:CFG.stable)&&this.count>=2)){
+     ((confirmed||now-this.candidate.at>=(ambiguous?CFG.ambiguousCrew:CFG.stable))&&this.count>=2)){
      if(current==='quantum'&&want==='pilot')ending=this.finish(m,now);
      else if(want!=='quantum')this.transit=null;
      this.home=want;this.since=now;this.departed=false;this.candidate=null;this.cancel(now);

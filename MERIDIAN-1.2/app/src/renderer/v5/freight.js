@@ -10,12 +10,12 @@ const SLFreightPanel=(()=>{
   if(namemap[id])return namemap[id];
   return id.split('-').map(w=>dictionary[w]??w).join('').replace(/货货(格|梯)/g,'货$1').replace('舱货格','货舱')
  }
- function get(view,legacy=false){
+ function get(view,manualThree=false){
   const s=view?.ship;
   if(!s||s.id==='retaliatorbomber')return null;
-  const direct=F.profile(s.id,view.kit,legacy);
+  const direct=F.profile(s.id,view.kit,{manualThree});
   if(direct)return direct;
-  const mother=s.base&&F.profile(s.base,view.kit,legacy);
+  const mother=s.base&&F.profile(s.base,view.kit,{manualThree});
   return mother?{...mother,variant:true}:null
  }
  function iron(info,sel,plans,en){
@@ -162,9 +162,9 @@ const SLFreightPanel=(()=>{
  function mount(host,view,en){
   const root=host.querySelector('.fr-root');
   const z=(a,b)=>en?b:a,id=view.ship.id;
-  let info=get(view),sel=-1,legacy=false,spot=0,mapping=true;
+  let info=get(view),sel=-1,manualThree=false,spot=0,mapping=true;
   if(!info)return;
-  const grids=()=>sel===-1?info.rows:[info.rows[sel]],scope=()=>[id,info.kit,legacy,sel].join('/');
+  const grids=()=>sel===-1?info.rows:[info.rows[sel]],scope=()=>[id,info.kit,sel].join('/');
   const labels=()=>sel===-1?z('全船','All grids'):zoneName(info.rows[sel][0],en);
   const same=()=>info.id==='galaxy'&&info.kit==='cargo';
   const largest=()=>nums.find(s=>F.limits(grids(),s)>0)||1;
@@ -189,17 +189,62 @@ const SLFreightPanel=(()=>{
    const targets=grids(),demand=mixed?qty:{[size]:F.limits(targets,size)};
    return F.pack(targets,demand)
   }
+  const labelAt=index=>index<0?z('全船货格','All grids'):zoneName(info.rows[index][0],en);
+  const capacityAt=index=>index<0?info.capacity:F.cap(info.rows[index]);
+  function chooseGrid(invoke){
+   if(root.querySelector('.fr-picker'))return;
+   const picker=document.createElement('dialog');
+   picker.className='fr-picker';
+   picker.setAttribute('aria-label',z('选择货格','Select cargo grid'));
+   picker.innerHTML='<header><strong>'+z('选择货格','Select cargo grid')+'</strong><button type="button" aria-label="'+z('取消','Cancel')+'">×</button></header><div class="fr-choices"></div>';
+   const list=picker.lastElementChild;
+   for(let i=-1;i<info.rows.length;i++){
+    const row=document.createElement('button');
+    row.type='button';row.dataset.grid=String(i);row.setAttribute('aria-pressed',String(sel===i));
+    for(const item of [sel===i?'✓':i<0?'◆':String(i+1).padStart(2,'0'),labelAt(i),capacityAt(i)+' SCU']){
+     const cell=document.createElement('span');cell.textContent=item;row.append(cell)
+    }
+    list.append(row)
+   }
+   invoke.setAttribute('aria-expanded','true');
+   root.append(picker);
+   function dismiss(next){
+    if(!picker.isConnected)return;
+    if(picker.open&&picker.close)picker.close();
+    picker.remove();invoke.setAttribute('aria-expanded','false');
+    if(Number.isInteger(next)&&next!==sel)select(next);
+    root.querySelector('[data-f=choose]')?.focus({preventScroll:true})
+   }
+   picker.oncancel=e=>{e.preventDefault();dismiss()};
+   picker.onclick=e=>{
+    e.stopPropagation();
+    const b=e.target.closest('button');
+    if(b)dismiss(b.hasAttribute('data-grid')?Number(b.dataset.grid):null);
+    else if(e.target===picker){const a=picker.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)dismiss()}
+   };
+   picker.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();dismiss();return}
+    const step={ArrowUp:-1,ArrowDown:1,Home:-Infinity,End:Infinity}[e.key];
+    if(step){e.preventDefault();const at=Number(e.target.dataset.grid??sel)+1;list.children[Math.min(info.rows.length,Math.max(0,at+step))].focus()}
+   };
+   if(picker.showModal)picker.showModal();else picker.setAttribute('open','');
+   const active=list.children[sel+1];active.focus({preventScroll:true});
+   list.scrollTop=active.offsetTop-list.offsetTop-(list.clientHeight-active.offsetHeight)/2
+  }
   function header(){
-   let opts=info.rows.map((g,i)=>'<option value="'+i+'" '+(sel===i?'selected':'')+'>'+zoneName(g[0],en)+' · '+F.cap(g)+'</option>').join('');
-   return '<div class="fr-select"><select aria-label="'+z('选择独立货格','Cargo grid')+'"><option value="-1">'+z('全船货格','All grids')+' · '+info.capacity+' SCU</option>'+opts+'</select>'+
-    (same()?btn('height',legacy?z('货梯 2 层','Lift × 2'):z('货梯 3 层','Lift × 3'),true):'')+
+   const label=labelAt(sel)+' · '+capacityAt(sel)+' SCU';
+   return '<div class="fr-select">'+btn('choose','<span>'+label+'</span><i aria-hidden="true"></i>',false,'aria-haspopup="dialog" aria-expanded="false"')+
+    (same()?btn('height',manualThree?z('手动 3 层','Manual ×3'):z('标准 2 层','Std ×2'),true,'aria-pressed="'+manualThree+'" title="'+z('切换中央货梯层数，保留装箱数量','Switch lift height and retain box counts')+'"'):'')+
     '<div>'+btn('single',z('单规格','One size'),!mixed)+btn('mix',z('混装','Mixed'),mixed)+'</div></div>'
   }
   const note=()=>{
    if(info.id==='ironclad')return z('保密仓 5 × 8 SCU，通道狭窄，按箱规不超过 2 SCU 试排。','5 × 8 SCU secure. Narrow access, try 1 or 2 SCU only.');
    if(info.id==='ironcladassault')return z('后段两个车位没有固定货格。','Two aft parking bays are ungridded.');
    if(info.id==='galaxy'){
-    if(same())return z('货梯按 5.0 三层估算，可切换两层。','5.0 uses three tiers. Select two for the earlier grid.');
+    if(same())return manualThree
+     ?z('手动三层试排 792 SCU，自动装卸可能只支持 720。','Manual 792 SCU. Auto-handling may be limited to 720.')
+     :z('两舷各 256，中央货梯 144，机库 64。','Two sides 256 each, lift 144, hangar 64.');
     if(info.kit==='medical')return z('机库 64，医疗整备室 4。','Hangar 64, medical prep 4.');
     return z('仅计算机库。可在甲板页选货运或医疗模块。','Hangar only. Choose a freight or medical module on deck.')
    }
@@ -244,7 +289,7 @@ const SLFreightPanel=(()=>{
     '<div class="fr-count">'+z('剩余箱 ','Left ')+tally(m.left)+(suggest?'　'+z('可补 ','Try ')+suggest+' SCU':'')+'</div>':
     (mixed?'<div class="fr-count">'+tally(m.placed)+'</div>':z('同规格合计 ','Same-size total ')+m.placed[size]+z(' 箱',' boxes'));
    const detail=root.querySelector('.fr-foot');
-   detail.textContent=(info.variant?z('同型参考 · ','Base model · '):'')+note()+'  /  '+(info.ref?'SC Finder':'SC Cargo')+(same()?' · CG 5.0':'');
+   detail.textContent=(same()&&mixed&&o?z('计划保留，请核对超量部分。','Plan retained. Check excess. '):'')+(info.variant?z('同型参考 · ','Base model · '):'')+note()+'  /  '+(info.ref?'SC Finder':'SC Cargo')+(same()?' · 5.0':'');
    root.querySelectorAll('[data-amt]').forEach(e=>{
     if(e!==document.activeElement)e.value=mixed?qty[e.dataset.amt]:0
    });
@@ -265,7 +310,6 @@ const SLFreightPanel=(()=>{
    remember();sel=index;restore();paint()
   }
   root.onchange=e=>{
-   if(e.target.matches('.fr-select select'))select(Number(e.target.value));
    if(e.target.hasAttribute('data-amt'))e.target.value=qty[e.target.dataset.amt]
   };
   root.oninput=e=>{
@@ -279,6 +323,7 @@ const SLFreightPanel=(()=>{
    if(flag){if(info.placement&&sel<0){spot=+flag;display();return}return select(+flag)}
    const b=e.target.closest('button[data-f]');if(!b||b.disabled)return;
    const [what,s]=b.dataset.f.split('-'),k=Number(s);
+   if(what==='choose'){e.stopPropagation();chooseGrid(b);return}
    if(what==='mapping'){mapping=!mapping;display();root.querySelector('[data-f=mapping]')?.focus({preventScroll:true});return}
    if(what==='zone'){
     if(sel<0&&!isNaN(k)&&!info.id.startsWith('ironclad')){
@@ -287,7 +332,7 @@ const SLFreightPanel=(()=>{
     select(k);return
    }
    if(what==='size'){size=k;remember();root.querySelectorAll('[data-f^=size-]').forEach(x=>x.classList.toggle('hot',x===b));display();return}
-   if(what==='height'){remember();legacy=!legacy;info=get(view,legacy);restore();paint();return}
+   if(what==='height'){remember();manualThree=!manualThree;info=get(view,manualThree);restore();paint();return}
    if(what==='single'||what==='mix'){mixed=what==='mix';remember();paint();return}
    if(what==='less'||what==='more')qty[k]=Math.min(99999,Math.max(0,qty[k]+(what==='more'?1:-1)));
    else if(what==='fill')qty=F.fill(grids());

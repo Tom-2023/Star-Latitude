@@ -2,9 +2,72 @@
 'use strict';
 // No command or game bridge. Each device keeps its own per-ship hangar.
 const SLArms=(()=>{
- const data=typeof SLArmData!=='undefined'?SLArmData:require('./arms-data.js');
+ // Always keep the shipped equipment and player choices separate from the
+ // numerical overlay. Existing lookup closures hold these per-renderer copies.
+ const original=typeof SLArmData!=='undefined'?SLArmData:require('./arms-data.js');
+ const data={...original,guns:Object.fromEntries(Object.entries(original.guns).map(([k,g])=>[k,{...g}]))};
  const {guns,ships}=data;
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const buildNo=b=>typeof b==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,3}-LIVE\.[1-9]\d{6,9}$/.test(b)?Number(b.split('.').pop()):0;
+ let state={build:data.build,cached:false,stamp:'',comparison:'unknown',updatedAt:0,gameBuild:0,error:false};
+ let synced=null,pending=null;
+ function apply(snapshot){
+  if(!snapshot?.guns||!snapshot?.armor||typeof snapshot.stamp!=='string'||!/^\d{1,16}$/.test(snapshot.stamp))return false;
+  const build=buildNo(snapshot.build);
+  if(!build||build<buildNo(state.build)||Number(snapshot.stamp)<Number(state.stamp))return false;
+  const game=Number.isSafeInteger(snapshot.gameBuild)&&snapshot.gameBuild>0?snapshot.gameBuild:0;
+  const comp=game?(build<game?'older':build>game?'ahead':'match'):'unknown';
+  const numeric=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>x===null||Number.isFinite(x)&&x>=0&&x<=1e8);
+  const items=Object.keys(guns);
+  if(items.some(k=>!own(snapshot.guns,k)||!numeric(snapshot.guns[k],5)||!(snapshot.guns[k][0]>0)))return false;
+  if(Object.keys(original.armor||{}).some(k=>!own(snapshot.armor,k))||
+    Object.values(snapshot.armor).some(a=>!numeric(a,8)||a.includes(null)))return false;
+  const use=!game||comp==='match';
+  for(const k of items){
+   const g=guns[k],b=original.guns[k],q=snapshot.guns[k];
+   g.dps=use?q[0]:b.dps;g.rpm=use?q[1]:b.rpm;g.speed=use?q[2]:b.speed
+  }
+  data.build=use?snapshot.build:original.build;
+  synced=snapshot;
+  state={build:snapshot.build,cached:!!snapshot.cached,stamp:snapshot.stamp,comparison:comp,gameBuild:game,
+   updatedAt:Number.isSafeInteger(snapshot.updatedAt)&&snapshot.updatedAt>0&&snapshot.updatedAt<8640000000000000?snapshot.updatedAt:0,error:!!snapshot.error};
+  return true
+ }
+ function refresh(){
+  const api=typeof window!=='undefined'&&window.monitor;
+  if(pending)return pending;
+  if(!api?.armsCatalog)return Promise.resolve(false);
+  pending=Promise.resolve().then(()=>api.armsCatalog(state.stamp)).then(view=>view?apply(view):false)
+   .catch(()=>false).finally(()=>{pending=null});
+  return pending
+ }
+ function armor(m){
+  const id=m?.ship?.id||m?.id||'',base=m?.ship?.base||original.referenceBase?.[id]||m?.base;
+  const table=synced?.armor||original.armor||{},key=own(table,id)?id:base;
+  if(!own(table,key))return null;
+  const [physical,energy,hp,critical,total,shield,physicalScale,energyScale]=table[key];
+  return {id:key,base:key!==id,physical,energy,hp,critical,total,shield,physicalScale,energyScale}
+ }
+ const IDs=new WeakMap(Object.entries(guns).map(([key,g])=>[g,key]));
+ function stats(key){
+  if(key&&typeof key==='object')key=IDs.get(key);
+  if(!key||!own(guns,key))return null;
+  const b=original.guns[key];
+  const [dps,rpm,speed,sustained,power]=synced?.guns?.[key]||[b.dps,b.rpm,b.speed,...(original.ballistics?.[key]||[])];
+  return {dps,rpm,speed,sustained,power}
+ }
+ function reference(en=false,short=false){
+  const tr=(z,e)=>en?e:z;
+  const warn=state.comparison==='older'?tr('网页早于游戏','Older than game'):state.comparison==='ahead'?tr('网页新于游戏','Newer than game'):'';
+  if(short)return 'CSG '+state.build.split('.').pop()+' · '+(state.error?tr('沿用旧值','Saved data'):warn||tr('参考','Reference'));
+  const sync=state.cached?tr('已核对','Checked'):tr('本地快照','Bundled');
+  const stamp=state.updatedAt?' · '+new Date(state.updatedAt).toLocaleDateString(en?'en-US':'zh-CN'):'';
+  return 'CSG · Loadout Builder  /  '+state.build+'  /  '+sync+stamp+
+   (state.gameBuild?'  /  '+tr('游戏 ','Game ')+state.gameBuild:'')+
+   (state.error?' · '+tr('刷新失败，已保留上次资料','Refresh failed. Previous data retained.'):'')+
+   (warn?' · '+warn+tr('，仅供比较。实机以游戏为准。',' · Compare only. Verify in game.'):
+    state.gameBuild?tr(' · 游戏版号相符，仍以实机为准。',' · Build matches. Verify in game.'):tr(' · 未核对游戏版号，数据仅供参考。',' · Game build unknown. Reference only.'))
+ }
  // Editions without an independent factory record explicitly show the base fit.
  const baseFits={argomolecarbonedition:'mole',argomoletalusedition:'mole',carrackwc8x:'carrack',carrackexpeditionwc8x:'carrackexpedition',f8clightningexecutiveedition:'f8clightning',mustangalphavindicator:'mustangalpha',noxkue:'nox'};
  const resolve=m=>{
@@ -50,15 +113,39 @@ const SLArms=(()=>{
   const seed={M:6,R:198,P:325,D:152}[code[0]]||50;
   return 'hsl('+((seed+137*n)%360)+' 84% 75%)'
  };
- const where={left:['左舷','Port'],right:['右舷','Stbd'],upper:['上','Upper'],lower:['下','Lower'],nose:['机首','Nose'],wing:['翼','Wing'],center:['中央','Centre'],top:['上','Upper'],bottom:['下','Lower'],front:['前','Fore'],rear:['后','Aft'],aft:['后','Aft'],tail:['尾','Tail'],side:['侧','Side'],back:['后','Aft'],mid:['中段','Mid'],assault:['突击','Assault'],inner:['内','Inner'],outer:['外','Outer'],spinal:['背部','Dorsal'],body:['机身','Body'],tip:['尖','Tip'],chin:['颏部','Chin'],sponson:['舷侧','Sponson'],engine:['引擎','Engine'],interior:['舱内','Internal']};
+ // Names are presentation only. Never change the stored mount key or the
+ // exported coordinates when a component is renamed or a label is localized.
+ function mountPlace(where,en){
+  const bits=String(where||'').split('_').filter(Boolean);
+  const port=bits.includes('left'),stbd=bits.includes('right');
+  const side=port?(en?'Port':'左舷'):stbd?(en?'Stbd':'右舷'):'';
+  const loc=bits.filter(w=>w!=='left'&&w!=='right').join('_');
+  if(en){
+   const locs={nose:'Nose',wing:'Wing',bottom:'Lower',top:'Upper',upper:'Upper',lower:'Lower',
+    rear:'Aft',front:'Fore',wing_top:'Upper wing',wing_upper:'Upper wing',wing_upper_outer:'Upper outer wing',
+    wing_lower:'Lower wing',wing_bottom:'Lower wing',wing_tip:'Wingtip',wing_outer:'Outer wing',
+    spinal:'Dorsal',back_rear:'Aft',body:'Hull',tail:'Tail',chin:'Chin',center:'Centre',side:'Side',
+    side_front:'Fore',side_back:'Aft',front_top:'Fore upper',rear_top:'Aft upper',rear_upper:'Aft upper',
+    rear_tail:'Tail',interior:'Interior',assault:'Assault',inner:'Inner',outer:'Outer',rear_bottom:'Aft lower',
+    lower_front:'Fore lower',mid:'Midships'};
+   return [side,loc==='side'&&side?'':locs[loc]].filter(Boolean).join(' ')
+  }
+  const wing=port?'左翼':stbd?'右翼':'机翼';
+  if(loc.startsWith('wing'))return wing+({wing_top:'上方',wing_upper:'上方',wing_upper_outer:'外上方',wing_lower:'下方',wing_bottom:'下方',wing_tip:'尖',wing_outer:'外侧'}[loc]||'');
+  if(loc==='nose'&&side)return '机首'+(port?'左侧':'右侧');
+  if(loc==='chin'&&side)return '机首'+(port?'左下方':'右下方');
+  if((loc==='body'||loc==='side')&&side)return side;
+  const rest={nose:'机首',bottom:'下方',lower:'下层',top:'上方',upper:'上层',rear:'后部',front:'前部',
+   spinal:'舰背',back_rear:'尾部',body:'机身',tail:'尾部',chin:'机首下方',center:'中央',side:'侧面',
+   side_front:'前部',side_back:'后部',front_top:'前上方',rear_top:'后上方',rear_upper:'后上方',rear_tail:'尾部',
+   interior:'舱内',assault:'突击',inner:'内侧',outer:'外侧',rear_bottom:'后下方',lower_front:'前下方',mid:'中段'};
+  return side+(rest[loc]||'')
+ }
  const calls={M:['有人炮塔','Manned'],R:['遥控炮塔','Remote'],P:['机炮','Guns'],D:['点防御','PDC']};
  function station(t,en=false,short=false){
-  let parts=t.where.split('_').filter(k=>where[k]);
-  if(!en)parts=[...parts.filter(w=>w==='left'||w==='right'),...parts.filter(w=>w!=='left'&&w!=='right')];
-  const name=parts.map(k=>where[k][+en]).join(en?' ':'');
-  const role=calls[t.code[0]][+en];
+  const name=mountPlace(t.where,en),role=calls[t.code[0]][+en];
+  if(!en&&t.code[0]==='M'&&t.guns.some(b=>b.size===8)&&['top','bottom'].includes(t.where))return t.where==='top'?'上层主炮塔':'下层主炮塔';
   if(short&&name)return name;
-  if(!en&&t.code[0]==='M'&&t.guns.some(b=>b.size===8))return t.where==='top'?'上层主炮塔':'下层主炮塔';
   if(!en)return name?role+' · '+name:role;
   return name+(name?' ':'')+role
  }
@@ -67,6 +154,19 @@ const SLArms=(()=>{
   const kind=room.kind||room.k;
   const y=d.pois?.[room.k]?.[1]||0,x=room.depth||0,port=y>0,side=port?'left':'right';
   const pick=(type,desc)=>arm.places.find(p=>p.code[0]===type&&p.where===desc)?.code||'';
+  if(kind==='mUp'||kind==='mDown'){
+   if(m.base==='mercury'||m.base.startsWith('valkyrie'))return pick('M',kind==='mUp'?'top':'bottom');
+   if(m.base.startsWith('constellationmkiv'))return pick('M',kind==='mUp'?'upper':'lower')
+  }
+  // Resolve named access points by station, not by order in the deck list.
+  if(m.base==='perseus'&&kind==='turret'&&room.k==='lower')return pick('M','bottom');
+  if(m.base==='perseus'&&kind==='gunLift'&&room.k==='nose')return pick('M','top');
+  if(m.base==='tiburon'){
+   const where={foreP:'front_left',foreS:'front_right',sideP:'mid_left',sideS:'mid_right'}[room.k];
+   if(where&&kind==='station')return pick('R',where);
+   if(room.k==='tail'&&kind==='turret')return pick('M','rear');
+   if(room.k==='beam'&&kind==='station')return pick('P','')
+  }
   if(m.base==='perseus')return ({mUp:pick('M','top'),mDown:pick('M','bottom'),copilot:pick('R','top'),seatG:pick('R','bottom')})[kind]||'';
   if(m.base==='galaxy')return ({controlP:pick('R','left'),controlS:pick('R','right'),control:i===0?pick('R','front'):''})[kind]||'';
   if(m.base==='polaris'){
@@ -90,10 +190,10 @@ const SLArms=(()=>{
   }
   // A portal or hall is not an additional gun position.
   if(kind==='turret'&&m.base==='890jump')return pick('M',i===0?'lower':'upper');
-  if(kind==='turret'&&m.base.startsWith('carrack'))return pick('M',i===1?'back_rear':side);
+  if((kind==='turret'||kind==='gunLift')&&m.base.startsWith('carrack'))return pick('M',i===1?'back_rear':side);
   if(kind==='station'&&m.base.startsWith('valkyrie'))return pick('R','wing_'+side);
   if(kind==='turret'&&m.base.startsWith('starfarer'))return pick('M',x<500?'front':'rear_'+side);
-  if(kind==='turret'&&m.base==='caterpillar')return pick('M','bottom');
+  if(m.base==='caterpillar')return kind==='mUp'?pick('M','top'):kind==='turret'?pick('M','bottom'):'';
   if(kind==='turret'&&m.base==='corsair')return pick('M',y>105?'left':'right');
   if(kind==='turret'&&m.base==='cutlasssteel')return pick('M','');
   if(kind==='turret'&&m.base==='liberator')return pick('M','');
@@ -149,7 +249,12 @@ const SLArms=(()=>{
      if(r.fits&&typeof r.fits==='object'){
       for(const [sig,k] of Object.entries(r.fits)){
        if(valid.has(sig)&&compatible(valid.get(sig),k))fits[sig]=k;
-       else skipped++
+       else {
+        // Preserve the old, merged Centaurus S3 pair when an existing preset
+        // is re-saved. Its two slots cannot identify one of eight real guns.
+        if(id==='constellationmkvcentaurus'&&/^P5\|\|\|[01]\|klwelaserrepeaters3\|3$/.test(sig)&&compatible({size:3,pool:'standard'},k))fits[sig]=k
+        skipped++
+       }
       }
      }
      book.push({id:r.id,name:clean(r.name),fits});serial=Math.max(serial,r.id)
@@ -211,6 +316,6 @@ const SLArms=(()=>{
     book=next.length?next:[{id:1,name:'',fits:{}}];active=book[0].id;ok=true;return true
    }}
  }
- return {data,guns,compatible,list,tone,resolve,station,desc,decorate,open,keyFor}
+ return {data,guns,armor,stats,reference,refresh,apply,get status(){return {...state}},compatible,list,tone,resolve,station,desc,decorate,open,keyFor}
 })();
 if(typeof module!=='undefined')module.exports=SLArms;

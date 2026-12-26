@@ -1,0 +1,19 @@
+#references{grid-column:1/-1;display:grid;gap:13px;min-width:0;padding:clamp(14px,2.5vw,28px);--rr:8px;--rf:color-mix(in srgb,var(--teal) 6%,transparent)}
+#references[hidden]{display:none!important}
+[data-skin=glass] #references{--rr:18px}
+[data-skin=briefing] #references{--rr:3px}
+#references :is(h2,p){margin:0}
+#references :is(p,small,span){display:block;font-size:13px;line-height:1.5;color:var(--dim)}
+#references :is(.ref-heading,.ref-source,.ref-options,label){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#references .ref-heading,#references .ref-source{justify-content:space-between}
+#references .ref-heading>div{flex:1 1 240px;min-width:0}
+#references .ref-options{gap:11px 26px}
+#references .ref-options label{font-size:14px}
+#references select{width:auto;min-width:9.5em;max-width:100%;height:auto;padding:8px 28px 8px 13px;border-radius:var(--rr)}
+#references input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px}
+#references summary{width:fit-content;cursor:pointer;font-size:14px;color:var(--teal);padding:5px 1px}
+#references .ref-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:9px;margin:9px 0 12px}
+#references .ref-source{background:var(--rf);padding:12px 15px;border-radius:var(--rr);font-size:14px}
+#references .ref-source>div{flex:1 1 135px;min-width:0;overflow-wrap:anywhere}
+#references .ref-source button{min-width:70px;max-width:100%;min-height:35px;padding:6px 13px;border-radius:var(--rr)}
+#references .ref-source[data-failed=true] span{font-weight:700;color:var(--ink)}

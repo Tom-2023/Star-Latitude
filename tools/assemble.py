@@ -15,7 +15,7 @@ BASE = Path(__file__).resolve().parents[1]
 WIN = BASE/'star-big-title-0.3.0/dist/win-unpacked'
 APP = BASE/'MERIDIAN-1.2/app'
 OUT = BASE/'out'
-APK = '星纬-安卓测试版-0.2.1-07.apk'
+APK = '星纬-安卓测试版-0.2.1-12.apk'
 
 
 def digest(path):
@@ -59,7 +59,7 @@ def assemble(name, android):
     pkg.pop('scripts', None)
     (target/'package.json').write_text(json.dumps(pkg,indent=2)+'\n',encoding='utf8')
     ignored = shutil.ignore_patterns('.git', '.env*', '.npmrc', '*.log', '*.key', '*.keystore',
-                                    '*.p12', '*.jks', '*.keypass', '.cache', '.bin')
+                                    '*.p12', '*.jks', '*.keypass', '.cache', '.bin', 'workshop-player.js', 'workshop-display.js')
     for name in ('src', 'assets', 'licenses'):
         shutil.copytree(APP/name, target/name, ignore=ignored)
     # The panel has only runtime dependencies. Include only locked package directories.
@@ -93,10 +93,11 @@ def assemble(name, android):
             raise ValueError('APK changed during copy')
         code = target/'src/companion-download.cjs'
         js, n = re.subn(r"const apkHash='[a-f0-9]{64}';", "const apkHash='"+verified+"';",
-                        code.read_text(encoding='utf8'))
+                        code.read_bytes().decode('utf8'))
         if n != 1 or APK not in js:
             raise ValueError('Unexpected companion download module')
-        code.write_text(js, encoding='utf8')
+        # Preserve the source newlines when injecting the locally verified digest.
+        code.write_bytes(js.encode('utf8'))
         shutil.copytree(BASE/'Android-Star-Latitude/assets', notes/'Android')
     print(dist/'Star Latitude.exe')
 

@@ -34,7 +34,7 @@ const SectorChart=(()=>{
   Terminus:9,'Pyro IV':3,'Pyro V':10,'Nyx I':8,'Nyx II':7,'Nyx III':9,Delamar:7};
  const typ=Object.fromEntries(Object.entries(diameters).map(([n,r])=>[n,[r,palettes[n][1]]]));
  for(const [key,sys] of Object.entries(systems))sys.planets=ChartPoints.filter(p=>p.system===key);
- const station=name=>/station|harbor|harbour|port tressler|baijini|orb[i]tuary|checkmate|人民服务站|雄心伟梦|死局|gateway|grim hex|grimhex|空间站|太空站/i.test(name||'');
+ const station=name=>/station|harbor|harbour|port tressler|baijini|orb[i]tuary|checkmate|人民服务站|雄心伟梦|死局|levski|列夫斯基|利夫斯基|gateway|grim[ _-]?hex|六角湾|格里姆黑克斯|空间站|太空站/i.test(name||'');
  function get(loc){
   const h=loc?.hierarchy||[],map=loc?.map||{},key=map.system||Object.keys(systems).find(k=>String(h[0]||'').toLowerCase().includes(k));
   const sys=Object.hasOwn(systems,key)?systems[key]:null;
@@ -93,6 +93,20 @@ const SectorChart=(()=>{
    oval(0,0,23,17,'shadow',7);oval(0,0,24,18,'rim',1.5);oval(0,0,18,13,'alloy',1.9);
    hull('M-15 0A15 11 0 1 0 15 0A15 11 0 1 0 -15 0','shadow','ridge',.8);
    beam('M-51 23L-17 8M16 -10L41 -25M9 12L16 34','hot',2.1);lamp(-18,8);lamp(17,-11);lamp(10,14)
+  }else if(type==='hex'){
+   hull('M-41 0L-42 -12 -33 -21 -19 -23 -10 -31 -3 -28 9 -33 22 -30 24 -26 36 -25 43 -19 39 -12 49 -2 46 9 40 10 32 23 20 22 5 31 -8 25 -24 27 -40 12Z','rock','ridge');
+   hull('M-34 -19L-24 -22 -21 -7 -29 8 -38 6 -33 -5ZM22 -26L34 -22 38 -15 33 4 27 7Z','ridge','');
+   hull('M-20 -10L-15 -19 24 -18 29 -13 26 13 19 18 -14 15 -20 9Z','well','ridge',1.6);
+   for(let k=0;k<3;k++)for(let n=0;n<3;n++){
+    const x=-16+k*14,y=-15+n*10;
+    hull('M'+x+' '+y+'h11l1 2v4l-1 2h-9l-2-2v-4Z','shadow','alloy',.85);
+    beam('M'+(x+5)+' '+(y+2)+'v4','hot',1);lamp(x+5,y,.65)
+   }
+   for(let n=0;n<3;n++){
+    const x=-42+n*14,y=9+5*n;
+    hull('M'+x+' '+y+'h14l-6 6h-14Z','alloy','rim');beam('M'+(x-6)+' '+(y+7)+'h14','hot',1.56)
+   }
+   beam('M-52 3H-30V-8','hot',1.9);
   }else if(type==='people'){
    hull('M-41 -6L-36 -17 -27 -19 -20 -27 -7 -25 2 -31 15 -27 18 -21 30 -22 35 -16 43 -15 46 -6 41 1 44 10 35 14 28 23 17 22 6 29 -6 26 -13 28 -24 23 -26 18 -35 15 -41 6Z','rock');
    hull('M-41 -6L-27 -19 -14 -18 -7 -25 2 -31 15 -27 7 -18 11 -14 -6 -10 -28 -9Z','ridge','',0);
@@ -151,7 +165,7 @@ const SectorChart=(()=>{
    else{arm(0,0,-49,-19);arm(0,0,-48,15);arm(0,0,48,15)}
    hull('M-5 -8H6V6H-5Z')
   }else return null;
-  const tilt={levski:0,people:-.061,checkmate:.13,seraphim:.39,ambitious:-.11,orbituary:.09,ruin:.12}[type]||-.18;
+  const tilt={levski:0,hex:-.096,people:-.061,checkmate:.13,seraphim:.39,ambitious:-.11,orbituary:.09,ruin:.12}[type]??-.18;
   return {type,paths,lights,tilt}
  }
  const portPaint={rock:'#405972',ridge:'#7494ad',lit:'#afc8df',alloy:'#668295',rim:'#d3edff',rust:'#873e22',hot:'#ffa065',signal:'#d1f591',well:'#020b15',shadow:'#132435'};
@@ -165,7 +179,6 @@ const SectorChart=(()=>{
  }
  function stationArt(name){
   // This path is embedded in SVG under img-src self. Detailed miniatures use a canvas.
-  if(/grim[ _-]?hex|六角湾/i.test(name))return '<path fill="none" stroke="currentColor" stroke-width="3" d="M-45 -2 -27 -22 3 -26 33 -15 47 4 20 25 -12 23 -41 12Z M-23 -6h35v12h-35Z M-9 8v22 M16 -19v-12 M24 11h25"/>';
   const figure=stationDesign(name);
   if(figure)return stationSVG(figure);
   const hull=(d,opacity=1)=>'<path fill="'+ink+'" opacity="'+opacity+'" d="'+d+'"/>';
@@ -251,7 +264,7 @@ const SectorChart=(()=>{
     const ratio=s.key==='pyro'&&['Monox','Pyro I','Bloom'].includes(p.name)?.55:.86;
     dots+=selectable(p,id,group(x,y,planet+((hot||goal)?'<g transform="scale('+ratio+')">'+lock()+'</g>':'')+circle(size+5,'transparent')));
    }
-   caption(p,id,x,y,p.zh,p.name==='Delamar'?'LEVSKI':p.name,false,hot||goal);
+   caption(p,id,x,y,p.zh,p.name,false,hot||goal);
   }
   const sun=group(cx,cy,(mono?'':circle(26,'url(#starglow)'))+line('M-12 0H12M0 -9V9',mono?accent:'#ffe3a6',1,'opacity=".65"')+circle(4,mono?accent:'#fff4c3'));
   const begin=selection?.source||from,finish=selection?.target;
@@ -291,7 +304,7 @@ const SectorChart=(()=>{
  // Resolve a local view from the player's location only. A repair suggestion,
  // a navigation target or a quantum lock is not evidence that we arrived.
  const clusters={
-  Crusader:['十字军','Orison','奥里森','Seraphim Station','赤天使空间站',/^(?:seraphim(?: station)?|[炽赤]天使(?:空间站)?|orison|奥[里利]森)$/i],
+  Crusader:['十字军','Orison','奥里森','Seraphim Station','炽天使空间站',/^(?:seraphim(?: station)?|[炽赤]天使(?:空间站)?|orison|奥[里利]森)$/i],
   Hurston:['赫斯顿','Lorville','洛威尔','Everus Harbor','埃弗勒斯港',/^(?:everus harbo[u]?r|埃弗[勒鲁]斯港|lorville|洛威尔)$/i],
   ArcCorp:['弧光星','Area18','十八区','Baijini Point','拜基尼角',/^(?:baijini point|拜基尼角|area ?18|十八区|18区)$/i],
   microTech:['微科星','New Babbage','新巴贝奇','Port Tressler','特雷斯勒港',/^(?:port tressler|特雷斯勒港|new babbage|新巴贝奇)$/i]
@@ -305,28 +318,31 @@ const SectorChart=(()=>{
  function focal(s,hierarchy=[]){
   if(!s?.sys)return null;
   const map=s.map;
-  const where=[map.site,map.place,map.region,map.zh,map.stationId,...(Array.isArray(hierarchy)?hierarchy:[]).slice().reverse().flatMap(n=>typeof n==='string'?[n]:[n?.displayName,n?.display_name,n?.id])].filter(a=>typeof a==='string'&&a.length);
+  const where=[map.site,map.place,map.stationId,map.zh,map.region,map.city,...(Array.isArray(hierarchy)?hierarchy:[]).slice().reverse().flatMap(n=>typeof n==='string'?[n]:[n?.displayName,n?.display_name,n?.id])].filter(a=>typeof a==='string'&&a.length);
   const candidates=where.map(n=>getSite(s.key,n)).filter(Boolean);
   const origin=candidates[0],known=map.region||origin?.body;
+  if(s.key==='nyx'&&where.some(v=>/^(?:levski|列夫斯基|利夫斯基)$/i.test(v.trim())))return {kind:'port',body:'Delamar',name:'Levski',zh:'列夫斯基',station:true};
+  if(s.key==='stanton'&&where.some(v=>/^(?:grim[ _-]?hex|六角湾|格里姆黑克斯)$/i.test(v.trim())))return {kind:'moon',body:'Crusader',name:'Yela',zh:'耶拉',station:true,site:'Grim HEX',siteZh:'六角湾'};
   const moon=atlas().find(p=>p.type==='Moon'&&p.system===s.key&&(!s.body||p.body===s.body.name)&&[map.body,known,...where].some(a=>eqName(a,p.name)||a===p.zh));
   if(moon){
    const site=candidates.find(v=>v.body===moon.name&&v.area==='orbital');
+   const ground=candidates.find(v=>v.body===moon.name&&v.area==='surface'&&v.name!==moon.name);
+   if(!site&&ground)return {kind:'surface',name:ground.name,zh:ground.zh,body:moon.body,moon:moon.name};
    return {kind:'moon',body:moon.body,name:moon.name,zh:moon.zh,...(site?{station:true,site:site.name,siteZh:site.zh}:{})}
   }
   if(s.key==='stanton')for(const [body,info] of Object.entries(clusters)){
    if(s.body&&s.body.name!==body)continue;
    const name=where.find(v=>info[5].test(v.trim()));if(!name)continue;
    const station=where.some(v=>eqName(v,info[3])||v===info[4]||/^(?:seraphim|[炽赤]天使)(?: station|空间站)?$/i.test(v));
-   if(station||map.level==='site'||map.site)return {kind:'station',body,name:station?info[3]:info[1],zh:station?info[4]:info[2],station}
+   return {kind:'station',body,name:station?info[3]:info[1],zh:station?info[4]:info[2],station}
   }
-  if(s.key==='nyx'&&(map.city==='Levski'||where.some(v=>/^(?:levski|列夫斯基|利夫斯基)$/i.test(v))))return {kind:'surface',body:'Delamar',name:'Levski',zh:'列夫斯基'};
   const station=candidates.find(p=>p.area==='orbital'&&p.type!=='Gateway');
   if(station){
    // Standalone rest stops in deep space do not orbit a suggested planet.
    const parent=s.sys.planets.find(b=>b.name===station.body&&b.name===station.planet);
    return {kind:parent&&station.type!=='AsteroidBase'?'station':'port',body:parent?.name||'',name:station.name,zh:station.zh,station:true}
   }
-  if((map.level==='site'||map.site)&&origin&&origin.area==='surface'&&origin.planet&&s.sys.planets.some(b=>b.name===origin.planet))
+  if(origin&&origin.area==='surface'&&origin.name!==origin.planet&&origin.planet&&s.sys.planets.some(b=>b.name===origin.planet))
    return {kind:'surface',body:origin.planet,name:origin.name,zh:origin.zh};
   if(s.body&&[map.place,map.region,map.zh].some(v=>eqName(v,s.body.name)||v===s.body.zh))
    return {kind:'planet',body:s.body.name,name:s.body.name,zh:s.body.zh};
@@ -362,14 +378,14 @@ const SectorChart=(()=>{
    let arrived=false;
    if(leg&&stable){
     const old=leg;leg=null;
-    if(old.origin?.kind==='moon'&&(!old.to||old.to===old.origin.body)){
+    if(old.origin?.kind==='moon'&&(!old.to||old.to===old.origin.body)&&(!place||place.name===old.origin.name||place.kind==='planet')){
      wide={body:old.origin.body,origin:old.origin.name,system:old.system,until:now+3100}
     }
     visible={end:now+1300};focus=null
    }
    if(state&&!stable){leg=null;visible=null;wide=null}
    if(visible&&visible.end<now)visible=null;
-   if(visible&&s.sys){visible=null;arrived=!steady}
+   if(visible&&s.sys&&place){visible=null;arrived=!steady}
    if(wide&&(s.key&&s.key!==wide.system||s.body&&s.body.name!==wide.body||place&&place.body!==wide.body||place?.kind==='moon'&&place.name!==wide.origin||place&&now>wide.until))wide=null;
    focus=wide&&s.sys?family(s,wide.body):place;
    return {focus,arrived}
@@ -379,7 +395,20 @@ const SectorChart=(()=>{
  // A bounded, intrinsic time phase keeps the orbit moving without a jump cut.
  const scenes=new WeakMap();
  const unsurveyed=name=>name==='Nyx II';
- function orbital(box,s,focus,style,still){
+ function orbital(box,s,focus,style,still,fallback=false){
+  // Reuse the atlas artwork. Only a local fix can select a plate, never an
+  // available repair service, a plotted destination or a remote selection.
+  const site=focus.site||focus.name;
+  if(!fallback&&typeof PortScenes!=='undefined'&&PortScenes.site(site)){
+   scenes.get(box)?.close();box.replaceChildren();
+   let scene;
+   const failed=()=>{if(scene&&scenes.get(box)===scene){scene.close();orbital(box,s,focus,style,still,true)}};
+   const card=PortScenes.mount(box,site,style,failed,{mini:true,still});
+   if(card){
+    scene={enter:card.enter,close(){card.close(true);scenes.delete(box)}};
+    scenes.set(box,scene);return true
+   }
+  }
   const art=document.createElement('canvas'),g=art.getContext('2d');if(!g)return false;
   art.className='sl-local-orbit';art.dataset.focus=focus.kind;art.dataset.subject=focus.name;
   art.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
@@ -430,6 +459,9 @@ const SectorChart=(()=>{
   // Draw the visible face with the meridians, bands and crater foreshortening
   // in object space. The sun and day/night terminator remain fixed in view.
   function world(x,y,r,t){
+   if(subject==='Delamar'&&typeof LandmarkRelief!=='undefined'&&LandmarkRelief.asteroid){
+    g.drawImage(LandmarkRelief.asteroid(mono),x-r,y-r,r*2,r*2);return
+   }
    g.save();g.translate(x,y);g.rotate(-.19);
    if(!mono){
     const halo=g.createRadialGradient(0,0,r*.98,0,0,r*1.38);
@@ -787,11 +819,41 @@ const SectorChart=(()=>{
   }
   paint()
  }
+ function mini3D(box,s,style,still){
+  if(!s?.sys||typeof SystemSpace==='undefined'||typeof GatewayPoints==='undefined'||!atlas().length)return false;
+  const catalogue=atlas().filter(a=>a.system===s.key).map(p=>p.name==='Grim HEX'?{...p,body:'Yela'}:p);
+  const point=(system,name)=>catalogue.find(a=>system===s.key&&a.name===name)||s.sys.planets.find(a=>a.name===name);
+  const start=point(s.key,s.map.origin)||point(s.key,s.map.site)||point(s.key,s.place)||point(s.key,s.body?.name)||s.body;
+  const camera=SystemSpace.mount(box,{point,palettes,unsurveyed,mini:true,still});
+  if(!camera)return false;
+  camera.update(s,null,start,style,catalogue,GatewayPoints.filter(g=>g.system===s.key));
+  let pass=null;
+  function enter(delay=0,duration=980){
+   if(still||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   pass?.cancel();
+   pass=box.firstElementChild?.animate([{opacity:.44,transform:'scale(.67) rotate(-3deg)'},{opacity:1,transform:'none'}],{duration:Math.min(1270,duration),delay,easing:'cubic-bezier(.2,.76,.27,1)',fill:'backwards'})
+  }
+  scenes.set(box,{enter,update:camera.progress,close(){pass?.cancel();camera.close();scenes.delete(box)}});
+  return true
+ }
+ function capture(box){
+  const src=box.querySelector('.sl-space-camera,.sl-local-orbit,.sl-port-scene canvas');
+  if(!src?.width||!src?.height||!box.clientWidth||!box.clientHeight)return null;
+  const el=document.createElement('canvas');el.width=src.width;el.height=src.height;
+  el.className='sl-nav-snapshot';el.setAttribute('aria-hidden','true');
+  el.getContext('2d')?.drawImage(src,0,0);
+  return ()=>{
+   box.append(el);
+   const fade=el.animate([{opacity:1},{opacity:0}],{delay:48,duration:410,easing:'cubic-bezier(.37,0,.37,1)',fill:'forwards'});
+   fade.finished.then(()=>el.remove(),()=>el.remove())
+  }
+ }
  function buildView(){return AtlasPanel.mount({systems,draw,move,stationArt,chartpoint,unfold,stopPass,palettes,unsurveyed})}
- function move(root,fraction){
+ function move(root,fraction,data){
+  if(data)scenes.get(root)?.update?.(data);
   const pin=root.querySelector('.flight-cursor');if(!pin||!Number.isFinite(fraction))return;
   const a=pin.dataset.from.split(',').map(Number),b=pin.dataset.to.split(',').map(Number);
   pin.style.transform='translate('+a.map((n,i)=>(n+fraction*(b[i]-n)).toFixed(2)+'px').join(',')+')';
  }
- return {get,draw,move,station,palettes,buildView,remember,unfoldMini,orbital,focal,flightTrack};
+ return {get,draw,move,station,palettes,buildView,remember,unfoldMini,orbital,focal,flightTrack,mini3D,capture};
 })();

@@ -68,7 +68,7 @@ const Operations=(()=>{
    root.dataset.planning=String(planning)
    const armed=!planning&&m?.context?.op===op,mining=op==='MINING',map=m.location?.map||{};
    const place=[map.place,map.region,map.body].map(z=>typeof z==='string'?z.replace(/^([A-Z]+-L\d+) .+$/,'$1'):'').find(z=>z&&Object.hasOwn(locations,z)),local=locations[place];
-   const point=map.zh||map.place||map.region||map.body;
+   const point=Utility.placeName(map.system,map.place||map.region||map.body,map.zh);
    root.hidden=false;root.dataset.op=op;man.hidden=!mining;launch.hidden=regions.hidden=!mining;if(mining)calc.context(m,place);else{calc.close();reference.close()}
    if(mining){
     if(localSite!==place){localSite=place;lookup()}
@@ -90,7 +90,7 @@ const Operations=(()=>{
      b.hidden=k===(mining?'salvmode':'minemode');
      b.disabled=sel||k==='flymode'&&!armed||!FlightDeck.enabled(m,k);b.setAttribute('aria-pressed',String(sel));b.onclick=()=>FlightDeck.press(k)
     }
-    put(q('.ops-location'),point?'◇  '+[point,map.place!==point&&map.place].filter(Boolean).join(' / '):'作业区域待定位 / LOCATION PENDING');
+    put(q('.ops-location'),point?'◇  '+point:'作业区域待定位 / LOCATION PENDING');
     info.replaceChildren();keys.replaceChildren();keys.hidden=!available.length;
     const add=(label,val)=>{const r=el('div');r.append(el('small','',label),el('span','',val));info.append(r)};
     if(mining&&local){

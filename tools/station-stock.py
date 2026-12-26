@@ -1,5 +1,5 @@
 """Rebuild the offline UEX store index from API 2.0 JSON exports. See SOURCES.md."""
-import sys, json, re, html
+import sys, json, re, html, unicodedata
 from pathlib import Path
 
 def build(db, v):
@@ -11,12 +11,18 @@ def build(db, v):
     def clean(s):
         return re.sub(r'\s+', ' ', html.unescape(s or '')).strip()
     def key(s):
-        return re.sub('[^a-z0-9]', '', s.lower())
+        return re.sub('[^a-z0-9]', '', unicodedata.normalize('NFKD', s).lower())
     def js(name, marker):
         file = (v / name).read_text('utf-8')
         return json.JSONDecoder().raw_decode(file[file.index(marker):])[0]
     fleet = js('flight-roster.js', '[{"id"')
-    ships = {key(s):f['zh'] for f in fleet for s in [f['name'], *f.get('aliases',[])] if s}
+    # UEX names are English. Never collapse a translated search alias to its
+    # model-number fragment (for example, P-72 翡翠绿 must not overwrite P-72).
+    ships = {key(s):f['zh'] for f in fleet for s in [f['name'], *f.get('aliases',[])]
+             if s and not re.search(r"[\u3400-\u9fff]",s) and key(s)}
+    for f in fleet:
+        if alt := f.get('classLabel'):
+            ships[key(alt['name'])] = alt['zh']
     atlas = js('atlas-data.js', '{"points"')
     grid, kiosks, products, terminals, products_by_key = {},[],[],{}, {}
     for o in read('terminals'):

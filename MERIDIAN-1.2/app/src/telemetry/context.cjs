@@ -19,7 +19,9 @@ function withContext(model,raw){
  f.masterMode=nav?'NAV':mode==='SCM'||mode==='STEALTH'?mode:undefined;
  if(!Number.isFinite(inst?.heading))f.heading=undefined;
  for(const [name,prop] of [['coupled','ifcsCoupled'],['gSafe','ifcsGSafe'],['esp','ifcsEsp'],['proximity','ifcsProximityAssist']]){
-   if(!state?.flight?.settings?.[prop])f.ifcs[name]=undefined;
+   const setting=state?.flight?.settings?.[prop];
+   if(!setting||typeof setting.active!=='boolean')f.ifcs[name]=undefined;
+   if(name==='coupled'&&typeof setting?.enabled==='boolean')f.ifcs.canCouple=setting.enabled;
  }
  if(!state?.power)for(const s of model.systems)s.online=null;
  if(!raw.actor?.environment)model.vitals.breathable=undefined;
@@ -32,6 +34,9 @@ function withContext(model,raw){
  if(state?.quantumTravel?.etaSeconds<0)model.quantum.etaSeconds=null;
  if(!state?.quantumTravel)model.quantum.state=undefined;
  model.contract.id=actor?._contract?.contractId||'';
+ // Optional Unix milliseconds. Empty and sentinel values have no countdown.
+ const expires=Number(actor?._contract?.endsAtUnixMs)
+ const endsAt=Number.isSafeInteger(expires)&&expires>=1000000000000&&expires<=8640000000000000?expires:undefined
  model.telemetry.frameTime=raw.game?.debug?.frameTimeMs;
  model.weapons.available=!!raw.weapons;
  // Return only the information used on the display.
@@ -43,7 +48,7 @@ function withContext(model,raw){
  if(location.map)Object.assign(location.map,solarReading(clockTable,location.map.place,location.map.region||location.map.body,model.timestamp||Date.now()));
  location.service=serviceNavigation(ship,location.map,quantum);
  return {miningHeads:detected,flight,defense,flags,location,resources,systems,quantum,weapons,vitals,telemetry,source,timestamp,ship,
-   contract:{id:model.contract.id,title:model.contract.title,giver:model.contract.giver,completed:model.contract.completed,total:model.contract.total,objective:model.contract.objective},
+   contract:{id:model.contract.id,title:model.contract.title,giver:model.contract.giver,completed:model.contract.completed,total:model.contract.total,objective:model.contract.objective,...(endsAt?{endsAt}:{})},
    frameSeq:raw.header?.sequence==null?undefined:String(raw.header.sequence),
    context:{
     pcHour:new Date(model.timestamp||Date.now()).getHours(),
@@ -60,6 +65,7 @@ function withContext(model,raw){
     turret:!!raw.turret,
     seatName:typeof actor?.seatName==='string'?actor.seatName.trim().slice(0,80):undefined,
     kind:shorten(state?.type,'VEHICLE_TYPE_'),
+    transformation:shorten(state?.flight?.state?.transformation,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),
     gear:shorten(state?.flight?.state?.gear,'VEHICLE_COMPONENT_DEPLOYMENT_STATE_'),
     door:shorten(state?.doors?.openState,'DOOR_OPEN_STATE_'),doorLock:shorten(state?.doors?.lockState,'DOOR_LOCK_STATE_'),
     armistice:actor?.location?.armisticeZone,landedKnown:!!state?.flight?.state,lamps

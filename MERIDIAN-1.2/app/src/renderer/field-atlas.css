@@ -251,3 +251,16 @@ dialog.sl-field{border:0;outline:none;--sf-fg:#ecf7fc;--sf-a:#87eee4;--sf-d:#a5c
 @container(max-width:540px){
  .sl-atlas[data-from-seat=true] .sl-head:has(.sl-deck-eng) .sl-emblem{display:none}
 }
+
+/* Local wayfinding. Keep the original presentation a single click away. */
+.ground-nav .walk-chart>header button.walk-style{flex:0 0 auto;padding:.17em .43em;min-width:0;border:1px solid var(--line);color:var(--accent);font-size:.78em}
+.ground-nav .walk-chart>header button.walk-style[hidden]{display:none!important}
+.ground-nav .walk-directory :is([data-stop],[data-level]){cursor:pointer;outline:none}
+.ground-nav .walk-directory :is([data-stop],[data-level]):is(:focus-visible,:hover)>path:nth-of-type(2){stroke:var(--route);stroke-width:3.5;stroke-opacity:1}
+.ground-nav .walk-directory text{paint-order:normal;stroke:none}
+
+/* The compact switch preserves the same selected floor and route. */
+.sl-field[data-guide=yes] .sf-scheme{margin-left:auto;flex:0 0 auto;white-space:nowrap;font-size:.84em;padding:.36em .59em;min-width:40px;min-height:30px;color:#c7e0eb}
+.sl-field .sf-district-step{cursor:pointer}
+.sl-field .sf-district-step:hover rect{fill:#315679}
+@media(max-width:390px){.sl-field[data-guide=yes] .sf-scheme{padding-inline:.36em}.sl-field[data-guide=yes] .sf-nav select{max-width:39%}}

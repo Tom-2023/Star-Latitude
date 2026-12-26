@@ -14,7 +14,7 @@ const Engineering=(()=>{
  ];
  const z=(a,b)=>typeof window!=='undefined'&&window.StarDisplay?.en?b:a;
  const severity={unknown:-1,normal:0,on:0,off:1,minor:2,major:3};
- const label=k=>({major:z('严重故障','MAJOR'),minor:z('轻微故障','MINOR'),off:z('已关闭','OFF'),normal:z('正常','OK'),on:z('已供电','ON'),unknown:z('无回传','N/A')})[k];
+ const label=k=>({major:z('严重警告','MAJOR'),minor:z('一般警告','MINOR'),off:z('已关闭','OFF'),normal:z('正常','OK'),on:z('已供电','ON'),unknown:z('无回传','N/A')})[k];
  const name=r=>z(r.zh,r.en);
  function inspect(m){
   const x=m?.context,p=x?.power||{};
@@ -23,9 +23,18 @@ const Engineering=(()=>{
    const fault=/^(MINOR|MAJOR)_(ON|FLASHING)$/.test(raw||'');
    // An OFF annunciator does not mean destroyed. Shield pool depletion
    // is separate from the shield generator and emitter power states.
-   const state=fault?raw.split('_')[0].toLowerCase():raw==='OFF'?'off':
-    v===false?'off':raw==='NOMINAL'?'normal':v===true?'on':'unknown';
-   return {id,key,zh,en,path,state,flashing:flashing&&fault,level:severity[state],switchOn:v,raw}
+   const powered=v===true||id==='shield'&&(p.shieldGen===true||p.emitters===true);
+   const reportedOff=raw==='OFF',nominal=raw==='NOMINAL';
+   // Power switches, warning lamps, and an empty shield pool are three distinct signals.
+   // A powered generator with a dormant emitter in NAV is not a failed shield.
+   // An ordinary OFF belongs in the engineering sheet. The pilot rail has
+   // only two non-fault advisories: a confirmed powerplant or engine switch.
+   // A disconnected power group must not synthesize a shutdown on the rail.
+   const switchedOff=v===false&&!powered;
+   const state=fault?raw.split('_')[0].toLowerCase():switchedOff?'off':nominal?'normal':
+    powered?'on':reportedOff?'off':'unknown';
+   return {id,key,zh,en,path,state,flashing:flashing&&fault,level:severity[state],switchOn:v,raw,
+    flag:fault||switchedOff&&(id==='main'||id==='engine')}
   })
  }
  const keyOf=m=>m?.flags?.hasVehicle&&m?.ship&&!m.flags?.onFoot&&m.context?.motion!=='ON_FOOT'&&
@@ -104,7 +113,11 @@ const Engineering=(()=>{
    if(/^(orig|rsi|mrai)$/.test(host.dataset.maker||''))Cockpit.motion?.page(sheet.body)
   };
   let announcing=null;
-  const silence=()=>{announcing=null;clearTimeout(expire);toast.hidden=true;delete top.dataset.notice};
+  const silence=()=>{
+   if(!announcing)return;
+   announcing=null;clearTimeout(expire);toast.hidden=true;toast.textContent='';
+   delete toast.dataset.level;delete top.dataset.notice
+  };
   link.onclick=tray.onclick=open;
   function update(m,visible,urgent,still){
    const next=watch(m);next.pwr=m?.context?.power;next.identity=m?.ship?.nameZh||m?.ship?.nameEn||m?.ship?.name||'';
@@ -113,14 +126,17 @@ const Engineering=(()=>{
    const blocked=!!(!next.key||urgent||host.inert||m?.context?.menuOpen);
    link.hidden=!next.key;link.disabled=tray.disabled=blocked;
    if(blocked)sheet.close();
-   const flags=next.current.filter(r=>r.level>0),active=visible&&!blocked;
-   const sig=next.key+':'+visible+':'+flags.map(r=>r.id+r.state+r.flashing).join('|');
+   const flags=next.current.filter(r=>r.flag),active=visible&&!blocked;
+   const sig=next.key+':'+active+':'+flags.map(r=>r.id+r.state+r.flashing).join('|');
    if(last!==sig){
-    last=sig;tray.hidden=!visible||!flags.length;
+    last=sig;tray.hidden=!active||!flags.length;
     if(tray.hidden)delete top.dataset.alerts;else top.dataset.alerts=String(flags.length);
-    for(const [i,r] of next.current.entries()){
-     const lamp=lamps[i];lamp.hidden=r.level<1;
-     if(lamp.hidden)continue;
+    for(const [i,lamp] of lamps.entries()){
+     const r=next.current[i];lamp.hidden=tray.hidden||!r?.flag;
+     if(lamp.hidden){
+      delete lamp.dataset.level;delete lamp.dataset.flash;lamp.removeAttribute('title');
+      write(lamp.lastElementChild,'');continue
+     }
      lamp.dataset.level=r.state;lamp.dataset.flash=String(r.flashing);
      lamp.title=name(r)+' · '+label(r.state);
      write(lamp.lastElementChild,r.state==='off'?'−':'!');
@@ -129,16 +145,29 @@ const Engineering=(()=>{
     tray.setAttribute('aria-label',tray.title+z('，查看工程监控',', open engineering'))
    }
    if(!active||!flags.length||announcing&&!flags.some(r=>r.id===announcing.id&&r.state===announcing.state))silence();
-   if(active&&prevVisible&&next.changed.length){
-    const fresh=next.changed.sort((a,b)=>b.level-a.level),r=fresh[0];
+   const updates=next.changed.filter(r=>r.flag&&r.level>1);
+   if(active&&prevVisible&&updates.length){
+    const fresh=updates.sort((a,b)=>b.level-a.level),r=fresh[0];
     silence();announcing=r;toast.hidden=false;toast.dataset.level=r.state;top.dataset.notice='yes';
-    write(toast,name(r)+' '+label(r.state)+(fresh.length>1?'  +'+(fresh.length-1):''));
     expire=setTimeout(silence,2350)
+   }
+   if(announcing){
+    // Reconcile the count during the current toast. A second subsystem
+    // can recover before the original 2.35 s notice has finished.
+    const additional=flags.filter(r=>r.level>1).length-1;
+    write(toast,name(announcing)+' '+label(announcing.state)+(additional>0?'  +'+additional:''))
    }
    prevVisible=active;tray.dataset.steady=sheet.panel.dataset.steady=String(!!still);
    paint()
   }
-  return {update,open,close:sheet.close,get snapshot(){return watched}}
+  function voice(id){
+   if(!sheet.panel.hidden&&id==='view.back'){sheet.close();return 'opened'}
+   if(id!=='engineering.open'||!watched?.key||!watched.current.some(row=>row.state!=='unknown'))return 'unavailable';
+   if(link.disabled)return 'blocked';
+   if(!sheet.panel.hidden)return 'unchanged';
+   open();return sheet.panel.hidden?'unavailable':'opened'
+  }
+  return {update,voice,open,close:sheet.close,get snapshot(){return watched}}
  }
  // Separate from cockpit alarms. Never keep a last ship's readings on foot.
  function walkPanel(host,button,onOpen){
@@ -202,7 +231,13 @@ const Engineering=(()=>{
    }
    if(!sheet.panel.hidden)paint()
   }
-  return {update}
+  function voice(id){
+   if(!sheet.panel.hidden&&id==='view.back'){sheet.close();return 'opened'}
+   if(id!=='engineering.open'||!current?.flags?.hasVehicle||!current.ship||!inspect(current).some(row=>row.state!=='unknown'))return 'unavailable';
+   if(!sheet.panel.hidden)return 'unchanged';
+   open(false);return sheet.panel.hidden?'unavailable':'opened'
+  }
+  return {update,voice}
  }
  return {groups,inspect,tracker,mount,walkPanel}
 })();

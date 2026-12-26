@@ -3,7 +3,6 @@ import { Resvg } from '@resvg/resvg-js'
 import pngToIco from 'png-to-ico'
 import fs from 'node:fs'
 
-if(process.platform==='win32')await import('./build-updater.cjs')
 const dir = 'src/settings/'
 await build({entryPoints:[dir+'view.js'],bundle:true,format:'esm',outfile:dir+'bundle.js',
   legalComments:'inline',minify:true,target:'chrome140'})
@@ -16,6 +15,8 @@ fs.writeFileSync(dir+'mark.svg',svg)
 const images = [16,24,32,48,64,128,256].map(width =>
   new Resvg(svg,{font:{loadSystemFonts:false},fitTo:{mode:'width',value:width}}).render().asPng())
 fs.writeFileSync(dir+'app.ico',await pngToIco(images))
+// Display.cs embeds app.ico. A fresh checkout has no generated icons yet.
+if(process.platform==='win32')await import('./build-updater.cjs')
 const panel='../MERIDIAN-1.2/app/assets/'
 fs.mkdirSync(panel,{recursive:true})
 if(fs.existsSync(panel)){

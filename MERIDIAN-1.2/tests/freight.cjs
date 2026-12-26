@@ -73,7 +73,7 @@ test('Ironclad and Assault never share a rear parking grid or assume a passage b
  assert.equal(F.limits([['a',1,1,1],['b',1,1,1]],2),0)
 })
 test('Galaxy does not double count the lift, module choice and tier count are isolated',()=>{
- for(const [kit,legacy,total]of [['medical',false,68],['cargo',false,792],['cargo',true,720],['empty',false,64],['refinery',false,64],['unknown',false,64]]){
+ for(const [kit,legacy,total]of [['medical',false,68],['cargo',false,720],['cargo',true,720],['cargo',{manualThree:true},792],['empty',false,64],['refinery',false,64],['unknown',false,64]]){
   const p=F.profile('galaxy',kit,legacy);assert.equal(p.capacity,total)
   physical(F.pack(p.rows,F.fill(p.rows)))
  }

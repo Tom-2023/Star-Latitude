@@ -52,6 +52,7 @@ function parse(headPage,modPage,orePage){
  return z;
 }
 function init(profile){
+ if(file===path.join(profile,'mining-50.json'))return
  file=path.join(profile,'mining-50.json');
  current=null;next=0;
  try{if(fs.statSync(file).size<24576)current=clean(JSON.parse(fs.readFileSync(file,'utf8')))}catch{}

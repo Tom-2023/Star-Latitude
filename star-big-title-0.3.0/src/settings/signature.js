@@ -1,3 +1,4 @@
+import {startup} from './chrome-theme.js'
 // Window-only art. No bridge to the game, no real or invented numeric readouts.
 const tau = 2*Math.PI
 const css = name=>document.getElementById(name)
@@ -277,93 +278,6 @@ function instruments(hero){
  for(const target of [motion,contrast])target.addEventListener('change',schedule)
  return k=>{if(phase&&kind===k)return;phase++;kind=k;clock=0;schedule()}
 }
-function startup(){
- const stage=Object.assign(document.createElement('div'),{className:'sl-start',hidden:true})
- stage.setAttribute('aria-hidden','true')
- const paths=[
-  'M-50 130Q102 130 135 54A35 35 0 0 1 205 54',
-  'M390 -22Q238 -22 205 54A35 35 0 0 1 135 54',
-  'M170 19C141 35 141 74 170 89',
-  'M170 89C199 74 199 35 170 19',
-  'M106 54H233','M144 32Q170 45 196 32','M196 76Q170 63 144 76',
-  'M131 79C141 95 226 42 212 28S119 61 131 79Z',
-  'M180 16L181 39 198 48 178 52 170 74 169 53 150 44 172 38Z'
- ]
- // The two lead strokes arrive on the globe from opposite sides.
- const startSvg='<svg class="sl-trace" viewBox="0 -36 340 180" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
-  '<defs><linearGradient id="sl-wet" x1="0%" y1="0%" x2="80%" y2="80%"><stop stop-color="var(--trace-alt)"/><stop offset=".58" stop-color="var(--trace)"/><stop offset="1" stop-color="var(--trace-lit)"/></linearGradient></defs>'+
-  '<g class="sl-graticule" stroke="currentColor" stroke-width=".45"><path d="M5 54H126M214 54H335M170 0V11M170 97V108"/>'+
-  Array.from({length:48},(_,i)=>'<path d="M170 10v'+(i%4?1.6:4.6)+'" transform="rotate('+i*7.5+' 170 54)"/>').join('')+'</g>'+
-  '<g class="sl-wires" stroke="url(#sl-wet)">'+paths.map((d,i)=>'<path d="'+d+'" pathLength="1" stroke-width="'+(i<2?1.5:i>6?1.9:.94)+'" />').join('')+'</g>'+
-  '<circle class="sl-trace-dot" cx="138" cy="79" r="3.35" fill="var(--trace-pin)"/></svg>'
- stage.innerHTML='<div class="sl-start-sky"></div>'+startSvg+'<div class="sl-signal"><b>星 纬</b><small>STAR LATITUDE</small></div>'
- document.body.append(stage)
- const sky=stage.firstChild,disc=stage.children[1],type=stage.children[2],wires=disc.querySelector('.sl-wires')
- const grid=disc.querySelector('.sl-graticule'),star=disc.querySelector('.sl-trace-dot')
- let take=0,records=[]
- const reset=()=>{
-  take++;for(const a of records)a.cancel()
-  records=[];stage.hidden=true
- }
- const skip=()=>{if(!stage.hidden){reset();document.dispatchEvent(new Event('sl-skip-start'))}}
- for(const event of ['pointerdown','keydown'])window.addEventListener(event,skip,{passive:true,capture:true})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)skip()})
- motion.addEventListener('change',skip)
- return mode=>{
-  reset()
-  if(motion.matches||contrast.matches||document.hidden||document.querySelector('dialog[open]'))return 0
-  const turn=take
-  const glass=mode==='glass',tac=mode==='briefing'
-  const length=glass?2070:tac?1830:1900,mid=length-590
-  stage.hidden=false
-  const play=(el,frames,ms,delay=0,curve=easing)=>{
-   const a=el.animate(frames,{duration:ms,delay,fill:'both',easing:curve})
-   records.push(a);return a
-  }
-  const seed=glass?'.066':tac?'.105':'.073'
-  const sweep=tac?'6px':glass?'46%':'28px'
-  const midY=glass?42:43
-  const windowAt=(x,y,round)=>'inset('+Math.max(0,midY-y)+'% '+(50-x)+'% '+Math.max(0,100-midY-y)+'% '+(50-x)+'% round '+round+')'
-  // Reveal the surface from the drawn meridians, then let the UI take its place.
-  const r=100*Number(seed)
-  play(sky,[{clipPath:windowAt(r*.22,r*.32,sweep),opacity:0},
-   {clipPath:windowAt(r,r*1.52,sweep),opacity:1,offset:.2},
-   {clipPath:windowAt(11,19,glass?'39%':sweep),opacity:1,offset:.46},
-   {clipPath:windowAt(49,54,glass?'14%':sweep),opacity:1,offset:.87},
-   {clipPath:windowAt(50,60,'0px'),opacity:1}],mid-90,0,'cubic-bezier(.4,.08,.18,1)')
-  const run=glass?830:tac?551:729
-  Array.from(wires.children).forEach((path,i)=>{
-   const pair=i<2,odd=i%2
-   const start=pair?(odd?44:0):i===7?168:i===8?535:256+(i-2)*43
-   // Store a short continuous stroke on the globe after the entrance.
-   if(pair){
-    const arc=35*Math.PI/path.getTotalLength()
-    play(path,[{strokeDasharray:'0 1',strokeDashoffset:'0',opacity:0},
-     {strokeDasharray:'.5 1',strokeDashoffset:'-.11',opacity:.9,offset:.45},
-     {strokeDasharray:(arc+.001)+' 1',strokeDashoffset:String(-(1-arc)),opacity:1}],run, start,'cubic-bezier(.41,.05,.18,1)')
-   }else{
-    play(path,[{strokeDasharray:'1 1',strokeDashoffset:'1',opacity:0},
-     {strokeDasharray:'1 1',strokeDashoffset:'0',opacity:i===2||i===3 ? .5 : 1}],i===7?run+160:i===8?420:450,start,'cubic-bezier(.19,.38,.12,1)')
-   }
-   if(i===8)play(path,[{fill:'transparent'},{fill:getComputedStyle(stage).getPropertyValue('--trace-lit').trim()}],304,750)
-  })
-  play(disc,[{transform:glass?'scale(.36,.33)':'scale(.48)'},{transform:glass?'scale(.99,1.04)':'scale(1.0)',offset:.37},{transform:'none',offset:.63},{transform:'scale(1.11)'}],mid+335,0,'ease-in-out')
-  play(disc,[{opacity:1,scale:1},{opacity:0,scale:glass?1.64:1.23}],410,mid-92,'cubic-bezier(.35,0,.65,1)')
-  play(star,[{opacity:0,transform:'translate(70px,-49px)'},{opacity:1,transform:'translate(43px,-15px)',offset:.45},{opacity:1,transform:'none'}],535,486,'cubic-bezier(.3,.65,.34,1)')
-  play(grid,[{opacity:0},{opacity:tac ? .73 : glass ? .13 : .24,offset:.58},{opacity:tac ? .52 : .09}],run,105)
-  if(tac)play(grid,[{transform:'rotate(-15deg)'},{transform:'rotate(0deg)'}],798,10)
-  play(type,[{opacity:0,transform:'translateY(6px)',letterSpacing:'.23em'},
-    {opacity:1,transform:'none',letterSpacing:'.08em',offset:.38},
-    {opacity:1,transform:'none',letterSpacing:'.08em',offset:.74},
-    {opacity:0,transform:'translateY(-3px)',letterSpacing:'.14em'}],mid-210,430,'linear')
-  const base=css('console')
-  if(base)play(base,[{opacity:0,transform:'scale(.966)'},{opacity:0,offset:.65},{opacity:1,transform:'none'}],length,0,'linear')
-  const done=play(sky,[{opacity:1},{opacity:0}],590,mid,'cubic-bezier(.6,.06,.25,1)')
-  done.finished.then(()=>{if(take===turn)reset()},()=>{})
-  return mid+85
- }
-}
-
 export function signature(plate){
  const update=optics(plate),show=instruments(css('hero')),begin=startup()
  const adaptive=()=>{if(document.documentElement.dataset.skin==='glass')update()}
@@ -374,8 +288,17 @@ export function signature(plate){
   const h=new Date().getHours(),tone=(h<7||h>=19)?'graphite':'mist'
   if(d.tone!==tone){d.tone=tone;adaptive()}
  }
- setInterval(refreshClock,60000)
- document.addEventListener('visibilitychange',refreshClock)
+ let dayTimer
+ const alignClock=()=>{
+  clearTimeout(dayTimer)
+  refreshClock()
+  const now=new Date(),next=new Date(now),hour=now.getHours()
+  next.setHours(hour<7?7:hour<19?19:31,0,0,35)
+  dayTimer=setTimeout(alignClock,Math.max(100,next-now))
+ }
+ alignClock()
+ document.addEventListener('visibilitychange',alignClock)
+ window.addEventListener('focus',alignClock)
  return {set(mode,tone,zh){
   const root=document.documentElement
   root.dataset.glassChoice=tone

@@ -11,11 +11,11 @@ let appearance = { titleStyle:'original', titleWidth:originalWidth, detailScale:
 const cues = Object.create(null)
 for (const speed of ['short','long']) for (const part of ['cinematic','cinematic-classic','tactical']) {
   const key = part+'-04-'+speed
-  const clip = new Audio(key+'.wav')
+  const clip = window.titles.silent ? new Audio() : new Audio(key+'.wav')
   clip.preload = 'auto'
   cues[key] = clip
 }
-const impact = new Audio('cinematic-hit-04.wav')
+const impact = window.titles.silent ? new Audio() : new Audio('cinematic-hit-04.wav')
 impact.preload = 'auto'
 const voices = [arrival,impact,...Object.values(cues)]
 for (const voice of voices) voice.volume = 0

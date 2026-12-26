@@ -40,25 +40,48 @@
   return path;
  }
  const dataFor=s=>areas.find(a=>a.id===s)||areas[0];
- const groups=[['onyx',/onyx|玛瑙|(?:^|[^a-z])asd/i],['siege',/siege|solanki|hartmoore|围攻/i],['olp',/hathor|lamina|vivere|ruptura|attritus|OLP|PAF|轨道激光/i],['super',/supvisr|supervisor|主管站|AsteroidClusterBase_Pyro_Dungeon_P3_L[45]/i],['exec',/exhang|executive hangar|执行机库/i],['check',/checkmate|死局|将死|P2_L4/i],['orbit',/orbituary|讣闻|轨道墓|P3_LEO/i],['ruin',/ruin station|ghost arena|废墟|P6_LEO/i],['tsg',/tactical strike|战术打击|战术小队/i],['qv',/breaker|碎石者|碎岩者|破碎站/i],['qvx',/extraction station|qv|提取站/i],['nyx1',/nyx ?(?:i|1)\b|尼克斯一/i]];
+ const groups=[['onyx',/onyx|玛瑙|(?:^|[^a-z])asd/i],['siege',/siege|solanki|hartmoore|围攻|奥里森之围|索兰奇|哈特莫尔/i],['olp',/hathor|lamina|vivere|ruptura|attritus|OLP|PAF|轨道激光/i],['super',/supvisr|supervisor|主管站|AsteroidClusterBase_Pyro_Dungeon_P3_L[45]/i],['exec',/exhang|executive hangar|执行机库/i],['check',/checkmate|死局|将死|P2_L4/i],['orbit',/orbituary|讣闻|轨道墓|P3_LEO/i],['ruin',/ruin station|ghost arena|废墟|P6_LEO/i],['tsg',/tactical strike|战术打击|战术小队/i],['qv',/breaker|碎石者|碎岩者|破碎站/i],['qvx',/extraction station|qv|提取站/i],['nyx1',/nyx ?(?:i|1)\b|尼克斯一/i]];
  const match=s=>window.FieldIndex.siteBrief?.(s)||groups.find(([,r])=>r.test(s))?.[0]||'';
- let fieldPlate=null;
+ let fieldPlate=null,missionFilm=null,atlasContract=null;
+ const filmId=()=>{
+  const id=({siege:'orison',onyx:'onyx',nyx1:'nyx',olp:'hathor'})[area?.id]
+  return id&&window.SLMissionFilm?.has(id)?id:''
+ }
+ function filmButton(){
+  const id=filmId()
+  if(!id){if(area?.id==='tsg')window.StrikeBrief?.prepare?.({en});return ''}
+  window.SLMissionFilm?.prepare?.(id,{en,contract:atlasContract})
+  const main=btn('film',t('▶ 简报','▶ Brief'),'class="sf-film"')
+  if(id!=='onyx'||!window.SLOnyx)return main
+  const title=t('选择简报路线','Choose briefing route')
+  const opts=window.SLOnyx.routes().map(r=>'<option value="'+r.id+'">'+esc(t(r.zh,r.en))+'</option>').join('')
+  return '<div class="sf-film-group">'+main+'<label class="sf-film-select" title="'+title+'"><select data-pick="filmroute" aria-label="'+title+'"><option value="" disabled selected>'+title+'</option>'+opts+'</select></label></div>'
+ }
+ function showFilm(route){
+  const id=filmId()
+  if(!id||missionFilm?.root.isConnected)return
+  const btn=node('[data-tool="film"]'),screen=node('.sf-viewport')
+  missionFilm=window.SLMissionFilm.mount(document.body,{id,en,route,contract:atlasContract,dock:screen,back:()=>{
+   missionFilm=null;if(btn?.isConnected)btn.focus({preventScroll:true})
+  }})
+ }
  const sceneIds={onyx:'Onyx Facility S2B1',siege:'Siege of Orison',olp:'Lamina OLP',check:'Checkmate',orbit:'Orbituary',ruin:'Ruin Station',super:'PYAM-SUPVISR-3-4',exec:'PYAM-EXHANG-0-1',qv:'QV Breaker Station',qvx:'QV Extraction Station',tsg:'Tactical Strike Group'};
  function plateName(){
-  if(area.id==='tsg'&&window.StrikeBrief)return 'tsg';
+  if(area.id==='tsg'&&window.StrikeBrief)return StrikeBrief.canShow?.()===false?null:'tsg';
   const name=sceneIds[area.id]||(/^far-/.test(area.id)?'PYAM-FARSTAT-'+area.id.slice(4):null);
   return name&&typeof PortScenes!=='undefined'&&PortScenes.site(name)?name:null
  }
  function closePlate(){
+  missionFilm?.close(true);missionFilm=null;
   fieldPlate?.close(true);fieldPlate=null;
   const screen=node('.sf-viewport');if(screen)screen.classList.remove('sf-show-landmark')
  }
  function showPlate(){
+  if(fieldPlate?.root&&!fieldPlate.root.isConnected)fieldPlate=null;
   if(fieldPlate||!plateName())return;
   const screen=node('.sf-viewport');
   if(area.id==='tsg'&&window.StrikeBrief){
-   screen.classList.add('sf-show-landmark');
-   fieldPlate=StrikeBrief.mount(screen,{en,back:()=>{closePlate();node('.sf-plate')?.focus({preventScroll:true})}});return;
+   fieldPlate=StrikeBrief.mount(document.body,{dock:screen,en,back:()=>{closePlate();node('.sf-plate')?.focus({preventScroll:true})}});return;
   }
   fieldPlate=PortScenes.mount(screen,plateName(),document.body.dataset.maker||'rsi',closePlate);
   if(!fieldPlate)return;
@@ -66,6 +89,7 @@
   const back=screen.querySelector('.sl-port-return');
   back.textContent=t('↶  任务地图','↶  Mission map');back.focus({preventScroll:true})
  }
+ let classicGuide=false
  let mounted,previous,resize,area,sys,root,en=false,mode,level,focus,a,b,plan,path,selected,view={turn:0,labels:{},zoom:1,offset:[0,0]},selectKind='',query='',standalone=false;
  const t=(cn,us)=>en?us:cn;
  const node=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
@@ -83,6 +107,7 @@
    root.addEventListener('close',()=>{closePlate();resize?.disconnect();previous?.focus?.({preventScroll:true})});
    root.addEventListener('change',e=>{
     const key=e.target.dataset.pick;if(key==='zone'){sys=+e.target.value;choose(areas.find(z=>z.sys===sys).id)}
+    if(key==='filmroute'){const route=e.target.value;e.target.selectedIndex=0;return showFilm(route)}
     if(key==='area')choose(e.target.value);
     if(key==='floor')go(...e.target.value.split(':').map(Number));
     if(key==='sort'){selectKind=e.target.value;catalog();paint()}
@@ -90,11 +115,12 @@
    root.addEventListener('input',e=>{if(e.target.matches('[data-find]')){query=e.target.value;catalog()}});
    resize=new ResizeObserver(()=>{if(root.open&&plan)paint()});mounted=true;
   }
+  atlasContract=opts.contract||null;
   useGuide=!!opts.guide;
   en=opts.en??!!window.StarDisplay?.en;standalone=!!opts.standalone;
   if(!root.open){root.removeAttribute('data-map-full');previous=document.activeElement;root.showModal()}
   root.setAttribute('aria-label',t('任务地图','Operation maps'));
-  choose(id||'onyx');if(opts.brief&&area.id==='tsg')showPlate();
+  choose(id||'onyx');if(opts.brief&&area.id==='tsg')showPlate();else if(opts.brief&&filmId())showFilm(opts.route);
  }
  // A single ASD level can contain wings more than a kilometre apart.
  // Fit each disconnected cluster separately so empty space cannot hide rooms.
@@ -145,7 +171,7 @@
   <div class="sf-grid"><section class="sf-viewport">
   <nav class="sf-nav">${plan?'<select aria-label="'+(plan.tour?t('任务阶段','Phase'):t('剖面层','Floor'))+'" data-pick="floor"></select><div class="sf-floors"></div>':''}
   ${guides[area.id]&&!plans[area.id].guide?btn('swap',plan.guide?t('看楼层','Rooms'):t('看路线','Route'),'class="sf-swap"'):''}
-  ${plateName()?btn('landmark',area.id==='tsg'?t('行动简报','Briefing'):t('地标','Site'),'class="sf-plate"'):''}<span class="sf-ver">${plan?.guide?t('分区示意','GUIDE'):plan&&!plan.tour?'OMC　/　':''}${plan?.guide?'':esc(area.ver)}</span></nav>
+  ${plateName()?btn('landmark',area.id==='tsg'?t('行动简报','Briefing'):t('地标','Site'),'class="sf-plate"'):''}${filmButton()}${plan?.sections?.[level]?.diagram?btn('scheme',classicGuide?t('分区','District'):t('原图','Original'),'class="sf-scheme"'):'<span class="sf-ver">'+(plan?.guide?t('分区示意','GUIDE'):plan&&!plan.tour?'OMC　/　':'')+(plan?.guide?'':esc(area.ver))+'</span>'}</nav>
   <div class="sf-stage">${plan?'<svg class="sf-map" aria-label="'+(plan.tour?t('任务流程图','Objective sequence'):t('房间与通道示意','Room connections'))+'"></svg><div class="sf-zoom">'+btn('left','↶','aria-label="Rotate left"')+btn('north','↑','aria-label="Original orientation"')+btn('right','↷','aria-label="Rotate right"')+btn('min','−','aria-label="Zoom out"')+btn('fit','⌖','aria-label="Fit"')+btn('plus','+','aria-label="Zoom in"')+btn('expand','⛶','data-expand')+'</div>':''}</div>
   <div class="sf-status" aria-live="polite"></div></section>
   <aside>${plan?`<div class="sf-picks">${plan.tour?btn('prev','‹','aria-label="'+t('上一张','Previous sheet')+'"')+'<b data-chapter></b>'+btn('next','›','aria-label="'+t('下一张','Next sheet')+'"'):btn('from','')+btn('to','')+btn('reset',t('清除','Reset'))}</div>
@@ -280,6 +306,83 @@
   }
   p.push('</g>')
  }
+ // Topological guides use the available panel in both axes. A physical
+ // room map and the original reference view always keep equal scale.
+ function drawDistrict({diagram,plan,level,project,center,inView,path,a,b,p,w,h}) {
+  const {chart,main}=diagram
+  const nominal=Math.min(1.6,Math.max(.68,Math.min(w/820,h/510)*Math.sqrt(view.zoom)))
+  const active=new Set((path||[]).map(n=>n.edge).filter(Boolean))
+  const named=(i,j)=>main.some(([u,v])=>u===i&&v===j||u===j&&v===i)
+  const gates=new Map()
+  // Slot a route between its markers. No geometry in this drawing is an
+  // additional path. The same directed graph controls labels and routing.
+  const lines=[],heads=[]
+  for(const edge of plan.edges){
+   const [i,j,k]=edge
+   if(!inView(i)&&!inView(j))continue
+   if(!inView(i)||!inView(j)){
+    const here=inView(i)?i:j,other=here===i?j:i
+    if(k!=='oneway'||here===i){
+     if(!gates.has(here))gates.set(here,[])
+     gates.get(here).push(other)
+    }
+    continue
+   }
+   const [x,y]=center(i),[u,v]=center(j)
+   const selected=active.has(edge),trunk=named(i,j),single=k==='oneway'
+   const weight=(trunk?13:8)*nominal,base=selected?'#77f7d9':trunk?'#599cb3':'#476e80'
+   const d='M'+x+' '+y+'L'+u+' '+v
+   const tx=(x+u)/2,ty=(y+v)/2,turn=Math.atan2(v-y,u-x)*180/Math.PI
+   p.push('<g data-link="'+i+':'+j+'" pointer-events="none" fill="none"><path d="'+d+'" stroke="'+base+'" stroke-opacity=".83" stroke-width="'+weight+'"/><path d="'+d+'" stroke="#0a2333" stroke-width="'+Math.max(1,weight-2.4)+'"/></g>')
+   const travel=selected?' class="sf-travel" stroke="#86ffe4" stroke-width="2.8"':' stroke="'+base+'" stroke-dasharray="'+(trunk?'9 3':'4 4')+'" stroke-width="1.4" opacity=".78"'
+   lines.push('<path d="'+d+'" fill="none" pointer-events="none"'+travel+'/>')
+   if(single||selected){
+    const rev=selected&&path.findIndex(n=>n.id===i)>path.findIndex(n=>n.id===j)
+    const arrow=rev?turn+180:turn
+    heads.push('<path d="M-5 -4L-1 0L-5 4 M1 -4L5 0L1 4" fill="none" stroke="'+(selected?'#ddffef':'#ffcd85')+'" stroke-width="2" transform="translate('+tx+' '+ty+') rotate('+arrow+')" pointer-events="none"/>')
+   }
+  }
+  for(const key of Object.keys(chart)){
+   const id=Number(key),{kind,key:name}=chart[id]
+   if(!inView(id))continue
+   const r=plan.rooms[id],[x,y]=center(id)
+   const [x0,y0]=project(id,r[4],r[5]),[x1,y1]=project(id,r[6],r[7])
+   const u=Math.abs(x1-x0)/2,v=Math.abs(y1-y0)/2,corner=Math.min(10*nominal,u*.25,v*.33)
+   const major=path?.some(n=>n.id===id)||id===a||id===b
+   const hue=id===a?'#8bfbeb':id===b?'#ffce82':major?'#82ebce':kind==='lift'?'#8f9ebf':kind==='terminal'||kind==='print'?'#8ca8aa':'#689bb2'
+   const clipped=(u,v,k)=>'M'+(-u+k)+' '+(-v)+'H'+(u-k)+'l'+k+' '+k+'V'+(v-k)+'l-'+k+' '+k+'H'+(-u+k)+'l-'+k+' -'+k+'V'+(-v+k)+'Z'
+   const border=clipped(u,v,corner)
+   const big=u>39&&v>27, hangar=['hang','hangar'].includes(name), shaft=kind==='lift'||kind==='hatch'||kind==='ladder',arena=['hub','con','core','rings'].includes(name)
+   let detail=''
+   if(arena||hangar){
+    if(hangar){
+      const wide=view.turn%180
+      const inner=wide?v:u,long=wide?u:v
+      detail+='<g transform="rotate('+(wide?90:0)+')"><path d="'+clipped(inner*.75,long*.81,corner*.8)+'" stroke-dasharray="2 4"/><path d="M'+(-inner*.54)+' '+(-long*.7)+'v'+(long*1.4)+'M'+(inner*.54)+' '+(-long*.7)+'v'+(long*1.4)+'" stroke-width="3" stroke-dasharray="6 8"/></g>'
+    }else{
+     const radius=Math.min(u,v)*.86
+     detail+='<circle r="'+radius+'" stroke-opacity=".82"/><circle r="'+(radius*.82)+'" stroke-dasharray="2 4"/>'
+    }
+   }else if(shaft){
+    detail+='<path d="'+clipped(u*.82,v*.8,corner*.8)+'" stroke-dasharray="6 3"/>'
+   }else if(big){
+    const by=v-5,bx=u-5
+    detail+='<path d="M'+(-bx+corner)+' -'+by+'h'+Math.min(u*.58,32)+'M'+(bx-corner)+' '+by+'h-'+Math.min(u*.58,32)+'" stroke-width="2"/>'
+   }
+   p.push('<g transform="translate('+x+' '+y+')"><path data-room="'+id+'" d="'+border+'" fill="#102a3e" stroke="'+hue+'" stroke-width="'+(major?2:1.1)+'"><title>'+esc(rn(id))+'</title></path><g stroke="'+hue+'" fill="none" pointer-events="none" opacity=".63"><path d="'+border+'" stroke="none" fill="'+hue+'" fill-opacity="'+(major?.33:.1)+'"/>'+detail+'</g></g>')
+  }
+  p.push(...lines,...heads)
+  for(const [id,exits] of gates){
+   const [x,y]=center(id),other=exits[0]
+   p.push('<circle cx="'+x+'" cy="'+y+'" r="14.5" fill="none" stroke="#a2b5f4" stroke-dasharray="2 3" stroke-width="1.8" pointer-events="none"/>')
+   if(exits.length!==1)continue
+   const r=plan.rooms[id],[lo,top]=project(id,r[4],r[5]),[hi,btm]=project(id,r[6],r[7])
+   const u=Math.abs(hi-lo)/2,v=Math.abs(btm-top)/2
+   if(u<55||v<41)continue
+   const dest=plan.sections[plan.rooms[other][0]],tag=esc(dest.code)+' ↗'
+   p.push('<g data-layer="'+plan.rooms[other][0]+':0" transform="translate('+(x+u-45)+' '+(y+v-22)+')" class="sf-district-step"><rect width="39" height="17" rx="3" fill="#203c58"/><text x="19" y="12" font-size="11" fill="#bfd3f4" text-anchor="middle">'+tag+'</text><title>'+esc(t(dest.zh,dest.en))+'</title></g>')
+  }
+ }
  function paint(){
   const map=node('.sf-map');if(!map||!root.open)return;
   const w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;
@@ -310,7 +413,14 @@
     p.push('<rect x="'+(left+4)+'" y="'+(up+5)+'" width="'+(cw*view.zoom-8)+'" height="'+(ch*view.zoom-10)+'" rx="5" fill="none" stroke="#548195" stroke-opacity=".55" stroke-dasharray="5 5" pointer-events="none"/><g data-layer="'+level+':'+sector+'" style="cursor:pointer"><rect x="'+(left+12)+'" y="'+(up+13)+'" width="91" height="23" fill="#193746"/><text x="'+(left+20)+'" y="'+(up+29)+'" fill="#96ded9" font-size="13">'+floor(level)+' / '+t('分区','Area')+' '+(sector+1)+' ↗</text></g>');
    }
   }
+  const diagram=!classicGuide&&plan.guide&&plan.sections[level].diagram
   const project=(id,u,v)=>{
+    if(diagram&&diagram.chart[id]){
+     const [x,y,width,height]=diagram.chart[id].box,r=plan.rooms[id]
+     const [dx,dy]=rot([x-50+(u-r[2])*width/(r[6]-r[4]),50-y+(v-r[3])*height/(r[7]-r[5])])
+     const roomH=Math.max(30,h-42)
+     return screen(w/2+dx*(w-12)/100,roomH/2+dy*(roomH-8)/100)
+    }
     const [x,y]=rot([u,v]),[cx,cy,mx,my,k]=tiles.get(membership[id]);return screen(cx+(x-mx)*k,cy+(y-my)*k)
   };
   const center=id=>project(id,plan.rooms[id][2],plan.rooms[id][3]),way=inView,which=new Set(path?.map(n=>n.id)||[]);
@@ -319,6 +429,7 @@
   node('[data-tool=fit]').textContent=Math.round(view.zoom*100)+'%';
   const tone=['#8bfbeb','#ffce82'];
   if(plan.tour)drawTour(level,project,p,rs,focus);
+  else if(diagram)drawDistrict({diagram,plan,level,project,center,inView,path,a,b,p,w,h})
   else {
    if(plan.guide){
     const weight=Math.min(12,Math.max(4,Math.round(h/38)))
@@ -526,7 +637,15 @@
  function handle(e){
   const u=e.target.closest('[data-source],[data-pin],[data-tool],[data-layer],[data-room],[data-step]');if(!u){if(e.target.closest('.sf-map'))window.SLMapLens.expand(root,!root.hasAttribute('data-map-full'));return}
   const {tool,source,layer,pin,room}=u.dataset;
+  if(tool==='scheme'&&plan?.guide){
+    classicGuide=!classicGuide
+    resetView()
+    layout()
+    node('[data-tool=scheme]')?.focus({preventScroll:true})
+    return
+  }
   if(tool==='landmark')return showPlate();
+  if(tool==='film')return showFilm();
   if(tool==='swap'){useGuide=!plan.guide;return choose(area.id)}
   if(u.dataset.step!=null&&plan?.guide){
     focus=selected=+u.dataset.step;return go(plan.rooms[focus][0])
@@ -547,5 +666,37 @@
   else if(tool==='left'||tool==='right')magnify(1,tool==='right'?90:-90);
   else if(tool==='min'||tool==='plus')magnify(tool==='min'?.8:1.25);
  }
- window.FieldAtlas={open,match,route,close(){if(root?.open)root.close()}};
+ function voice(id,value){
+  if(!root?.open)return 'unavailable';
+  if(standalone||fieldPlate||missionFilm||query||selectKind||a!=null||b!=null||selected!=null||root.hasAttribute('data-map-full'))return 'blocked';
+  if(id==='view.back'){root.close();return 'opened'}
+  if(!id.startsWith('deck.'))return 'blocked';
+  if(!plan?.levels||plan.levels.length<2)return 'unavailable';
+  const levels=plan.levels.map(([index,height])=>{
+   const row=plan.sections?.[index],code=floor(index);
+   const basement=/^B(\d{1,2})$/.exec(code);
+   // Numbered stops in a tour (for instance 02 in a four-step
+   // mission) do not denote floors. Only explicit level codes count.
+   const deck=/^[DL](\d{1,2})$/.exec(code);
+   return {index,height,n:basement?-Number(basement[1]):deck?Number(deck[1]):null,
+    names:[row?.zh,row?.name,row?.en,row?.code].filter(Boolean).map(s=>s.toLowerCase())}
+  });
+  const i=levels.findIndex(r=>r.index===level),current=levels[i];
+  let next;
+  if(id==='deck.level'||id==='deck.name'){
+   const hits=levels.filter(r=>id==='deck.level'?r.n===value:r.names.includes(value));
+   if(hits.length!==1)return 'unavailable';
+   next=hits[0]
+  }else if(id==='deck.next'||id==='deck.previous')next=levels[i+(id==='deck.next'?1:-1)];
+  else if(id==='deck.up'||id==='deck.down'){
+   const dir=id==='deck.up'?1:-1;
+   const field=Number.isFinite(current?.height)?'height':current?.n<0?'n':null;
+   if(!field)return 'unavailable';
+   next=levels.filter(r=>Number.isFinite(r[field])&&(r[field]-current[field])*dir>0).sort((a,b)=>(a[field]-b[field])*dir)[0]
+  }
+  if(!next)return 'unavailable';
+  if(next.index===level)return 'unchanged';
+  go(next.index,regionMaps[next.index].length>1?-1:0);return 'opened'
+ }
+ window.FieldAtlas={open,match,route,voice,close(){if(root?.open)root.close()}};
 })();

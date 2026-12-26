@@ -30,11 +30,21 @@ const stationMesh=()=>{
   }
  }
  for(let i=0;i<160;i++)rocks.push([rnd()*791-25,rnd()*423,rnd()**3*4+.36,rnd()*tau]);
- return {tris,rocks}
+ // Every polar fan meets at one vertex; the old randomized poles tore open.
+ for(const j of [0,14]){
+  const y=(j===0?-1:1)*.91
+  for(const v of grid[j]){v[0]=v[2]=0;v[1]=y}
+ }
+ const vertices=grid.flat(),lookup=new Map(vertices.map((p,i)=>[p,i]))
+ for(const f of tris)f.indices=f.tri.map(p=>lookup.get(p))
+ return {vertices,tris,rocks}
 };
 const mesh=stationMesh();
 function director(canvas,en,small,mono,ownClass="light"){
- const g=canvas.getContext('2d',{alpha:true}),ratio=small?1.25:2;
+ // The handset still gets the complete diagram and labels. Match the
+ // raster budget to its viewport, independently of the compact layout.
+ const handheld=window.latitudeUnit==='phone'||!window.latitudeUnit&&window.document?.body?.dataset.device==='mobile';
+ const g=canvas.getContext('2d',{alpha:true}),ratio=small?1.25:handheld?Math.min(1.7,Math.max(1.4,Math.round(Math.min(innerWidth/730,innerHeight/410)*14)/10)):2;
  canvas.width=730*ratio;canvas.height=410*ratio;g.scale(ratio,ratio);
  const ink=mono?'#ffd080':'#90e5ef',white='#e2f5f8',gold='#fdba5b',red='#ff6169',blue='#58afff',ally='#90d9ff',green='#52f3ac',dim='#31505e',black='#06111c';
  const cn=(z,e)=>en?e:z;
@@ -63,6 +73,23 @@ function director(canvas,en,small,mono,ownClass="light"){
  };
  function marker(x,y,type,theta,col,scale=1){
   g.save();g.translate(x,y);g.rotate(theta);g.scale(scale,scale);
+  // Compact deck silhouette for the tracked ship, distinct from the other vessels.
+  if(col===green&&type==='light'){
+    path([[-13,-11],[-5,-9],[2,-5],[15,0],[2,5],[-5,9],[-13,11],[-8,3],[-9,0],[-8,-3]],col,1.7,'#0d3a33')
+    path([[-6,-2],[8,0],[-6,2]],col,.9,col+'b8');g.restore();return
+  }
+  if(col===green&&(type==='heavy'||type==='medium')){
+    if(type==='medium')g.scale(.72,.72)
+    const hull=[[-29,-10],[-23,-15],[-13,-15],[-9,-11],[6,-10],[21,-6],[32,0],[21,6],[6,10],[-9,11],[-13,15],[-23,15],[-29,10],[-25,5],[-26,-5]]
+    path(hull,col,1.78,'#09342c')
+    path([[-24,-5],[-9,-7],[7,-6],[24,0],[7,6],[-9,7],[-24,5]],col,1.09,col+'53')
+    path([[-14,-2],[5,-2],[14,0],[5,2],[-14,2]],col,.85,col+'b5')
+    for(const side of [-1,1]){
+      path([[-22,side*12],[-14,side*12],[-7,side*8],[5,side*7]],col,1.45)
+      block(-31,side*8-2,2.35,4,col);glow(-31,side*8,6,col+'60')
+    }
+    block(-29,-2,2.35,4,col);g.restore();return
+  }
   const points={
    heavy:[[-38,-10],[-18,-11],[-13,-7],[23,-7],[40,0],[23,7],[-13,7],[-18,11],[-38,10],[-30,0]],
    medium:[[-22,-8],[-12,-10],[13,-6],[24,0],[13,6],[-12,10],[-22,8],[-17,0]],
@@ -132,6 +159,10 @@ function director(canvas,en,small,mono,ownClass="light"){
   const reveal=entry?smooth((q-.24)/.31)*(1-smooth((q-.63)/.34)):0;
   const encounter=finale?smooth((q-.11)/.26)*(1-smooth((q-.59)/.38)):0;
   const close=rtb?smooth((q-.64)/.36):0;
+  // Lose contact with the opposing group as the last ship jumps.
+  const contacts=rtb?1-smooth((q-.428)/.251):1;
+  const carrier=rtb?1-smooth((q-.462)/.109):1;
+  const escort=rtb?1-smooth((q-.61)/.069):1;
   const a=C(angle),b=S(angle),el=.485+.066*C(t*.46),scale=(entry?.68+.32*smooth(q*1.28):1)*(1-close*.38);
   const idris=[-98,36,-9],target=[166,22,-41],origin=[-230,42,154];
   const beast=[111+37*(1-smooth(q)),54,-182+q*62],boss=rtb?[111,54,-120]:beast;
@@ -157,7 +188,6 @@ function director(canvas,en,small,mono,ownClass="light"){
    for(let i=0;i<14;i++)trace([0,0,0],polar(ray-i*.017,334,0),ink+(20-i).toString(16).padStart(2,'0'),2.4);
    for(let k of [-1,1])for(let d of [-1,1])dash([cam([219*k,0,167*d]),cam([219*k,133,167*d])],ink+'42',.72)
   }
-  grid();
   const f=entry?smooth((q-.50)/.50):rescue?1+q:2;
   const home=u=>bez(target,[154,63,56],[-62,51,144],[-242,57,116],u);
   const arrival=u=>u<1?bez(origin,[-266,53,61],[-281,68,-112],[-178,48,-144],u):bez([-178,48,-144],[14,74,-163],[78,24,-36],[17,32,62],u-1);
@@ -182,23 +212,38 @@ function director(canvas,en,small,mono,ownClass="light"){
     path([edge(p,end,Math.max(0,j-.045)),edge(p,end,j)],'#fff4d9',1.2)
    }else{glow(...end.slice(0,2),14*(1-u)*3,col+'a0');ring(end[0],end[1],2+(u-.73)*28,col+'9a',1.1)}
   };
+  // One exterior per frame. The platform approach and the return from the
+  // security console share the same camera as the surrounding orbital plot.
   const push=rescue?smooth((q-.73)/.27):0;
   const approach=reinforce?1-smooth(q/.17):0;
-  const lead=Math.max(push,approach);
-  const rx=mix(spot[0],rescue?494:351,lead),ry=mix(spot[1],rescue?206:204,lead);
-  const mag=mix(57*scale*power,rescue?109:131,lead);
-  station(rx,ry,mag,mix(-1.17+angle,rescue?-1.43:.46,lead),mix(-.29,-.43,approach),t,-1,0,false,false);
+  const descent=reinforce?smooth((q-.873)/.127):0;
+  const departure=evac?1-smooth(q/.211):0;
+  const surface=Math.max(descent,departure),lead=Math.max(push,approach,surface);
+  const rx=mix(spot[0],surface?padCamera[0]:rescue?494:351,lead);
+  const ry=mix(spot[1],surface?padCamera[1]:rescue?206:204,lead);
+  const mag=mix(57*scale*power,surface?padCamera[2]:rescue?109:131,lead);
+  const yaw=mix(-1.17+angle,surface?padCamera[3]:rescue?-1.43:.46,lead);
+  const pitch=mix(-.29,surface?padCamera[4]:-.43,Math.max(approach,surface));
+  if(lead<1){g.save();g.globalAlpha*=1-lead;grid();g.restore()}
+  station(rx,ry,mag,yaw,pitch,t,-1,0,false,false);
+  const roof=padAnchor(rx,ry,mag,pitch);
+  if(surface>0){
+   g.save();g.globalAlpha*=surface;
+   reticle(roof[0],roof[1],11+9*surface,gold,t*.42);
+   glow(...roof,21,gold+'4a');g.restore()
+  }
+  if(lead===1){captionPointer(...roof,gold);return roof}
   g.save();g.globalAlpha*=1-lead;
   const quiet=1-.84*(reveal+encounter);
   g.save();g.globalAlpha*=quiet;
   ring(spot[0],spot[1],mag+24,gold+'77',.94,(mag+24)*.56);
-  if(!small&&spot[0]<627&&spot[1]>70)tagLine(spot,cn('QV 采掘站','QV STATION'),'SHATTERED BLADE',565,88,gold,1-smooth(lead*1.9));
+  if(!small&&spot[0]<627&&spot[1]>70)tagLine(spot,cn('QV 提取站','QV STATION'),'SHATTERED BLADE',565,88,gold,1-smooth(lead*1.9));
   if(!small){
-   path([cam([-98,0,-9]),cam(idris)],ally+'94',.96);
+   if(carrier>0){g.save();g.globalAlpha*=carrier;path([cam([-98,0,-9]),cam(idris)],ally+'94',.96);g.restore()}
    path([cam([166,0,-41]),spot],gold+'bb',1.02)
   }
   const guard=u=>plus(idris,[145*C(u),-8,139*S(u)],1);
-  route(guard,0,tau,ally+'79');
+  if(carrier>0){g.save();g.globalAlpha*=carrier;route(guard,0,tau,ally+'79');g.restore()}
   if(entry&&q>.08&&q<.9)jump(origin,green,(q-.082)*7.9);
   const preserve=evac||finale||rtb;
   const escorted=evac?smooth((q-.055)/.734):0;
@@ -210,7 +255,8 @@ function director(canvas,en,small,mono,ownClass="light"){
   }
   const redPts=[],labels=[];
   const qty=reinforce?12:evac?6:finale||rtb?5:9;
-  for(let j=0;j<qty;j++){
+  g.save();g.globalAlpha*=contacts;
+  for(let j=0;contacts>0&&j<qty;j++){
    const side=j%2===0?1:-1,step=t*(.35+.041*(j%4))+j*tau/qty;
    let pathOf,loc,dead=-1,phase=-1,ship=j===1||j===6?'gunship':j===4?'medium':'hostile';
    const orbit=u=>[idris[0]+(100+14*(j%3))*C(u),36+19*S(u*.67+j),idris[2]+(87+12*(j%4))*S(u)];
@@ -251,12 +297,22 @@ function director(canvas,en,small,mono,ownClass="light"){
    if(!rtb&&!finale&&(j%3===0||j===1)&&(!reinforce||phase>.39))
     volley(p,evac?home(escorted):idris,(t*1.36+j*.37)%1,red)
   }
+  g.restore();
   for(let j=0;j<5;j++){
     const arc=a=>plus(idris,[134*C(a),-9+24*C(a*2),126*S(a)],1),u=t*.49+j*tau/5;
     let pathOf=arc,v=u;
     if(evac&&j>0){pathOf=n=>plus(home(n),[24*C(u*2),(j-2.4)*11,42*S(u)],1);v=smooth((q-.03-j*.026)/.82)}
     if(finale&&j>0){pathOf=n=>bez(plus(home(1),[4*j,4*j,7*j],1),[-159,18,125],[-38,45,62],[-29+18*j,31+15*j,-124+38*j],n);v=smooth(q*1.55)}
-    if(rtb&&j>0){pathOf=n=>bez([-29+18*j,31+15*j,-124+38*j],[-53,42,71],[-63,54,75],[-216+8*j,37+j*6,171],n);v=smooth((q-.02*j)/.455);if(v>.94){jump(pathOf(1),ally,(q-.39-j*.023)/.21);continue}}
+    if(rtb){
+      // The fifth guard (index zero) used to keep orbiting after extraction.
+      // Begin at its orbital phase and stagger all five departures.
+      const first=j?[-29+18*j,31+15*j,-124+38*j]:arc((t-4.8*q)*.49)
+      const launch=j?.33+.026*j:.493
+      pathOf=n=>bez(first,[-53,42,71],[-85,54,89],[-217+9*j,37+j*6,171-10*j],n)
+      v=smooth((q-Math.max(0,launch-.373))/Math.min(.373,launch))
+      jump(pathOf(1),ally,(q-launch+.065)/.172)
+      if(q>=launch)continue
+    }
     const p=pathOf(v);
     route(pathOf,pathOf===arc?v-.4:Math.max(0,v-.12),v,ally+'85',false);
     unit(p,j===0?'medium':'light',face(pathOf,v),ally,j===0?.64:.69);
@@ -277,31 +333,46 @@ function director(canvas,en,small,mono,ownClass="light"){
    const leave=u=>bez(proc(1),[-50,29,88],[-99,69,145],[-166,78,177],u);
    const u=rtb?smooth((q-.079)/.575):smooth(q*1.53),fn=rtb?leave:proc;
    player=fn(u);heading=face(fn,u);
-   route(fn,0,u,green+'65',false);if(rtb){route(fn,u,1,green+'a4');jump(player,green,(q-.584)/.238)}
+   if(escort>0){g.save();g.globalAlpha*=escort;route(fn,0,u,green+'65',false);if(rtb)route(fn,u,1,green+'a4');g.restore()}
+   if(rtb)jump(player,green,(q-.584)/.238)
   }else{
    route(arrival,f,2,green+'9b');route(arrival,Math.max(0,f-.29),f,green+'c0',false);
    if(rescue&&redPts.length)volley(player,redPts.at(-1).p,(t*1.56)%1,green)
   }
-  if(!rtb||q<.675){
+  if(escort>0){
+    g.save();g.globalAlpha*=escort;
     unit(player,ownClass,heading,green,ownClass==='heavy'?.85:.94);
     const [xx,yy]=cam(player);reticle(xx,yy,ownClass==='heavy'?37:25,green,.15*t);
-    if((entry||reinforce)&&xx>29&&xx<695&&yy<316)shadowText(cn('本舰','YOU'),xx-17,yy+34,green,15)
+    if(entry||reinforce){
+      const below=ownClass==='heavy'?55:42
+      const inside=smooth(Math.min(xx-18,709-xx,347-yy-below)/28)
+      if(inside>0){
+       g.save();g.globalAlpha*=inside
+       shadowText(cn('本舰','YOU'),xx-17,yy+below,green,15)
+       g.restore()
+      }
+    }
+    g.restore()
   }
   g.restore();
+  if(rtb)jump(idris,ally,(q-.458)/.175);
+  if(carrier>0){g.save();g.globalAlpha*=carrier;
   const iw=(102+reveal*211)*scale;
   if(quiet>.47||!finale)reticle(ids[0],ids[1],iw*.49,ally+'9e',t*.19);
   SLRecognition.render(g,'idris',ids[0],ids[1],iw,-.21+angle*.37+reveal*.82,.69+.16*C(t*.65),t,mono);
   if(encounter<.37&&ids[0]>51)tagLine(ids,cn('宁静号','TRANQUILITY'),'IDRIS  /  P.A.',small?40:59,77,ally,entry?smooth((q-.012)/.2):1);
+  g.restore()}
   if(finale||rtb){
+   g.save();g.globalAlpha*=contacts;
    if(finale)jump(boss,red,q*5.6);
    const width=(142+encounter*169)*scale*(finale?smooth(q/.135):1);
-   if(width>1){
+   if(width>1&&contacts>0){
     reticle(front[0],front[1],width*.5,red+'8b',-t*.17);
     SLRecognition.render(g,'mauler',front[0],front[1],width,pi+.26+.42*encounter+.08*S(t),.59+.28*S(t*.93),t,mono);
     tagLine(front,cn('剜度 · 重拳','MAULER'),'VANDUUL',small?474:548,48,red,finale?(q-.045)*5:1);
    }
    if(finale&&q>.62)volley(boss,plus(idris,[17,-4,-52],1),(t*.64)%1,red);
-   captionPointer(front[0],front[1],red)
+   g.restore();if(contacts>0)captionPointer(front[0],front[1],red);else pointer=null
   }else if(evac){const p=cam(home(escorted));captionPointer(p[0],p[1],gold)}
   else if(reinforce){const p=cam(redPts.find(r=>r.ship==='bomber')?.p||idris);captionPointer(p[0],p[1],red)}
   else if(rescue&&q>.48){captionPointer(rx,ry,gold)}
@@ -320,9 +391,65 @@ function director(canvas,en,small,mono,ownClass="light"){
    }
    g.restore()
   }
-  if(rtb&&q>.58)shadowText(cn('本舰已跃迁','JUMP COMPLETE'),290,349,green,16);
+  if(rtb&&q>.71){g.save();g.globalAlpha*=smooth((q-.71)/.105);shadowText(cn('编队已跃迁','FORMATION CLEAR'),290,349,green,16);g.restore()}
   if(evac&&q>.81)shadowText(cn('获救飞行员已脱离','PILOT CLEAR'),278,326,green,17);
-  g.restore()
+  g.restore();return roof
+ }
+ // Depth-resolved, watertight faceted rock. Sorting whole triangles by centre
+ // depth made neighboring ridges swap on every frame. Sample each pixel at
+ // fixed screen coordinates. Clip the moving section per sample in model space.
+ let tile
+ function rock(proj,cx,cy,size,cut){
+  const r=ratio,span=size*1.48
+  const x0=Math.max(0,Math.floor((cx-span)*r)),y0=Math.max(0,Math.floor((cy-span)*r))
+  const w=Math.min(canvas.width,Math.ceil((cx+span)*r))-x0,h=Math.min(canvas.height,Math.ceil((cy+span)*r))-y0
+  if(w<1||h<1)return
+  if(!tile||tile.width<w||tile.height<h){
+   const width=Math.min(canvas.width,Math.ceil(Math.max(w,tile?.width||0)/192)*192)
+   const height=Math.min(canvas.height,Math.ceil(Math.max(h,tile?.height||0)/128)*128)
+   const cv=document.createElement('canvas');cv.width=width;cv.height=height
+   const ctx=cv.getContext('2d'),image=ctx.createImageData(width,height)
+   tile={width,height,cv,ctx,image,raw:image.data,depth:new Float32Array(width*height)}
+  }
+  const {width,ctx,image,cv,raw,depth}=tile
+  // Only clear touched scanlines. Storage is reused across all chapters.
+  for(let i=0,j=0;i<h;i++,j+=width){depth.fill(0,j,j+w);raw.fill(0,4*j,4*(j+w))}
+  const projected=mesh.vertices.map(v=>{
+   const [a,b,z]=proj(v),q=1/(4.3-z)
+   return [a*r-x0-.5,b*r-y0-.5,q,v[1]*q,z]
+  })
+  const tint=mono?[255,208,128]:[144,229,239]
+  const clipping=cut*.5
+  for(const {indices,lum} of mesh.tris){
+   const A=projected[indices[0]],B=projected[indices[1]],D=projected[indices[2]]
+   const ux=B[0]-A[0],uy=B[1]-A[1],vx=D[0]-A[0],vy=D[1]-A[1]
+   const area=ux*vy-uy*vx
+   if(Math.abs(area)<.02||area>0&&cut<=0)continue
+   const lo=Math.max(0,Math.ceil(Math.min(A[0],B[0],D[0]))),hi=Math.min(w-1,Math.floor(Math.max(A[0],B[0],D[0])))
+   const ylo=Math.max(0,Math.ceil(Math.min(A[1],B[1],D[1]))),yhi=Math.min(h-1,Math.floor(Math.max(A[1],B[1],D[1])))
+   if(hi<lo||yhi<ylo)continue
+   const bx=vy/area,by=-vx/area,cx=-uy/area,cy=ux/area
+   const dq=B[2]-A[2],eq=D[2]-A[2],dy=B[3]-A[3],ey=D[3]-A[3]
+   const db=1/Math.sqrt(bx*bx+by*by),dc=1/Math.sqrt(cx*cx+cy*cy),da=1/Math.hypot(bx+cx,by+cy)
+   const z=(A[4]+B[4]+D[4])/3,light=lum*(.69+.30*z)*(area>0?.64:1)
+   const rr=mono?light*1.65:light*.68,gg=mono?light*1.3:light*1.35+6,bb=mono?light*.75:light*1.52+13
+   const strength=Math.min(.34,size*.0017+.065)*Math.min(1,Math.abs(area)*.045)
+   for(let y=ylo;y<=yhi;y++){
+    let b=(lo-A[0])*bx+(y-A[1])*by,c=(lo-A[0])*cx+(y-A[1])*cy,idx=y*width+lo
+    for(let x=lo;x<=hi;x++,idx++,b+=bx,c+=cx){
+     if(b<-.000001||c<-.000001||b+c>1.000001)continue
+     const q=A[2]+dq*b+eq*c
+     if(q<=depth[idx]||clipping>0&&area<0&&Math.abs(A[3]+dy*b+ey*c)<q*clipping)continue
+     depth[idx]=q
+     const edge=Math.min((1-b-c)*da,b*db,c*dc)
+     const l=strength*Math.max(0,1-edge/(r*.82))
+     const i=idx*4
+     raw[i]=rr+(tint[0]-rr)*l;raw[i+1]=gg+(tint[1]-gg)*l;raw[i+2]=bb+(tint[2]-bb)*l;raw[i+3]=255
+    }
+   }
+  }
+  ctx.putImageData(image,0,0,0,0,w,h)
+  g.drawImage(cv,0,0,w,h,x0/r,y0/r,w/r,h/r)
  }
  function station(cx,cy,size,yaw,pitch,ts,selected,cut,showRelays,showName){
   const ca=C(yaw),sa=S(yaw),cp=C(pitch),sp=S(pitch);
@@ -333,13 +460,14 @@ function director(canvas,en,small,mono,ownClass="light"){
   const line=(a,b,c,w)=>path([proj(a),proj(b)],c,w);
   const loop=(pt,dir,ux,uy,rad,n=30)=>oct(rad,n).map(([x,y])=>proj(plus(plus(pt,ux,x),uy,y)));
   // Cylindrical pressure tube, alternating bands and long hazard-painted guide fins.
-  function gate(k){
+  function gate(k,front=false,amount=1){
+   if(amount<.001)return;
    const [a,b]=gates[k],f=vec(a,b),X=[C(a),0,-S(a)],Y=vec(a,b+pi/2);
    const loc=(r,x=0,y=0)=>plus(plus(f.map(q=>q*r),X,x),Y,y);
    const p=(...args)=>proj(loc(...args)),lip=p(1.31),color=k===selected?'#ffd474':'#d6ad59';
    const cross=(r,w)=>loop(loc(r),f,X,Y,w,24);
-   const near=lip[2]>0;
-   g.save();if(k!==selected&&selected>=0)g.globalAlpha*=.72;
+   const near=front;
+   g.save();g.globalAlpha*=amount;if(k!==selected&&selected>=0)g.globalAlpha*=.72;
    for(let n=0;n<11;n++){
     const r=near?.88+n*.042:1.3-n*.042;
     const w=n%4===1?.184:.17;
@@ -368,23 +496,9 @@ function director(canvas,en,small,mono,ownClass="light"){
    g.restore();
   }
   const ch=gates.map(([a,b],k)=>({k,pt:proj(vec(a,b).map(q=>q*1.35))})).sort((a,b)=>a.pt[2]-b.pt[2]);
-  for(const {pt,k}of ch)if(pt[2]<0)gate(k);
-  const tris=[];
-  for(const face of mesh.tris){
-   const d=proj(face.mid)[2];
-   if(d<-.13)continue;
-   tris.push([d,face])
-  }
-  tris.sort((a,b)=>a[0]-b[0]);
-  g.save();g.lineJoin='round';
-  for(const [d,{tri,lum,mid}]of tris){
-   const x=mid[0],y=mid[1],z=mid[2],v=Math.round(lum*(.64+.31*d)),surface=mono?'rgb('+v*1.65+','+v*1.3+','+(.75*v)+')':'rgb('+v*.68+','+(v*1.35+6)+','+(v*1.52+13)+')';
-   if(cut>.01&&Math.abs(y)<cut*.5&&d>0)continue;
-   const coords=tri.map(proj);path(coords,ink+'32',.8,surface);
-   if(lum>43){const [a,b,c]=coords;path([a,[b[0]*.62+a[0]*.38,b[1]*.62+a[1]*.38],c],ink+'59',.52,ink+'0c')}
-  }
-  g.restore();
-  if(cut>.08){
+  for(const {pt,k}of ch)if(pt[2]<.58)gate(k,false,1-smooth((pt[2]-.25)/.33));
+  rock(proj,cx,cy,size,cut);
+  if(cut>0){
    g.save();g.globalAlpha*=cut;
    for(const {k,pt}of ch){
     const [a,b]=gates[k],z=proj([0,0,0]),v=k===selected?gold:ink;
@@ -425,12 +539,12 @@ function director(canvas,en,small,mono,ownClass="light"){
   }
   if(showRelays)captionPointer(...(aimRelay||roof).slice(0,2),gold);
   line([0,-.81,0],[0,-1.15,0],dim,6);line([0,-.96,0],[0,-1.28,0],ink,1.1);
-  for(const {pt,k}of ch)if(pt[2]>=0)gate(k);
+  for(const {pt,k}of ch)if(pt[2]>.17)gate(k,true,smooth((pt[2]-.17)/.38));
   if(showRelays){
    const tx=Math.min(637,Math.max(18,roof[0]+56));path([[roof[0],roof[1]],[tx,47],[tx+79,47]],gold,1.5);
    shadowText(cn('供电中继','PWR RELAY'),tx,39,gold,17)
   }
-  if(showName){path([[cx+8,cy-15],[cx+76,64],[cx+149,64]],gold,1.45);shadowText(cn('QV 采掘站','QV STATION'),cx+58,56,gold,17)}
+  if(showName){path([[cx+8,cy-15],[cx+76,64],[cx+149,64]],gold,1.45);shadowText(cn('QV 提取站','QV STATION'),cx+58,56,gold,17)}
   return ch
  }
  function tunnel(q,ts,j,alpha,empty=false){
@@ -439,7 +553,8 @@ function director(canvas,en,small,mono,ownClass="light"){
   const centre=j===2?1-smooth((q-.66)/.34):1; const fx=365+dir*38*S(3.1*q+.7*j)*centre,fy=202+22*C(3.4*q+j)*centre;
   const rect=g.createRadialGradient(fx,fy,3,fx,fy,460);
   rect.addColorStop(0,'#5996b4');rect.addColorStop(.3,'#183750');rect.addColorStop(1,'#060f17');
-  block(0,0,730,410,rect);
+  // Extend the gradient through the inspection aperture at every magnification.
+  block(-370,-230,1470,870,rect);
   g.translate(fx,fy);g.rotate(.046*S(q*4+j*.71)*centre);
   const portal=(r,z)=>oct(r,24).map(([x,y])=>[x,y*.9]);
   const depth=z=>342/(1+z*.62);
@@ -540,14 +655,16 @@ function director(canvas,en,small,mono,ownClass="light"){
   tunnel(1,t,2,1,true);
   g.restore();
   if(open>.0001){
-   const hole=1+61*open*push;
+   const hole=1+61*open*push+351*smooth((q-.797)/.197);
    g.save();g.translate(x,y);
    g.beginPath();g.moveTo(0,-hole*1.14);g.lineTo(hole*1.06,hole*.62);g.lineTo(-hole*1.06,hole*.62);g.closePath();g.clip();
+   g.clearRect(-730,-410,1460,820);
+   g.save();g.translate(-x,-y);backdrop(t);g.restore();
    const grad=g.createRadialGradient(0,0,10,0,0,174*push);
    grad.addColorStop(0,'#152f41');grad.addColorStop(1,'#071421');
    g.globalAlpha*=1-smooth((q-.72)/.28);block(-570,-395,1140,800,grad);g.restore();
    g.save();g.translate(x,y);g.beginPath();
-   if(q<.82){g.moveTo(0,-hole*1.14);g.lineTo(hole*1.06,hole*.62);g.lineTo(-hole*1.06,hole*.62);g.closePath();g.clip()}
+   g.moveTo(0,-hole*1.14);g.lineTo(hole*1.06,hole*.62);g.lineTo(-hole*1.06,hole*.62);g.closePath();g.clip();
    const z=.15+.85*thrust;g.scale(z,z);g.translate(-345,-208);core(0,t,true);
    g.restore()
   }
@@ -599,19 +716,20 @@ function director(canvas,en,small,mono,ownClass="light"){
    for(let k=0;k<12;k++){const h=j*(49+k*11);ring(0,h,61+12*S(k*.6),k%3?dim:ink,k%3?7:2,14)}
    for(let k=-3;k<4;k++)path([[k*12,j*53],[k*12,j*155]],k%2?gold:ink,1.8)
   }
-  if(q<.72)ball(0,0,50,53);
+  const alive=1-smooth((q-.635)/.11);
+  if(alive>0){g.save();g.globalAlpha*=alive;ball(0,0,50,53);g.restore()}
   for(let u of [-1,1])for(let j=0;j<3;j++)ring(0,u*(27+j*15),74+j*4,j===1?ink:gold,j===1?2.4:1,16);
   for(let j=0;j<12;j++){
    const a=j*tau/12+turn,b=C(a)*70;
    if(S(a)>0)path([[b,-55],[b*.91,-30],[b*.91,30],[b,55]],ink+'aa',j%3?1:5)
   }
-  if(q<.72)glow(0,0,84+5*S(t*2),'#ff746847');reticle(0,0,67,red,t*.32);
+  if(alive>0){g.save();g.globalAlpha*=alive;glow(0,0,84+5*S(t*2),'#ff746847');g.restore()}reticle(0,0,67,red,t*.32);
   for(const p of pylons.slice(2))component(...p);
-  g.restore();if(beyond)return;g.save();g.globalAlpha*=smooth(q/.118);path([[x+42,y-41],[x+134,y-143],[x+288,y-143]],gold,1.5);shadowText(cn('主能源核心','POWER CORE'),x+140,y-155,gold,18);
+  g.restore();if(beyond)return;g.save();g.globalAlpha*=smooth(q/.118)*(1-smooth((q-.76)/.076));path([[x+42,y-41],[x+134,y-143],[x+288,y-143]],gold,1.5);shadowText(cn('主能源核心','POWER CORE'),x+140,y-155,gold,18);
   shadowText(cn('内部稳定器 × 4','STABILIZERS  × 4'),18,348,ink,17);
   const p=pylons[0];path([[110,317],[122,294],[x+p[0]*z,y+p[1]*z]],ink,.96);g.restore()
  }
- function ground(q,t){
+ function ground(q,t,labels=1){
   // Vertical relationships are intentional. Pad & ladder at the bottom,
   // a short enclosed vent directly over it and the security room at the landing.
   const rise=smooth((q-.18)/.57),pan=.22-.10*rise;
@@ -657,34 +775,101 @@ function director(canvas,en,small,mono,ownClass="light"){
   box(223,-55,151,30,33,24,'#13504d',green);box(225,-53,175,23,5,17,green,green);
   const points=[[-165,8,49],[-15,8,23],[-15,158,7],[34,160,-7],[108,157,-7],[202,157,-17],[235,184,-44]];
   const times=[0,.22,.5,.60,.73,.88,1];let k=times.findLastIndex(v=>q>=v);k=Math.min(k,5);
-  const markerNow=proj(edge(points[k],points[k+1],sat((q-times[k])/(times[k+1]-times[k]))));
+  const portion=sat((q-times[k])/(times[k+1]-times[k]));
+  const markerNow=proj(edge(points[k],points[k+1],mix(portion,smooth(portion),.48)));
   const way=points.map(proj);dash(way,green+'5c',1.5,-19*t);
   path([...way.slice(0,k+1),markerNow],green,2.6);glow(...markerNow,18,'#68ffc574');ring(...markerNow,5.9,green,3);
+  g.save();g.globalAlpha*=labels;
   if(!small){
    label([-215,0,144],42,354,'冒烟平台','LANDING PAD',ink);
    label([-34,71,8],175,142,'爬梯','LADDER',gold);
    label([57,178,-36],281,53,'通风道','VENT',ink);
    label([252,200,-83],546,52,'安保室','SECURITY',white)
   }
-  label([237,185,-39],486,265,q>.9?'机库解锁':'安保终端',q>.9?'HANGAR OPEN':'TERMINAL',green);
+  const unlock=smooth((q-.882)/.107);
+  g.save();g.globalAlpha*=Math.abs(1-2*unlock);
+  label([237,185,-39],486,265+(unlock<.5?-unlock:1-unlock)*9,unlock>=.5?'机库解锁':'安保终端',unlock>=.5?'HANGAR OPEN':'TERMINAL',green);
+  g.restore();
+  if(unlock>0){
+   const [x,y]=proj([237,185,-39]);
+   g.globalAlpha*=unlock;
+   for(const dir of [-1,1]){const k=x+dir*(6+11*unlock);path([[k,y-10],[k+dir*5,y],[k,y+10]],green,1.5)}
+  }
+  g.restore();
   captionPointer(markerNow[0],markerNow[1],green)
  }
  function pin(k,p,on,t,hidden=false){
   const [x,y]=p,c=on?gold:ink;
-  if(x<15||x>728||y<9||y>403)return;
-  if(hidden)dash([[x-15,y],[x+15,y]],c,1,-t*4);
+  const edgeFade=smooth(Math.min(x-8,723-x,y-4,404-y)/28);if(!edgeFade)return;
+  g.save();g.globalAlpha*=edgeFade;
+  if(hidden){g.save();g.globalAlpha*=smooth(-p[2]*4);dash([[x-15,y],[x+15,y]],c,1,-t*4);g.restore()}
   reticle(x,y,on?32:17,c,t*.6);
-  const dir=x<367?-1:1,h=y<180?1:-1;
+  const dir=[-1,1,1][k],h=[-1,1,-1][k];
   const tx=Math.max(17,Math.min(637,x+dir*62-35)),ty=Math.max(65,Math.min(335,y+h*(on?84:53)));
   path([[x,y],[tx+37,ty+(h===1?-15:3)]],c,1);
-  shadowText((small?'':'GATE  ')+'ABC'[k],tx,ty,c,on?22:17)
+  shadowText((small?'':'GATE  ')+'ABC'[k],tx,ty,c,on?22:17);g.restore()
  }
  // Render with the same clock for chapter navigation, normal playback and review captures.
- let pointer=null,previous=-1,lastTime=0;
- let cross,started=0;
- const paper=document.createElement('canvas');
- function draw(i,u,s){
-  g.clearRect(0,0,730,410);g.save();
+ // The entrance and exit are parametrized by the live projection of the
+ // roof. A single circular cut reveals the next live view. No cached frame
+ // or overlapping transparent copy survives scrubbing or a slow device.
+ const padCamera=[357,263,148,-1.04,-.66];
+ function padAnchor(cx,cy,size,pitch){
+  return [cx,cy-.88*C(pitch)*size*4.3/(4.3+.88*S(pitch))]
+ }
+ function sight(amount,anchor,focus,k,col,s,drawInside){
+  if(amount<=0)return;
+  if(amount>=1)return drawInside();
+  const a=sat(amount),centre=edge(anchor.slice(0,2),[365,205],a);
+  const from=edge(focus,[365,205],a);
+  const scale=mix(k,1,a);
+  const radius=440*a;
+  g.save();g.beginPath();g.arc(...centre,radius,0,tau);g.clip();
+  g.clearRect(0,0,730,410);
+  g.translate(centre[0],centre[1]);g.scale(scale,scale);g.translate(-from[0],-from[1]);
+  drawInside();
+  g.restore();
+  // Keep a leader attached to the point through the change of scale.
+  if(pointer)captionPointer(centre[0]+(pointer[0]-from[0])*scale,centre[1]+(pointer[1]-from[1])*scale,pointer[2]);
+  g.save();g.globalAlpha*=smooth(a/.045)*smooth((1-a)/.28);
+  ring(...centre,radius,col+'bf',1.45);
+  ring(...centre,radius+5,col+'70',.7,radius+5,s*.61,s*.61+2.27);
+  for(let j=0;j<8;j++){
+   const angle=j*pi*.25;
+   const at=r=>[centre[0]+C(angle)*r,centre[1]+S(angle)*r];
+   path([at(radius+2),at(radius+(j%2?6:10))],col+'bd',1.24)
+  }
+  g.restore()
+ }
+ function padChart(a,s,inward){
+  // Bias the camera to the smoke on arrival and to the console on exit.
+  // The same 3D ladder is visible continuously between the two movements.
+  const lens=inward?smooth(a/1.12):1-smooth(a/.74);
+  const reveal=inward?smooth((a-.46)/.57):1-smooth(a/.34);
+  const walk=inward?sat((a-.80)/4.38):1;
+  const focus=inward?[175,246]:[555,112];
+  let anchor;
+  if(lens===1){ground(walk,s,reveal);return}
+  if(inward){
+   const [x,y,r,yaw,pitch]=padCamera;
+   const z=smooth(a/1.22),size=r+72*z,p=pitch-.25*z;
+   const cy=y+95*z;
+   station(x,cy,size,yaw+.17*z,p,s,-1,0,false,false);
+   anchor=padAnchor(x,cy,size,p);
+   if(lens<.12){
+    g.save();g.globalAlpha*=1-smooth(lens/.12);
+    reticle(...anchor,20,gold,s*.42);glow(...anchor,21,gold+'4a');g.restore()
+   }
+  }else{
+   anchor=plot(10,a/6.6,s,ownClass)
+  }
+  sight(lens,anchor,focus,inward?1.14:.65,inward?gold:green,s,()=>{
+   backdrop(s);
+   ground(walk,s,reveal)
+  })
+ }
+ let pointer=null;
+ function backdrop(s){
   const limb=g.createRadialGradient(330,188,18,361,206,387);
   limb.addColorStop(0,mono?'#4730148a':'#0942646e');limb.addColorStop(1,'#08162701');
   block(0,0,730,410,limb);
@@ -693,58 +878,82 @@ function director(canvas,en,small,mono,ownClass="light"){
    if(r<1)block(px,py,r,r,ink+'a0');
    else path([[px-r,py],[px-r*.6,py-r*.64],[px+r*.74,py-r],[px+r,py+r*.38],[px,py+r*.65]],ink+'32',.6,dim+'88')
   }
+ }
+ function draw(i,u,s){
+  g.clearRect(0,0,730,410);g.save();backdrop(s);
   pointer=[364,204,ink];
   if(i===0||i===1||i===8||i>=10){
-   plot(i,u,s,ownClass)
+   if(i===10&&u*6.6<.74)padChart(u*6.6,s,false);
+   else plot(i,u,s,ownClass)
   }else if(i===2){
    const k=smooth(u*1.65),yaw=mix(-1.43,-.29,k);
    const ch=station(494-k*145,206+42*k,109+43*k,yaw,mix(-.29,-.75,k),s,-1,0,u||.0001,false);
+   g.save();g.globalAlpha*=smooth(u/.08);
    for(const {pt,k}of ch)pin(k,pt,false,s,pt[2]<0);
-   shadowText(u>.84?cn('外门已开  /  A  B  C','OUTER GATES OPEN'):cn('攻破装甲  /  实弹 · 导弹','BREACH  /  BALLISTICS'),25,370,u>.84?green:white,16)
+   g.globalAlpha*=1-smooth((u-.93)/.07);
+   shadowText(u>.84?cn('外门已开  /  A  B  C','OUTER GATES OPEN'):cn('攻破装甲  /  实弹 · 导弹','BREACH  /  BALLISTICS'),25,370,u>.84?green:white,16);
+   g.restore()
   }else if(i>=3&&i<=5){
    const target=i-3, [a,b]=gates[target],from=target===0?[-.29,-.75]:gates[target-1];
-   const move=smooth((u-.005)/.278),zoom=smooth((u-.235)/.235),yaw=mix(from[0],a,move),pitch=mix(from[1],b,move);
-   if(u<.484){
-    const section=smooth(u/.061)*(1-smooth((u-.16)/.14));
-    const ch=station(350,212,140+168*zoom,yaw,pitch,s,target,section,false,false);
-    for(const {k,pt}of ch){
-     if(k===target||u<.212)pin(k,pt,k===target,s,pt[2]<0);
-     if(k===target)captionPointer(pt[0],pt[1],gold)
+   const move=smooth((u-(target ? .051 : .005))/(target ? .246 : .278)),zoom=smooth((u-.235)/.235),yaw=mix(from[0],a,move),pitch=mix(from[1],b,move);
+   const enter=smooth((u-.303)/.167);
+   const settle=target?1:smooth(u/.144);
+   let aperture=[365,205],previous=[365,205];
+   if(enter<1){
+    const section=smooth((u-(target ? .057 : 0))/.087)*(1-smooth((u-.16)/.14));
+    const ch=station(349+settle,248-36*settle,152-12*settle+168*zoom,yaw,pitch,s,target,section,false,false);
+    const weight=(1-smooth((u-.241)/.10))*(target?smooth((u-.038)/.067):1);
+    g.save();g.globalAlpha*=weight;
+    for(const {pt,k} of ch){
+     if(k===target){aperture=pt;captionPointer(pt[0],pt[1],gold)}
+     if(k===target-1)previous=pt;
+     if(weight>0)pin(k,pt,k===target&&u>.017,s,pt[2]<0)
     }
-    if(section>.1)shadowText(cn('纵剖   /   三路独立进入','SECTION  /  3 APPROACHES'),20,368,ink,16)
+    if(section>0){g.save();g.globalAlpha*=section;shadowText(cn('纵剖   /   三路独立进入','SECTION  /  3 APPROACHES'),20,368,ink,16);g.restore()}
+    g.restore()
    }
-   const inward=smooth((u-.34)/.143);
-   if(inward>0)tunnel(sat((u-.354)/.638),s,target,inward);
-   if(u>.458){g.save();g.globalAlpha*=target===2?1-smooth((u-.90)/.10):1;
+   // On the second and third approach the prior live tunnel retracts
+   // into its own opening. It never leaves a translucent frame on the rock.
+   if(target&&u<.133){
+    sight(1-smooth(u/.133),previous,[365,202],.68,ink,s,()=>{
+      tunnel(1,s,target-1,1)
+    })
+   }
+   if(enter>0){
+    sight(enter,aperture,[365,202],.61,gold,s,()=>{
+     tunnel(sat((u-.354)/.638),s,target,1)
+    })
+   }
+   if(u>.438){
+    g.save();g.globalAlpha*=smooth((u-.438)/.059)*(1-smooth((u-.92)/.08));
     shadowText(['A','B','C'][target]+cn('   /   冷却单元','   /   COOLING'),25,42,gold,17);
     shadowText(cn('三路并进  /  能量武器','PARALLEL RUNS  /  ENERGY'),25,369,ink,15);
     captionPointer(416,204,ink);g.restore()
    }
   }else if(i===6)bulkhead(u,s);
   else if(i===7){
-   const sc=1-.55*smooth((u-.81)/.198);
-   g.save();g.translate(352,207);g.scale(sc,sc);g.translate(-352,-207);
-   core(u,s);g.restore();
-   for(let j=0;j<4;j++){
-    const a=(u-.12-j*.105)/.16;
-    if(a>0&&a<=1){
-     const from=j%2?[647,300]:[50,307],b=[345,208];
-     path([edge(from,b,Math.max(0,a-.41)),edge(from,b,a)],'#b7edff',2.35)
+   const leave=smooth((u-.815)/.185),sc=1-.53*leave;
+   if(leave>0)station(351,204,131,.46,-.43,s,-1,0,false,false);
+   sight(1-leave,[351,204],[345,208],.59,ally,s,()=>{
+    if(leave>0)backdrop(s);
+    g.save();g.translate(352,207);g.scale(sc,sc);g.translate(-352,-207);
+    core(u,s);g.restore();
+    for(let j=0;j<4;j++){
+     const a=(u-.12-j*.105)/.16;
+     if(a>0&&a<=1){
+      const from=j%2?[647,300]:[50,307],b=[345,208];
+      path([edge(from,b,Math.max(0,a-.41)),edge(from,b,a)],'#b7edff',2.35)
+     }
     }
-   }
-   spark(345,208,'#ffb675',(u-.60)*2.64,3.39);
-   if(u>.7){g.save();g.globalAlpha*=smooth((u-.7)/.27)*.85;glow(346,208,209,'#102531fc');ring(346,208,65+56*smooth((u-.7)/.26),ally,1.3,43);g.restore()}
-   if(u>.51)shadowText(cn('宁静号 遭受反击','TRANQUILITY UNDER ATTACK'),42,55,red,16);
-   captionPointer(345,206,red);
-  }else if(i===9){
-   const q=smooth(u/.24),p=smooth((u-.15)/.77);
-   if(q<1){
-    const z=1+q*2;
-    station(360,204+q*259,134*z,-1+.63*q,-.52-.47*q,s,-1,0,false,false)
-   }
-   g.save();g.globalAlpha*=q;ground(p,s);g.restore();
-   if(q<.08)captionPointer(382,188,ink)
-  }
+    spark(345,208,'#ffb675',(u-.60)*2.64,3.39);
+    if(u>.7){g.save();g.globalAlpha*=smooth((u-.7)/.27)*.85;glow(346,208,209,'#102531fc');ring(346,208,65+56*smooth((u-.7)/.26),ally,1.3,43);g.restore()}
+    if(u>.51){
+     g.save();g.globalAlpha*=smooth((u-.51)/.055)*(1-smooth((u-.78)/.065));
+     shadowText(cn('宁静号 遭受反击','TRANQUILITY UNDER ATTACK'),42,55,red,16);g.restore()
+    }
+    captionPointer(345,206,red)
+   })
+  }else if(i===9)padChart(u*6.7,s,true);
   for(const [x,y,h,v] of [[7,8,1,1],[722,8,-1,1],[7,401,1,-1],[722,401,-1,-1]])
    path([[x,y+17*v],[x,y],[x+20*h,y]],ink+'70',1.12);
   g.restore()
@@ -753,26 +962,7 @@ function director(canvas,en,small,mono,ownClass="light"){
   if(i===-1){
    g.clearRect(0,0,730,410);station(353,215,143,-.42,-.42,0,-1,0,false,false);return
   }
-  if(i!==previous){
-   cross=previous>=0&&i===previous+1&&Math.abs(s-lastTime)<.25&&[3,4,5,8,9,10].includes(i);
-   if(cross){
-    if(paper.width!==canvas.width){paper.width=canvas.width;paper.height=canvas.height}
-    const h=paper.getContext('2d');h.clearRect(0,0,paper.width,paper.height);h.drawImage(canvas,0,0);started=s
-   }
-   previous=i
-  }
-  lastTime=s;
   draw(i,u,s);
-  if(cross){
-   const z=smooth((s-started)/.592);
-   if(z>=1||s<started)cross=false;
-   else{
-    const back=i===4||i===5||i===8||i===10,f=1+(back?-.61:.43)*z;
-    g.save();g.globalAlpha*=1-z;
-    g.translate(365,205);g.scale(f,f);
-    g.drawImage(paper,-365,-205,730,410);g.restore()
-   }
-  }
   return pointer
  }
 }

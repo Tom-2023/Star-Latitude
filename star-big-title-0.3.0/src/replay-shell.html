@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>星纬 · Instrument Replay</title>
+<link href="/replay-shell.css" rel="stylesheet">
+<link href="/replay-timeline.css" rel="stylesheet">
+<script src="/replay-timeline.js" defer></script>
+<script src="/replay-shell.js"  defer></script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="21" ry="6.8" transform="rotate(-40 20 20)"/><path d="M21 6l2 10 8 3-8 2-3 10-2-10-8-2 8-3z" fill="currentColor" stroke="none"/><circle cx="5.5" cy="33" r="2.7" fill="#ffb577" stroke="none"/></svg><div><small>STAR LATITUDE</small><h1 data-t="仪表回放|Instrument replay"></h1></div></div>
+ <div class="state"><i></i><span data-t="离线 · 只读|Offline · View only"></span></div>
+ <div class="tabs" id="units">
+  <button data-unit="both" data-t="双端|Both"></button><button data-unit="phone" data-t="手机|Phone"></button><button data-unit="desktop" data-t="副屏|Display"></button>
+ </div>
+ <button id="journal" aria-expanded="false" aria-controls="log" title="J"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H18M8 10H18M8 16H18"/><path d="M3 3L4 4L3 5L2 4ZM3 9L4 10L3 11L2 10ZM3 15L4 16L3 17L2 16Z"/></svg><span data-t="事件与剪辑|Events & clips"></span><span id="event-count"></span></button>
+ <button id="layout"  data-t="上下排列|Stack"></button>
+ <button class="square" id="full" aria-label="全屏 / Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+</header>
+<div id="workspace">
+<main id="panes"></main>
+<aside id="log" hidden>
+ <div class="head">
+  <button id="events-tab" aria-pressed="true" data-t="事件|Events"></button>
+  <button id="clips-tab" aria-pressed="false"><span data-t="片段|Clips"></span> <span id="clip-count">0</span></button>
+  <button id="collapse" title="Esc" aria-label="收起 / Collapse">×</button>
+ </div>
+ <div id="log-view">
+  <div class="options"><select id="category" aria-label="事件筛选 / Event filter"></select><input id="filter" type="search" autocomplete="off" maxlength="40" aria-label="搜索 / Search"></div>
+  <div id="log-status"></div>
+  <div id="indices" tabindex="0" aria-label="事件列表 / Event list"><div></div></div>
+  <div id="signal-note" data-t="导弹灯表示告警，无法确认锁定。位置只显示已知地点。|Missile warnings do not prove a lock. Named locations only."></div>
+ </div>
+ <div id="clip-view" hidden>
+  <div id="clip-hint" data-t="移动时间线，按 I、O 标出入点和出点，再点「添加片段」。|Move the playhead, mark In and Out with I and O, then add the clip."></div>
+  <div id="segments"></div>
+  <div id="summary"></div>
+  <select id="save-mode" aria-label="另存方式 / Output">
+   <option value="join" data-t="按时间顺序合并为一份|Join in time order"></option>
+   <option value="split" data-t="每段单独保存|Save each separately"></option>
+  </select>
+  <button id="export" disabled data-t="另存所选片段|Save selected clips"></button>
+  <div id="save-note" data-t="存为新的 .slrec 文件。原记录不变。|New .slrec files. Original unchanged."></div>
+ </div>
+</aside>
+</div>
+<template id="panel">
+ <section>
+  <div class="legend"><strong></strong><small></small><span class="operation"></span><em></em></div>
+  <div class="mat"><div class="screen"><iframe tabindex="-1" referrerpolicy="no-referrer"></iframe><span class="pulse" hidden></span></div><div class="gap"></div></div>
+ </section>
+</template>
+<footer>
+ <div class="stats"><b id="vessel"></b><span id="where"></span><span id="flight"></span><em id="note"></em></div>
+ <div id="ticks"><canvas id="ribbon"></canvas><div id="ruler"></div><div id="tip" hidden></div></div>
+ <div class="seek"><div id="markers"></div><input aria-label="播放位置 / Playhead" id="time" type="range" min="0" value="0" max="100" step="1"></div>
+ <div class="tools">
+  <button id="play" class="square" aria-label="播放或暂停 / Play pause"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4L20 12L7 20z"/></svg></button>
+  <button class="square" id="back" aria-label="回退5秒 / 5 s back"><svg viewBox="0 0 24 24"><path d="M6 4v16M19 5L10 12l9 7z"/></svg></button>
+  <button class="square" id="ahead" aria-label="前进5秒 / 5 s ahead"><svg viewBox="0 0 24 24"><path d="M18 4v16M5 5l9 7-9 7z"/></svg></button>
+  <button class="square" id="prev" aria-label="上一处事件 / Previous event"><svg viewBox="0 0 24 24"><path d="M14 5L7 12L14 19M18 4v16"/></svg></button>
+  <button class="square" id="next" aria-label="下一处事件 / Next event"><svg viewBox="0 0 24 24"><path d="M10 5L17 12L10 19M6 4v16"/></svg></button>
+  <button id="timer" title="跳至时间 / Go to time" aria-label="跳至时间 / Go to time">00:00 / 00:00</button>
+  <input id="go" hidden autocomplete="off" maxlength="12" aria-label="时间码 / Timecode">
+  <div id="entry">
+   <button class="cutpoint" id="in"><kbd>I</kbd><span data-t="入点|In"></span></button>
+   <button class="cutpoint" id="out"><kbd>O</kbd><span data-t="出点|Out"></span></button>
+   <button id="add" disabled data-t="＋ 添加片段|＋ Add clip"></button>
+   <button id="clear" title="清空入出点 / Clear in &amp; out" disabled>×</button>
+  </div>
+  <div class="right"></div>
+  <label><input id="marks" type="checkbox" checked> <span data-t="按键标记|Actions"></span></label>
+  <select id="rate" aria-label="回放速度 / Playback speed"><option value=".5">0.5 ×</option><option value="1" selected>1 ×</option><option value="1.5">1.5 ×</option><option value="2">2 ×</option><option value="4">4 ×</option></select>
+ </div>
+</footer>
+<div id="hint" role="status" aria-live="polite" hidden></div>
+<div id="opening"  role="status">STAR LATITUDE　/　REPLAY</div>
+</body>
+</html>

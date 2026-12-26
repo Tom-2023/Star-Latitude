@@ -8,15 +8,19 @@ const SLFreight=(()=>{
  const cap=g=>g[1]*g[2]*g[3];
  const counts=()=>Object.fromEntries(sizes.map(s=>[s,0]));
  const total=q=>sizes.reduce((v,s)=>v+s*(q[s]||0),0);
- function profile(id,kit='',legacy=false){
+ function profile(id,kit='',options){
+  // The former boolean 'legacy' forced the lower limit. Only an explicit manual
+  // opt-in may add the speculative third tier. Never infer it from older data.
+  const manualThree=id==='galaxy'&&kit==='cargo'&&options?.manualThree===true;
   const item=Object.hasOwn(DB,id)&&DB[id];
   if(!item)return null;
   const rows=item.rows.slice();
   if(id==='galaxy'){
-   if(kit==='cargo')rows.push(['module-left',16,4,4],['lift-centre',12,6,legacy?2:3],['module-right',16,4,4]);
+   if(kit==='cargo')rows.push(['module-left',16,4,4],['lift-centre',12,6,manualThree?3:2],['module-right',16,4,4]);
    if(kit==='medical')rows.push(['prep',1,2,2]);
   }
-  return {id,kit,legacy,rows,nominal:id==='galaxy'&&['medical','cargo'].includes(kit)?0:item.nominal,
+  const nominal=id==='galaxy'?(kit==='medical'?68:kit==='cargo'?720:64):item.nominal;
+  return {id,kit,manualThree,rows,nominal,
    capacity:rows.reduce((n,g)=>n+cap(g),0),ref:item.ref,placement:item.placement}
  }
  // Find the best guillotine split of ONE layer. Ties favour long uninterrupted rows.

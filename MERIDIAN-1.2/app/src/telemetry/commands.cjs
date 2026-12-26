@@ -16,7 +16,7 @@ const layout={
  lights:['v_lights','v_lights_on','v_lights_off'],
  vtol:['v_vtol_toggle','v_vtol_on','v_vtol_off'],
  gsafe:['v_ifcs_toggle_gforce_safety','v_ifcs_gsafe_on','v_ifcs_gsafe_off'],
- coupled:['','v_ifcs_vector_decoupling_off','v_ifcs_vector_decoupling_on'],
+ coupled:['v_ifcs_vector_decoupling_toggle','v_ifcs_vector_decoupling_off','v_ifcs_vector_decoupling_on'],
  ready:['v_flightready'],hud:['v_flight_advanced_hud_toggle'],map:['v_starmap'],
  mode:['v_master_mode_cycle'],ping:['v_invoke_ping'],assist:['v_ifcs_proximity_assist_toggle'],
  scan:['v_set_scan_mode'],nav:['v_master_mode_set_nav'],scm:['v_master_mode_set_scm'],esp:['v_ifcs_toggle_esp']
@@ -67,6 +67,7 @@ const gestures={wipe:'visor_wipe',...Object.fromEntries(walks.map(k=>[k,'emote_'
   "v_weapon_pip_fade_off"
  ]
 };
+ const gunToggle={fcstagger:'v_weapon_staggered_fire_toggle',fclight:'v_light_amplification_toggle',fcgimbal:'v_weapon_gimbals_state_toggle',fclag:'v_weapon_pip_toggle_lead_lag',fcsingle:'v_weapon_pip_combination_type_toggle',fcline:'v_weapon_pip_prec_line_toggle',fcfade:'v_weapon_pip_fade_toggle'};
  function gunMap(model,available){
   const x=model.context,out={};
   if(!model.flags?.hasVehicle||x.motion!=='SEATED'||x.game!=='IN_GAME'||x.menuOpen!==false||model.weapons?.available===false||model.quantum?.state==='TRAVELING')return out;
@@ -75,6 +76,7 @@ const gestures={wipe:'visor_wipe',...Object.fromEntries(walks.map(k=>[k,'emote_'
    if(typeof value!=='boolean'||k==='fclight'&&!x.turret)continue;
    const request=value?off:on;
    if(available.has(request))out[k]=request;
+   else if(gunToggle[k]&&available.has(gunToggle[k]))out[k]=gunToggle[k];
   }
   return out
  }
@@ -92,6 +94,14 @@ function commandMap(model,available){
   lights:x.lights,power:FlightPower.supply(model),engine:x.power?.engine,weapon:x.power?.weapon,shield:x.power?.shield,
   coupled:model.flight?.ifcs?.coupled,gsafe:model.flight?.ifcs?.gSafe};
  const out=Countermeasures.allowed(model,available);
+ // A pilot can request the reported lead/lag sight or firing pattern, never
+ // the turret-only options. Changes use the same state/token latch as gunMap.
+ const pilotSights=gunMap(model,available);
+ for(const key of ['fcstagger','fclag'])if(pilotSights[key])out[key]=pilotSights[key];
+ // The SDK exposes a player-level mobiGlas toggle, not an order or a
+ // Landing Services deep link. menuOpen describes Pause, never wrist state.
+ if(model.flags.landed===true&&x.landedKnown===true&&x.motion==='SEATED'&&x.menuOpen===false&&
+    model.quantum?.state!=='TRAVELING'&&available.has('mobiglas'))out.mobiglas='mobiglas';
  // Directional actions must never be substituted with a toggle. An independent
  // input device can have changed the real doors before the next SDK sample.
  if(model.quantum?.state!=='TRAVELING'&&!['OPENING','CLOSING'].includes(x.door)){
@@ -99,12 +109,23 @@ function commandMap(model,available){
   if(x.doorLock==='UNLOCKED'&&available.has('v_open_all_doors'))out.dooropen='v_open_all_doors';
   if(x.doorLock==='UNLOCKED'&&available.has('v_toggle_all_doors'))out.doortoggle='v_toggle_all_doors';
  }
+ // These are one-way actions in CIG's action list. Never substitute a
+ // master-mode cycle, an inferred position or a generic input toggle.
+ if(x.motion==='SEATED'&&x.menuOpen===false&&model.quantum?.state!=='TRAVELING'){
+  if(x.transformation==='RETRACTED'&&available.has('v_transform_deploy'))out.wingout='v_transform_deploy';
+  if(x.transformation==='DEPLOYED'&&available.has('v_transform_retract'))out.wingin='v_transform_retract';
+  if(x.op&&x.op!=='UNSPECIFIED'){
+   if(x.op!=='QUANTUM_NAVIGATION'&&available.has('v_set_quantum_mode'))out.qtmode='v_set_quantum_mode';
+   if(x.op!=='COMBAT'&&available.has('v_set_guns_mode'))out.gunsmode='v_set_guns_mode';
+  }
+ }
  if(model.quantum?.state!=='TRAVELING'&&x.op!=='COMBAT')for(const [k,f] of [['minemode','mining'],['salvmode','salvage'],['flymode','flight']]){
   const action='v_set_'+f+'_mode';if(x.op!==f.toUpperCase()&&available.has(action))out[k]=action;
  }
  if(model.quantum?.state!=='TRAVELING'&&Object.hasOwn(tooling,x.op))for(const [k,name] of Object.entries(tooling[x.op]))if(available.has(name))out[k]=name;
  for(const [key,[toggle,on,off]] of Object.entries(layout)){
   if(moves.has(x[key]))continue;
+  if(key==='coupled'&&(typeof status.coupled!=='boolean'||model.flight.ifcs.canCouple===false))continue;
   if(key==='ready'&&(FlightPower.launch(model)!=='ready'||['MINING','SALVAGE'].includes(x.op)))continue;
   if((key==='engine'||key==='power')&&typeof status[key]!=='boolean')continue;
   if(key==='engine'&&FlightPower.standby(model))continue;
@@ -128,32 +149,48 @@ function unary(link,rpc,request){
  });
 }
 function commands(getLink,clock=Date.now,capabilities=()=>{}){
- let version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
+ let lastWrist=-Infinity,version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
  let lastTool='',slot='',controlState='',awaiting=null,lastPower=null;
  const circuit=k=>['ready','power','engine'].includes(k);
  const selection=['salleft','salright','salboth','salfrac','saldiss'];
- function reset(){awaiting=null;lastPower=null;lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
- async function discover(link){
-  owner=link.client;
+ let retryAt=Infinity,misses=0,discoverySeat=null;
+ function reset(){retryAt=Infinity;misses=0;discoverySeat=null;awaiting=null;lastPower=null;lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
+ // Only re-query the capability list. Never replay a game action.
+ async function discover(link,seat){
+  owner=link.client;discoverySeat=seat;retryAt=Infinity;
   const current=++version;
   index=new Set();
   try{
    const res=await unary(link,'listTriggerableActions',{});
-   if(version===current&&owner===link.client){index=new Set((res.actions||[]).map(a=>a.actionName));capabilities([...index])}
-  }catch{capabilities(null);/* unavailable actions stay disabled until a new connection */}
+   if(version!==current||owner!==link.client)return;
+   // CIG snapshot actions.toml lists mobiglas under player. Do not
+   // substitute vehicle refuelling mode, a fuzzy match or a held action.
+   index=new Set((res.actions||[]).filter(a=>a?.actionName!=='mobiglas'||a.category==='player').map(a=>a?.actionName).filter(Boolean));
+   capabilities([...index]);
+  }catch{
+   if(version!==current||owner!==link.client)return;
+   capabilities(null);
+  }
+  if(index.size)misses=0;
+  else retryAt=clock()+Math.min(30000,1500*2**Math.min(5,misses++));
  }
  function frame(m){
   const link=getLink();
   if(!link?.client||!link?.stream){reset();return}
   const now=clock(), ship=m.flags.hasVehicle?(m.ship?.className||m.ship?.name||''):m.flags.onFoot?'@foot':'';
-  if(owner!==link.client){reset();discover(link)}
+  const seat=[ship,m.context?.role,m.context?.seatName].join('|');
+  if(owner!==link.client)reset();
+  if(discoverySeat!==seat||now>=retryAt){
+   if(discoverySeat!==seat)misses=0;
+   discover(link,seat);
+  }
   if(ship!==shipId||now-latest>1600){awaiting=null;mark++;shipId=ship;since=now}
   const station=[ship,m.context?.op,m.context?.role,m.context?.seatName].join('|');
   if(station!==slot)mark++;
   if(slot!==station||now-latest>1600){lastTool='';slot=station}
   if(lastTool)m.context.lastTool=lastTool;
   // A click spanning liftoff or a power transition must not turn into the opposite operation.
-  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine,FlightPower.standby(m),m.context?.door,m.context?.doorLock].join('/');
+  const signal=[m.flags.landed,m.context?.landedKnown,m.context?.power?.main,m.context?.power?.engine,m.context?.transformation,m.weapons?.staggeredFire,m.weapons?.useLagPips,m.context?.power?.weapon,m.context?.power?.shield,FlightPower.standby(m),m.context?.door,m.context?.doorLock,m.flight?.ifcs?.coupled,m.flight?.ifcs?.canCouple,...(gunView(m)?Object.values(gunOptions).map(([field])=>m.weapons?.[field]):[])].join('/');
   if(signal!==controlState){controlState=signal;mark++}
   const next=commandMap(m,index||new Set());
   // One shared latch for both displays. Check the live channel on every telemetry
@@ -188,7 +225,7 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   if(typeof key!=='string'||!Object.hasOwn(binding,key)||typeof token!=='string'||!/^\d+-\d+-\d+$/.test(token))return 'UNAVAILABLE';
   const [ver,idx,time]=token.split('-').map(Number);
   if(!shipId||ver!==version||idx!==mark||time<since||time>latest||now-time>1500||now-latest>1200)return 'STALE';
-  if(busy||now-ts<360||awaiting&&circuit(key))return 'RATE_LIMITED';
+  if(busy||now-ts<360||awaiting&&circuit(key)||key==='mobiglas'&&now-lastWrist<4500)return 'RATE_LIMITED';
   const link=getLink(),name=binding[key],seat=slot;
   if(!link||owner!==link.client||!index?.has(name))return 'UNAVAILABLE';
   // Local calibration never sends an action. Explicit target presses are
@@ -197,6 +234,9 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
    lastTool=({markfrac:'minfract',markextr:'minextract',minclear:''})[key];
    binding={};mark++;return 'OK';
   }
+  // Both displays share this latch. Even a missing reply must not cause
+  // a double tap to immediately toggle the wrist closed on the other device.
+  if(key==='mobiglas')lastWrist=now;
   busy=true;ts=now;
   const pending=circuit(key)&&lastPower?{key,at:now,before:lastPower}:null;
   if(pending){awaiting=pending;mark++}

@@ -60,11 +60,34 @@ const LatitudeLayout=(()=>{
    return {x,y,w,h,dx,dy,width,height}
   }finally{peer.remove()}
  }
+ // Keep the large place name at its old size and position. Grow only the
+ // two identity rows, backing off for a long slogan or a narrow display.
+ function fitRoster(box,available){
+  if(!box.querySelector('.intel-row:not(.ship-sales)'))return;
+  const width=box.getBoundingClientRect().width;
+  if(!width)return;
+  let scale=1.62;
+  for(let n=0;n<5;n++){
+    box.style.setProperty('--b-roster',scale+'em');
+    const next=box.getBoundingClientRect();
+    if(next.width<=width+.05&&next.height<=available)return;
+    scale*=Math.min(.987,width/next.width,available/next.height);
+    if(scale<=1)break;
+  }
+  box.style.removeProperty('--b-roster');
+ }
  function place(box,opts,width,height,partner=null){
   if(width<1||height<1||box.hidden)return
   const title=box.querySelector('.location-main'),sub=box.querySelector('.location-sub')
   const ratio=opts.titleWidth/85, detail=opts.detailScale/100
   const style=opts.titleStyle, original=style==='original',cinematic=style==='cinematic'
+  const compact=cinematic&&box.hasAttribute('data-compact-b')
+  if(cinematic){
+    box.style.removeProperty('--b-roster')
+    // A previous glyph's bearing must not enter scrollWidth when dragging,
+    // resizing or changing sides. Realign after measuring the new type.
+    for(const n of box.querySelectorAll('.location-main,.location-sub,.intel-label,.task-label'))n.style.removeProperty('--ink-align')
+  }
   const maxWidth=maxCard(style,opts,width)
   box.style.removeProperty('--edge-start');box.style.removeProperty('--edge-end')
   box.dataset.long=String(!original&&(Array.from(title.textContent).length>17||Array.from(sub.textContent).length>10))
@@ -99,6 +122,11 @@ const LatitudeLayout=(()=>{
     if(original)for(const el of [title,sub])if(el.textContent)el.style.fontSize=(parseFloat(el.style.fontSize)*f*.996)+'px'
   }
   TitleFace.align(box)
+  if(compact&&box.offsetWidth>width*.443){
+    base(font*width*.442/box.offsetWidth)
+  }
+  const originalHeight=box.offsetHeight
+  if(cinematic&&!compact)fitRoster(box,height*.94)
   const w=box.offsetWidth,h=box.offsetHeight
   const dx=Math.max(0,width-w),dy=Math.max(0,height-h),pinned=style==='military'
   // Preserve the upstream style anchors with custom movement over the whole available frame.
@@ -109,7 +137,7 @@ const LatitudeLayout=(()=>{
    box.style.setProperty('--edge-end',Math.max(0,dx-x)+'px')
    TitleFace.alignInk(box)
   }
-  const y=clamp(!custom&&pinned?height*opts.titleY/100:!custom&&style==='cinematic'?height*opts.titleY/100-h/2:dy*opts.titleY/100,0,dy)
+  const y=clamp(!custom&&pinned?height*opts.titleY/100:!custom&&style==='cinematic'?height*opts.titleY/100-originalHeight/2:dy*opts.titleY/100,0,dy)
   box.style.translate='0 0'
   box.style.left=x+'px';box.style.top=y+'px'
   return {x,y,w,h,dx,dy,width,height}

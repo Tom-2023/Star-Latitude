@@ -1,0 +1,552 @@
+{
+  "version": "0.5.0",
+  "codec": "mp3",
+  "files": {
+    "command-tour-400i-pilot.mp3": {
+      "sha256": "834a32cdcdf7e9c716e1ade35ff098e61e4eca73aedd728f533500318a39b37a",
+      "bytes": 346944,
+      "duration": 49.501,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-400i.mp3": {
+      "sha256": "11b3a37a7ce86c40d3048cbe605c497d523945ac6b39672ef9ca5ab6ffedca34",
+      "bytes": 345936,
+      "duration": 49.346,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-600iexplorer-pilot.mp3": {
+      "sha256": "3460b24a2c50fe7ab356cbc6410307973612fe71c4e52d1e6d2e8a6bd7759149",
+      "bytes": 415824,
+      "duration": 59.343,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-600iexplorer.mp3": {
+      "sha256": "2d9f9ad4e1679d052e0012d642b5d148f73e8f5ede0d47e826bd7f736c22590a",
+      "bytes": 413304,
+      "duration": 58.978,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-600itouring-pilot.mp3": {
+      "sha256": "84c1ffeaec53bccc13ee3b4a508e5ae92e17961ce1e550e88794188c2d064ec4",
+      "bytes": 423720,
+      "duration": 60.465,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-600itouring.mp3": {
+      "sha256": "85d566bfe13fadbd0dcc3f475ea1cd58f9ff949a3406f09b3fe398f7bd905ccd",
+      "bytes": 421200,
+      "duration": 60.1,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-890jump-pilot.mp3": {
+      "sha256": "712a34a443c4aacacd12fb284dbe85921577f86ae5b37690a0962e4cb0fa8795",
+      "bytes": 522504,
+      "duration": 74.584,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-890jump.mp3": {
+      "sha256": "27652e28bf4368111561fb24f0fd9a281323344584b5d18cf020b59693881842",
+      "bytes": 519984,
+      "duration": 74.219,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-a2hercules-pilot.mp3": {
+      "sha256": "66597ae5435bb1440608cfb3b6de3353b83fc87c0238579e9b1d482dd87e9e40",
+      "bytes": 372480,
+      "duration": 53.142,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-a2hercules.mp3": {
+      "sha256": "aa2ba0061a3de3ce60037013d400e27f65c5e47a6a00a330eddcc1137b17a6e0",
+      "bytes": 372816,
+      "duration": 53.205,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-asgard-pilot.mp3": {
+      "sha256": "36d1dc3b94a5a0005b3d3ec42262680fe877e130577085de9af1a9717460280a",
+      "bytes": 352992,
+      "duration": 50.373,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-asgard.mp3": {
+      "sha256": "59202fb25b978573defb30fe2f261727d164c34954b1982c970e2ae4654abdb1",
+      "bytes": 357360,
+      "duration": 50.977,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-c2hercules-pilot.mp3": {
+      "sha256": "067b939f28814db33049b8e996c0425f740565c887d212d0196da643db38491b",
+      "bytes": 371976,
+      "duration": 53.08,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-c2hercules.mp3": {
+      "sha256": "5d7b4f63b279bf4dbac992e9065380131a6040bc3b0b4484cc589445a75b22bc",
+      "bytes": 367944,
+      "duration": 52.497,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-carrack-pilot.mp3": {
+      "sha256": "882e3d5248df41819eb7617cf84798bca8d5d7abfb8836367b527e363ca73c2f",
+      "bytes": 427920,
+      "duration": 61.058,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-carrack.mp3": {
+      "sha256": "d6decfc11bccf8af768c0a82a61f40ffea131c8c440eb3298581f187631eeebd",
+      "bytes": 423720,
+      "duration": 60.475,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-carrackexpedition-pilot.mp3": {
+      "sha256": "d13310c74e3662b3e9245ab1375a91b7d14432bee787ef32f6b645aded79018e",
+      "bytes": 433296,
+      "duration": 61.828,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-carrackexpedition.mp3": {
+      "sha256": "ff5b0638af39e57e2a729dbd59332edad1879631902f8557b3eb2943529ca563",
+      "bytes": 429096,
+      "duration": 61.245,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-constellationmkvcentaurus-pilot.mp3": {
+      "sha256": "eb6e0d48f70e30c7c9858f762d3a97f030ebe6b77cd253c7d362aa4a8ae8cf16",
+      "bytes": 385248,
+      "duration": 54.982,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-constellationmkvcentaurus.mp3": {
+      "sha256": "02bae5c43dadc999a4aa486de4b9cb3eb1fcf27043c8f6accc5e6db5c034cae1",
+      "bytes": 382728,
+      "duration": 54.61,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-galaxy-pilot.mp3": {
+      "sha256": "d203373f72182a11efea7b272be753785c14dabb3089fcc797b3f03c702ec5c0",
+      "bytes": 413136,
+      "duration": 58.965,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-galaxy.mp3": {
+      "sha256": "8dcd91fdf4479d00bcaee63b163d20f922bd7cec81544e8a61cee9a2b7ee8b2e",
+      "bytes": 409104,
+      "duration": 58.382,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-hammerhead-pilot.mp3": {
+      "sha256": "807973f5af122369425e8827373b068097de516c73b540bee0eca90bdd299c1b",
+      "bytes": 339384,
+      "duration": 48.414,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-hammerhead.mp3": {
+      "sha256": "3a4e83622796fc75f58b12b93bf23af3711610709e2599b06cb15477624d6455",
+      "bytes": 339720,
+      "duration": 48.477,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-hullc-pilot.mp3": {
+      "sha256": "95ed8fe51fa5e986edb582bb4e699177c089d8a458bd91f8698df7d44154c87b",
+      "bytes": 334848,
+      "duration": 47.762,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-hullc.mp3": {
+      "sha256": "a21e2715ad692dc47d67cbdb8825c9eee90f34ef2e11b7fef1d0484858c315f5",
+      "bytes": 330648,
+      "duration": 47.179,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-idrism-pilot.mp3": {
+      "sha256": "440695d35ae6186fa6089ab80311973ab6809cffee8ed92da008ef854ccb7757",
+      "bytes": 702264,
+      "duration": 100.261,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-idrism.mp3": {
+      "sha256": "8227265c891ad0a85aa88b91d38d024fe71df08dee7776a0997b895677f94509",
+      "bytes": 702768,
+      "duration": 100.324,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-idrisp-pilot.mp3": {
+      "sha256": "9ea06bc07973faefdee323a17c3063177e5d6a8556edeb74a1ab6b400d333af6",
+      "bytes": 682944,
+      "duration": 97.512,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-idrisp.mp3": {
+      "sha256": "9e0204f5b5db3c2177ffb55ceb2360bfee1c72a4bc87761efe0999feab2a6df5",
+      "bytes": 683448,
+      "duration": 97.575,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-ironclad-pilot.mp3": {
+      "sha256": "7f60df9d7c5e6b4761229127bf1970d1b5a68974dc4969dac6f392287358e5c3",
+      "bytes": 492264,
+      "duration": 70.267,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-ironclad.mp3": {
+      "sha256": "203610d921fc0479d74f2ceec3d9a19a265b5f77726b51f6085080767058b291",
+      "bytes": 499320,
+      "duration": 71.277,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-ironcladassault-pilot.mp3": {
+      "sha256": "61329de153fd6ce4450b5c7d8108e879bba10029169973e56527ade40ee417af",
+      "bytes": 508728,
+      "duration": 72.602,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-ironcladassault.mp3": {
+      "sha256": "87fa9e5a430cfce20f58ccc50b2bc16b06dd966869b395a3ae990d545df3c6fa",
+      "bytes": 515784,
+      "duration": 73.612,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-liberator-pilot.mp3": {
+      "sha256": "bc1f1b6da225d9c425879cc8a8e361ec27c6eec4ce8a57bae57e71e979932593",
+      "bytes": 464544,
+      "duration": 66.311,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-liberator.mp3": {
+      "sha256": "1d1b53c6cfc757053ebc647428bce720db34aacae859eda371b1c218ea39955a",
+      "bytes": 467400,
+      "duration": 66.705,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-m2hercules-pilot.mp3": {
+      "sha256": "2c186245346ea9cd7a5deb6ac29b1321c472bcdc343aae0705783979b5e3ff06",
+      "bytes": 359712,
+      "duration": 51.327,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-m2hercules.mp3": {
+      "sha256": "19ea2c5c32c21c9a9696a35ea6c5a565ef6df11f71eb78ce5a767c2ab59f95f1",
+      "bytes": 360216,
+      "duration": 51.39,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-perseus-pilot.mp3": {
+      "sha256": "d076106c0fef21d49d6199e655d30e8e774de44aaa6a04221f8482a94d10e722",
+      "bytes": 346944,
+      "duration": 49.509,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-perseus.mp3": {
+      "sha256": "22391058a889acfbafa65452000710ea0f89dbacb3b68f32d548e883e8ea71a2",
+      "bytes": 347448,
+      "duration": 49.572,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-polaris-pilot.mp3": {
+      "sha256": "70518ac00e464490dedf2768c72a3a5bcb62e0d4b8177604494dae82f8c8bf3f",
+      "bytes": 553920,
+      "duration": 79.071,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-polaris.mp3": {
+      "sha256": "080c8e15ff1f66126a0272457b503e6c9e0c221bfaa806ec248da92a307b32d0",
+      "bytes": 550224,
+      "duration": 78.545,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-reclaimer-pilot.mp3": {
+      "sha256": "f2c1377fc6599b906a23781ccd343b197368324d4e5af7785dccb1e9ba6cbb84",
+      "bytes": 452784,
+      "duration": 64.632,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-reclaimer.mp3": {
+      "sha256": "8495c5ca872427649f41944a2350fc73df41a39936ceaff7ff54b40c5230df88",
+      "bytes": 456312,
+      "duration": 65.135,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starfarer-pilot.mp3": {
+      "sha256": "3c56c0a13f96a96d0eed64cb840a8748e603f9d752bfaf352904ea62b23a3ff2",
+      "bytes": 408936,
+      "duration": 58.349,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starfarer.mp3": {
+      "sha256": "63a81014f20de7637a1dd143ddf4ee1dd2d7d62a019803610fca40f6b4f4544d",
+      "bytes": 404736,
+      "duration": 57.766,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starfarergemini-pilot.mp3": {
+      "sha256": "a6f178599e83bb43345f1cd16578cc310330afba31c146e567541ef48edca548",
+      "bytes": 388608,
+      "duration": 55.449,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starfarergemini.mp3": {
+      "sha256": "1d6f185180ad043de525313643278e9f6a7dffcd2c25c531063ac69439b165cf",
+      "bytes": 391800,
+      "duration": 55.917,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starlancermax-pilot.mp3": {
+      "sha256": "779ad4ebd0313498c65c4fc9c5050c3c13998df862d50bd80c761927f61bc06f",
+      "bytes": 411960,
+      "duration": 58.783,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starlancermax.mp3": {
+      "sha256": "72f3653b977b00ede2a340994b0c04315490c31a9a91befa0e5a2be44d8d94d5",
+      "bytes": 407760,
+      "duration": 58.2,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starlancertac-pilot.mp3": {
+      "sha256": "ee083c834589a94a11b682d666a491891b59a93a79964a93538fecad5631e2d3",
+      "bytes": 425904,
+      "duration": 60.779,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-starlancertac.mp3": {
+      "sha256": "8c910a227d96c1682a9648e964d0c68cd74b9df231835eebe8b8072f3e091f80",
+      "bytes": 426408,
+      "duration": 60.842,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-tiburon-pilot.mp3": {
+      "sha256": "fb5d537b141e8bc5faf076f9ef507c6e308edae8c0925c8b95223a1eb530cd90",
+      "bytes": 354168,
+      "duration": 50.534,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "command-tour-tiburon.mp3": {
+      "sha256": "8f3e82818e55b9ea186766737286f6cfb20765ce9c3ffca8e402344a97627953",
+      "bytes": 354672,
+      "duration": 50.597,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "hathor-voice.mp3": {
+      "sha256": "2663689ec162abb2d2e816a002ae97d8f3a5edc6b7da488d1babb4384ad41668",
+      "bytes": 1312941,
+      "duration": 82.0,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "nyx-mira.mp3": {
+      "sha256": "4e87995413110b90d4af020aad7a9fe0e117a81f77ce4f10d5ae9b3eac48c1ab",
+      "bytes": 724269,
+      "duration": 45.2,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-01.mp3": {
+      "sha256": "bf64d4cf79023a1c0e14cb97856a9d9edaadcdc5f8dc169a7c062a012f483a26",
+      "bytes": 1696845,
+      "duration": 84.79,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-02.mp3": {
+      "sha256": "3658b6978bbbd2993479460fae34a19cb19ab8cfafd1ca00d7e72b7efe5ba0c5",
+      "bytes": 1568205,
+      "duration": 78.35,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-03.mp3": {
+      "sha256": "4a95c3360016cc4fbfe7f20a9bd823157b2ec1d5bd9e26baf30bf7b80ce1840f",
+      "bytes": 901005,
+      "duration": 44.98,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-04.mp3": {
+      "sha256": "6720bc16bda5ba528d383e5c582bb62e7e9af5f969fc9db167edd8e6725a7487",
+      "bytes": 636045,
+      "duration": 31.74,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-05.mp3": {
+      "sha256": "41841dd8f4e6661c44f05010ae545fd69962d35a6302b377686ff3ca50acf651",
+      "bytes": 955245,
+      "duration": 47.71,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-06.mp3": {
+      "sha256": "f0098d2d8de3acde27295f64e27864326397df534efe2afa54d4509d564dcc5a",
+      "bytes": 2139885,
+      "duration": 106.93,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-07.mp3": {
+      "sha256": "ae10647cf6607e88654b148dc54f5d95813872ea56f2a42ac83b7e58258e5ece",
+      "bytes": 662925,
+      "duration": 33.09,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-08.mp3": {
+      "sha256": "4999ea7a30a6209232156e2ce786b1162a96edb56d0f64687ad66e609f48e28c",
+      "bytes": 918765,
+      "duration": 45.88,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-09.mp3": {
+      "sha256": "3028281eaa00289b942533c08a3a5207462710423e2be5c099b10bbbddb77774",
+      "bytes": 935565,
+      "duration": 46.72,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-10.mp3": {
+      "sha256": "bf0243b18e50c2c4e426b888a930f431a4d1100bf9eedb55ead0afe4f8202c23",
+      "bytes": 977325,
+      "duration": 48.81,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-11.mp3": {
+      "sha256": "2510c5b6dfe6370a25556e139e3873c92820b80f9da3ebdcdc2960943b56ba44",
+      "bytes": 925005,
+      "duration": 46.19,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-12.mp3": {
+      "sha256": "890af85c2f69eabdfcef91df316c5478e5f499daf01864fcf61018f434702c8b",
+      "bytes": 1633485,
+      "duration": 81.61,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-13.mp3": {
+      "sha256": "17af69083eb32b5239012f4972023ef9e3973ab0673d22ccdaab0c2ae8cf2aeb",
+      "bytes": 617805,
+      "duration": 30.84,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-14.mp3": {
+      "sha256": "dc9b99a145d5fd757bff60f6b54cafbdf609ade18a3e32577cc69becbf6e804c",
+      "bytes": 905805,
+      "duration": 45.22,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-15.mp3": {
+      "sha256": "18dd5cd5124e63b3f4336b94383c8484dce207b9f64dee56e17fa56b6c830615",
+      "bytes": 1052205,
+      "duration": 52.55,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-16.mp3": {
+      "sha256": "c330f5a4d216e34b58a96e7dda229c8da0bb5ae09438e381184a475fe8fe7501",
+      "bytes": 957645,
+      "duration": 47.81,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-17.mp3": {
+      "sha256": "86341e5f46db525dc4e557b757eaafa1d1b512bff7fcf08cd9f2cd78e381188e",
+      "bytes": 622125,
+      "duration": 31.04,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-18.mp3": {
+      "sha256": "91d9d29ef854ba2488cf179d49105728dd52678931982216ce4e69d7c8166887",
+      "bytes": 952365,
+      "duration": 47.56,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-19.mp3": {
+      "sha256": "b094e8ea5ad19236b6b32e5418fc57aee65834269cf75c2319a6227919ad2c3d",
+      "bytes": 924525,
+      "duration": 46.16,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "onyx-20.mp3": {
+      "sha256": "b1be8c686a785a82f843d5eaa38e21f8771610d42b180b58f9139da777fa8dc6",
+      "bytes": 1108365,
+      "duration": 55.36,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "orison-voice.mp3": {
+      "sha256": "cda626ba5dcfad827e131ffbf8fa6ba2d01978880e6b360a7a2db29f4b2a496e",
+      "bytes": 1481133,
+      "duration": 92.5,
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    "strike-voice.mp3": {
+      "sha256": "7e52790f0cbd68fbb8ea103a44988ede494c6e42269708b35bb084611c96cd95",
+      "bytes": 1168317,
+      "duration": 83.4,
+      "channels": 1,
+      "sampleRate": 48000
+    }
+  }
+}

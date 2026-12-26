@@ -9,9 +9,13 @@ const idleSize = { width:64, height:64 }
 
 function createOverlay(mark=()=>{},afterArrival=()=>{}) {
   const {traceId,label}=require('./site-rules.cjs')
-  const {missionCards,profile}=require('./mission-cards.cjs')
+  const {missionCards,profile,arrivalFilm}=require('./mission-cards.cjs')
   let shown='',shownAt=0,currentId='other'
-  let wasBlocked=false
+  let wasBlocked=false, desk,shownLocally=true
+  function outputVisible(){
+    const local=desk?.local?.()!==false
+    if(local!==shownLocally&&!window.isDestroyed()){window.setOpacity?.(local?1:0);shownLocally=local}
+  }
   const window = new BrowserWindow({
     show:false, ...idleSize, transparent:true, frame:false, backgroundColor:'#00000000',
     focusable:false, skipTaskbar:true, hasShadow:false, resizable:false, movable:false,
@@ -45,6 +49,7 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
     zooming = false
     timeout = pending = null
     if (!window.isDestroyed()) {
+      desk?.publish('clear-title',finishSound)
       window.webContents.send('clear-title',finishSound)
       window.setBounds({ ...window.getBounds(), ...idleSize })
     }
@@ -57,6 +62,7 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
       hide()
       return false
     }
+    outputVisible()
     const target = screen.screenToDipRect(null, bounds)
     const last = window.getBounds()
     if (Object.keys(target).some(k => last[k] !== target[k])) window.setBounds(target)
@@ -103,10 +109,13 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
         const header=titleText(place,mode)
         const lastBody=shown===profile(place,snapshot)?.body.en&&Date.now()-shownAt<15000
         const mission=exit?null:missionCards(place,snapshot,mode,header,Date.now(),lastBody)
-        brief=!exit&&profile(place,snapshot)?.en==='Seeking Tactical Strike Group'?'tsg':null
+        brief=replaying?null:arrivalFilm(place,snapshot,exit)
         shown=label(place);shownAt=Date.now()
-        window.webContents.send('title', { ...header, ...locationContext(place,snapshot), ...mission, ...parts, id:token,
-          zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS })
+        const message={ ...header, ...locationContext(place,snapshot), ...mission, ...parts, id:token,
+          zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS }
+        outputVisible()
+        window.webContents.send('title',message)
+        desk?.publish('title',message)
       }
     })
     return true
@@ -123,15 +132,16 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
     })
   }
   return { show, hide, destroy,
+    attachDesk(value) { desk=value },
     setContext(frame) { contextFrame = frame },
     startZoom(place, mode, ms) { return !replaying && show(place,mode,null,ms) },
     syncZoom(ms) {
-      if (zooming && pending) window.webContents.send('zoom-time',pending,ms)
+      if (zooming && pending) {window.webContents.send('zoom-time',pending,ms);desk?.publish('zoom-time',[pending,ms])}
       return zooming
     },
     replay(place, mode) { replaying = show(place, mode);return replaying },
     hideAutomatic() { if (!replaying) hide() },
-    setAppearance: appearance => {duration=schedule(appearance).total*1000;send('appearance',appearance)},
+    setAppearance: appearance => {desk?.publish('appearance',appearance);duration=schedule(appearance).total*1000;send('appearance',appearance)},
     setVolume: volume => send('sound-volume',volume),
     setTitleMix: mix => send('title-mix',mix),
     previewSound: style => send('preview-sound',style),

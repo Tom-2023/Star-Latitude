@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src ws://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<title>星纬 · Star Latitude</title>
+<link rel="stylesheet" href="inspector.css">
+<script defer src="inspector.js"></script>
+</head>
+<body>
+<main>
+  <header><img src="art/mark.png" alt="" width="32" height="32"><b>STAR LATITUDE</b><span id="family"></span></header>
+  <section aria-live="polite" aria-atomic="true">
+    <strong id="model" data-i="waiting">等待设备</strong>
+    <span id="key"></span>
+    <p id="status" data-i="waiting">等待设备</p>
+  </section>
+  <form id="pair" autocomplete="off">
+    <label data-i="layout" for="profile">布局</label>
+    <select id="profile">
+      <option value="auto" data-i="auto">跟随设备</option>
+      <option value="n4">N4 Pro · 2 × 5 + 4</option>
+      <option value="n4-stripe" data-i="stripe">N4 Pro · 首行是触摸条</option>
+      <option value="manual" data-i="manual">手动指定</option>
+    </select>
+    <div id="size" hidden>
+      <label><span data-i="rows">行</span><input id="rows" type="number" min="1" max="16" step="1" value="3"></label>
+      <label><span data-i="cols">列</span><input id="cols" type="number" min="1" max="16" step="1" value="5"></label>
+      <label><span data-i="dials">旋钮</span><input id="dials" type="number" min="0" max="8" step="1" value="0"></label>
+    </div>
+    <label for="pin" data-i="pin">星纬主程序显示的六位配对码</label>
+    <div class="row">
+      <input id="pin" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="······" pattern="[0-9]{6}" maxlength="6" required>
+      <button id="submit" type="submit" data-i="pair" disabled>配对</button>
+    </div>
+  </form>
+  <button id="stripmode" type="button" hidden></button>
+  <button id="forget" type="button" data-i="forget" hidden>断开本机插件</button>
+  <p class="hint" data-i="hint">将星纬按键或旋钮拖到需要的位置。每台设备只需配对一次，重启或满 12 小时需重新配对。功能在星纬主程序中调整。</p>
+</main>
+</body>
+</html>

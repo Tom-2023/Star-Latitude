@@ -22,10 +22,13 @@ test('fresh and upgrading users keep original sound, four separate title switche
  assert.equal(next.change('military','clip',null).military.level,50)
  assert.equal(open(dir).clip('military'),null)
 })
-test('declined alarms have no automatic fallback to rejected recordings',t=>{
+test('each fault has a cue and the approved double chime can cover all groups. Proximity never plays rejected recordings',t=>{
  const bank=open(fixture(t)),pcm=Buffer.alloc(6400).toString('base64')
  const f={powerAlarm:'phone',radarAlarm:'computer',traffic:'computer',proximity:'phone'}
- assert.deepEqual(bank.active(f),{powerAlarm:'off',radarAlarm:'off',traffic:'computer',proximity:'off'})
+ assert.deepEqual(bank.active(f),{...f,proximity:'off'})
+ assert.ok(bank.playback('powerAlarm').length>9000);assert.notEqual(bank.playback('radarAlarm'),bank.playback('system'))
+ assert.ok(bank.change('system','voice','warning'))
+ assert.equal(bank.playback('radarAlarm'),bank.playback('system'))
  assert.ok(bank.change('system','clip',pcm));assert.ok(bank.list().powerAlarm.group)
  assert.ok(bank.change('system','level',80));assert.ok(bank.change('powerAlarm','level',50))
  assert.equal(bank.adjust('powerAlarm',40),16)
@@ -45,4 +48,25 @@ test('disallow unexpected fields, traversal, invalid lengths and oversized files
  fs.writeFileSync(path.join(dir,'AlertClips','gearUp.json'),'bad')
  assert.equal(open(dir).adjust('engineering',90),27)
  assert.equal(open(dir).clip('gearUp'),null)
+})
+
+test('sound choices persist without deleting personal recordings. Cabin files include bookends and fit the phone transport',t=>{
+ const dir=fixture(t), clips=open(dir), sample=Buffer.alloc(8000).toString('base64')
+ const voices=require('../src/boarding-voices.cjs')
+ assert.equal(clips.list().eject.voice,'factory')
+ for(const [className,variant] of [['RSI_Polaris','navy-b'],['ORIG_600i','evac-cabin'],['ORIG_890Jump','evac-cabin'],['DRAK_Ironclad_Assault','evac-general'],['','evac-general']]){
+  const pcm=voices.sample(variant)
+  assert.ok(pcm&&clips.playback('eject',{className})===pcm,className||'unknown class')
+ }
+ assert.ok(clips.change('eject','voice','evac'))
+ assert.ok(open(dir).playback('eject').length>30000)
+ assert.ok(clips.change('eject','clip',sample));assert.equal(open(dir).playback('eject'),sample)
+ assert.ok(clips.change('eject','voice','original'));assert.equal(open(dir).playback('eject'),null)
+ assert.ok(clips.change('eject','voice','custom'));assert.equal(open(dir).playback('eject'),sample)
+ assert.equal(clips.change('eject','voice','invalid'),false)
+ assert.ok(clips.change('cabinPA','clip',Buffer.alloc(177600).toString('base64')))
+ assert.equal(clips.change('cabinPA','clip',Buffer.alloc(177602).toString('base64')),false)
+ const raw=Buffer.from(open(dir).playback('cabinPA'),'base64')
+ assert.ok(raw.length<=320000&&raw.length>270000)
+ assert.deepEqual(raw.subarray(0,65600),raw.subarray(raw.length-65600))
 })

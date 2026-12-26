@@ -108,3 +108,25 @@ B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.
 - 商店参考数据来自 [UEX Corp](https://uexcorp.space/) 的 [API 2.0](https://uexcorp.space/api/documentation/)。此独立玩家项目与 UEX 无隶属关系。感谢社区贡献者。报价以每条记录的时间为准，缺记录不代表不售卖。大宗商品附有记录库存时以 SCU 标示。离线重建可运行 `python tools/station-stock.py <JSON目录>`，目录中需要 terminals、vehicles_purchases_prices_all、vehicles_rentals_prices_all、commodities_prices_all、items_prices_all 五份同名 .json 快照。
 - 外部货梯单独参考[斯坦顿玩家记录](https://www.reddit.com/r/starcitizen/comments/1tt1r6u/)和[派罗 SCANZ 跑货记录](https://scanz.space/news/guides/scanz-red-wind-rep-rookie-master)。并非所有站点都已验证，普通货梯、装卸终端与外部货梯不能混用。
 - 战术打击群为玩家制作的流程示意，非实时战斗数据。使用项目创作者提供的英文录音和独立制作的应答音效。未附带游戏影片或官方音轨。
+
+## 12 月 26 日告警试听确认
+
+[FlyByWire A32NX Wwise 原始录音](https://github.com/flybywiresim/a32nx-wwise/tree/b4c58ff3875ef00b61a680ccbb35acc4bcebc2ef/sound/Originals/SFX) 中的 masterwarning、evachorncockpit、2chimes 用于 flight-chimes.cjs。节选、调平、淡入淡出、重采样，主警告重复两次，广播首尾各一组双铃。录音和改编段按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。触发规则为游戏辅助提示，不代表真实飞机操作规范。本段只说明 flight-chimes.cjs 的三种提示。其他舰内警铃与配音见下文。
+
+## 0.5.0 舰内警铃与配音 / Ship alarms and voices
+
+舰内警铃 A 至 E 为剪辑后的游戏辅助提示。项目对录音做了截取、滤波、调平和循环衔接，D、E 另有变速。原始文件名、录音场景与片段起点如下，时间相对于各自来源。
+
+| 选项 | 来源及说明 | 起点 |
+| --- | --- | --- |
+| A 低音总警铃 | `newgq1.wav`，AN/SIA-114B 通用警铃 | 0.59 秒 |
+| B 福特号舱内脉冲 | `cvn78alarms.wav`，福特号 CVN-78 服役仪式警报测试 | 1.75 秒 |
+| C 动力事故双音 | `cvn77alarms.wav`，乔治·H·W·布什号 CVN-77 服役仪式警报测试 | 21.38 秒 |
+| D 飞行甲板缓扫 | `LPD27 flight crash.wav`，波特兰号 LPD-27 飞行事故警报 | 2.75 秒 |
+| E 舰内电子短波 | 大羽本地音效库条目 25876，`M50 电子合成警报循环.mp3` | 0.13 秒 |
+
+A 至 D 来自 [Police Interceptor 舰船警铃汇集页](https://www.policeinterceptor.com/navysounds.htm)。该页对公有领域的描述是站主的判断，未逐条列明录音的权利归属。E 的编号只用于追溯这次使用的素材。现有记录未能逐条确认 A 至 E 的软件再分发许可。上述来源说明不构成授权。星纬的代码许可不授予第三方录音的使用权。提取、改编或再次分发前，请自行向对应权利人核实使用范围。
+
+另有通用撤离警报 `evac-general.wav`，节选自 [guitarguy1985 的 t128.wav，Freesound 51909](https://freesound.org/people/guitarguy1985/sounds/51909/)，来源标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。项目使用了为星纬生成的 AI 英文配音。伊森为虚构的舰载系统。游戏提示不代表实际应急程序。列明舰名、平台和设备仅为说明来源，不表示官方或相关机构为本项目背书。
+
+The table identifies edited alarms A–D from Police Interceptor and E from the local Dayu sound library. The collector’s belief that the recordings are in the public domain and the local library ID do not establish permission to redistribute them. Redistribution rights for these five recordings have not been confirmed individually. The software license does not grant rights to third-party recordings. Check those rights before extracting, adapting or redistributing any of them. The separate general evacuation cue uses Freesound 51909 under CC0. Some English dialogue is AI-generated. Eason is fictional. No official endorsement is implied.

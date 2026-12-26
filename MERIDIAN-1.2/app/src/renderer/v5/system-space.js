@@ -4,6 +4,20 @@ const SystemSpace=(()=>{
  const tau=2*Math.PI, clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
  const smooth=t=>t*t*(3-2*t);
  const lang=(cn,en)=>window.StarDisplay?.en?en:cn;
+ const dualName=(cn,en)=>window.StarDisplay?.en||!cn||cn===en?en||cn:en?cn+' / '+en:cn;
+ function title(cn,en,gate,mini){
+  let ch=(cn||'').replace(/^人民服务空间站 /,'人民站 ').replace(/^QV碎岩站 BRK-.+/,'碎岩站');
+  let roman=(en||'').replace(/^People's Service Station /,'PSS ').replace(/^QV Breaker Station BRK-/,'BRK-');
+  if(gate){
+   ch=ch.replace(/星?门(站)?$/,'')+'星门';
+   roman=roman.replace(/ Gateway$/,' Gate')
+  }
+  if(mini&&!window.StarDisplay?.en){
+   roman=roman.replace(/ (?:Gate|Station|Harbor|Point)$/,'').replace(/^Port /,'');
+   ch=ch.replace(/空间站$/,'站')
+  }
+  return dualName(ch,roman)
+ }
  const cache=new Map();
  // Orthographic sphere intersection for the object-space albedo map. This is
  // deliberately an illustration; coastlines are not a surface-navigation layer.
@@ -79,13 +93,18 @@ const SystemSpace=(()=>{
   return {mode:'orbit',yaw:-.16+.52*phase,pitch:.49+.059*Math.sin(.42*phase)}
  }
  function mount(root,api){
-  const {pick,home,point,palettes,unsurveyed}=api;
+  const {pick,home,point,palettes,unsurveyed,mini=false,still=false}=api;
+  let noClickUntil=0,manualUntil=0;
+  const labels=new Map();
+  let pendingLayout=false;
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d',{alpha:true});if(!g)return null;
   canvas.className='sl-space-camera';canvas.tabIndex=0;
   const rail=document.createElement('div');rail.className='sl-space-controls';
   const hud=document.createElement('div');hud.className='sl-space-status';
   const info=document.createElement('span'),sub=document.createElement('small');
-  hud.append(info,sub);root.replaceChildren(canvas,hud,rail);
+  hud.append(info,sub);
+  if(mini){canvas.dataset.mini='';canvas.tabIndex=-1;root.replaceChildren(canvas)}
+  else root.replaceChildren(canvas,hud,rail);
   const lifetime=new AbortController(),pointers=new Map();
   const on=(el,type,fn,options={})=>el.addEventListener(type,fn,{...options,signal:lifetime.signal});
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -103,13 +122,14 @@ const SystemSpace=(()=>{
   button('+',lang('放大','Zoom in'),()=>changeZoom(1.25));
   button('⌖',lang('重置视角','Recenter'),()=>reset(true));
   let autoPhase=0,lastDraw=0,firstPose=true,guide=null,fitYaw=-.16,fitPitch=.54;
-  const autoAllowed=()=>!reduce.matches;
+  const autoAllowed=()=>!reduce.matches&&!still;
   function setAuto(enabled){
    rotating=enabled&&autoAllowed();
    rotate.setAttribute('aria-pressed',String(rotating));canvas.dataset.follow=rotating?'on':'off';
    rotate.disabled=!autoAllowed();updateInfo()
   }
   function manual(){
+   if(mini)manualUntil=performance.now()+6000;
    if(rotating)setAuto(false)
   }
   function resume(){
@@ -128,10 +148,11 @@ const SystemSpace=(()=>{
    if(!Number.isFinite(k))return;
    manual();focus=anchor;target=clamp(target*k,.62,12);request()
   }
-  function request(){if(alive&&!document.hidden&&!frame)frame=requestAnimationFrame(paint)}
+  const obstruction=typeof PortScenes==='undefined'?null:PortScenes?.coverSensor?.(mini,request);
+  function request(){if(alive&&!document.hidden&&!frame&&!obstruction?.paused)frame=requestAnimationFrame(paint)}
   function resize(){
    width=Math.max(2,root.clientWidth);height=Math.max(2,root.clientHeight);
-   dpr=Math.min(devicePixelRatio||1,2,1950/width,1340/height);
+   dpr=Math.min(devicePixelRatio||1,mini?1.65:2,1950/width,1340/height);
    const a=Math.ceil(width*dpr),b=Math.ceil(height*dpr);
    if(a!==canvas.width||b!==canvas.height){
     // Assigning canvas.width even to the same value clears the bitmap. Keep the
@@ -152,29 +173,71 @@ const SystemSpace=(()=>{
    old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;
    old.getContext('2d').drawImage(canvas,0,0);started=performance.now()
   }
-  let satellites=[];
+  let satellites=[],nearestPair=null,localStart=0
+  const observed=s=>mini&&s.phoneQuantum? s.phoneQuantum.travelProgress??s.map.progress:s.map.progress;
+  const flightLeg=()=>nearestPair?{...data.map,origin:nearestPair[0].name,destination:nearestPair[1].name,progress:observed(data)}:data.map;
+  // A 55 px high handset chart cannot hold a whole system. Keep a surveyed
+  // pair in the same 3D camera as a local approach, even on interplanetary
+  // legs. A countdown or unrecognised site alone never fixes the ship.
+  function phoneLeg(s,sel,gateways){
+   if(!mini||sel||!s.phoneQuantum)return null;
+   const m=s.map;
+   const lookup=name=>{
+    if(!name)return null;
+    const gate=gateways.find(p=>p.name===name&&p.jump);
+    return gate?{...gate,xyz:gate.jump}:point(s.key,name)
+   };
+   const start=lookup(m.originName||m.origin||m.gate||m.entryGate||s.body?.name||m.place);
+   const end=lookup(m.destName||s.phoneQuantum.dest||m.destination);
+   if(!start||!end||start.name===end.name)return null;
+   const surveyed=p=>!p.approx&&p.xyz?.length===3&&p.xyz.every(Number.isFinite);
+   return surveyed(start)&&surveyed(end)&&dist(minus(start.xyz,end.xyz))>1?[start,end]:null
+  }
+  function shortLeg(s,sel){
+   const m=s.map
+   if(!mini||sel||!m.origin||m.origin!==m.destination||!m.destName||m.originName===m.destName)return null
+   const stops=[point(s.key,m.originName||m.origin),point(s.key,m.destName)]
+   if(!stops.every(p=>p&&!p.approx&&p.xyz?.length===3&&p.xyz.every(Number.isFinite)))return null
+   return dist(minus(stops[0].xyz,stops[1].xyz))>1?stops:null
+  }
   function update(s,sel,src,style,places,gateways){
    data=s;source=src;selected=sel;maker=style;mono=maker==='drak';
-   const parent=sel?.type==='Moon'?sel.body:sel?.type==='Planet'?sel.name:null;
+   nearestPair=phoneLeg(s,sel,gateways)||shortLeg(s,sel)
+   const parent=sel?.type==='Moon'?sel.body:['Planet','Asteroid'].includes(sel?.type)?sel.name:null;
    const family=parent&&places.filter(p=>p.type==='Moon'&&p.body===parent);
-   const center=family?.length&&point(s.key,parent);
-   const id=[s.key,center?.name||'',style].join('/');
+   const center=parent&&point(s.key,parent);
+   const id=[s.key,center?.name||'',style,...(nearestPair||[]).map(p=>p.name)].join('/');
    const css=getComputedStyle(root);
    const val=(key,fallback)=>css.getPropertyValue(key).trim()||fallback;
    tint=val('--accent','#86e1da');ink=val('--ink','#deeffb');faint=val('--soft','#99b2c6');
-   if(id!==stamp){backup();reset(false);recentBearings.clear();stamp=id}
+   if(id!==stamp){backup();reset(false);recentBearings.clear();labels.clear();stamp=id}
    group=center||null;
+   if(group?.name!=='Delamar'){belt=null;returnToBelt=false}
    origin=vector(group)||[0,0,0];
    entries=(group?[...family,...(parent==='Pyro V'?[point(s.key,'Pyro IV')]:[])]:[
     ...s.sys.planets.map(p=>point(s.key,p.name)||p),...gateways]).filter(Boolean);
-   const orbitalKeys={'Everus Harbor':'everus','Baijini Point':'baijini','Port Tressler':'tressler','Seraphim Station':'seraphim','Grim HEX':'hex','Ruin Station':'ruin','Orbituary':'orbituary'};
+   // Same-body ports can occupy the same pixel at system scale. A local
+   // camera uses their surveyed 3D midpoint only when both positions exist.
+   if(nearestPair){
+    origin=nearestPair[0].xyz.map((v,i)=>(v+nearestPair[1].xyz[i])*.5)
+    entries=nearestPair
+   }
+   const orbitalKeys={'Levski':'levski','Everus Harbor':'everus','Baijini Point':'baijini','Port Tressler':'tressler','Seraphim Station':'seraphim','Grim HEX':'hex','Ruin Station':'ruin','Orbituary':'orbituary'};
    const hosts=new Set([...entries,group].filter(Boolean).map(p=>p.name));
    const icons=typeof LandmarkRelief!=='undefined'&&LandmarkRelief;
-   satellites=places.filter(p=>hosts.has(p.body)&&Object.hasOwn(orbitalKeys,p.name))
-    .map(p=>({p,stamp:icons&&icons.icon(orbitalKeys[p.name],mono)})).filter(p=>p.stamp);
+   // At system zoom the moons are folded into their parent. Keep the
+   // station as a dotted callout via the moon rather than drawing it on
+   // the planet's orbit. Selection still uses the surveyed station record.
+   const emblem=(id)=>icons&&(icons.marker||icons.icon)(id,mono);
+   satellites=nearestPair?[]:places.filter(p=>Object.hasOwn(orbitalKeys,p.name)).map(p=>{
+    const moon=!group&&!hosts.has(p.body)&&point(s.key,p.body);
+    const proxy=moon?.type==='Moon'&&hosts.has(moon.body)?moon:null;
+    if(!proxy&&!hosts.has(p.body))return null;
+    return {p,proxy,stamp:emblem(orbitalKeys[p.name])}
+   }).filter(o=>o?.stamp);
    canvas.dataset.orbitals=satellites.map(a=>a.p.name).join('|');
    // Stations at Lagrange points and in asteroid belts have independent coordinates.
-   if(!group)for(const p of places){
+   if(!group&&!nearestPair)for(const p of places){
     if(!/^(?:People's Service Station |QV Breaker Station |Checkmate$|Starlight Service Station$)/.test(p.name)||!vector(p))continue;
     if(!entries.some(b=>b.name===p.name))entries.push(p)
    }
@@ -184,18 +247,18 @@ const SystemSpace=(()=>{
    hot=nearest(sel||realPoint(source));
    entries=entries.filter(p=>vector(p)?.every(Number.isFinite)).map(p=>{
     const pos=minus(vector(p),origin);
-    const stampKey=/^People's Service Station /.test(p.name)?'people':/^QV Breaker Station /.test(p.name)?'breaker':p.name==='Checkmate'?'checkmate':null;
-    return {p,pos,badge:stampKey&&icons&&icons.icon(stampKey,mono),r:dist(pos),rho:Math.hypot(pos[0],pos[1]),gate:!!p.jump,planet:!!palettes[p.name]}
+    const stampKey=nearestPair&&orbitalKeys[p.name]||(/^People's Service Station /.test(p.name)?'people':/^QV Breaker Station /.test(p.name)?'breaker':p.name==='Checkmate'?'checkmate':null);
+    return {p,pos,badge:stampKey&&emblem(stampKey),r:dist(pos),rho:Math.hypot(pos[0],pos[1]),gate:!!p.jump,planet:!!palettes[p.name]}
    }).filter(o=>o.r>0);
    maxDist=Math.max(1,...entries.map(o=>o.r));
-   canvas.dataset.scope=group?.name||s.key;
+   canvas.dataset.scope=nearestPair?(s.map.origin||s.body?.name||s.key):group?.name||s.key;
    canvas.setAttribute('aria-label',lang('三维星图，拖动旋转，滚轮或双指缩放，方向键旋转，0 复位','3D system. Drag or arrow keys to orbit. Pinch or scroll to zoom. 0 to reset.'));
    updateInfo();resize()
   }
   function updateInfo(){
-   info.textContent=lang('三维星图','3D CHART')+'  /  '+(group?lang(group.zh,group.name):lang(data.sys.zh,data.sys.en));
-   const track=guide?.mode==='route'?lang('航线跟随','Tracking'):lang('自动取景','Auto');
-   sub.textContent=(rotating?track:panning?lang('拖动平移','Pan'):lang('拖动旋转','Orbit'))+' · '+lang('双指缩放','Pinch to zoom')
+   info.textContent=lang('三维星图 3D','3D CHART')+' · '+(group?dualName(group.zh,group.name):dualName(data.sys.zh,data.sys.en));
+   const track=guide?.mode==='route'?dualName('跟随航线','Track'):dualName('自动取景','Auto');
+   sub.textContent=(rotating?track:panning?dualName('拖动平移','Pan'):dualName('拖动旋转','Orbit'))+' · '+dualName('缩放','Pinch')
   }
   const coord=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height,t:performance.now()}};
   const pair=()=>{const [a,b]=pointers.values();return b&&{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:Math.max(3,Math.hypot(a.x-b.x,a.y-b.y)),a:Math.atan2(a.y-b.y,a.x-b.x)}};
@@ -203,6 +266,7 @@ const SystemSpace=(()=>{
   on(canvas,'pointerdown',e=>{
    if(e.button>0||pointers.size>=2)return;
    canvas.setPointerCapture(e.pointerId);const a=coord(e);if(!pointers.size){drag=false;old=focus=null;vx=vy=0}
+   returnToBelt=!!(belt&&rotating&&!mini&&!e.shiftKey&&!panning&&!pointers.size);
    pointers.set(e.pointerId,{...a,sx:a.x,sy:a.y});lastPair=pair();if(lastPair){manual();drag=true}
   });
   on(canvas,'pointermove',e=>{
@@ -224,14 +288,17 @@ const SystemSpace=(()=>{
    const a=pointers.get(e.pointerId);if(!a)return;
    const b=coord(e);pointers.delete(e.pointerId);lastPair=pair();
    if(e.type!=='pointerup'){drag=true;vx=vy=0}
-   if(!drag&&Math.hypot(a.sx-b.x,a.sy-b.y)<6){
+   if(!drag||e.type!=='pointerup')returnToBelt=false;
+   if(mini&&drag)noClickUntil=performance.now()+390;
+   if(!mini&&!drag&&Math.hypot(a.sx-b.x,a.sy-b.y)<6){
     const hit=hits.find(h=>h.label&&b.x>=h.label[0]&&b.x<=h.label[2]&&b.y>=h.label[1]&&b.y<=h.label[3])||
      hits.filter(h=>Math.hypot(b.x-h.x,b.y-h.y)<=Math.max(h.rad+6,15)).sort((a,c)=>Math.hypot(b.x-a.x,b.y-a.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
-    if(hit){if(hit.center&&group)home();else if(!hit.center)pick(hit.p)}
+    if(hit){if(hit.center&&group)pick(group);else if(!hit.center)pick(hit.p)}
    }
    request()
   }
   for(const e of ['pointercancel','lostpointercapture','pointerup'])on(canvas,e,end);
+  if(mini)on(canvas,'click',e=>{if(performance.now()<noClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
   on(canvas,'wheel',e=>{e.preventDefault();changeZoom(Math.exp(clamp(-.0016*e.deltaY,-.7,.7)),coord(e))},{passive:false});
   on(canvas,'keydown',e=>{
    if(!['0','+','=','-','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -251,31 +318,151 @@ const SystemSpace=(()=>{
   // Labels are offset for legibility; planets retain the original survey coordinates.
   // At the zoomed-out scale a station and its host can be less than a pixel apart.
   const recentBearings=new Map();
-  function orbitalMarks(occupied,ordered,w,h,face){
-   if(!satellites.length)return;
-   const blocks=rect=>occupied.some(b=>b[0]<rect[2]&&b[1]<rect[3]&&b[2]>rect[0]&&b[3]>rect[1]);
-   for(const {p,stamp} of satellites){
-    const host=ordered.find(body=>body.p.name===p.body);
+  function orbitalMarks(occupied,ordered,w,h,face,now){
+   if(!satellites.length||w<65||h<42)return;
+   const blocks=(rect,pad)=>occupied.some(b=>b[0]<rect[2]+pad&&b[1]<rect[3]+pad&&b[2]>rect[0]-pad&&b[3]>rect[1]-pad);
+   for(const {p,stamp,proxy} of satellites){
+    const host=ordered.find(body=>body.p.name===(proxy?.body||p.body));
     if(!host)continue;
-    const size=Math.max(26,Math.min(face*2.82,Math.min(w,h)*.114)),r=size/2;
-    const offset=host.rad+r+6;
-    const prior=recentBearings.get(p.name);
-    const angles=[...new Set([prior,-1.24,-1.9,-.76,-2.38,-Math.PI/2,-.29,-2.85,0,Math.PI,.66,2.48,1.57])];
+    const quarry=p.name==='Levski',wide=!!group&&!mini,
+     size=mini?clamp(Math.min(w,h)*.165,14,35):wide?clamp(Math.min(w,h)*.164,34,100):clamp(Math.min(w,h)*.109,30,69),r=size/2;
+    const offset=host.rad+r+(proxy?(mini?8:21):mini?4:wide?14:7);
+    // Projected callouts preserve the body location. Do not draw a fictitious
+    // satellite orbit around the surface mine on Delamar.
+    const prior=recentBearings.get(p.name),smoothMoves=rotating&&!reduce.matches;
+    const angles=[...new Set([prior?.a,quarry?-.81:proxy?-2.48:-1.24,-1.9,-.76,-2.38,-Math.PI/2,-.29,-2.85,0,Math.PI,.66,2.48,1.57])];
+    let found=false;
     for(const a of angles){
      if(a==null)continue;
      const c=Math.cos(a),s=Math.sin(a),x=host.x+c*offset,y=host.y+s*offset;
      const box=[x-r,y-r*.58,x+r,y+r*.58];
-     if(box[0]<2||box[1]<2||box[2]>w-2||box[3]>h-2||blocks(box))continue;
-     recentBearings.set(p.name,a);occupied.push(box);
+     const holding=prior&&a===prior.a;
+     if(box[0]<2||box[1]<2||box[2]>w-2||box[3]>h-2||blocks(box,holding?0:2.8))continue;
+     const born=holding?prior.born:!smoothMoves||!prior?now-255:now+112;
+     recentBearings.set(p.name,{a,born});occupied.push(box);found=true;
+     const alpha=smoothMoves?smooth(clamp((now-born)/196,0,1)):1;
+     if(alpha<1)pendingLayout=true;
      const radius=host.rad+4;
-     g.save();g.globalAlpha*=.42;g.lineWidth=.9;g.strokeStyle=tint;
-     g.beginPath();g.arc(host.x,host.y,radius,a-.82,a+.82);g.stroke();g.restore();
-     stroke({x:host.x+c*radius,y:host.y+s*radius},{x,y},tint,.63,.85);
+     g.save();g.globalAlpha*=alpha;
+     if(!quarry&&!proxy){
+      g.save();g.globalAlpha*=.42;g.lineWidth=.9;g.strokeStyle=tint;
+      g.beginPath();g.arc(host.x,host.y,radius,a-.82,a+.82);g.stroke();g.restore()
+     }
+     const mount=quarry?host.rad*.74:radius;
+     const pin=quarry&&host.surfacePin;
+     if(pin){
+      // The callout remains outside the silhouette. Its inner endpoint is
+      // projected from a fixed surface vertex. Occlusion fades the solid pin.
+      const dot={x:host.x+pin.x*host.rad,y:host.y+pin.y*host.rad};
+      const cover=smooth(pin.cover);
+      if(cover>0){
+       g.setLineDash([2,3.8]);stroke(dot,{x,y},tint,.46*cover,.94);g.setLineDash([])
+      }
+      if(cover<1){
+       stroke(dot,{x,y},tint,.74*(1-cover),1.1);
+       disc(dot.x,dot.y,4.9,tint,.28*(1-cover));disc(dot.x,dot.y,2.05,ink,1-cover)
+      }
+     }else{
+      if(proxy)g.setLineDash([2,2.5]);
+      stroke({x:host.x+c*mount,y:host.y+s*mount},{x,y},tint,.68,1)
+     }
+     if(proxy)disc(host.x+c*(radius+(mini?3:10)),host.y+s*(radius+(mini?3:10)),mini?1.5:2.6,ink,.93);
      g.drawImage(stamp,x-r,y-size*.272,size,size*.544);
-     disc(x+size*.21,y-size*.073,1.12,mono?tint:ink,.9);
-     hits.push({p,x,y,rad:r*.66,label:box});break
+     disc(x+size*.21,y-size*.073,1.12,mono?tint:ink,.9);g.restore();
+     if(alpha>.15){
+      const mark={p,x,y,rad:r*.73,badge:stamp,label:box,orbital:true};
+      hits.push(mark);
+      if(wide&&w>270&&h>150&&alpha>.98)ordered.push(mark)
+     }
+     break
+    }
+    if(!found&&prior)prior.born=now+112
+   }
+  }
+  // Seeded local scenery, never a source of waypoints or live traffic. Each
+  // piece belongs to a physical depth layer. The far side passes behind
+  // Delamar, the near side in front. Keep projection state only on this view.
+  let belt=null,returnToBelt=false;
+  function dustCloud(amber){
+   const tracks=[.108,.092,.077].map(speed=>({speed,points:[]}));
+   const ice=amber?'#ffce78':'#c4e6f9',haze=amber?'#ca904a':'#77a2bf';
+   const silver=amber?'#f8ab53':'#8ebad6',shade=amber?'#775133':'#374e67',dark=amber?'#3d2a17':'#162f44';
+   const chips=[];
+   for(let n=0;n<5;n++){
+    const chip=document.createElement('canvas');chip.width=chip.height=48;
+    const c=chip.getContext('2d');c.translate(24,24);c.rotate(n*.214-.54);c.scale(19,19);
+    c.fillStyle=dark;c.beginPath();c.moveTo(-1,.14);c.lineTo(-.79,-.51);c.lineTo(.18,-.82);c.lineTo(.83,-.3);c.lineTo(1,.22);c.lineTo(.2,.78);c.lineTo(-.66,.62);c.fill();
+    c.fillStyle=shade;c.beginPath();c.moveTo(-.58,-.05);c.lineTo(.38,-.25);c.lineTo(.76,.44);c.lineTo(-.18,.61);c.fill();
+    c.fillStyle=silver;c.beginPath();c.moveTo(-.79,-.51);c.lineTo(.18,-.82);c.lineTo(.83,-.3);c.lineTo(.05,-.26);c.fill();
+    c.strokeStyle=ice;c.lineWidth=.12;c.beginPath();c.moveTo(-.58,-.55);c.lineTo(.18,-.82);c.lineTo(.83,-.3);c.stroke();
+    chips.push(chip)
+   }
+   for(const front of [false,true]){
+    let seed=front?9189:7602;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let j=0;j<2110;j++){
+     const t=rand()*Math.PI*(front?1:-1),u=rand(),big=j<44;
+     const cluster=.7+.24*Math.sin(t*9+.7)+.12*Math.sin(t*19+2.3);
+     if(rand()>cluster)continue;
+     const s=2.29+(rand()+rand()+rand()-1.5)*.73+.09*Math.cos(3*t);
+     const f=(rand()+rand()+rand()-1.5)*(j%8===0?.47:.19);
+     const high=.051*Math.cos(t*3)+f*(.68+Math.sin(t));
+     const track=tracks[s<2.08?0:s>2.51?2:1];
+     const chip=big?chips[Math.floor(rand()*chips.length)]:null;
+     track.points.push({x:s*Math.cos(t),z:s*Math.sin(t),high,chip,ink:u>.76?ice:haze,
+       glint:u>.979,opacity:big?1:.18+.76*rand(),size:big?1.4+u*u*5.5:.54+u**5*1.72,
+       dx:0,dy:0,depth:0,gain:1,alpha:0})
     }
    }
+   return {amber,tracks,parts:[[],[],[]],last:0,age:0}
+  }
+  function debris(x,y,r,now,front,amber){
+   if(!belt||belt.amber!==amber)belt=dustCloud(amber);
+   const {tracks,parts}=belt;
+   if(!front){
+    if(belt.last&&autoAllowed()&&(rotating||returnToBelt))belt.age+=clamp(now-belt.last,0,72)*.001;
+    belt.last=now;
+    const slant=-.306+.036*Math.sin(yaw+.5),sn=Math.sin(slant),cs=Math.cos(slant);
+    const tilt=.215+.56*(pitch-.49),sp=Math.sin(tilt),cp=Math.cos(tilt);
+    for(const list of parts)list.length=0;
+    for(const track of tracks){
+     const angle=track.speed*belt.age+.58*(yaw+.16);
+     const sa=Math.sin(angle),ca=Math.cos(angle);
+     for(const p of track.points){
+      const xx=p.x*ca-p.z*sa,zz=p.x*sa+p.z*ca;
+      const depth=zz*cp-p.high*sp,yy=zz*sp+p.high*cp;
+      // Perspective is shared by all three bands. An identical pan moves
+      // a close rock farther than a distant one; no screen-space shaking.
+      const k=8.8/(8.8-depth);
+      const nx=(xx*cs-yy*sn)*k,ny=(xx*sn+yy*cs)*k;
+      const d2=nx*nx+ny*ny;
+      const body=depth<0?1:.115+.885*smooth(clamp((d2-.61)/1.06,0,1));
+      const label=nx>.91?.1+.9*smooth(clamp((Math.abs(ny)-.07)/.29,0,1)):1;
+      const edge=smooth(clamp((3.48-Math.abs(nx))/.60,0,1))*smooth(clamp((1.96-Math.abs(ny))/.45,0,1));
+      p.alpha=body*label*edge*(.80+.051*depth)*p.opacity;
+      if(p.alpha<.014)continue;
+      p.dx=nx*r;p.dy=ny*r;p.gain=k*r/126;p.depth=depth;
+      parts[depth<-.92?0:depth<0?1:2].push(p)
+     }
+    }
+   }
+   g.save();g.translate(x,y);
+   const alpha=g.globalAlpha;
+   for(let n=front?2:0;n<(front?3:2);n++){
+    for(const p of parts[n]){
+     g.globalAlpha=alpha*p.alpha;
+     if(p.chip){
+      const rad=p.size*p.gain*1.16;
+      g.drawImage(p.chip,p.dx-rad,p.dy-rad,rad*2,rad*2)
+     }else{
+      const size=Math.max(.45,p.size*p.gain);
+      g.fillStyle=p.ink;
+      g.fillRect(p.dx,p.dy,size,size*.83);
+      if(p.glint){g.globalAlpha=alpha*p.alpha*.4;g.fillRect(p.dx-size,p.dy+.42*size,size*3,.64)}
+     }
+    }
+   }
+   g.restore()
   }
   function sphere(h,frameTime){
    if(h.badge){const size=h.rad*2.72;g.drawImage(h.badge,h.x-size/2,h.y-size*.272,size,size*.544);return}
@@ -291,6 +478,26 @@ const SystemSpace=(()=>{
     if(!reduce.matches)g.rotate(.000025*frameTime);
     for(let i=0;i<12;i++){g.rotate(tau/12);stroke({x:r*1.25,y:0},{x:r*(i%3?1.72:2.5),y:0},col,.62,.8)}
     g.restore();disc(x,y,r,col);disc(x,y,r*.74,'#fff8e8');return
+   }
+   if(p.name==='Delamar'&&typeof LandmarkRelief!=='undefined'&&LandmarkRelief.asteroid){
+    const closeView=group?.name==='Delamar'&&h.center&&r>19;
+    if(closeView)debris(x,y,r,frameTime,false,outline);
+    if(closeView&&LandmarkRelief.delamarSurface){
+     // Illustration rate of 2.1°/s, independent of the faster belt orbits.
+     // Integrate elapsed time, never advance by a fixed amount per frame.
+     if(!belt.body){
+      belt.body=LandmarkRelief.delamarSurface(outline,width<640||window.latitudeUnit==='phone');
+      belt.heading=0;belt.poseYaw=yaw;belt.poseTime=frameTime
+     }
+     const elapsed=clamp(frameTime-belt.poseTime,0,250)*.001;
+     if(rotating&&autoAllowed())belt.heading+=elapsed*tau*2.1/360;
+     else if(!rotating)belt.heading+=delta(belt.poseYaw,yaw)*.58;
+     belt.poseTime=frameTime;belt.poseYaw=yaw;
+     h.surfacePin=belt.body.render(belt.heading,.56*(pitch-.49));
+     g.drawImage(belt.body.canvas,x-r,y-r,r*2,r*2)
+    }else g.drawImage(LandmarkRelief.asteroid(outline),x-r,y-r,r*2,r*2);
+    if(closeView)debris(x,y,r,frameTime,true,outline);
+    return
    }
    if(h.gate||!palette){
     const a=h.gate?Math.PI/4:0;
@@ -323,17 +530,37 @@ const SystemSpace=(()=>{
   }
   let midX=0,midY=0;
   function paint(now){
-   frame=0;if(!alive||document.hidden||!data||canvas.inert)return;
+   frame=0;if(!alive||document.hidden||!data||canvas.inert||width<=2||height<=2||obstruction?.blocked())return;
+   if(manualUntil&&mini&&!pointers.size&&now>manualUntil){manualUntil=0;resume()}
+   pendingLayout=false;
    // Set a stable first pose before the initial reveal. Limit idle work to 24 Hz.
-   if(rotating&&!old&&lastDraw&&now-lastDraw<40&&!pointers.size&&zoom===target){request();return}
+   if(rotating&&!old&&lastDraw&&now-lastDraw<(mini?48:belt?30:40)&&!pointers.size&&zoom===target){request();return}
    lastDraw=now;
    const dt=clamp(now-time,0,65);time=now;
    const idle=!pointers.size;
    if(idle&&now-moving>480)vx=vy=0;
+   if(returnToBelt&&idle&&!rotating&&now-moving>310){
+    // Continue at the yaw chosen by this gesture. A manual pause, zoom,
+    // reduced-motion setting or another body never opts into auto rotation.
+    returnToBelt=false;autoPhase=(yaw+.16)/.52;vx=vy=0;setAuto(true)
+   }
    if(firstPose||(!reduce.matches&&rotating&&idle)){
     if(!firstPose)autoPhase+=dt*.000182;
-    guide=course(entries,data.map,source,group,autoPhase);
-    const f=firstPose?1:1-Math.exp(-dt/282);
+    guide=course(entries,flightLeg(),source,group,autoPhase);
+    if(nearestPair){
+     // One upward reveal, pivoted on the departure port. The two endpoints
+     // remain their actual 3-D coordinates; solve yaw for an on-screen slope
+     // under perspective. A corrected distance or ETA never rewinds the camera.
+     if(firstPose)localStart=now;
+     const [a,b]=nearestPair,d=minus(b.xyz,a.xyz),rho=Math.hypot(d[0],d[1]);
+     const rise=reduce.matches||still?1:smooth(clamp((now-localStart)/1730,0,1));
+     const slope=rise*Math.min(.23,.18*height/(.68*width));
+     guide.pitch=Math.max(.92,Math.atan2(Math.abs(d[2]),rho*.46));
+     const sp=Math.sin(guide.pitch),cp=Math.cos(guide.pitch);
+     const offset=rho?Math.asin(clamp(d[2]*cp/(rho*Math.hypot(sp,slope)),-1,1)):0;
+     guide.yaw=-Math.atan2(d[1],d[0])+Math.atan2(slope,sp)+offset;
+    }
+    const f=firstPose||nearestPair&&now-localStart<2000?1:1-Math.exp(-dt/282);
     yaw+=delta(yaw,guide.yaw)*f;pitch+=(guide.pitch-pitch)*f;
     firstPose=false;
     if(canvas.dataset.course!==guide.mode){canvas.dataset.course=guide.mode;updateInfo()}
@@ -352,8 +579,21 @@ const SystemSpace=(()=>{
    if(zoom===target)focus=null;
    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,height);
    const w=width,h=height,base=Math.min(w,h),small=base<300;
-   const face=clamp(base/26,small?12.7:14,18);
-   const top=small?18:28,bottom=h-(small?20:30);
+   // Narrow phone surface with no verified pair. Never substitute the solar
+   // system centre for an unknown departure or overlay a dozen unrelated sites.
+   if(mini&&data.phoneQuantum&&!nearestPair&&h<115&&!manualUntil){
+    const size=clamp(Math.min(.19*h,.052*w),9,15);
+    g.save();g.fillStyle=faint;g.font='580 '+size+'px "Microsoft YaHei UI",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';
+    g.fillText(lang('航段未定位 / NO FIX','ROUTE UNRESOLVED'),w*.5,h*.5,w*.91);g.restore();
+    canvas.dataset.track='unknown';canvas.dataset.route='system';canvas.dataset.to='';
+    delete canvas.dataset.fraction;delete canvas.dataset.inset;
+    return
+   }
+   const pocket=!!(mini&&nearestPair&&data.phoneQuantum&&w<610&&h<255);
+   const narrow=pocket&&h<109;
+   const face=mini?clamp(base/12,9,15):clamp(base/26,small?12.7:14,18);
+   const top=mini?4:small?18:28,bottom=h-(mini?4:small?20:30);
    // Fit the orbital envelope at the home elevation, and the actual gateway
    // positions. A gate is a waypoint, not an extra orbit with a massive radius.
    const eye=maxDist*4.4;
@@ -369,21 +609,39 @@ const SystemSpace=(()=>{
    const ey=Math.max(ry,...ext.map(q=>Math.abs(q.y-dy)));
    const fitScale=Math.max(.01,Math.min((w-34)*.455/ex,(bottom-top)*.448/ey)*maxDist)/maxDist;
    const phase=old&&!reduce.matches?clamp((now-started)/475,0,1):1;
-   const settle=1-smooth(phase),az=yaw-.095*settle,el=pitch+.055*settle;
+   const settle=nearestPair?0:1-smooth(phase),az=yaw-.095*settle,el=pitch+.055*settle;
    midX=w*.5+px*w;midY=(top+bottom)*.5+py*h-dy*fitScale;lift=h*.5+py*h-midY;
    const cam={x:midX,y:midY,eye,scale:zoom*fitScale*(1+.16*settle),cos:Math.cos(az),sin:Math.sin(az),cp:Math.cos(el),sp:Math.sin(el)};
-   const scale=clamp(base/312,.80,1.63),mag=Math.sqrt(zoom),light=mono?ink:tint;
-   const center={p:group||data.sys,pos:[0,0,0],rad:scale*(group?17:10)*mag,...project([0,0,0],cam),center:true};
-   points=entries.map(o=>({...o,...project(o.pos,cam)}));
+   // Ease in on the destination while following an observed continuous leg.
+   // Unknown surface coordinates stay on the host body, never an invented fix.
+   const leg=flightLeg(),progress=Number.isFinite(leg.progress)?clamp(leg.progress,0,1):null;
+   const dest=entries.find(a=>a.p.name===leg.destination);
+   const closing=!nearestPair&&!selected&&dest&&progress!==null&&rotating?smooth(clamp((progress-.70)/.29,0,1)):0;
+   if(closing){
+    const q=project(dest.pos,cam),gain=1+closing*(mini?1.75:.74);
+    cam.x=q.x+(cam.x-q.x)*gain+(w*.51-q.x)*closing;
+    cam.y=q.y+(cam.y-q.y)*gain+(h*.54-q.y)*closing;
+    cam.scale*=gain;
+   }
+   const autoTrack=rotating||(!autoAllowed()&&!moving);
+   if(nearestPair&&(rotating||pocket&&autoTrack)){
+    const aa=project(entries[0].pos,cam),bb=project(entries[1].pos,cam)
+    const gain=Math.min(.68*w/Math.max(1,Math.abs(aa.x-bb.x)),.59*h/Math.max(1,Math.abs(aa.y-bb.y)));
+    cam.x=w*.16+(cam.x-aa.x)*gain;cam.y=h*(pocket?.47:.57)+(cam.y-aa.y)*gain;cam.scale*=gain
+   }
+   const scale=mini?clamp(base/214,.38,1.02):clamp(base/312,.80,1.63),mag=Math.sqrt(zoom)*(1+closing*.45),light=mono?ink:tint;
+   const center={p:group||data.sys,pos:[0,0,0],rad:group&&!entries.length?base*.227*mag:scale*(group?17:10)*mag,...project([0,0,0],cam),center:true};
+   points=entries.map((o,index)=>({...o,index,...project(o.pos,cam)}));
    for(const a of points){
     a.rad=clamp((a.gate?6:group?7:/^(Crusader|Pyro V|Nyx III)$/.test(a.p.name)?11:8)*scale*mag*a.k/cam.scale,3.25,42);
-    if(a.badge)a.rad=clamp(a.rad*1.3,8,24);
-    a.chosen=!!hot&&hot.name===a.p.name;
-    a.here=a.p.name===(source?.body||source?.name)||a.p.name===source?.name;
+    if(a.badge)a.rad=nearestPair?clamp(base*.172,12,43):clamp(a.rad*1.3,8,24);
+    if(pocket)a.rad=clamp(base*(a.badge?.181:a.planet?.146:.107),3,Math.min(29,w*.079));
+    a.chosen=(!!hot&&hot.name===a.p.name)||(!selected&&a.p.name===leg.destination);
+    a.here=leg.origin?a.p.name===leg.origin:a.p.name===(source?.body||source?.name)||a.p.name===source?.name;
    }
    // A child and parent can be much closer than one pixel at system scale.
    // Keep their true coordinates. The label gets a leader; never move the orbit.
-   points.push(center);
+   if(!nearestPair)points.push(center);
    const f=smooth(Math.min(1,phase*1.55));
    if(old){
     g.globalAlpha=1-f;g.drawImage(old,0,0,w,h);g.globalAlpha=1;
@@ -397,7 +655,7 @@ const SystemSpace=(()=>{
    // Every curve is sampled in the orbital plane. Rotating changes the radius,
    // the short axis, the ordering and occlusion of both halves of the curve.
    for(const a of points){
-    if(!a.planet||a.center||a.p.name==='Pyro IV'&&!group)continue;
+    if(nearestPair||!a.planet||a.center||a.p.name==='Pyro IV'&&!group)continue;
     const count=a.r*cam.scale>120?144:80;
     let b;
     for(let i=0;i<=count;i++){
@@ -408,78 +666,226 @@ const SystemSpace=(()=>{
     }
    }
    // The current leg connects catalogued points only, never a fictitious live GPS position.
-   const locate=name=>points.find(x=>x.p.name===name);
-   const from=locate(data.map.origin)||locate(data.map.gate)||locate(data.map.entryGate)||points.find(a=>a.here)||group&&group.name===source?.body&&center;
-   const to=selected?locate(selected.name)||locate(selected.body):locate(data.map.destination);
-   if(from&&to&&from!==to){
-    g.setLineDash([4,4]);stroke(from,to,tint,.85,1.2);g.setLineDash([]);
-    const progress=data.map.progress;
-    if(!selected&&Number.isFinite(progress)){
-     const m=clamp(progress,0,1);
-     const loc=project(from.pos.map((v,i)=>v+m*(to.pos[i]-v)),cam);
-     disc(loc.x,loc.y,3,ink)
+   // A system centre has no name. A missing route field must never resolve to the sun.
+   const locate=name=>name?points.find(x=>x.p.name===name):null;
+   const from=locate(leg.origin)||locate(leg.gate)||locate(leg.entryGate)||(!leg.destName||selected?points.find(a=>a.here)||group&&group.name===source?.body&&center:null);
+   const to=selected?locate(selected.name)||locate(selected.body):locate(leg.destination);
+   let vessel=null;
+   const short=!selected&&from&&from===to&&leg.origin&&leg.origin===leg.destination&&leg.destName&&(leg.originName||leg.origin)!==leg.destName;
+   // A name without a unique position only gets a range ribbon. Keep this
+   // strip separate from the map so nobody confuses it with a surface fix.
+   const lane=short&&w>116&&h>60?{
+    x:mini?12:w*.22,y:h-(mini?10:32),end:mini?w-12:Math.max(w*.535,w-Math.min(w*.34,rail.offsetWidth+20))
+   }:null;
+   if(lane){
+    if(progress!==null)vessel={x:lane.x+(lane.end-lane.x)*progress,y:lane.y}
+   }else if(from&&to&&from!==to){
+    if(nearestPair){
+     for(const end of [from,to]){
+      const radius=pocket?end.rad+(narrow?5:10):Math.max(end.rad+12,base*.18),a=end===from?Math.PI*.21:-Math.PI*.79
+      g.save();g.translate(end.x,end.y)
+      if(!reduce.matches)g.rotate((end===from?.000105:-.000115)*now)
+      g.strokeStyle=end===from?faint:tint;g.lineWidth=.72;g.globalAlpha*=.39
+      for(let i=0;i<(narrow?2:3);i++){
+       g.beginPath();g.arc(0,0,radius+i*3.3,a+i*.29,a+1.6-i*.42);g.stroke()
+      }
+      for(let n=0;n<11;n++){
+       const angle=a+n*.053+Math.PI,r=radius-2.7
+       const x=Math.cos(angle),y=Math.sin(angle),d=n%5?2.5:5.1
+       stroke({x:x*r,y:y*r},{x:x*(r+d),y:y*(r+d)},tint)
+      }
+      g.restore()
+     }
+     const len=Math.hypot(to.x-from.x,to.y-from.y)
+     g.save();g.translate(from.x,from.y);g.rotate(Math.atan2(to.y-from.y,to.x-from.x))
+     for(let i=1;i<12;i++){
+      const x=len*i/12,tick=i%3?2.2:4.2
+      stroke({x,y:-tick},{x,y:tick},tint,i%3?.35:.69,.75)
+     }
+     g.restore()
+    }
+    g.setLineDash([4,4]);stroke(from,to,tint,.78,1.25);g.setLineDash([]);
+    if(!selected&&progress!==null){
+     vessel=project(from.pos.map((v,i)=>v+progress*(to.pos[i]-v)),cam);
+     stroke(from,vessel,tint,.26,mini?3:5);
+     stroke(from,vessel,tint,.96,mini?1.35:2)
     }
    }
+   const here=selected?from:vessel||(!leg.destName&&from);
+   const status=vessel?'leg':here?'local':to?'target':'unknown';
+   if(canvas.dataset.track!==status)canvas.dataset.track=status;
+   const reference=nearestPair?'local-3d':lane?'range':'system'
+   if(canvas.dataset.route!==reference)canvas.dataset.route=reference
+   const routeName=to?(selected?.name||leg.destName||to.p.name):'';
+   if(canvas.dataset.to!==routeName)canvas.dataset.to=routeName;
+   if(pocket)canvas.dataset.inset=nearestPair.map(p=>p.name).join('|');else if(canvas.dataset.inset)delete canvas.dataset.inset;
+   if(vessel)canvas.dataset.fraction=progress.toFixed(4);
+   else if(canvas.dataset.fraction)delete canvas.dataset.fraction;
    const visible=points.filter(o=>o.x>=-o.rad&&o.x<w+o.rad&&o.y>=-o.rad&&o.y<h+o.rad);
    hits=visible.sort((a,b)=>b.depth-a.depth);
    for(const o of hits)sphere(o,now);
    hits.reverse();
    for(const o of hits)if(o.here||o.chosen){
-    const a=o.rad+4.5;g.save();g.strokeStyle=light;g.lineWidth=1.5;
+    const a=o.rad+(narrow?2.3:4.5);g.save();g.strokeStyle=light;g.lineWidth=narrow?.92:1.5;
     for(let i=0;i<4;i++){g.beginPath();g.arc(o.x,o.y,a,i*tau/4+.16,i*tau/4+1.24);g.stroke()}g.restore()
    }
-   const used=hits.map(a=>[a.x-a.rad-3,a.y-a.rad-3,a.x+a.rad+3,a.y+a.rad+3]);
-   used.push([0,0,Math.min(.53*w,220),Math.min(40,h*.22)],[w-rail.offsetWidth-6,h-rail.offsetHeight-5,w,h]);
-   const ordered=hits.slice().sort((a,b)=>Number(!!b.chosen)-Number(!!a.chosen)||Number(!!b.here)-Number(!!a.here)||Number(!!a.gate)-Number(!!b.gate));
-   orbitalMarks(used,ordered,w,h,face);
+   const used=hits.map(a=>{const x=a.badge?a.rad*1.37:a.rad;return [a.x-x-3,a.y-a.rad-3,a.x+x+3,a.y+a.rad+3]});
+   if(!mini)used.push([0,0,Math.min(.71*w,Math.max(180,hud.offsetWidth+7)),Math.max(28,hud.offsetHeight+6)],[w-rail.offsetWidth-6,h-rail.offsetHeight-5,w,h]);
+   if(nearestPair&&from&&to){
+    for(let step=1;step<20;step++){
+     const x=from.x+(to.x-from.x)*step/20,y=from.y+(to.y-from.y)*step/20
+     used.push([x-4,y-4,x+4,y+4])
+    }
+   }
+   if(lane){
+    const {x,y,end}=lane,size=clamp(face*.92,8,15)
+    used.push([x-5,y-size*2.3,end+5,y+7])
+    g.save()
+    const name=(cn,en)=>title(cn,en,false,mini)
+    const imprint=(text,align,at)=>{
+     const limit=(end-x)*.482
+     g.textAlign=align
+     g.strokeText(text,at,y-size*.83,limit)
+     g.fillText(text,at,y-size*.83,limit)
+    }
+    g.font='580 '+size+'px "Microsoft YaHei UI",sans-serif';g.textBaseline='bottom'
+    g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#06101d';g.fillStyle=ink
+    imprint(name(leg.originZh,leg.originName||leg.origin),'left',x)
+    g.fillStyle=tint
+    imprint(name(leg.destZh,leg.destName),'right',end)
+    g.setLineDash([4,4]);stroke({x,y},{x:end,y},tint,.74,1.12);g.setLineDash([])
+    if(vessel)stroke({x,y},vessel,tint,.95,1.5)
+    disc(x,y,2.5,ink);disc(end,y,2.5,tint);g.restore()
+   }
+   if(here){
+    const dir=lane?0:vessel?Math.atan2(to.y-from.y,to.x-from.x):-Math.PI/2;
+    const x=here.x+(vessel?0:(here.rad+6)*.86),y=here.y-(vessel?0:(here.rad+6)*.52);
+    used.push([x-7,y-7,x+7,y+7]);g.save();g.translate(x,y);g.rotate(dir);
+    const d=mini?5:7;
+    g.fillStyle=mono?tint:'#75ffcc';g.strokeStyle='#061219';g.lineWidth=1.3;
+    g.beginPath();g.moveTo(1.42*d,0);g.lineTo(-d,.82*d);g.lineTo(-.54*d,0);g.lineTo(-d,-.82*d);g.closePath();g.stroke();g.fill();
+    g.globalAlpha*=.5;g.strokeStyle=mono?tint:'#88ffd5';g.lineWidth=.83;
+    g.beginPath();g.arc(0,0,d*(1.64+(rotating?.26*Math.sin(now/239):0)),.67,tau-.67);g.stroke();g.restore()
+   }
+   // Reserve one gutter per endpoint. Follow the actual projected route,
+   // with fixed label baselines so neither the ship nor the text jumps.
+   if(pocket&&from&&to&&autoTrack&&w>=118&&h>=39){
+    const size=clamp(Math.min(h*.169,w*.047),8.6,16);
+    g.save();g.font='620 '+size+'px "Microsoft YaHei UI",sans-serif';
+    g.textBaseline='bottom';g.lineJoin='round';g.lineWidth=2.8;g.strokeStyle='#07131df2';
+    const pad=3,limit=w*.485-pad;
+    for(const a of [from,to]){
+     const text=title(a.p.zh,a.p.name,a.gate,true);
+     const label=g.measureText(text).width<=limit?text:lang(a.p.zh,a.p.name)||text;
+     const span=Math.min(limit,g.measureText(label).width);
+     const x=clamp(a.x-span*.5,a===from?pad:w*.515,a===from?w*.485-span:w-pad-span);
+     g.fillStyle=a===from?ink:tint;
+     g.strokeText(label,x,h-1,limit);g.fillText(label,x,h-1,limit)
+    }
+    g.restore()
+   }
+   const ordered=hits.slice().sort((a,b)=>Number(!!b.chosen)-Number(!!a.chosen)||Number(!!b.here)-Number(!!a.here)||Number(!!a.gate)-Number(!!b.gate)||(a.index??-1)-(b.index??-1));
+   if(!mini&&w>250&&h>135)used.push([0,h-22,Math.min(w*.11+106,204),h]);
+   if(pocket&&autoTrack)ordered.length=0;
+   orbitalMarks(used,ordered,w,h,face,now);
    g.textBaseline='middle';
-   const textAlpha=g.globalAlpha;
+   const textAlpha=g.globalAlpha,dynamic=rotating&&idle&&!reduce.matches;
+   // Keep last frame's still-legible labels reserved until they drift or fade.
+   // A neighbour cannot steal that position because it was sorted first.
+   const occupiedBefore=dynamic?[...labels].filter(([,v])=>v.opacity>.008&&v.rect&&now-v.seen<180):[];
    for(const a of ordered){
     g.globalAlpha=textAlpha*smooth(clamp((phase-((a.chosen||a.here) ? .22 : .37))/.57,0,1));
     if(a.center&&!group)continue;
-    const name=(lang(a.p.zh,a.p.name)||a.p.name).replace(/^(?:People's Service Station|人民服务空间站) /,lang('人民站 ','PSS ')).replace(/^(?:QV Breaker Station|QV碎岩站) BRK-/,'BRK-');
-    const str=a.gate&&!window.StarDisplay?.en?name.replace(/星?门(站)?$/,'')+'星门':name;
-    const size=a.gate?face*.86:face;
-    g.font=(a.chosen?'700 ':'540 ')+size+'px "Microsoft YaHei UI",sans-serif';
-    const span=g.measureText(str).width+6;
-    const side=a.x<midX?-1:1;
-    const sides=[side,-side,0];
-    for(let n=0;n<12&&!a.label;n++){
-     for(const dir of sides){
-      const gap=a.rad+7,dd=(n%2?-1:1)*Math.ceil(n/2);
-      const x=a.x+(dir===0?-span/2:dir<0?-span-gap:gap);
-      const y=a.y+dd*(size+3)+(dir?0:gap+size*.64);
-      const rect=[x,y-size*.62,x+span,y+size*.62];
-      if(rect[0]<2||rect[1]<2||rect[2]>w-2||rect[3]>h-2||used.some(t=>rect[0]<t[2]&&rect[1]<t[3]&&rect[2]>t[0]&&rect[3]>t[1]))continue;
-      if(n||!dir){
-       const b={x:clamp(a.x,x,x+span),y:clamp(a.y,rect[1],rect[3])};
-       const m=Math.hypot(b.x-a.x,b.y-a.y)||1,t=(a.rad+1)/m;
-       stroke({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},b,a.chosen?tint:faint,.62,.8)
-      }
-      g.fillStyle=a.chosen||a.here?tint:a.gate?faint:ink;
-      g.lineWidth=Math.max(2,size*.2);g.strokeStyle='#07131dd9';g.lineJoin='round';
-      g.strokeText(str,x+3,y);g.fillText(str,x+3,y);used.push(rect);a.label=rect;break
-     }
+    if(mini&&h<97&&!(a.chosen||a.here||a===to))continue;
+    const picked=!lane&&a===to&&!selected&&leg.destName,port=!lane&&a===from&&leg.originName;
+    const [zh,en]=picked?[leg.destZh,leg.destName]:port?[leg.originZh,leg.originName]:[a.p.zh,a.p.name];
+    const str=title(zh,en,a.gate,mini);
+    let size=(a.gate?face*.86:a.orbital?face*.94:face)*(window.StarDisplay?.en?1:mini?.92:.94);
+    const font=px=>(a.chosen?'700 ':'540 ')+px+'px "Microsoft YaHei UI",sans-serif';
+    g.font=font(size);
+    const maxLabel=w*(mini?.52:w<520?.52:.34);
+    let measured=g.measureText(str).width;
+    if(measured>maxLabel){
+     size=Math.max(mini?8:10,size*maxLabel/measured);
+     g.font=font(size);measured=g.measureText(str).width
     }
+    const span=Math.min(measured,maxLabel)+6;
+    // Assignment order is independent of depth. Track the old cell when a
+    // neighbour touches its margin. A newly free cell must remain available
+    // for 175 ms before it can fade in. Occluded labels cannot take turns
+    // grabbing the same cell on two successive frames.
+    const side=a.x<midX?-1:1,tag=a.p.name;
+    let cache=labels.get(tag);
+    if(cache&&(cache.text!==str||now-cache.seen>680||Math.abs(cache.span-span)>1.25))cache=null;
+    const fits=(rect,pad=0)=>rect[0]>1+pad&&rect[1]>1+pad&&rect[2]<w-1-pad&&rect[3]<h-1-pad&&
+      !used.some(t=>overlap(rect,t,pad))&&!occupiedBefore.some(([k,v])=>tag!==k&&overlap(rect,v.rect,pad));
+    function overlap(r,t,pad){return r[0]-pad<t[2]&&r[1]-pad<t[3]&&r[2]+pad>t[0]&&r[3]+pad>t[1]}
+    function cell(x,y,dir,n){return {x,y,n,dir,rect:[x,y-size*.62,x+span,y+size*.62]}}
+    function candidate(dir,n){
+     const gap=a.rad*(a.badge?1.37:1)+(mini?6:8),dd=(n%2?-1:1)*Math.ceil(n/2);
+     const x=a.x+(dir===0?-span/2:dir<0?-span-gap:gap);
+     const y=a.y+dd*(size+3)+(dir?0:gap+size*.64);
+     return cell(x,y,dir,n)
+    }
+    let spot=null,leader=false,born=cache?.born,retire=dynamic&&cache?.retire,alpha=cache?.startAlpha;
+    if(cache?.rect&&!retire){
+     const wanted=candidate(cache.dir,cache.n),dx=wanted.x-cache.x,dy=wanted.y-cache.y;
+     if(dynamic&&Math.hypot(dx,dy)<size*2.1){
+      const follow=Math.min(1-Math.exp(-Math.max(1,dt)/59),size*.38/Math.max(1,Math.hypot(dx,dy)));
+      const drift=cell(cache.x+dx*follow,cache.y+dy*follow,cache.dir,cache.n);
+      if(fits(drift.rect))spot=drift;
+      else if(fits(cache.rect)){spot=cache;leader=true}
+      else if(Math.hypot(dx,dy)<size*.54&&fits(wanted.rect))spot=wanted;
+      if(Math.abs(dx)+Math.abs(dy)>size*.55)leader=true
+     }else if(!dynamic&&fits(wanted.rect))spot=wanted
+    }
+    if(dynamic&&!spot&&cache?.rect&&cache.opacity>.008){
+     if(!retire){retire=now;alpha=cache.opacity}
+     spot=cache
+    }
+    if(!spot){
+     retire=alpha=undefined;
+     for(let n=0;n<(mini?7:12)&&!spot;n++)for(const dir of (nearestPair?[0,side,-side]:[side,-side,0])){
+      const next=candidate(dir,n);
+      if(fits(next.rect,mini?1.8:3)){spot=next;break}
+     }
+     if(!spot){labels.set(tag,{text:str,span,seen:now});continue}
+     born=!dynamic||!cache?now-230:now+175
+    }
+    const opacity=retire?alpha*smooth(clamp(1-(now-retire)/205,0,1)):dynamic?smooth(clamp((now-born)/215,0,1)):1;
+    labels.set(tag,{...spot,born,seen:now,span,text:str,retire,startAlpha:alpha,opacity});
+    if(opacity<1)pendingLayout=true;
+    used.push(spot.rect);
+    if(opacity<.008)continue;
+    g.globalAlpha*=opacity;
+    const {x,y,rect,n,dir}=spot;
+    if(n||!dir||leader){
+     const b={x:clamp(a.x,x,x+span),y:clamp(a.y,rect[1],rect[3])};
+     const m=Math.hypot(b.x-a.x,b.y-a.y)||1,t=(a.rad+1)/m;
+     stroke({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},b,a.chosen?tint:faint,.62,.8)
+    }
+    g.fillStyle=a.chosen||a.here||a.orbital?tint:a.gate?faint:ink;
+    g.lineWidth=Math.max(2,size*.2);g.strokeStyle='#07131dd9';g.lineJoin='round';
+    g.strokeText(str,x+3,y,maxLabel);g.fillText(str,x+3,y,maxLabel);if(opacity>.15&&!retire){if(a.orbital)hits.push({p:a.p,x:a.x,y:a.y,rad:0,label:rect});else a.label=rect}
    }
    g.globalAlpha=textAlpha;
    // Calibrated scale at the focus plane, in Gm or Mm. Icons are deliberately enlarged.
    const unit=maxDist>1e9?1e9:1e6,unitName=unit===1e9?' Gm':' Mm';
    const length=clamp(w*.11,31,90);
-   if(w>250&&h>135){
+   if(!mini&&entries.length&&w>250&&h>135){
     const y=h-10;stroke({x:6,y},{x:6+length,y},faint);
     for(const x of [6,6+length])stroke({x,y:y-2},{x,y:y+2},faint);
     g.font='500 '+clamp(face*.82,9,13)+'px monospace';g.fillStyle=faint;
     g.fillText(Number((length/cam.scale/unit).toPrecision(2))+unitName,13+length,y)
    }
    g.restore();
-   if(old||target!==zoom||(!reduce.matches&&idle&&(rotating||Math.abs(vx)+Math.abs(vy)>.00003))) request()
+   if(old||returnToBelt||manualUntil||pendingLayout||target!==zoom||(!reduce.matches&&idle&&(rotating||Math.abs(vx)+Math.abs(vy)>.00003))) request()
   }
   function xseed(n){const k=Math.sin(n*3.145)*5481;return k-Math.floor(k)}
-  function close(){alive=false;cancelAnimationFrame(frame);observer.disconnect();cover.disconnect();lifetime.abort();pointers.clear();old=null;canvas.remove();hud.remove();rail.remove()}
+  function close(){alive=false;cancelAnimationFrame(frame);observer.disconnect();obstruction?.close?.();cover.disconnect();lifetime.abort();pointers.clear();old=belt=null;canvas.remove();hud.remove();rail.remove()}
   return {update,close,progress(d){
    const prev=data.map;
-   if(prev.progress!==d.map.progress||prev.entryGate!==d.map.entryGate)request();
+   if(observed(data)!==observed(d)||prev.entryGate!==d.map.entryGate)request();
    data=d
   },camera:()=>({yaw,pitch,zoom,x:px,y:py,auto:rotating,course:rotating?guide?.mode:'manual'})}
  }

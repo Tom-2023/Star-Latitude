@@ -14,7 +14,12 @@ zxing=Path(os.environ['ZXING_CORE']).resolve()
 jdk=Path(os.environ['JAVA_HOME']).resolve()/'bin'
 sign=Path(os.environ.get('LATITUDE_BETA_KEYS',Path.home()/'.star-latitude-signing')).resolve()
 if sign.is_relative_to(base.resolve()):raise ValueError('Signing directory must be outside the repository')
-sign.mkdir(parents=True,exist_ok=True)
+# Release CI must pin the certificate of its previous public APK. If a
+# credential is missing do not create a replacement identity for that release.
+expected=os.environ.get('LATITUDE_EXPECTED_SIGNER_SHA256','').replace(':','').strip().lower()
+if expected and (len(expected)!=64 or any(c not in '0123456789abcdef' for c in expected)):
+    raise ValueError('Invalid signer certificate fingerprint')
+if not expected:sign.mkdir(parents=True,exist_ok=True)
 workdir=base/'out'
 workdir.mkdir(exist_ok=True)
 work=Path(mkdtemp(prefix='apk-work-',dir=workdir))
@@ -32,7 +37,11 @@ if sha(zxing)!='8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82
 exe=lambda n:n+('.exe' if os.name=='nt' else '')
 java=jdk/exe('java')
 aapt=tools/exe('aapt2')
-def rel(p):return str(p.resolve())
+def rel(p):
+    # Windows aapt2 compile --dir fails on some absolute Unicode paths.
+    # Use paths relative to the private work folder when on the same drive.
+    try:return os.path.relpath(p.resolve(), work)
+    except ValueError:return str(p.resolve())
 run(aapt,'compile','--dir',rel(here/'res'),'-o','res.zip')
 run(aapt,'link','-I',rel(api),'--manifest',rel(here/'AndroidManifest.xml'),'--java','gen','-A',rel(here/'assets'),'-o','base.apk','res.zip')
 run(jdk/exe('javac'),'-source','11','-target','11','-encoding','UTF-8','-g:none','-classpath',os.pathsep.join(map(str,[api,zxing])),'-d',classes,*list((here/'src').rglob('*.java')),*list(gen.rglob('*.java')))
@@ -42,6 +51,8 @@ run(java,'-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--release','--min-a
 with zipfile.ZipFile(work/'base.apk','a') as z:z.write(work/'classes.dex','classes.dex')
 run(tools/exe('zipalign'),'-f','4','base.apk','aligned.apk')
 pwd=sign/'test-signing.keypass';keystore=sign/'android-test.keystore'
+if expected and (not keystore.is_file() or not pwd.is_file()):
+    raise SystemExit('Release signing materials unavailable')
 if not keystore.exists():
     if not pwd.exists():pwd.write_text(secrets.token_hex(30),encoding='ascii')
     os.environ['SL_KEYPASS']=pwd.read_text('ascii').strip()
@@ -50,7 +61,13 @@ os.environ['SL_KEYPASS']=pwd.read_text('ascii').strip()
 apksigner=[java,'-jar',tools/'lib/apksigner.jar']
 run(*apksigner,'sign','--ks',keystore,'--ks-key-alias','latitude-test','--ks-pass','env:SL_KEYPASS','--v4-signing-enabled','false','--out','signed.apk','aligned.apk')
 os.environ.pop('SL_KEYPASS',None)
-run(*apksigner,'verify','--verbose','--print-certs','signed.apk')
+cert=subprocess.run([*map(str,apksigner),'verify','--verbose','--print-certs','signed.apk'],
+                    capture_output=True,cwd=work,check=True).stdout.decode('utf-8','replace')
+fingerprints=[v.partition('certificate SHA-256 digest:')[2].strip().lower()
+              for v in cert.splitlines() if v.startswith('Signer #') and 'certificate SHA-256 digest:' in v]
+if expected and fingerprints!=[expected]:
+    raise SystemExit('Signing certificate mismatch. No release copied.')
+print('Signature verified', 'against previous release' if expected else '(local build)')
 run(tools/exe('zipalign'),'-c','4','signed.apk')
 run(aapt,'dump','permissions','signed.apk')
 with zipfile.ZipFile(work/'signed.apk') as z:

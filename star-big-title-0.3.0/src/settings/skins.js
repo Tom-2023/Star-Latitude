@@ -122,7 +122,7 @@ export function appearance(prefs){
   if(changed){last=theme;root.dataset.skin=theme}
   if(sel.value!==theme)sel.value=theme
   const tone=['graphite','planet','auto'].includes(next.glassTone)?next.glassTone:'mist'
-  if(root.dataset.glassChoice!==tone&&last==='glass'&&started&&!reduced())document.body.animate([{opacity:.93},{opacity:1}],{duration:175})
+  if(root.dataset.glassChoice!==tone&&last==='glass'&&started&&!reduced())$('console').animate([{opacity:.93},{opacity:1}],{duration:175})
   mark.set(theme,tone,next.ui==='zh')
   btn.title=next.ui==='zh'?'重播当前风格入场动效':'Replay the current entrance'
   if(changed||(!started&&next.accepted)){const first=!started&&next.accepted;started=!!next.accepted;reveal(first)}

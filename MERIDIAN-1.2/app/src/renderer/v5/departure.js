@@ -15,16 +15,18 @@ const Departure=(()=>{
 <ellipse cx="50" cy="50" rx="45" ry="15" transform="rotate(-32 50 50)" stroke-width="3.5"/></g>
 <path d="M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z" fill="#f4f8ee"/><circle cx="18" cy="75" r="6" fill="#ff9d62"/></svg><b>STAR LATITUDE</b><small>星　纬</small>`;
  host.append(launch);
+ const standby=typeof IdleInstrument!=='undefined'?IdleInstrument.mount(host):null;
  let first=true;
  const q=k=>host.querySelector(k),cells=[...host.querySelectorAll('footer>div')];
  let link='idle',paired=false,signature='';
  const name={waiting_auth:['请在电脑首页连接','Connect on desktop'],waiting_game:['等待游戏启动','Waiting for game'],auth_error:['请检查游戏口令','Check passphrase'],connecting:['正在连接','Connecting'],connected:['等待角色数据','Waiting for character'],idle:['正在建立连接','Starting connection'],unsupported:['版本不匹配','Unsupported version']};
  function status(s){link=s?.kind||'idle';if(typeof s?.paired==='boolean')paired=s.paired}
- function update(visible,model){
+ function update(visible,model,steady=false){
+  standby?.(visible,model,steady);
   if(host.hidden===!!visible)host.hidden=!visible;
   if(first){
    first=false;
-   if(visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.StarDisplay?.boot!==0){
+   if(!standby&&visible&&!window.SLReview&&!steady&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.StarDisplay?.boot!==0){
     launch.hidden=false;
     setTimeout(()=>{launch.hidden=true},1910)
    }

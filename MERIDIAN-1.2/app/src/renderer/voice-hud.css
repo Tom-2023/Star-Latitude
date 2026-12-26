@@ -1,0 +1,85 @@
+/* Local Eason receiver. Brand palette comes from flight-status.css.
+   A fixed, pointer-transparent receipt, below the emergency presentation. */
+#sl-voice-receipt[hidden],.control-pad [data-voice-wake][hidden]{display:none!important}
+#sl-voice-receipt{
+ --ear-color:var(--accent);--ear-radius:.48em;--ear-time:1.6s;
+ --ear-left:env(safe-area-inset-left,0px);--ear-right:env(safe-area-inset-right,0px);
+ position:fixed;z-index:13;pointer-events:none;touch-action:auto;container-type:normal;
+ inset:max(var(--ear-y,2px),env(safe-area-inset-top,0px)) auto auto clamp(var(--ear-left),var(--ear-x,2px),calc(100vw - var(--ear-right) - 14.4em));
+ width:min(14.4em,calc(100vw - var(--ear-left) - var(--ear-right) - 4px));min-height:3.42em;
+ display:flex;align-items:center;gap:.55em;padding:.39em .75em .42em .59em;
+ border-radius:var(--ear-radius);color:var(--ink);
+ background:linear-gradient(115deg,color-mix(in srgb,var(--hue) 53%,var(--base)),var(--shade) 59%,var(--base));
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ear-color) 52%,transparent),0 .23em .69em #01060d46;
+ font:600 clamp(12px,min(1.5vw,2.87vh),33px)/1.15 var(--face);
+ font-variant-numeric:tabular-nums;isolation:isolate;
+}
+#sl-voice-receipt::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(90deg,var(--ear-color) 0 .16em,transparent .16em),linear-gradient(127deg,transparent 50%,color-mix(in srgb,var(--ear-color) 6%,transparent) 50% 63%,transparent 63%)}
+#sl-voice-receipt .ear-stamp{display:grid;place-items:center;flex:none;width:2.43em;aspect-ratio:1;color:var(--ear-color)}
+#sl-voice-receipt .sl-ear{display:block;width:100%;height:100%;overflow:visible}
+#sl-voice-receipt .ear-shell{opacity:.83}
+#sl-voice-receipt .ear-wave{color:color-mix(in srgb,var(--ear-color) 65%,var(--ink))}
+#sl-voice-receipt .ear-content{flex:1;min-width:0;display:grid;gap:.15em;line-height:1.12}
+#sl-voice-receipt .ear-name{display:flex;align-items:baseline;gap:.43em;line-height:1.1;color:var(--ear-color);font-size:.85em;min-width:0}
+#sl-voice-receipt .ear-name b{font-weight:600;letter-spacing:.075em;white-space:nowrap}
+#sl-voice-receipt .ear-name em{color:var(--label);font-weight:500;font-style:normal;overflow-wrap:anywhere}
+#sl-voice-receipt strong{font-weight:600;font-size:1.04em;overflow-wrap:anywhere;line-height:1.18;letter-spacing:.02em}
+#sl-voice-receipt[data-signal=retry] strong{font-size:.92em}
+#sl-voice-receipt small{flex:none;font-size:1.22em;color:var(--ear-color);white-space:nowrap;font-family:var(--digits),var(--face);min-width:1.32em;text-align:right}
+#sl-voice-receipt small:empty,#sl-voice-receipt .ear-name em:empty{display:none}
+#sl-voice-receipt .ear-meter{display:none;height:max(2px,.12em);background:color-mix(in srgb,var(--ear-color) 18%,transparent);border-radius:1em;overflow:hidden}
+#sl-voice-receipt[data-step=listening] .ear-meter{display:block}
+#sl-voice-receipt .ear-meter i{display:block;background:var(--ear-color);height:100%;transform-origin:left}
+#sl-voice-receipt[data-signal=ok]{--ear-color:color-mix(in srgb,#64e6ac 70%,var(--accent))}
+#sl-voice-receipt[data-maker=crus][data-signal=ok]{--ear-color:#126655}
+#sl-voice-receipt:is([data-signal=reject],[data-signal=retry]){--ear-color:var(--amber)}
+#sl-voice-receipt .ear-sign path,#sl-voice-receipt:is([data-signal=ok],[data-signal=reject],[data-signal=sent],[data-signal=sending]) .ear-wave{display:none}
+#sl-voice-receipt[data-signal=ok] .ear-ok,#sl-voice-receipt[data-signal=reject] .ear-no,#sl-voice-receipt:is([data-signal=sending],[data-signal=sent]) .ear-send{display:block}
+#sl-voice-receipt:is([data-maker=rsi],[data-maker=anvl],[data-maker=aegs],[data-maker=crus]){
+ --ear-radius:0;clip-path:polygon(.72em 0,100% 0,100% calc(100% - .72em),calc(100% - .72em) 100%,0 100%,0 .72em)}
+#sl-voice-receipt[data-maker=crus]{background:linear-gradient(115deg,#f0f6fb,#d3e2ec);--ear-time:2.2s}
+#sl-voice-receipt[data-maker=aegs]{--ear-time:1.35s;clip-path:polygon(.6em 0,calc(100% - .6em) 0,100% .6em,100% 100%,0 100%,0 .6em)}
+#sl-voice-receipt:is([data-maker=orig],[data-maker=banu],[data-maker=krig]){--ear-radius:3em;padding-inline:.75em 1em;--ear-time:3.5s;background:linear-gradient(150deg,color-mix(in srgb,var(--ink) 17%,var(--shade)),var(--base) 64%,var(--shade))}
+#sl-voice-receipt:is([data-maker=orig],[data-maker=banu],[data-maker=krig])::before{background:radial-gradient(ellipse at 66% 0%,var(--sub),transparent 76%)}
+#sl-voice-receipt:is([data-maker=drak],[data-maker=argo],[data-maker=grin],[data-maker=tmbl],[data-maker=grey]){
+ --ear-radius:.08em;--ear-time:1.25s;border-right:.21em solid var(--ear-color);padding-left:.72em}
+#sl-voice-receipt:is([data-maker=drak],[data-maker=argo],[data-maker=grin],[data-maker=tmbl],[data-maker=grey])::before{
+ background:repeating-linear-gradient(0deg,transparent 0 3px,#0002 3px 4px),repeating-linear-gradient(-48deg,var(--ear-color) 0 .26em,transparent .26em .5em) left top/.29em 100% no-repeat}
+#sl-voice-receipt:is([data-maker=gama],[data-maker=xnaa],[data-maker=espr],[data-maker=vncl]){
+ --ear-radius:1em .12em;--ear-time:2.6s;box-shadow:inset 0 1px var(--ear-color),inset 0 -1px var(--ear-color),0 .23em .69em #01060d46}
+#sl-voice-receipt:is([data-maker=mrai],[data-maker=cnou]){--ear-radius:.05em;clip-path:polygon(.8em 0,100% 0,calc(100% - .8em) 100%,0 100%);padding-inline:.98em 1.12em;--ear-time:1.5s}
+#sl-voice-receipt[data-maker=misc]{--ear-radius:.84em;border-inline:.22em double var(--ear-color)}
+@media (orientation:portrait){
+ #sl-voice-receipt{font-size:clamp(12px,min(3.13vw,1.97vh),29px)}
+}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:13/10){
+ #sl-voice-receipt{font-size:clamp(12px,2.02vmin,26px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #sl-voice-receipt[data-still=false]{animation:ear-entry .26s cubic-bezier(.19,.76,.17,1) both}
+ #sl-voice-receipt[data-still=false] :is(.ear-wave,.ear-fin,.ear-shell,.ear-wave path,.ear-sign){transform-box:view-box;transform-origin:24px 24px}
+ #sl-voice-receipt[data-still=false][data-signal=listening] .ear-wave path{animation:ear-petal 1.3s ease-in-out infinite}
+ #sl-voice-receipt .ear-wave g:nth-child(2) path{animation-delay:-.41s!important}
+ #sl-voice-receipt .ear-wave g:nth-child(3) path{animation-delay:-.84s!important}
+ #sl-voice-receipt[data-still=false][data-signal=listening] [data-motion=orbit] .ear-fin{animation:ear-orbit calc(var(--ear-time)*2.5) linear infinite}
+ #sl-voice-receipt[data-still=false][data-signal=listening] [data-motion=pulse] .ear-fin{animation:ear-pulse var(--ear-time) ease-in-out infinite}
+ #sl-voice-receipt[data-still=false][data-signal=listening] [data-motion=wing] .ear-fin{animation:ear-wing var(--ear-time) ease-in-out infinite}
+ #sl-voice-receipt[data-still=false][data-signal=listening] [data-motion=lock] .ear-shell{animation:ear-lock var(--ear-time) ease-in-out infinite}
+ #sl-voice-receipt[data-still=false][data-signal=retry] .ear-wave{animation:ear-pulse .8s ease-in-out 2}
+ #sl-voice-receipt[data-still=false][data-signal=ok] .ear-sign{animation:ear-check .43s ease-out both}
+ #sl-voice-receipt[data-still=false][data-signal=reject] .ear-sign{animation:ear-warn .34s ease-out both}
+ #sl-voice-receipt[data-still=false]:is([data-signal=sent],[data-signal=sending]) .ear-sign{animation:ear-send .44s ease-out both}
+}
+@keyframes ear-entry{from{opacity:0;transform:translateY(-.65em) scale(.96)}to{opacity:1;transform:none}}
+@keyframes ear-petal{0%,100%{opacity:.6;transform:scale(.8)}45%{opacity:1;transform:scale(1.09)}}
+@keyframes ear-orbit{to{transform:rotate(360deg)}}
+@keyframes ear-wing{50%{transform:scaleX(.83);opacity:.65}}
+@keyframes ear-pulse{50%{opacity:.39}}
+@keyframes ear-lock{50%{transform:scale(.918);opacity:.48}}
+@keyframes ear-check{from{opacity:.35;transform:scale(.5)}60%{opacity:1;transform:scale(1.15)}}
+@keyframes ear-warn{0%,65%{transform:rotate(-10deg)}30%{transform:rotate(10deg)}}
+@keyframes ear-send{from{opacity:0;transform:translateX(-6px)}to{opacity:1}}
+.control-pad footer:has([data-voice-wake]:not([hidden]))>span{line-height:1.12;font-size:.93em;min-width:0}
+.control-pad [data-voice-wake]{display:flex;align-items:center;gap:.5em;margin-left:auto;flex-shrink:0;color:var(--accent);min-height:1.92em;padding:.18em .58em}
+.control-pad [data-voice-wake]::before{content:'';display:block;width:.48em;height:.82em;box-sizing:border-box;border:.11em solid currentColor;border-radius:1em;box-shadow:0 .24em 0 -.12em currentColor}

@@ -118,7 +118,31 @@
   o.labels??={};o.turn??=0;
   const ns='http://www.w3.org/2000/svg';
   const labels=[],seen=new Set();
-  let boxRect,obstacles;
+  let boxRect,obstacles,clearways=[];
+  // Reserve primary passage lines and transfer symbols only on diagrams
+  // which declare them. Read the CTM on resize, never during a pointer drag.
+  const net=svg.querySelector('[data-clearway]');
+  const reserve=()=>{
+   const transform=net?.getScreenCTM?.()
+   if(!transform)return []
+   const values=net.dataset.clearway.split(',').map(Number)
+   const point=(x,y)=>[x*transform.a+y*transform.c+transform.e-boxRect.left,x*transform.b+y*transform.d+transform.f-boxRect.top]
+   const scale=Math.hypot(transform.a,transform.b)
+   const list=[]
+   for(let i=0;i+4<values.length;i+=5)list.push([...point(values[i],values[i+1]),...point(values[i+2],values[i+3]),scale*values[i+4]])
+   return list
+  }
+  const freeSpace=(width,height,turn,z)=>{
+   if(!clearways.length)return obstacles
+   const cx=width*.5,cy=height*.5,a=rad(turn),ox=cx+o.offset[0],oy=cy+o.offset[1]
+   const placePt=(x,y)=>coords((x-cx)*z,(y-cy)*z,a)
+   const blocked=obstacles.slice()
+   for(const [x,y,X,Y,r] of clearways){
+    const [ax,ay]=placePt(x,y),[bx,by]=placePt(X,Y),k=r*z
+    blocked.push([ox+Math.min(ax,bx)-k,oy+Math.min(ay,by)-k,ox+Math.max(ax,bx)+k,oy+Math.max(ay,by)+k])
+   }
+   return blocked
+  };
   svg.style.transform='none';svg.style.transformOrigin='50% 50%';
   // Keep both lines of a transit stop together when the view is enlarged or rotated.
   for(const stop of svg.querySelectorAll('[data-stop]')){
@@ -155,6 +179,7 @@
    obstacles=extra.flow?[...box.parentElement.querySelectorAll('.ds-tools,.ds-key,.ds-corner,.dg-pin-key')].filter(n=>n.offsetWidth).map(n=>{
     const b=n.getBoundingClientRect();return [b.left-boxRect.left-3,b.top-boxRect.top-3,b.right-boxRect.left+3,b.bottom-boxRect.top+3]
    }):[];
+   if(net&&extra.flow)clearways=reserve()
    if(extra.flow)for(const it of labels)it.group.style.display='';
    for(const it of labels){
     const {block,group}=it,coach=group.getScreenCTM?.();
@@ -179,7 +204,7 @@
    o.offset=[cap(o.offset[0],-lx,lx),cap(o.offset[1],-ly,ly)];
    svg.style.transform='translate('+o.offset[0]+'px,'+o.offset[1]+'px) rotate('+a+'deg) scale('+z+')';
    const invZoom=new DOMMatrix().rotate(-a).scale(1/z);
-   if(extra.flow)flow(box,labels,boxRect,obstacles,o);
+   if(extra.flow)flow(box,labels,boxRect,freeSpace(boxRect.width,boxRect.height,a,z),o);
    for(const {block,base,inv,id,x,y,line,auto,static:locked} of labels){
     if(!base||extra.flow&&!locked&&!auto){line.style.display='none';continue}
     const [u,v]=auto||o.labels[id]||[0,0];
@@ -209,9 +234,14 @@
   };
   const watch=new ResizeObserver(resize),dispose=box.__slDispose;
   box.__slDispose=()=>{watch.disconnect();dispose()};
-  watch.observe(box);watch.observe(svg);
+  // DeckSurface already rebuilds this map on any box-size change. Inside
+  // that observer only watch the deeper SVG to avoid a same-depth resize loop.
+  if(!extra.parentObserved)watch.observe(box);
+  watch.observe(svg);
   if(document.fonts?.status==='loading')document.fonts.ready.then(()=>{if(box.contains(svg))resize()});
-  resize();
+  // Fresh diagrams mounted during a transition already have a first
+  // ResizeObserver delivery before paint. Avoid a duplicate layout read.
+  if(!extra.observeFirst)resize();
  }
  function expand(host,open){
   if(!host)return;

@@ -40,10 +40,10 @@
   const phase=check?'compare':valid?v.replacing?'replace':'scan':on?'online':v.error?'error':v.known?'hold':'wait';
   document.body.dataset.state=phase;
   const words={
-   scan:['MOBILE DISPLAY',t('连接这个屏幕','Connect your phone'),t('让手机和电脑连到同一个局域网。\n安卓可以用星纬扫码，也可以用系统相机。\niPhone 在 Safari 里打开，再添加到主屏幕。','Use the same private network on both devices.\nAndroid · Scan with Star Latitude or Camera.\niPhone · Open in Safari, then Add to Home Screen.')],
+   scan:['MOBILE DISPLAY',t('连接这个屏幕','Connect a display'),t('手机扫码。闲置电脑选「副屏布局」。用 Display 或浏览器打开副屏地址，点「连接并全屏」，核对数字。','Scan to pair. On a spare computer use Panel layout, open the address below, select Connect full screen and check both codes.')],
    online:['LINK ESTABLISHED',t('设备已连接','Device connected'),t('当前设备正在接收仪表画面。\n不需要重新扫码。关闭窗口后连接会保留。','Your display is connected. No need to scan again.\nClosing this window keeps the display running.')],
    hold:['SAVED SESSION',t('已保留配对','Pairing saved'),t('回到手机上的星纬，连接会自动恢复。\n需要连接其他手机时，再选择「更换设备」。','Reopen the display on your phone to resume.\nSelect “Change device” to pair another phone.')],
-   compare:['VERIFY CONNECTION',t('核对手机上的数字','Check both screens'),t('只有两端数字一致时才允许连接。\n批准后，只替换此位置原有的设备。\n如果不是你发起的请求，请拒绝。','Only approve if the numbers match.\nOnly this slot is replaced.\nReject any request you did not make.')],
+   compare:['VERIFY CONNECTION',t('核对设备上的数字','Check both screens'),t('只有两端数字一致时才允许连接。\n批准后，只替换此位置原有的设备。\n如果不是你发起的请求，请拒绝。','Only approve if the numbers match.\nOnly this slot is replaced.\nReject any request you did not make.')],
    replace:['CHANGE DEVICE',t('更换此设备','Change device'),t('用新设备扫描右侧二维码。\n新设备连上前，原设备仍然有效。','Scan this code with another device.\nThe current device stays paired until then.')],
    error:['NETWORK',t('检查网络','Check network'),v.error],
    wait:['LOCAL NETWORK',t('等待配对','Ready to pair'),t('请刷新配对码，或检查电脑的网络连接。','Refresh the code or check the PC network.')]
@@ -51,6 +51,11 @@
   const [type,title,detail]=words[phase];
   $('brand').hidden=window.StarDisplay?.en;$('mode').textContent=v.demo?'MOBILE   /   DEMO':'MOBILE   /   LIVE';
   $('headline').textContent=title;$('eyebrow').textContent=type;$('sub').textContent=detail;
+  // Display only the local origin, never the QR token, in the manual path.
+  const address=$('lan-url')
+  address.hidden=!valid||!!check||!/^http:\/\/[\d.]+:\d+$/.test(v.address||'')
+  address.querySelector('span').textContent=t('副屏地址','Display address')
+  address.querySelector('code').textContent=address.hidden?'':v.address
   const can=on&&v.canTouch&&!v.demo,known=can&&v.verified;
   $('trust').hidden=!can&&!((v.savedTouch||v.revokePending)&&!v.demo&&!valid);
   $('periods').hidden=!can;

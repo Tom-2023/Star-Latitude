@@ -9,26 +9,96 @@ const { createOverlay } = require('./overlay.cjs')
 const { watchReplayKey } = require('./replay-key.cjs')
 
 const alertPolicy=require('./alert-policy.cjs')
-const flightWarnings=alertPolicy.driver(soundEvent)
-let alarmSettings,alertBank,activeRoutes,desktopClip
+let alarmLease
+const flightWarnings=alertPolicy.driver(soundEvent,{
+ mode:()=>alertBank?.presentation().evacMode,
+ voiceOnline:output=>output==='phone'?!!instruments?.read()?.units?.includes('phone'):!!win&&!win.isDestroyed()&&!win.webContents.isDestroyed(),
+ duration:hull=>{const pcm=alertBank?.playback('ejectVoice',hull);return pcm?Buffer.byteLength(pcm,'base64')/32:0},
+ changed:id=>{
+  instruments?.evacuationState?.()
+  if(win&&!win.isDestroyed()&&!quitting&&tray){trayLabel='';refresh()}
+  if(!id){clearTimeout(alarmLease);alarmLease=null}
+ }
+})
+let alarmSettings,alertBank,activeRoutes,desktopClip,captionKey,lastBoarding
+// Preserve configured output routes, mix and per-file levels while muted.
+// Continue observing telemetry with empty routes so old greetings and ticks
+// are not queued up for the moment the user restores audio.
+const cueRoutes=()=>alarmSettings.audioEnabled===false?alertPolicy.blank():alertBank.active(alarmSettings.alerts)
+let seatToken=''
+const shipLine=k=>k==='cabinPA'||k?.startsWith('welcome')
+function displaySpeech(packet,spoken,pcm){
+ if(packet.key==='easonAck')return
+ if(packet.live==='stop'){
+  if(packet.key===captionKey){shipCaption?.close();captionKey=''}
+  return
+ }
+ if(packet.preview)return
+ if(shipLine(packet.key)){
+  const duration=typeof pcm==='string'?Math.ceil(Buffer.byteLength(pcm,'base64')/32):0
+  lastBoarding={key:packet.key,to:packet.output,hull:observedHull?.className,seatToken,ends:Date.now()+Math.max(10000,duration)}
+  // Only advertise a line after it was dispatched. A muted or absent phone
+  // must not suppress the greeting in the companion's tour.
+  if(duration)instruments?.boardingSpeech?.(packet.key,duration)
+ }
+ if(!spoken){
+  if(captionKey&&!(captionKey==='ejectVoice'&&packet.key==='eject')){shipCaption?.close();captionKey=''}
+  return
+ }
+ if(!alertBank.presentation().subtitles)return
+ captionKey=packet.key
+ shipCaption?.show(spoken.cues,Date.now()+(packet.key==='ejectVoice'?170:0))
+}
+function clearBoarding(){
+ const pending=lastBoarding
+ lastBoarding=null
+ if(!pending||Date.now()>pending.ends)return
+ instruments?.boardingSpeech?.(pending.key,0)
+ const stop={key:pending.key,live:'stop',id:0,volume:0}
+ if(pending.to==='phone')instruments?.alertPhone?.(stop)
+ else if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('flight-alert',stop)
+ if(shipLine(captionKey)){shipCaption?.close();captionKey=''}
+}
 function soundEvent(packet){
- if(!packet||packet.live!=='stop'&&(!alarmSettings?.alertVolume||quitting||!approved))return false
+ if(!packet||packet.live!=='stop'&&(!alarmSettings?.alertVolume||alarmSettings.audioEnabled===false||quitting||!approved))return false
  const volume=packet.live==='stop'?0:alertBank.adjust(packet.key,alarmSettings.alertVolume)
  if(packet.live!=='stop'&&volume<=0)return false
- const pcm=volume>0&&alertBank.clip(packet.key)
+ const hull=packet.preview?packet.preview:observedHull
+ const spoken=volume>0&&alertBank.announcement(packet.key,hull)
+ const pcm=volume>0&&(spoken?.pcm||alertBank.playback(packet.key,hull))
  const cue={key:packet.key,volume,variant:packet.variant,...(pcm?{pcm}:{}),...(packet.step!=null?{step:packet.step}:{}),...(packet.live?{live:packet.live,id:packet.id}:{})}
- if(packet.output==='phone')return !!instruments?.alertPhone?.(cue)
+ if(cue.key==='eject'){
+  cue.evacBalance=alertBank.presentation().evacBalance
+  if(cue.live==='keep'&&packet.remoteVoiceMs>0)cue.remoteVoiceMs=packet.remoteVoiceMs
+ }
+ if(packet.output==='phone'){const sent=!!instruments?.alertPhone?.(cue);if(sent)displaySpeech(packet,spoken,pcm);return sent}
  if(packet.output!=='computer'||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
  if(pcm&&cue.live==='keep'){
   if(desktopClip?.id===cue.id&&desktopClip.pcm===pcm)cue.pcm=true
   else desktopClip={id:cue.id,pcm}
- }else desktopClip=null
+ }else if(cue.key!=='ejectVoice')desktopClip=null
  win.webContents.send('flight-alert',cue)
+ displaySpeech(packet,spoken,pcm)
  return true
 }
 function watchWarnings(raw){
+ try{deckDesk?.observe?.(raw)}catch{} // Optional strip must never interrupt the alert path.
+ observedHull=raw?.vehicle?.state
+ const seated=raw?.actor?.state
+ seatToken=[observedHull?.name,seated?.seatName,seated?.crewRole,!!raw?.turret].join('|')
+ if(lastBoarding&&(lastBoarding.seatToken!==seatToken||raw?.game?.menuOpen||observedHull?.power?.powerplants!==true||observedHull.className!==lastBoarding.hull||raw?.actor?.state?.locomotion!=='ACTOR_LOCOMOTION_STATE_SEATED'))clearBoarding()
  if(!alarmSettings?.alertVolume)return
- try{flightWarnings.tick(raw,activeRoutes)}
+ try{
+  const frame=flightWarnings.frame()
+  flightWarnings.tick(raw,activeRoutes)
+  if(flightWarnings.snapshot()&&frame!==flightWarnings.frame()){
+   if(alarmLease)alarmLease.refresh()
+   else {
+    alarmLease=setTimeout(()=>{alarmLease=null;flightWarnings.clear()},1250)
+    alarmLease.unref()
+   }
+  }
+ }
  catch{flightWarnings.clear();support.mark('warning-unavailable')}
 }
 const product = 'Star Latitude'
@@ -38,33 +108,42 @@ let trace=()=>{},queued=null
 support.mark('startup')
 const latitude=require('./latitude.cjs')
 const { screen,shell }=require('electron')
-let suite,approved=false,downloads,siteLibrary,clocks
+let deckDesk,deckNeeded=false,voiceDesk,voiceNeeded=false
+async function controlFeed(source,on){
+ if(source==='voice')voiceNeeded=on
+ else deckNeeded=on
+ if(on&&!instruments&&!quitting&&approved&&!selfCheck)await display('deckOnly',true)
+ instruments?.useDeck?.((voiceNeeded||deckNeeded)&&approved&&!selfCheck&&!quitting)
+}
+let suite,approved=false,downloads,siteLibrary,clocks,referenceSync,contractReference
 const flight=require('./flight-session.cjs').flightSession()
-let instruments,opening,cashBook,lastTravel=-Infinity
+let instruments,opening,cashBook,lastTravel=-Infinity,replayDesk,shipCaption,observedHull
 function openConnection(){
  show()
  win.webContents.send('show-connect')
 }
-async function display(mode){
- const args=latitude.panelArgs(mode)
+async function display(mode,deckOnly=false){
+ const args=deckOnly?['--deck-only']:latitude.panelArgs(mode)
  if(!args)return false
  if(mode==='configure'){openConnection();return true}
  try{
   if(!instruments){
-   if(mode.startsWith('stop')&&!opening)return true
+   if(!deckOnly&&mode.startsWith('stop')&&!opening)return true
    if(!opening){
     const mod=latitude.panelModule(app.isPackaged)
-    opening=mod.start({args,cashBook,pinView:(unit,key)=>{
+    opening=mod.start({args,cashBook,replay:replayDesk?.tracks,pinView:(unit,key)=>{
      if(!approved||!['phone','desktop'].includes(unit)||!suite?.change(unit==='desktop'?'desktopPage':'phonePage',key))return false
      refresh()
      return true
-    },siteCatalog:stamp=>siteLibrary?.snapshot(stamp),attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
+    },voice:()=>voiceDesk,evacuation:()=>flightWarnings.snapshot(),muteEvacuation:id=>flightWarnings.mute(id),siteCatalog:stamp=>siteLibrary?.snapshot(stamp),contractReference,syncReferences:true,attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
     try{instruments=await opening}finally{opening=null}
+    voiceDesk?.attachPhone?.()
     return !!instruments
    }
    instruments=await opening
+   voiceDesk?.attachPhone?.()
   }
-  instruments.handle(args)
+  if(!deckOnly)instruments.handle(args)
   return true
  }catch{support.mark('panel-start-error');return false}
 }
@@ -122,6 +201,7 @@ function refresh() {
       { label:product + ' · ' + label, enabled:false },
       { type:'separator' },
       { label:zh ? '打开星纬' : 'Open Star Latitude', click:show },
+      ...(flightWarnings.snapshot()?[{label:zh?'静音本次撤离警报':'Silence this evacuation',click:((id)=>()=>flightWarnings.mute(id))(flightWarnings.snapshot())}]:[]),
       { label:zh?'重播当前地点（返回游戏后显示）':'Replay location when back in game',enabled:phase==='connected',click:()=>repeat('tray') },
       { label:zh ? '退出' : 'Quit', click:() => app.quit() },
     ]))
@@ -131,7 +211,8 @@ function refresh() {
 
 function clearFlight() {
   cashBook?.reset()
-  flightWarnings.clear()
+  try{deckDesk?.observe?.(null)}catch{}
+  flightWarnings.clear();clearBoarding();shipCaption?.close();observedHull=null
   queued=null
   stopKey?.()
   stopKey = lastPlace = detector = zoom = null
@@ -216,7 +297,14 @@ async function connect(input) {
       else if(place||playable)lastPlace=place||playable
       // Keep location, replay context and the independent panel feed current
       // even while overlays, zoom, automatic sounds and global replay are off.
-      if(!suite.titlesEnabled()){queued=null;return}
+      if(!suite.titlesEnabled()||prefs.value.mode==='off'){
+       // Titles may be muted independently. Never play demos or manual replays as arrivals.
+       if(place&&now-lastTravel<50000&&!blockAutomaticTitle(sample)&&!queued?.manual){
+         const film=require('./mission-cards.cjs').arrivalFilm(place,sample,detector.exit?.system===place)
+         if(film){instruments?.brief?.(film);lastTravel=-Infinity}
+       }
+       if(!suite.titlesEnabled()||!queued?.manual){queued=null;return}
+      }
       if (zoom.update(sample,place,detector,prefs.value,now)&&!queued?.manual) return
       if (blockAutomaticTitle(sample)) {
         if(sample.game!=='GAME_STATE_IN_GAME'||sample.quantum==='QUANTUM_TRAVEL_STATE_TRAVELING')queued=null
@@ -250,7 +338,7 @@ function create() {
   suite=latitude.settings(dir, app.getPreferredSystemLanguages()[0] || app.getLocale(),prefs)
   alarmSettings=suite.read()
   alertBank=require('./alert-clips.cjs').open(dir)
-  activeRoutes=alertBank.active(alarmSettings.alerts)
+  activeRoutes=cueRoutes()
   let meta
   try{meta=latitude.panelModule(app.isPackaged).companion?.()}catch{support.mark('companion-meta-unavailable')}
   androidUpdate=require('./companion-update.cjs').companionUpdate({dir,folder:bundleRoot,meta,first:suite.read().first,log:code=>support.mark(code)})
@@ -267,6 +355,7 @@ function create() {
   })
   win.webContents.setWindowOpenHandler(() => ({action:'deny'}))
   win.webContents.on('will-navigate', e => e.preventDefault())
+  require('./chrome-watch.cjs').watch(win,windowPalette)
   win.once('ready-to-show',show)
   win.on('close', event => {
     if (!quitting) {
@@ -284,19 +373,48 @@ function create() {
     tray.on('double-click',show)
   }
   trace=require('./arrival-journal.cjs').journal(path.join(app.getPath('appData'),'Star Latitude Instruments'),support)
+  replayDesk=require('./replay-desk.cjs').create({dir,win,app,enabled:()=>approved&&!selfCheck&&!quitting,panels:()=>instruments,zh:()=>prefs.value.ui==='zh'})
+  handle('replay-desk',(action,value)=>replayDesk.run(action,value))
+  deckDesk=require('./deck-desk.cjs').create({
+    dir,win,enabled:()=>approved&&!selfCheck&&!quitting,panels:()=>instruments,
+    read:()=>({...suite.read(),ui:prefs.value.ui}),change:changePreference,
+    folder:app.isPackaged?path.join(process.resourcesPath,'decks'):path.resolve(__dirname,'../../devices/decks/dist'),
+    openFolder:dir=>shell.openPath(dir),
+    receive:on=>controlFeed('deck',on)
+  })
+  handle('deck-desk',(action,value)=>deckDesk.run(action,value))
+  voiceDesk=require('./voice-service.cjs').create({
+    watchKey:require('./voice-shortcut.cjs').watchVoiceKey,
+    dir,win,packaged:app.isPackaged,enabled:()=>approved&&!selfCheck&&!quitting,
+    panels:()=>instruments,receive:on=>controlFeed('voice',on),
+    announce:()=>{
+      const output=activeRoutes?.easonAck
+      if((output==='computer'||output==='phone')&&!flightWarnings.snapshot())
+        soundEvent({key:'easonAck',output,preview:observedHull||instruments?.announcementHull?.()||{}})
+    },
+    settings:which=>shell.openExternal(({privacy:'ms-settings:privacy-microphone',language:'ms-settings:speech',sound:'ms-settings:sound'})[which])
+  })
+  handle('voice-input',(action,value)=>voiceDesk.run(action,value))
+  if(!selfCheck){
+    const pause=()=>voiceDesk.suspend(),power=require('electron').powerMonitor
+    power.on('suspend',pause);power.on('lock-screen',pause)
+    app.once('before-quit',()=>{power.off('suspend',pause);power.off('lock-screen',pause)})
+  }
   overlay = createOverlay(trace,key=>{
     if(performance.now()-lastTravel<50000&&suite.titlesEnabled()){
       lastTravel=-Infinity
       instruments?.brief?.(key)
     }
   })
+  overlay.attachDesk(replayDesk)
+  shipCaption=require('./ship-caption.cjs').create({BrowserWindow,screen,gameRect:require('./game-window.cjs').gameRect,desk:replayDesk})
   const appearanceKeys = [...require('./title-motion.js').keys,'mode','motionB','motionC','titleTiming','titleStyle','titleWidth','detailScale','titleX','titleY']
   function applyAppearance() {
     overlay.setAppearance({...Object.fromEntries(appearanceKeys.map(key=>[key,prefs.value[key]])),titleSide:suite.read().titleSide,customPlacement:suite.read().custom.includes(prefs.value.titleStyle)})
   }
   applyAppearance()
   function applySound(volume = prefs.value.volume) {
-    overlay.setVolume(prefs.value.sound ? volume / 100 : 0)
+    overlay.setVolume(alarmSettings.audioEnabled!==false&&prefs.value.sound ? volume / 100 : 0)
   }
   overlay.setTitleMix(alertBank.titleMix())
   applySound()
@@ -332,13 +450,22 @@ function create() {
      if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('clocks-changed',state)
     }
   })
+  contractReference=require('./contract-reference.cjs').create({appData:app.getPath('appData')})
+  referenceSync=require('./reference-sync.cjs').create({
+   dir,appData:app.getPath('appData'),clocks,sites:siteLibrary,contracts:contractReference,
+   panel:()=>latitude.panelModule(app.isPackaged).referenceData(),
+   enabled:()=>approved&&!quitting&&!selfCheck,
+   visible:()=>{const view=instruments?.read();return !!(view?.right||view?.paired)},
+   onChange:info=>{if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('reference-changed',info)}
+  })
+  handle('reference-sync',(a,p)=>referenceSync.handle(a,p))
   handle('clock-library',action=>approved&&!selfCheck&&action==='sync'?clocks.sync():clocks.describe())
   const preview=require('./title-preview.cjs').createPreview(()=>siteLibrary.snapshot())
   handle('title-preview',which=>preview(which,prefs.value.mode))
   handle('site-library',action=>{
     if(approved&&!selfCheck){
       if(action==='sync')return siteLibrary.sync()
-      if(action==='clear')return siteLibrary.clear()
+      if(action==='clear'){const state=siteLibrary.clear();if(state.state==='cleared')referenceSync.cleared();return state}
     }
     return siteLibrary.describe()
   })
@@ -381,13 +508,16 @@ function create() {
     if(approved)return true
     if(!suite.confirm(answer))return false
     approved=true
-    clocks.start()
+    voiceDesk.start()
+    referenceSync.start()
     if(updates.read().state==='idle')void updates.check()
     refresh()
     if(cache.saved)connect('')
     if(process.argv.includes('--open-dual'))display('dual')
     return true
   })
+  const lan=require('./lan-assistant.cjs').assistant({app,shell,dialog:require('electron').dialog,win})
+  handle('lan-assistant',action=>approved&&!selfCheck?lan(action,prefs.value.ui==='zh'):'disabled')
   handle('source',id=>{
     if(typeof id!=='string'||!Object.hasOwn(latitude.links,id))return false
     const target=latitude.links[id]
@@ -423,55 +553,80 @@ function create() {
   handle('licenses',() => require('node:fs/promises').readFile(path.join(__dirname,'settings','LICENSES.txt'),'utf8'))
   handle('preview-sound',style => {
     if(style!==undefined&&!require('./alert-clips.cjs').titleKeys.includes(style))return false
-    if(!prefs.value.sound||!alertBank.adjust(style||prefs.value.titleStyle,prefs.value.volume))return false
+    if(alarmSettings.audioEnabled===false||!prefs.value.sound||!alertBank.adjust(style||prefs.value.titleStyle,prefs.value.volume))return false
     overlay.previewSound(style);return true
   })
   handle('alert-clips',()=>alertBank.list())
-  handle('alert-clip',(key,field,value)=>{
+  function updateAlertClip(key,field,value){
     if(!approved)return false
     const next=alertBank.change(key,field,value)
     if(next){
      if(require('./alert-clips.cjs').titleKeys.includes(key))overlay.setTitleMix(alertBank.titleMix())
-     activeRoutes=alertBank.active(alarmSettings.alerts)
-     if((key==='missile'||key==='qtDisconnect')&&(field==='clip'||value===0))flightWarnings.release()
+     activeRoutes=cueRoutes()
+     if(field==='presentation'&&!value?.subtitles)shipCaption?.close()
+     if((key==='missile'||key==='qtDisconnect'||key==='eject')&&(field==='clip'||field==='voice'||value===0))flightWarnings.release()
+     if(key==='ejectVoice'&&(value===0||field==='clip'))flightWarnings.cancelVoice()
+     if(lastBoarding?.key===key&&(value===0||field==='clip'))clearBoarding()
     }
     return next
-  })
+  }
+  handle('alert-clip',updateAlertClip)
   handle('try-alert',(key,variant)=>{
-   if(!approved||!alertPolicy.order.includes(key))return false
+   if(!approved||quitting||alarmSettings.audioEnabled===false||(key!=='evacMix'&&!alertPolicy.order.includes(key)))return false
    const output=alarmSettings.alerts[key]==='phone'?'phone':'computer'
    if(key==='atcCall'){
     const size=['short','double','triple'].includes(variant)?variant:alertPolicy.chimeSize(instruments?.announcementHull?.())
     const sent=soundEvent({key,output,variant:size==='unknown'?'short':size})
     return sent?size:false
    }
-   return soundEvent({key,output,variant:variant==='civil'?'civil':'combat'})
+   const pick=typeof variant==='string'?variant:''
+   const demoShips={liner:'ORIG_890Jump',carrack:'ANVL_Carrack',galaxy:'RSI_Galaxy',combat:'AEGS_Gladius',civil:'ORIG_600i',rsi:'RSI_Polaris',drake:'DRAK_Ironclad',heavy:'AEGS_Reclaimer',hauler:'MISC_Hull_C',aegis:'AEGS_Idris_P'}
+   const preview={className:Object.hasOwn(demoShips,pick)?demoShips[pick]:demoShips.combat}
+   if(key==='evacMix'){
+    if(flightWarnings.snapshot()||!alarmSettings.alertVolume)return false
+    return alertBank.evacPreview(preview,alarmSettings.alertVolume)
+   }
+   return soundEvent({key,output,preview,variant:pick==='civil'?'civil':'combat'})
   })
   handle('adjust-volume',volume => {
     if (Number.isInteger(volume) && volume >= 0 && volume <= 100) applySound(volume)
   })
-  handle('preference',(key,value) => {
-    if (!suite.change(key,value)){error = 'settings';support.mark('save-error')}
+  function changePreference(key,value){
+    const saved=suite.change(key,value)
+    if (!saved){error = 'settings';support.mark('save-error')}
     else if (error === 'settings') error = ''
     if((key==='theme'||key==='glassTone')&&win&&!win.isDestroyed()){
       const palette=windowPalette()
       win.setBackgroundColor(palette.color)
       if(process.platform==='win32')win.setTitleBarOverlay?.(palette)
     }
-    if(key==='alerts'||key==='alertVolume'){
+    if(key==='alerts'||key==='alertVolume'||key==='audioEnabled'){
       const previous=alarmSettings
       alarmSettings=suite.read()
-      activeRoutes=alertBank.active(alarmSettings.alerts)
-      if(!alarmSettings.alertVolume||previous?.alerts?.missile!==alarmSettings.alerts.missile||previous?.alerts?.qtDisconnect!==alarmSettings.alerts.qtDisconnect)flightWarnings.release()
+      activeRoutes=cueRoutes()
+      if(alarmSettings.audioEnabled===false){
+        clearBoarding()
+        flightWarnings.pauseAudio()
+        desktopClip=null
+        instruments?.alertPhone?.(null)
+        win.webContents.send('flight-alert',null)
+      }
+      if(!alarmSettings.alertVolume||previous?.alerts?.ejectVoice!==alarmSettings.alerts.ejectVoice)flightWarnings.cancelVoice()
+      if(lastBoarding&&(!alarmSettings.alertVolume||lastBoarding.to!==alarmSettings.alerts[lastBoarding.key]))clearBoarding()
+      if(!alarmSettings.alertVolume||previous?.alerts?.eject!==alarmSettings.alerts.eject||previous?.alerts?.missile!==alarmSettings.alerts.missile||previous?.alerts?.qtDisconnect!==alarmSettings.alerts.qtDisconnect)flightWarnings.release()
       if(!alarmSettings.alertVolume||!Object.values(alarmSettings.alerts).includes('computer'))win.webContents.send('flight-alert',null)
     }
-    if (key === 'sound' || key === 'volume') applySound()
+    if(!alarmSettings.alertVolume&&flightWarnings.snapshot())flightWarnings.clear()
+    if (key === 'sound' || key === 'volume' || key === 'audioEnabled') applySound()
+    if(saved&&['audioEnabled','briefingVoice','tourVoice','alerts','alertVolume'].includes(key))instruments?.refreshAudio?.()
     if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui','entranceChoice'].includes(key)) applyAppearance()
     if(key==='titlesEnabled'&&!suite.titlesEnabled()){queued=null;zoom?.cancel();overlay.hide()}
     if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()
-  })
+    return saved
+  }
+  handle('preference',(key,value)=>{changePreference(key,value)})
   handle('connect',connect)
   handle('disconnect',() => disconnect())
   handle('forget',() => {
@@ -487,7 +642,11 @@ else {
   app.on('second-instance',show)
   app.on('activate',show)
   app.on('before-quit',() => {
-    clocks?.close()
+    shipCaption?.destroy();shipCaption=null
+    voiceDesk?.close()
+    deckDesk?.close()
+    replayDesk?.close()
+    referenceSync?.close();clocks?.close()
     cashBook?.close()
     downloads?.stop();quitting = true
     disconnect()

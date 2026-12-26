@@ -1,0 +1,12 @@
+.idea/
+.hvigor/
+local.properties
+**/build/
+**/.preview/
+**/oh_modules/
+*.p12
+*.p7b
+*.cer
+*.csr
+# This is a source resource, required by AppScope and the launcher.
+!AppScope/resources/base/media/app_icon.png

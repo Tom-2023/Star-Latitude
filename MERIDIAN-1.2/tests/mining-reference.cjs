@@ -47,6 +47,10 @@ test('old cache refreshes immediately, an offline request preserves it byte for 
  assert.equal(await db.update(),null);assert.equal(fs.readFileSync(file,'utf8'),old);
  assert.deepEqual(requests.sort(),['gadgets','mineral-directory','mining-heads','ore-by-location'].map(s=>'https://scminer.rocks/data/'+s));
  const hosts={};ore.parse(fakeLocations(),hosts);
- fs.writeFileSync(file,JSON.stringify({...cached,hosts,signatures:ore.parseSignals(directory),signaturesAt:cached.at}));
- db.init(dir);assert.equal(db.nextCheck(cached.at),8*3600000);assert.equal(db.nextCheck(cached.at+8*3600000),0)
+ // init() is idempotent per profile. Opening a second, complete cache
+ // is distinct from asking an already started session to read it again.
+ const complete=path.join(dir,'complete');fs.mkdirSync(complete);
+ fs.writeFileSync(path.join(complete,'mining-50.json'),JSON.stringify({...cached,hosts,signatures:ore.parseSignals(directory),signaturesAt:cached.at}));
+ db.init(dir);assert.equal(db.nextCheck(cached.at),0);
+ db.init(complete);assert.deepEqual(db.read().hosts,JSON.parse(JSON.stringify(hosts)));assert.equal(db.nextCheck(cached.at),8*3600000);assert.equal(db.nextCheck(cached.at+8*3600000),0)
 });

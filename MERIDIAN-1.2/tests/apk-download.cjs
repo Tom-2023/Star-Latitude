@@ -14,7 +14,13 @@ test('APK endpoint serves exactly the approved build and invalidates old invite'
  assert.equal((await fetch(code.url+'-invalid')).status,404);
  assert.equal((await fetch(code.url,{method:'POST'})).status,404);
  const next=await dl.open();assert.notEqual(next.url,code.url);
- await assert.rejects(()=>fetch(code.url));dl.stop();await assert.rejects(()=>fetch(next.url));
+ // A new short-lived listener can reclaim the same local port. The old
+ // URL must then be rejected with an empty 404, not expose the next APK.
+ if(new URL(code.url).origin===new URL(next.url).origin){
+   const stale=await fetch(code.url);
+   assert.equal(stale.status,404);assert.equal((await stale.arrayBuffer()).byteLength,0);
+ }else await assert.rejects(()=>fetch(code.url));
+ dl.stop();await assert.rejects(()=>fetch(next.url));
 });
 test('missing APK and expired codes do not serve files',async t=>{
  const dl=createDownload(__dirname,loopback);t.after(()=>dl.stop());assert.equal((await dl.open()).error,'missing');

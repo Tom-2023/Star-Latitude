@@ -83,7 +83,7 @@ export function updates({api,z,flash,ready=()=>true}){
    for(const [kind,key,zh,en] of entry.changes){
     const line=add(sec,'div',''),item=add(line,'span',kind==='new'?z('新增','New'):kind==='fix'?z('修复','Fix'):z('改进','Update'))
     item.className='change-'+kind
-    if(zh.startsWith('【测试版')){line.classList.add('sl-beta-warning');item.textContent=z('注意','Notice')}
+    if(/^【(?:v?\d+\.\d+\.\d+\s*|Beta\s*\d*\s*)?测试版(?:】|[·\s])/i.test(zh)){line.classList.add('sl-beta-warning');item.textContent=z('注意','Notice')}
     if(zh.startsWith('【实验')){item.textContent=z('实验','Beta');line.classList.add('sl-beta-feature')}
     if(entry!==latest&&kind!=='baseline'){
      const b=add(line,'button',z(zh,en));b.dataset.topic=key;b.onclick=()=>sheet.close()
@@ -93,6 +93,13 @@ export function updates({api,z,flash,ready=()=>true}){
  }
  function draw(){
   if(!data)return
+  // Both labels describe this installation. The feed's latest tag and
+  // manifest are only the offered release, even during a download.
+  const version=data.version||data.history?.[0]?.version
+  for(const el of document.querySelectorAll('[data-installed-version]')){
+   const text=version?el.dataset.installedVersion+version:'—'
+   if(el.textContent!==text)el.textContent=text
+  }
   marks()
   const progress=data.progress,available=data.state==='available',head=data.head?.slice(0,7)||'—'
   const isNew=data.source==='different',restored=data.boot==='restored'

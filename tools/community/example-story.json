@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "de123b57cc544d048a9235dea009b001",
+  "kind": "story",
+  "title": "归航灯 · 舰队联合演练",
+  "author": "星纬演示组",
+  "description": "六个内置场景，纯本地双语简报示例。航线和接触标记为演示。",
+  "allowRemix": true,
+  "trigger": {
+    "event": "manual"
+  },
+  "theme": "atlas",
+  "scenes": [
+    {
+      "asset": "system",
+      "zh": "队长  有艘运输船没赶上集合  咱们顺着它的航线找过去",
+      "en": "Lead, one freighter missed the rendezvous. Follow her last route.",
+      "seconds": 4
+    },
+    {
+      "asset": "arrival",
+      "zh": "找到了  看见那盏灯没  她还在给我们引路",
+      "en": "There. See that beacon? She’s still guiding us in.",
+      "seconds": 4
+    },
+    {
+      "asset": "squad",
+      "zh": "四人一组  跟紧前面的人  别把谁落下了",
+      "en": "Teams of four. Stay close. Nobody gets left behind.",
+      "seconds": 4
+    },
+    {
+      "asset": "target",
+      "zh": "外圈有动静  留两个人盯着  先别开火",
+      "en": "Movement on the perimeter. Two on watch. Hold your fire.",
+      "seconds": 4
+    },
+    {
+      "asset": "station",
+      "zh": "对接口亮了  等他们全员登舰  再给我信号",
+      "en": "The collar’s lit. Signal me when everyone is aboard.",
+      "seconds": 4
+    },
+    {
+      "asset": "return",
+      "zh": "人齐了  队长  带他们回家",
+      "en": "That’s everyone. Take us home, Lead.",
+      "seconds": 4
+    }
+  ]
+}

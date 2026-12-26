@@ -20,11 +20,12 @@ function settings(dir,locale,prefs){
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
  // Detect upgrades before either settings file can be created by restore().
  let oldProfile=fs.existsSync(path.join(dir,'settings.json'));
- let cfg={instruments:'plus',greeting:normalizeWelcome(),titlesEnabled:true,entrances:null,alerts:audio.blank(),alertVolume:55,language:'system',desktopPage:'auto',phonePage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit',glassTone:'mist'};
+ let cfg={audioEnabled:true,briefingVoice:true,originBoot:'classic',tourVoice:true,tourCaptions:true,pilotTour:true,phoneBriefings:false,nyxBriefing:true,missionBriefings:true,idleNews:true,qvTrigger:'contract',captainTour:false,instruments:'plus',greeting:normalizeWelcome(),titlesEnabled:true,entrances:null,alerts:audio.factory(),alertVolume:55,language:'system',desktopPage:'auto',phonePage:'auto',boot:-1,pixelShift:true,first:0,custom:{},sides:{engineering:'right'},theme:'orbit',glassTone:'mist'};
  try{
   const s=JSON.parse(fs.readFileSync(file,'utf8'));
   if(s.first===1)oldProfile=true;
   cfg.titlesEnabled=s.titlesEnabled!==false;
+  cfg.originBoot=s.originBoot==='carry'?'carry':'classic';
   cfg.instruments=s.instruments==='simple'?'simple':'plus';cfg.greeting=normalizeWelcome(s.greeting);
   if(s.entrances==='offer'||s.entrances==='seen')cfg.entrances=s.entrances;
   if(!s.custom&&oldProfile){
@@ -33,9 +34,14 @@ function settings(dir,locale,prefs){
   }
   if(['orbit','glass','briefing'].includes(s.theme))cfg.theme=s.theme;
   if(['mist','graphite','auto','planet'].includes(s.glassTone))cfg.glassTone=s.glassTone;
+  if(typeof s.idleNews==='boolean')cfg.idleNews=s.idleNews;
+  if(['arrival','contract','off'].includes(s.qvTrigger))cfg.qvTrigger=s.qvTrigger;
+  for(const k of ['audioEnabled','briefingVoice','tourVoice','tourCaptions','pilotTour', 'phoneBriefings', 'nyxBriefing', 'missionBriefings'])if(typeof s[k]==='boolean')cfg[k]=s[k];
+  if(typeof s.captainTour==='boolean')cfg.captainTour=s.captainTour;
   if(page(s.desktopPage))cfg.desktopPage=s.desktopPage;
   if(page(s.phonePage))cfg.phonePage=s.phonePage;
-  cfg.alerts=audio.sanitize(s.alerts);
+  // Explicit prior choices, including Off and per-device routes, win.
+  cfg.alerts=audio.sanitize(s.alerts,audio.factory());
   if(Number.isInteger(s.alertVolume)&&s.alertVolume>=0&&s.alertVolume<=100)cfg.alertVolume=s.alertVolume;
   if(lang(s.language))cfg.language=s.language;
   if(timing(s.boot))cfg.boot=s.boot;
@@ -68,10 +74,13 @@ function settings(dir,locale,prefs){
    return prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:prefs.value.ui==='en'?{mode:'both'}:{})})
   }
   if(key==='instruments')return ['simple','plus'].includes(value)&&save({instruments:value});
+  if(key==='originBoot')return ['classic','carry'].includes(value)&&save({originBoot:value});
   if(key==='greeting'){
    const greeting=normalizeWelcome(value);
    return ['off','seat','custom'].includes(value?.mode)&&(greeting.mode!=='custom'||greeting.lines.length>0)&&save({greeting})
   }
+  if(['audioEnabled','briefingVoice','idleNews', 'captainTour', 'tourVoice','tourCaptions', 'pilotTour', 'phoneBriefings', 'nyxBriefing', 'missionBriefings'].includes(key))return typeof value==='boolean'&&save({[key]:value});
+  if(key==='qvTrigger')return ['arrival','contract','off'].includes(value)&&save({qvTrigger:value});
   if(key==='glassTone')return ['mist','graphite','auto','planet'].includes(value)&&save({glassTone:value});
   if(key==='theme')return ['orbit','glass','briefing'].includes(value)&&save({theme:value});
   if(key==='titlesEnabled')return typeof value==='boolean'&&save({titlesEnabled:value});
@@ -117,7 +126,7 @@ function settings(dir,locale,prefs){
   const choices={motionB:prefs.value.motionB||seed,motionC:prefs.value.motionC||seed};
   if(prefs.patch(choices))cfg.entrances=oldProfile?'offer':'seen';
  }
- const read=()=>({instruments:cfg.instruments,greeting:normalizeWelcome(cfg.greeting),theme:cfg.theme,glassTone:cfg.glassTone,titlesEnabled:cfg.titlesEnabled,offerEntrances:cfg.entrances==='offer',alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,language:cfg.language,desktopPage:cfg.desktopPage,phonePage:cfg.phonePage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
+ const read=()=>({audioEnabled:cfg.audioEnabled,briefingVoice:cfg.briefingVoice,originBoot:cfg.originBoot,tourVoice:cfg.tourVoice,tourCaptions:cfg.tourCaptions,idleNews:cfg.idleNews,pilotTour:cfg.pilotTour,phoneBriefings:cfg.phoneBriefings,nyxBriefing:cfg.nyxBriefing,missionBriefings:cfg.missionBriefings,qvTrigger:cfg.qvTrigger,captainTour:cfg.captainTour,instruments:cfg.instruments,greeting:normalizeWelcome(cfg.greeting),theme:cfg.theme,glassTone:cfg.glassTone,titlesEnabled:cfg.titlesEnabled,offerEntrances:cfg.entrances==='offer',alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,language:cfg.language,desktopPage:cfg.desktopPage,phonePage:cfg.phonePage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
  return {read,change,confirm,titlesEnabled:()=>cfg.titlesEnabled};
 }
@@ -125,8 +134,9 @@ const args={stopRight:['--stop-right'],stopPhone:['--stop-phone'],stopDual:['--s
 function panelArgs(which){
  return typeof which==='string'&&Object.hasOwn(args,which)?args[which].slice():null;
 }
-function panelModule(packaged){
+function panelEntry(packaged){
  const folder=packaged?path.join(path.dirname(process.execPath),'Instruments','runtime','resources','app'):path.resolve(__dirname,'../../MERIDIAN-1.2/app');
- return require(path.join(folder,'src','panel-session.cjs'));
+ return path.join(folder,'src','panel-session.cjs');
 }
-module.exports={settings,links,panelArgs,panelModule};
+function panelModule(packaged){return require(panelEntry(packaged))}
+module.exports={settings,links,panelArgs,panelEntry,panelModule};

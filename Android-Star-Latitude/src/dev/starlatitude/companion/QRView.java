@@ -41,7 +41,9 @@ final class QRView extends TextureView implements TextureView.SurfaceTextureList
     private Size size;
     private int sensor;
 
-    QRView(Context ctx,Result receiver){super(ctx);result=receiver;setSurfaceTextureListener(this);}
+    private final boolean microphoneMode;
+    QRView(Context ctx,Result receiver){this(ctx,receiver,false);}
+    QRView(Context ctx,Result receiver,boolean mic){super(ctx);result=receiver;microphoneMode=mic;setSurfaceTextureListener(this);}
     @Override public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){open();}
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){layoutCamera();}
     @Override public void onSurfaceTextureUpdated(SurfaceTexture t){}
@@ -133,7 +135,7 @@ final class QRView extends TextureView implements TextureView.SurfaceTextureList
                 plane.get(samples,y*side,side);
             }
             String value=ScanFrame.decodeSquare(samples,side);
-            if(value==null||LocalPair.origin(value)==null)return;
+            if(value==null||(microphoneMode?!value.startsWith("SLMIC1|"):LocalPair.origin(value)==null))return;
             found=true;
             main.post(()->{if(ticket==epoch){stop();result.read(value);}});
         }catch(RuntimeException ignored){}

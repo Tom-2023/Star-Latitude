@@ -13,6 +13,20 @@ for(const event of ['pointerdown','pointerup','mousedown','mouseup','click','dbl
  },{capture:true,passive:false});
 }
 contextBridge.exposeInMainWorld('monitor', {
+  onEvacuation:cb=>{
+   let changed=false
+   ipcRenderer.on('evacuation',(_,id)=>{changed=true;cb(id)})
+   ipcRenderer.invoke('evac-current').then(id=>{if(!changed)cb(id)}).catch(()=>{})
+  },
+  silenceAlarm:id=>ipcRenderer.invoke('evac-mute',id),
+  onVoiceView:cb=>ipcRenderer.on('voice-view',(_,msg)=>{
+   let status='blocked'
+   try{status=cb(msg)}catch{}
+   ipcRenderer.send('panel-voice-view-reply',msg.seq,typeof status==='string'?status:'blocked')
+  }),
+  onVoice:cb=>ipcRenderer.on('voice-input-status',(_,msg)=>cb(msg)),
+  watchReplay:cb=>ipcRenderer.on('replay-watch',(_,active)=>cb(active===true)),
+  replayState:packet=>ipcRenderer.send('replay-state',packet),
   openMapSource:key=>ipcRenderer.invoke('open-map-source',key),
   onControl(callback) {
     const handler = (_event, message) => callback(message);
@@ -37,7 +51,9 @@ contextBridge.exposeInMainWorld('monitor', {
   walletHistory(){return ipcRenderer.invoke('panel-history')},
   pinView(key){return ipcRenderer.invoke('pin-view',key)},
   mineLog(row){return ipcRenderer.invoke('mine-log',row)},
+  armsCatalog(stamp=''){return ipcRenderer.invoke('arms-index',stamp)},
   siteCatalog(stamp=''){return ipcRenderer.invoke('site-index',stamp)},
+  stationQuotes(site,refresh=false){return ipcRenderer.invoke('station-quotes',site,refresh===true)},
   miningData(refresh=false){return ipcRenderer.invoke('mining-data',refresh===true)},
   press(key,stamp){return ipcRenderer.invoke('manual-control',key,stamp)},
   report(status) {

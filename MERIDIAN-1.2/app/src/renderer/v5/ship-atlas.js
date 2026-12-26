@@ -2,7 +2,7 @@
 'use strict';
 const ShipAtlas=(()=>{
  const D=DeckIndex,R=RecoveryRange;
- let arms,anchor='';
+ let arms,anchor='',edited=false;
  let host,view,current,settings,deckId=0,focus='',mode='plan',origin=null,scope='local',tier=0,zone='all',last=null,liveMap=null,restore,activeKit={},reported={};
  const escape=x=>String(x??'').replace(/[&<>"']/g,n=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[n]));
  const en=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
@@ -11,7 +11,11 @@ const ShipAtlas=(()=>{
  const name=s=>en()?s.name:(s.zh||s.name)+(s.zh&&s.name!==s.zh?' / '+s.name:'');
  const title=p=>en()||!p.zh?p.name:p.zh+' / '+p.name;
  const labels={rsi:'#83d8f7',drak:'#efbf6d',misc:'#b6d8a5',aegs:'#9dbbff',orig:'#b6e0ff',crus:'#e6f4ff',anvl:'#92d9d2',argo:'#ffaf74',gama:'#c5a9ef',mrai:'#88c9ed'};
- const use=v=>{const k=D.identify(v);return k&&D.profile(k)?k:null};
+ const use=v=>{
+  const k=D.identify(v);if(!k||!D.profile(k))return null;
+  const label=D.classLabel?.(v,k);
+  return label?{...k,name:label.name,zh:label.zh}:k
+ };
  const items=D.listed.slice().sort((a,b)=>a.name.localeCompare(b.name,'en'));
  const symbol={
   helm:'M12 3L21 21L12 16L3 21Z M12 9V16',captain:'M3 8L8 13L12 5L16 13L21 8L19 18H5Z M6 21H18',
@@ -35,6 +39,16 @@ const ShipAtlas=(()=>{
   host=document.createElement('section');host.className='sl-atlas';host.hidden=true;
   host.setAttribute('aria-label',local('舰内导览','Ship directory'));host.setAttribute('role','dialog');
   host.tabIndex=-1;document.body.append(host);
+  // Voice navigation must not destroy a manual cargo mix, weapon loadout,
+  // hand-entered coordinates or a pending confirmation. Explicit touch wins.
+  const trackEdit=e=>{
+   if(e.target.closest('.fr-root,.sa-root,.sl-xyz'))edited=true
+  };
+  host.addEventListener('input',trackEdit,true);
+  host.addEventListener('change',trackEdit,true);
+  host.addEventListener('click',e=>{
+   if(e.target.closest('[data-f],[data-sa]'))trackEdit(e)
+  },true);
   host.addEventListener('click',e=>{
    const b=e.target.closest('[data-sl]');if(!b)return;
    const [op,arg]=b.dataset.sl.split(':');
@@ -42,7 +56,7 @@ const ShipAtlas=(()=>{
     document.querySelector('.ground-nav:not([hidden]) .sl-walk-eng')?.click();return
    }
    if(op==='cargo'&&view&&SLFreightPanel.get(view)){mode='cargo';draw();return}
-   if(op==='arms'&&view&&SLArms.resolve(view)){anchor=arg||'';mode='arms';draw();return}
+   if(op==='arms'&&view&&(SLArms.resolve(view)||SLArms.armor?.(view))){anchor=arg||'';mode='arms';draw();return}
    if(op==='close'&&mode==='arms'&&arms?.back())return;
    if(op==='close'){if(mode==='plan'||!current){const walk=host.dataset.fromSeat==='true';close();if(walk&&typeof Cockpit!=='undefined')Cockpit.motion?.page(document.querySelector('.ground-nav:not([hidden]) .walk-frame'))}else{mode='plan';draw()}return}
    if(op==='pick'){mode='pick';draw();host.querySelector('.sl-query')?.focus({preventScroll:true});return}
@@ -63,7 +77,10 @@ const ShipAtlas=(()=>{
     if(['wardP','wardS'].includes(arg)){showRange(arg==='wardP'?view.portTier:5-view.portTier);return}
    }
    if(host.dataset.sheet==='true'&&DeckSurface.interact(op,arg,view,deckId)){draw();return}
-   if(op==='choose'){choose(D.byId.get(arg),arg===last?.id?activeKit:undefined);return}
+   if(op==='choose'){
+    const row=D.byId.get(arg),label=b.hasAttribute('data-shared')&&row.classLabel;
+    choose(label?{...row,name:label.name,zh:label.zh}:row,arg===last?.id?activeKit:undefined);return
+   }
    if(op==='deck'){deckId=Number(arg);focus='';zone='all';draw();return}
    if(op==='key'){
     focus=arg;
@@ -165,8 +182,7 @@ const ShipAtlas=(()=>{
   }
   if(host&&!host.hidden&&host.dataset.persistent!=='true'){
    const helm=host.dataset.fromHelm==='true',q=m.quantum;
-   const alert=(typeof FlightStatus!=='undefined'&&FlightStatus.threat(m))||
-    (Number.isFinite(m.defense?.hull)&&m.defense.hull<=10);
+   const alert=typeof FlightStatus!=='undefined'&&FlightStatus.threat(m);
    if(m.context?.motion==='EVA'||(q?.state==='TRAVELING'&&(!helm||Number.isFinite(q.etaSeconds)&&q.etaSeconds<=3))||
       (helm&&(!m.flags?.hasVehicle||alert)))close();
   }
@@ -174,13 +190,14 @@ const ShipAtlas=(()=>{
  function heading(){
   const showBack=mode!=='plan';
   const arm=mode==='plan'&&SLArms.resolve(view);
+  const hull=mode==='plan'&&!arm&&SLArms.armor?.(view);
   const freight=mode==='plan'&&typeof SLFreightPanel!=='undefined'&&SLFreightPanel.get(view);
   const word=current?(en()?current.name:current.zh||current.name):local('选择舰船','Select a ship');
-  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='cargo'?local('货运配载','FREIGHT'):mode==='arms'?local('武备配置','LOADOUT'):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
+  return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='cargo'?local('货运配载','FREIGHT'):mode==='arms'?(SLArms.resolve(view)?local('武备配置','LOADOUT'):local('装甲参考','ARMOUR')):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
    act('pick','<span>'+escape(word)+(en()||!current?'':'<i>'+escape(current.name)+'</i>')+'</span><b>⌕</b>','sl-picker')+
    (host.dataset.fromSeat==='true'&&mode==='plan'?act('engineering',local('工程','ENG'),'sl-deck-eng'):'')+
    (freight?act('cargo',icon('cargo')+local('配载','Cargo'),'fr-go'):'')+
-   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):mode==='arms'||mode==='cargo'||freight?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
+   (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):hull?act('arms',local('装甲','Armour'),'sl-arm-go'):mode==='arms'||mode==='cargo'||freight?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
    (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',host.dataset.fromSeat==='true'?local('步行导航','On foot'):local('返回 ×','Back ×'),'sl-back'))+'</header>'
  }
  const matches=(k,q=zone)=>{
@@ -199,9 +216,23 @@ const ShipAtlas=(()=>{
  }
  function filterShips(){
   const q=D.clean(host.querySelector('.sl-query').value),c=host.querySelector('.sl-family').value,kind=host.querySelector('.sl-type').value;
-  const results=items.filter(x=>(!c||c===x.code)&&(!kind||kind==='med'&&D.medical[x.base||x.id]||kind==='ship'&&x.kind==='ship'||kind==='normal'&&!x.base||kind==='special'&&x.base||kind==='vehicle'&&x.kind==='surface')&&(!q||[x.name,x.zh,x.code,...(brand(x.code)||[]),makerLabel(x.code),...(x.aliases||[]),...(x.classes||[])].some(y=>D.clean(y).includes(q))||D.clean(x.code+x.name).includes(q)));
+  const results=[];
+  const hit=y=>D.clean(y).includes(q);
+  for(const x of items){
+   if(c&&c!==x.code)continue;
+   const alt=x.classLabel;
+   const target=alt&&((kind==='special'&&alt.name.includes('Wikelo'))||
+    (q&&[alt.zh,alt.name,alt.cls].some(hit)&&![x.zh,x.name,x.code].some(hit)));
+   const edition=x.base||(target&&alt.name.includes('Wikelo'));
+   if(kind&&!(kind==='med'&&D.medical[x.base||x.id]||kind==='ship'&&x.kind==='ship'||kind==='normal'&&!edition||kind==='special'&&edition||kind==='vehicle'&&x.kind==='surface'))continue;
+   if(q&&![x.name,x.zh,x.code,...(brand(x.code)||[]),makerLabel(x.code),...(x.aliases||[]),...(x.classes||[])].some(hit)&&!hit(x.code+x.name))continue;
+   const label=target?alt:x;
+   const hint=target?local('共用基础图 · '+x.zh,'Shared layout · '+x.name):'';
+   const subtitle=en()?escape(hint||(x.base?'Edition':'')):escape(label.name)+(hint?'<br>'+escape(hint):'');
+   results.push(act('choose:'+x.id,'<small>'+escape(makerLabel(x.code))+(D.medical[x.base||x.id]?'　✚':'')+'</small><b>'+escape(en()?label.name:label.zh)+'</b><span>'+subtitle+'</span>',x.id===current?.id?'selected':'',target?'data-shared':''));
+  }
   host.querySelector('.sl-count').textContent=results.length+' / '+items.length;
-  host.querySelector('.sl-results').innerHTML=results.map(x=>act('choose:'+x.id,'<small>'+escape(makerLabel(x.code))+(D.medical[x.base||x.id]?'　✚':'')+'</small><b>'+escape(en()?x.name:x.zh)+'</b><span>'+escape(en()?(x.base?'Edition':''):(x.name))+'</span>',x.id===current?.id?'selected':'')).join('')||'<p>'+local('未找到这个型号','No matching model')+'</p>'
+  host.querySelector('.sl-results').innerHTML=results.join('')||'<p>'+local('未找到这个型号','No matching model')+'</p>'
  }
  function profiles(){
   if(view.module==='galaxy')return '<label>'+(reported.module&&reported.module===settings.module?local('自动识别','Auto'):local('手选模块','Module'))+'<select aria-label="Galaxy module" data-bay="module">'+[['unknown','选择当前模块','Choose module'],['medical','医疗 · 8 床','Medical · 8 beds'],['cargo','货运','Cargo'],['empty','基础通舱','Base shell'],['refinery','精炼 · 概念','Refinery · concept']].map(v=>option(...v,settings.module||'unknown')).join('')+'</select></label>';
@@ -318,6 +349,7 @@ const ShipAtlas=(()=>{
  function draw(){
   host.style.setProperty('--sl',labels[current?.code]||'#90dcd8');
   arms?.dispose();arms=null;
+  if(host.dataset.view!==mode)edited=false;
   host.dataset.view=mode;
   if(mode!=='plan')host.removeAttribute('data-map-full');
   const drawn=mode==='plan'&&typeof DeckSurface!=='undefined'&&!!DeckSurface.sheetFor(view,deckId);
@@ -335,7 +367,83 @@ const ShipAtlas=(()=>{
    for(const group of matrix.children)group.style.setProperty('--row',group.childElementCount);
   }
  }
- return {open,close,observe,
+ function voice(id,ship,map,value){
+  const visible=!!host&&!host.hidden;
+  if(visible){
+   if(host.dataset.persistent==='true'||host.dataset.demo==='true'||mode==='pick'||
+      host.hasAttribute('data-map-full')||edited||host.querySelector('.sa-pop:not([hidden]),.sl-xyz:not([hidden]),.ds-calibrate'))return 'blocked';
+   if(id==='view.back'||id==='walk.open'){
+    if(id==='walk.open'&&host.dataset.fromSeat!=='true')return 'unavailable';
+    if(mode==='plan'||id==='walk.open')close();else{mode='plan';draw()}
+    return 'opened'
+   }
+   if(id.startsWith('deck.'))return deckVoice(id,value);
+   if(host.dataset.fromSeat!=='true'&&current?.id!==use(ship)?.id)return 'blocked'
+  }
+  if(!['ship.open','cargo.open','armory.open','medical.open','medical.range'].includes(id))return 'unavailable';
+  const s=visible?current:use(ship);
+  if(!s)return 'unavailable';
+  const model=visible?view:D.profile(s,{...load(s),...(s.id===last?.id?activeKit:{}),...D.configuration(ship)});
+  if(!model?.decks?.length)return 'unavailable';
+  const target=id==='cargo.open'?'cargo':id==='armory.open'?'arms':id==='medical.range'?'range':'plan';
+  if(visible&&mode===target&&id!=='medical.open')return 'unchanged';
+  if(visible&&mode!=='plan'&&id!=='ship.open')return 'blocked';
+  let layer=-1,site=null,t=0;
+  if(target==='cargo'&&(typeof SLFreightPanel==='undefined'||!SLFreightPanel.get(model)))return 'unavailable';
+  if(target==='arms'&&(typeof SLArms==='undefined'||typeof SLArmory==='undefined'||!SLArms.resolve(model)))return 'unavailable';
+  if(id==='medical.open'||target==='range'){
+   if(!model.areas?.length)return 'unavailable';
+   if(target==='range'){
+    // Never substitute a default port for an unknown current position.
+    site=[map?.site,map?.place].map(x=>R.site(map?.system,x)).find(x=>x?.type==='port'&&R.valid(x));
+    if(!site)return 'unavailable';
+    t=Math.min(...model.areas.filter(x=>x.count>0&&Object.hasOwn(R.radii,x.tier)).map(x=>x.tier));
+    if(!Number.isFinite(t))return 'unavailable'
+   }else{
+    layer=model.decks.findIndex((d,i)=>typeof DeckSurface!=='undefined'&&DeckSurface.sheetFor(model,i)?
+      DeckSurface.medicalLayer(model,i):d.columns.flat().some(k=>D.keys[k]?.[2]==='med'));
+    if(layer<0)return 'unavailable';
+    if(visible&&deckId===layer&&host.querySelector('[data-sl="dsfilter:med"].on,[data-sl="filter:med"].on'))return 'unchanged'
+   }
+  }
+  if(!visible)open(ship,{map,fromHelm:true});
+  if(target==='range'){origin=site;showRange(t)}
+  else if(layer>=0){
+   deckId=layer;zone='med';focus='';
+   if(typeof DeckSurface!=='undefined')DeckSurface.medicalLayer(view,layer,true);
+   draw()
+  }else if(!visible&&target==='plan')return 'opened';
+  else{mode=target;anchor='';draw()}
+  return 'opened'
+ }
+ function deckVoice(id,value){
+  if(mode!=='plan'||!view?.decks?.length)return 'blocked';
+  const rows=view.decks;
+  if(rows.length===1)return 'unavailable';
+  // Follow the actual deck tabs. Galaxy's upper deck is displayed before D1.
+  const reverse=!view.refPlan&&typeof DeckSurface!=='undefined'&&!!DeckSurface.sheetFor(view,deckId);
+  const order=rows.map((d,i)=>({index:i,number:reverse?rows.length-i:i+1}));
+  let next;
+  if(id==='deck.name'){
+   const hits=order.filter(({index:i})=>[rows[i].zh,rows[i].en].some(s=>s?.toLowerCase()===value));
+   if(hits.length!==1)return 'unavailable';
+   next=hits[0].index
+  }else{
+   if(id==='deck.up'||id==='deck.down'){
+    // A model's tab order is not evidence of vertical adjacency. Never
+    // infer a direction for a functional grouping or a single cutaway.
+    const confirmed=/^(polaris|idris|add-600i(?:explorer|touring))$/.test(view.refPlan?.review?.style)||
+     view.module==='galaxy'||/^ironclad/.test(view.base||view.id);
+    if(!confirmed)return 'unavailable'
+   }
+   const n=id==='deck.level'?value:order[deckId].number+(['deck.next','deck.up'].includes(id)?1:-1);
+   next=order.find(d=>d.number===n)?.index
+  }
+  if(next==null)return 'unavailable';
+  if(next===deckId)return 'unchanged';
+  deckId=next;zone='all';focus='';draw();return 'opened'
+ }
+ return {open,close,observe,voice,
   hasInterior(ship){const s=D.identify(ship);return !!(s&&s.kind==='ship'&&D.plans[s.base||s.id]&&!D.plans[s.base||s.id].cockpit)},
   get fromHelm(){return !!host&&!host.hidden&&host.dataset.fromHelm==='true'},
   get fromSeat(){return !!host&&!host.hidden&&host.dataset.fromSeat==='true'},

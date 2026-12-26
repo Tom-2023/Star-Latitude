@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="latitude.css">
   <link rel="stylesheet" href="skins.css">
   <link rel="stylesheet" href="signature.css">
+  <link rel="stylesheet" href="chrome-theme.css">
+  <link rel="stylesheet" href="decks.css">
+  <link rel="stylesheet" href="references.css">
+  <link rel="stylesheet" href="voice.css">
   <script src="../title-motion.js" defer></script>
   <script src="../title-face.js" defer></script>
   <script src="../layout.js" defer></script>
@@ -34,11 +38,12 @@
         <button type="button" data-tone="planet" data-zh="尼克斯 I" data-en="Nyx I"></button></div>
        <label for="lang" data-text="uiLang"></label>
        <select id="lang"><option value="system" data-zh="跟随系统" data-en="System default"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select>
-       <span class="release-code">SL &nbsp; 0.4.10 &nbsp; / &nbsp; PILOT 04D</span>
+       <span class="release-code">SL &nbsp; <span data-installed-version>—</span> &nbsp; / &nbsp; PILOT 05</span>
+       <span class="sl-qq-contact"><span data-zh="QQ 群" data-en="QQ group"></span> <b>981910367</b></span>
       </div>
     </aside>
     <article id="workspace">
-     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small>v0.4.10</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small data-installed-version="v">—</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
      <div id="connect" class="scene">
       <aside id="motion-offer" role="status" hidden>
        <div><b data-zh="地点大字 B 和战术简报 C 有了新动效" data-en="New animations for B and C"></b>
@@ -181,6 +186,7 @@
          </section>
          <section class="duration"><small>02　/　FACTORY PRESET</small><h2 data-zh="预设时长" data-en="Preset ranges"></h2><div id="ranges"></div></section>
        </div>
+       <section class="sl-oled" id="originBootRow"><div><h2 data-zh="起源跃动 · 新版登舰动画" data-en="Origin Jumpworks · New boarding effect"></h2><p data-zh="默认沿用经典版。开启后，起源舰船的厂徽和船名会滑入当前岗位的标题栏。下次登舰生效。" data-en="Classic by default. Turn on to move the Origin logo and ship name into the seat header on your next boarding."></p></div><md-switch id="originBoot"></md-switch></section>
        <section class="sl-equipment" id="panelEdition">
           <div class="sl-setup-head"><div><small>03　/　INSTRUMENTS</small><h2 data-zh="仪表版本" data-en="Instrument layout"></h2></div><button class="secondary" id="editionTry" data-zh="换船预览　▶" data-en="Try on a ship　▶"></button></div>
           <div class="sl-versions">
@@ -191,7 +197,7 @@
         </section>
         <section class="sl-equipment" id="greeting">
          <div class="sl-setup-head"><div><small>04　/　WELCOME</small><h2 data-zh="登舰欢迎语" data-en="Boarding greeting"></h2></div>
-          <select id="helloMode" aria-label="Welcome"><option value="off" data-zh="关闭" data-en="Off"></option><option value="seat" data-zh="按席位称呼" data-en="By seat"></option><option value="custom" data-zh="随机自定义" data-en="Custom shuffle"></option></select></div>
+          <select id="helloMode" aria-label="登舰欢迎语方式"><option value="off" data-zh="关闭" data-en="Off"></option><option value="seat" data-zh="按席位称呼" data-en="By seat"></option><option value="custom" data-zh="随机自定义" data-en="Custom shuffle"></option></select></div>
           <div id="helloDetails"><input id="helloName" type="text" maxlength="36" autocomplete="off" aria-label="Nickname">
           <textarea id="helloLines" spellcheck="false" rows="3" maxlength="648" aria-label="Custom greetings"></textarea>
           <p id="helloHint"></p><div class="sl-setup-head"><output id="helloSample"></output><select id="helloSeat" aria-label="Seat preview"></select></div></div>
@@ -225,13 +231,25 @@
         </div>
         <p data-zh="手机和副屏单独记忆。设备切换为副屏后，使用电脑副屏的选择。" data-en="Each layout remembers its own page. A tablet assigned to the desktop layout follows the desktop selection."></p>
        </section>
+       <section class="sl-oled"><div><h2 data-zh="待机官网简讯" data-en="Standby news"></h2><p data-zh="待机时每 20 分钟查 RSI 官网。中文界面由本机翻译新消息，保留原文链接，无需密钥。" data-en="Checks RSI every 20 minutes on standby. Chinese translation runs locally. No key needed."></p></div><md-switch id="idleNews"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="舰长逐层导览" data-en="Captain’s deck tour"></h2><p data-zh="默认关闭。确认舰长席且飞船已通电，在副屏播放已收录舰型的分层示意。" data-en="Off by default. A confirmed captain and ship power start the deck tour on the companion display."></p></div><md-switch id="captainTour"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="驾驶员逐层导览" data-en="Pilot deck tour"></h2><p data-zh="默认开启。识别到驾驶席并确认飞船供电后，在副屏介绍已收录的舰型。" data-en="On by default. A confirmed pilot and ship power start a tour on the companion display for supported ships."></p></div><md-switch id="pilotTour"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="导览语音" data-en="Tour narration"></h2><p data-zh="由副屏播放舰船介绍，跟随音效总音量。关闭后仍可看分层示意。" data-en="Play the ship tour on the companion display at the master alerts volume. Diagrams remain available when muted."></p></div><md-switch id="tourVoice"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="导览双语字幕" data-en="Bilingual tour captions"></h2><p data-zh="在舰船导览下方显示中英文讲解。任务简报不受影响。" data-en="Show Chinese and English tour captions, independently of mission briefings."></p></div><md-switch id="tourCaptions"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="允许手机播放任务和地点简报" data-en="Allow briefings on phones"></h2><p data-zh="默认关闭，只有手机时也不播放。建议使用副屏，手机保留操控。舰船导览始终只在副屏播放。" data-en="Off even when only a phone is connected. Use a second display to keep phone controls clear. Ship tours stay on companion displays."></p></div><md-switch id="phoneBriefings"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="尼克斯一到达介绍" data-en="Nyx I introduction"></h2><p data-zh="量子抵达尼克斯一后播放，飞往其他星球不会触发。" data-en="Plays after a quantum arrival at Nyx I."></p></div><md-switch id="nyxBriefing"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="接取任务后简报" data-en="Contract briefings"></h2><p data-zh="跟踪围攻奥里森、玛瑙设施或哈索尔采集合约约 45 秒后播放。玛瑙自动匹配路线。" data-en="Plays about 45 seconds after tracking an Orison siege, Onyx or Hathor collection contract. Onyx follows the route."></p></div><md-switch id="missionBriefings"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="战术打击群 · QV" data-en="Tactical Strike Group · QV"></h2><p data-zh="默认在跟踪战术打击群合约约 45 秒后播放，也可改为抵达 QV 时播放或只手动观看。" data-en="By default, plays about 45 seconds after tracking the group contract. Or choose QV arrival or manual only."></p></div><select id="qvTrigger" aria-label="QV 战术打击群播放条件"><option value="arrival" data-zh="抵达即播" data-en="On arrival"></option><option value="contract" data-zh="接取约 45 秒后" data-en="After tracking · 45s"></option><option value="off" data-zh="只手动" data-en="Manual only"></option></select></section>
        <section class="sl-oled"><div><h2 data-zh="OLED 像素微移" data-en="OLED pixel shift"></h2><p data-zh="每 80 秒轻移 1 像素，双屏同步设置" data-en="One pixel every 80 s · Applies to both displays"></p></div><button data-topic="oled" class="ref" data-zh="查看说明 ↗" data-en="How it works ↗"></button><md-switch id="screenShift"></md-switch></section>
+       <section id="references" hidden></section>
        <section class="pair-help"><div><h2 data-zh="配对与触控权限" data-en="Pairing and control"></h2><p id="pairHelp"></p></div><div><button class="hot" data-launch="dual" data-zh="双屏实测" data-en="Start both"></button><button class="secondary" data-launch="demoPair" data-zh="双屏演示" data-en="Demo both"></button></div></section>
      </div>
      <div id="alerts" class="scene" hidden></div>
+     <div id="voice" class="scene" hidden></div>
+     <div id="decks" class="scene" hidden></div>
      <div id="setup" class="scene" hidden></div>
      <div id="guide" class="scene" hidden><div class="guide-grid"><div class="topics"><input id="filter" autocomplete="off" type="search"><nav id="topics"></nav></div><section id="topic" tabindex="-1"></section></div></div>
-     <div id="credits" class="scene" hidden><div id="credit-list"></div><div class="footnote"><span data-zh="非官方社区工具。所有功能免费。" data-en="Independent community tool. All features are free."></span><md-text-button id="about" data-text="about"></md-text-button></div></div>
+     <div id="credits" class="scene" hidden><div id="credit-list"></div><div class="footnote"><button type="button" class="ref" data-open="pilot05Film" data-zh="0.5.0 宣传片 ↗" data-en="0.5.0 trailer ↗"></button><span data-zh="非官方社区工具。所有功能免费。" data-en="Independent community tool. All features are free."></span><button type="button" class="ref sl-tip-link" data-open="home" data-zh="自愿支持 · 去 B 站主页充电 ↗" data-en="Optional tip · Bilibili profile ↗"></button><md-text-button id="about" data-text="about"></md-text-button></div></div>
      <div hidden>    <section class="row language">
       <h2><svg data-icon="language"></svg><span data-text="uiLang"></span></h2>
       <md-outlined-segmented-button-set id="ui">
@@ -304,7 +322,7 @@
    <footer><button class="secondary" id="trial-close" data-zh="保留原设置" data-en="Keep current"></button><button class="hot" id="trial-use" data-zh="B、C 都用新版" data-en="Use new B and C"></button></footer>
   </dialog>
   <dialog id="welcome" aria-labelledby="welcome-title">
-    <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="Language"><option value="system">Auto</option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>
+    <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="界面语言"><option value="system" data-zh="跟随系统" data-en="System default"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>
     <div id="intro"></div>
     <div id="intro-foot"><span id="stepcount"></span><button id="back" class="secondary"></button><button id="accept" class="hot"></button></div>
   </dialog>

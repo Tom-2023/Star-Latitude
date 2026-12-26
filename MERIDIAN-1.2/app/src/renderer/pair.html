@@ -3,14 +3,14 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星纬　·　移动仪表</title><link rel="stylesheet" href="pair.css"></head>
+<title>星纬　·　移动仪表</title><link rel="stylesheet" href="pair.css"><link rel="stylesheet" href="panel-chrome.css"><script src="panel-chrome.js"></script></head>
 <body><div id="panel">
 <header><img src="../../assets/mark.svg" alt=""><strong id="brand">星纬</strong><span>STAR LATITUDE</span><em id="mode">MOBILE</em></header>
 <nav id="pair-slots" aria-label="显示布局 / Display layouts"><button id="role0"></button><button id="role1"></button><button id="swap" type="button"></button><span id="pair-count"></span></nav>
 <main>
  <section><div id="eyebrow">MOBILE DISPLAY</div>
  <h1 id="headline">连接移动仪表</h1>
- <p id="sub" role="status"></p>
+ <p id="sub" role="status"></p><div id="lan-url" hidden><span></span> <code></code></div>
  <div id="trust" hidden>
   <div class="consent-head"><b id="trustState"></b><button type="button" id="forget" hidden></button></div>
   <div id="periods" role="radiogroup" aria-label="触控授权 / Touch access">

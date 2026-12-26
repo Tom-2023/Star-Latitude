@@ -28,6 +28,9 @@
   if(fit<1)line.style.fontSize=Math.max(10,parseFloat(getComputedStyle(line).fontSize)*fit)+'px';
   setTimeout(()=>line.remove(),3200)
  }
+ // Motion runs on the compositor independently of the telemetry cadence.
+ // Avoid rebuilding a complete cockpit beneath the opaque boarding screen.
+ let nextPanelAt=0,coveredSeat=''
  function render(){
   if(!visible||document.hidden)return;
   const now=performance.now();
@@ -50,14 +53,33 @@
   const pin=!showcase&&window.latitudePrefs?.[window.latitudeUnit==='desktop'?'desktopPage':'phonePage'];
   const selection=['cruise','combat','map','quantum','cargo','mining','salvage'].includes(pin)?pin:'auto';
   if(root.dataset.desktopPage!==selection)root.dataset.desktopPage=selection;
-  display.update(m,!fresh,steady||quiet);
-  const idle=Departure.update(!ship&&!document.querySelector('.ground-nav:not([hidden])'),m);
-  root.hidden=idle||!ship;
+  const protectedFrame=!!ship&&!steady&&!quiet&&!traveling&&!FlightStatus.threat(m)&&
+    !(Number.isFinite(m.defense?.hull)&&m.defense.hull<15);
   ShipBoot.update(m,!fresh,steady||quiet,now);
+  const covered=protectedFrame&&ShipBoot.covered;
+  // Resolve the actual brand and role on the very first seat frame. Only
+  // throttle subsequent repaints of the same concealed panel. If the user
+  // immediately skips the launch there must be no old or generic cockpit.
+  const seat=covered?[ship.className||ship.name,CrewStation.role(m)].join('/') : '';
+  if(!covered||seat!==coveredSeat||now>=nextPanelAt){
+   coveredSeat=seat;
+   // Close the pilot-only layer before resizing the two on-foot maps.
+   // Still process the complete sample for contracts, briefings and alerts.
+   if(!ship&&!root.hidden)root.hidden=true;
+   display.update(m,!fresh,steady||quiet);
+   nextPanelAt=now+460
+  }
+  const ground=!ship&&!!document.querySelector('.ground-nav:not([hidden])');
+  const idle=Departure.update(!ship&&!ground,m,steady||quiet);
+  if(root.hidden!==!!(idle||!ship))root.hidden=!!(idle||!ship);
   welcomeOnJoin(m);
   FlightStatus.update(m,!fresh,steady||quiet);
   EmergencyWarning.update(m,!fresh,steady||quiet);
-  window.__monitorStats={id:traveling?'quantum':ship?'cruise':'clock',home:traveling?'quantum':ship?'flight':'standby',stale:!fresh,mode:showcase?'demo':'live',fps:10};
+   window.SLVoiceCatalog?.update(m,!fresh);
+  // A live walking map still handles read-only local navigation and
+  // briefing receipts. Only the actual clock is idle at the transport.
+  const walking=ground&&fresh&&m?.flags?.onFoot===true&&m.context?.motion==='ON_FOOT'&&m.context?.game==='IN_GAME';
+  window.__monitorStats={id:traveling?'quantum':ship?'cruise':walking?'walking':'clock',home:traveling?'quantum':ship?'flight':walking?'ground':'standby',stale:!fresh,mode:showcase?'demo':'live',fps:10};
   if(reported!==window.__monitorStats.id){reported=window.__monitorStats.id;mon.report({id:reported})}
  }
  function clear(){latest=null;receivedAt=-Infinity;seq=null}
@@ -69,12 +91,22 @@
   seq=s;latest=m;receivedAt=performance.now();
  });
  mon.onTelemetryStatus(s=>{Departure.status(s);if(!showcase&&s?.kind!=='connected')clear()});
+ let queuedRender=0
+ function scheduleRender(){
+  if(!visible||document.hidden||queuedRender)return
+  queuedRender=requestAnimationFrame(()=>{queuedRender=0;render()})
+ }
+ // Move the live route card in the same paint pass as iOS's safe-area update.
+ // scheduleRender coalesces the orientation, viewport and window signals.
+ window.addEventListener('orientationchange',scheduleRender);
+ window.addEventListener('resize',scheduleRender);
+ window.visualViewport?.addEventListener('resize',scheduleRender);
  mon.onControl(e=>{
   visible=e.visible!==false;
   if(typeof e.steady==='boolean')steady=e.steady;
-  root.hidden=!visible;clearInterval(timer);
-  if(visible){render();timer=setInterval(render,100);mon.reveal()}
-  else{Departure.update(false);clear();demoStart=null;display.update(null,true);EmergencyWarning.update(null,true,steady);FlightStatus.update(null,true,steady);ShipBoot.update(null,true,steady,performance.now())}
+  root.hidden=!visible;clearInterval(timer);cancelAnimationFrame(queuedRender);queuedRender=0;
+  if(visible){render();timer=setInterval(scheduleRender,100);mon.reveal()}
+  else{window.SLVoiceCatalog?.close();Departure.update(false);clear();demoStart=null;display.update(null,true);EmergencyWarning.update(null,true,steady);FlightStatus.update(null,true,steady);ShipBoot.update(null,true,steady,performance.now())}
  });
  window.mobileReady=Promise.resolve();
 })();

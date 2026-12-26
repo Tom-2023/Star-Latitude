@@ -34,7 +34,14 @@ test('catalogue lookup is exact and ambiguous labels or unknown weapons do not r
 })
 test('warning recordings stay bounded, finite, distinct and silent at their ends',()=>{
  const lengths=new Set(),originals=new Set(),legacy=['terrain','eject','missile','system','proximity']
- for(const k of alerts.keys){
+ // Narration and custom clips arrive in the authenticated sound packet.
+ // The renderer has no standalone (and potentially fabricated) fallback.
+ const external=new Set(['mamba','ejectVoice','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'])
+ const embedded=alerts.keys.filter(k=>!external.has(k))
+ for(const k of alerts.keys.filter(k=>external.has(k))){
+  assert.equal(alerts.audio(k),null,k);assert.equal(alerts.audio(k,'civil'),null,k)
+ }
+ for(const k of embedded){
   const a=alerts.audio(k);assert.ok(a instanceof Float32Array)
   assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<.6))
   assert.ok(Math.abs(a[0])<.001);assert.ok(Math.abs(a.at(-1))<.001)
@@ -43,7 +50,7 @@ test('warning recordings stay bounded, finite, distinct and silent at their ends
   if(['gearUp','gearDown','doorOpen','doorShut','lock','unlock'].includes(k))assert.ok(a.slice(-1600).every(v=>v===0),k)
  }
  assert.equal(originals.size,5);assert.ok(lengths.size>=20);assert.equal(alerts.audio('unknown'),null)
- for(const k of alerts.keys){
+ for(const k of embedded){
   const a=alerts.audio(k,'civil')
   assert.ok(a.length>2500&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<.55))
   if(legacy.includes(k))assert.equal(a.length===alerts.audio(k).length,k==='missile')

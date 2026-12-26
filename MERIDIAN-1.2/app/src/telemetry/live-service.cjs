@@ -14,6 +14,7 @@ class LiveService {
     this.ledger=this.options.cashBook||require('./ledger.cjs').ledger(this.options.makeStore?.());
     this.commands=require('./commands.cjs').commands(()=>this.link,Date.now,this.options.onCapabilities);
     this.route=require('./star-map.cjs').trackRoute();
+    this.timeContract=require('./contract-timing.cjs').trackingClock();
     this.port=require('./port-context.cjs').portContext();
     this.reports=require('./reports.cjs').reports();
     this.link = null;
@@ -50,6 +51,7 @@ class LiveService {
         try {
           const now = Date.now();
           const model = withContext(buildLiveModel(raw, now),raw);
+          this.timeContract(model.contract,performance.now(),now);
           this.boot.set(model,now);
           this.maker=model.ship?.makerKey;
           this.route.update(model,raw,now);
