@@ -2,15 +2,15 @@
 
 **星纬 QQ 群　981910367**　有更好的建议，想一起把星纬做得更好，或者就想找几个人组队开船、聊聊新点子，都欢迎来。
 
-[0.5.0 宣传片与功能演示](docs/pilot-05-video.md)
+**[▶ 星纬 0.5.0 宣传片 · 3 分 23 秒](https://www.bilibili.com/video/BV1AjS7zFEst/)**　·　[41 个分 P 目录](docs/pilot-05-video.md)　·　[尼克斯一](https://www.bilibili.com/video/BV1AjS7zFEst/?p=2)　·　[围攻奥里森](https://www.bilibili.com/video/BV1AjS7zFEst/?p=3)
 
 **Pilot 05 · 0.5.0 测试版 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
 
-> **安装前请先看发布页的版本号。** 这里介绍的是 0.5.0 的改动。若下载页还没列出 0.5.0，请继续使用已发布的版本。源码进度和可下载的版本可能不同。[查看 0.5.0 说明](docs/0.5.0-beta.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
+> **0.5.0 测试版已发布。** [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.0)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.0)。安卓建议同时更新到 0.2.1-beta.12。[查看 0.5.0 说明](docs/0.5.0-beta.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
 
 > **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
-**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[功能演示](https://www.bilibili.com/video/BV1Z9UUzgEtw/)　·　[QV 任务简报](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
+**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[新版功能演示](https://www.bilibili.com/video/BV1AjS7zFEst/)　·　[新版 QV 简报](https://www.bilibili.com/video/BV1AjS7zFEst/?p=13)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -32,7 +32,7 @@
 - 口令可选加密保存，设置、预设和参考缓存保留至手动移除。诊断记录按大小轮换。首页可以清空余额历史，连接页可以忘记口令。退出后可移除本机和浏览器内的应用数据。见[数据用途、保留和清除](docs/USAGE.md#privacy)。
 - 点「提交日志」先在本机预览。公开反馈只会在浏览器打开经你确认的摘要草稿，由你决定是否提交。与游戏服务有关的问题请联系官方。星纬的[使用支持与隐私联系](https://message.bilibili.com/#/whisper/mid395248170)由维护者处理。
 
-[▶ 观看星纬功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
+[▶ 回看首版功能介绍 · 2 分 21 秒](https://www.bilibili.com/video/BV1Z9UUzgEtw/) · [第一次连接游戏和手机](docs/USAGE.md#第一次连接)
 
 **[Windows x64 完整包和校验文件](https://github.com/Tom-2023/Star-Latitude/releases/latest)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases/latest) · [扫码黑屏和防火墙排查](docs/LAN.md) · [返回 0.4.11](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11)
 
@@ -58,7 +58,9 @@
 
 ## 0.5.0 动态预览
 
-[![星纬 0.5.0 多屏驾驶舱](docs/showcase/pilot-05/star-latitude.jpg)](docs/0.5.0-beta.zh-CN.md)
+[![星纬 0.5.0 多屏驾驶舱](docs/showcase/pilot-05/star-latitude.jpg)](https://www.bilibili.com/video/BV1AjS7zFEst/)
+
+[按船名选舰长和驾驶员导览](docs/pilot-05-video.md#舰船逐层导览)　·　[北极星](https://www.bilibili.com/video/BV1AjS7zFEst/?p=6)　·　[890 Jump](https://www.bilibili.com/video/BV1AjS7zFEst/?p=8)　·　[银河](https://www.bilibili.com/video/BV1AjS7zFEst/?p=10)　·　[舰载语音](https://www.bilibili.com/video/BV1AjS7zFEst/?p=12)
 
 手机看飞行读数，副屏看航线，双手留在驾驶杆上也能叫伊森帮忙。下面都是从星纬界面和任务简报截取的动态预览。点图放大，读数和行程采用演示数据，外设为布局模拟。
 
