@@ -558,11 +558,6 @@ html[data-skin=glass] #alerts .aw-mix button{border-radius:1.6em}
 #rail .sl-qq-contact b{font-variant-numeric:tabular-nums;letter-spacing:normal}
 #feedback.qq-confirm{bottom:78px;pointer-events:none}
 
-#connect>.footnote{flex-wrap:wrap;gap:6px 14px}
-#connect>.footnote>div{margin-inline-start:auto;flex-shrink:1;align-items:center;gap:4px 12px}
-#connect>.footnote .ref{white-space:nowrap;margin-right:0}
-#connect #qq-copy{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding-inline:6px;line-height:1.4;font-variant-numeric:tabular-nums}
-#connect #qq-copy svg{width:14px;height:14px;fill:none;flex:none}
-#rail .sl-qq-contact:hover,#connect #qq-copy:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#rail .sl-qq-contact:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 [data-qq-copy] b{user-select:text;-webkit-user-select:text}
 [data-qq-copy]:focus-visible{outline:2px solid currentColor;outline-offset:1px}

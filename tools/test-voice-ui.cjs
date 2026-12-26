@@ -34,7 +34,7 @@ async function settings(browser){
   await page.addInitScript(duty)
   await page.exposeFunction('reviewHost',()=>null)
   await page.exposeFunction('voiceCall',async(a,b)=>{
-   assert.ok(['read','apply','off','cancel','wake','probe','restrict'].includes(a))
+   assert.ok(['read','apply','off','cancel','wake','probe','restrict','phrases','devices'].includes(a))
    return d.service.run(a,b)
   })
   await page.addInitScript(()=>{
@@ -50,6 +50,18 @@ async function settings(browser){
   await tap('#pages [data-page=voice]')
   await page.waitForSelector('#vc-live:not(:empty)')
   await wait(480)
+  await page.waitForSelector('#vc-rows .vc-line',{state:'attached'})
+  const search=async term=>{
+   await page.fill('#vc-search',term)
+   return page.locator('#vc-rows').textContent()
+  }
+  assert.match(await search('电源'),/打开电源.*关闭电源/)
+  assert.match(await search('量子'),/打开量子.*关闭量子/)
+  assert.match(await search('炮手'),/开启交替射击.*关闭交替射击/)
+  assert.match(await search('北极星'),/北极星多少钱/)
+  assert.match(await search('S2量子'),/S二量子/)
+  await search('')
+  assert.equal(d.listeners.length,0)
   if(process.argv.includes('--review')){
    await timed(page,'switches',async()=>{
     await wait(1050);await vc('probe');await wait(650)

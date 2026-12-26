@@ -6,7 +6,7 @@
 
 **Pilot 05 · 0.5.1 文字紧急热修 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
 
-> **0.5.1 文字紧急热修**　修正「戴玛尔」等地名和简报错字，底栏可点群号复制。已装安卓 0.2.1-beta.12 的朋友只需更新电脑端。 [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.1)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.1)　·　[热修说明](docs/0.5.1-hotfix.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
+> **0.5.1 文字紧急热修**　修正「戴玛尔」等地名和简报错字，伊森唤醒要带名字，新增[可搜索的口令表](docs/VOICE-CONTROL.md)。侧栏群号可点击复制。已装安卓 0.2.1-beta.12 的朋友只需更新电脑端。 [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.1)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.1)　·　[热修说明](docs/0.5.1-hotfix.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
 
 > **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 

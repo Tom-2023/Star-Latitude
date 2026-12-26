@@ -1,13 +1,13 @@
 # 伊森语音控制 · Voice control
 
-适用星纬 0.5.0。听见登舰欢迎语不代表开了麦。新装默认打开内置声音，**语音控制和常驻监听默认关闭**。只听简报、警报和欢迎语无需授权麦克风。
+适用星纬 0.5.1。听见登舰欢迎语不代表开了麦。新装默认打开内置声音，**语音控制和常驻监听默认关闭**。只听简报、警报和欢迎语无需授权麦克风。
 
 ## 先试麦，再授权
 
 1. 在电脑打开「语音控制」，检查本地语音包，选普通话或英语。说的语言要和识别语言一致。Windows 若缺对应语言的语音组件，请先安装。系统默认输入、指定麦克风和手机传音可能支持不同的语言。请以本机检查结果为准。
 2. 选输入，点「测试麦克风」。10 秒内只看电平，不识别指令。选择手机并不会开始收音。手机试麦时只发送电平，电脑收到的不是语音片段。
 3. 选「按键唤醒」或「常驻唤醒」，点「确认设置 → 同意并开启」。建议先在安全位置试一句只读查询。想停用可直接关闭。
-4. 按键模式可用实体键盘或配好的桌面控制台。在游戏前台默认用小键盘加号或 Shift 加等号，可自定义最多三个键。常驻模式先叫「伊森」或 “Eason”。听见应答后，6 秒内说一条指令，也可以连说「伊森，放下起落架」。一次只说一件事。超时后按键模式停听，常驻模式继续等待唤醒词。
+4. 按键模式可用实体键盘或配好的桌面控制台。在游戏前台默认用小键盘加号或 Shift 加等号，可自定义最多三个键。常驻时可说「伊森」「你好 Eason」「在吗 Eson」「Hey Eson」。单说「你好」「在吗」「Hey」不会唤醒。听见应答后，6 秒内说一条指令，也可以连说「伊森，放下起落架」。一次只说一件事。超时后按键模式停听，常驻模式继续等待唤醒词。
 5. 常驻模式在游戏中步行或入座时都可能使用麦克风和 CPU。仅离开驾驶席不足以保证停麦。电脑锁屏、挂起或输入变化时检查连接和权限。周围谈话及扬声器回放有误触发风险，按键唤醒更适合嘈杂环境。
 
 ### 选用手机麦克风
@@ -19,19 +19,106 @@
 
 ## 常用说法
 
-下表是两种识别语言的例句。请按照游戏回传判断是否完成。显示资料只打开星纬本地页面，不修改装配、购买物品或接受任务。
+在「语音控制 → 怎么说」里查口令。每个说法单独使用。操作后请看仪表回传，查资料只会打开星纬界面。
+
+### 电源与飞行 · Power and flight
+
+驾驶席 · 先接通主电源，再分别给各系统供电。
 
 | 用途 | 中文 | English |
 |---|---|---|
-| 星图、距离 | 打开星图、显示剩余距离 | open map, show distance |
-| 舱图、楼层 | 舰内导航、下一层、第二层 | ship layout, next deck, second floor |
-| 船价与出厂火炮 | 北极星多少钱、北极星的武器配置 | how much is the Polaris, show Polaris weapons |
-| 量子引擎 | 二级量子引擎哪里买 | find size two quantum drive |
-| 矿种和地点 | 查看矿表、量子矿在哪挖 | show mineral list, where to mine Quantainium |
-| 工程与任务 | 打开工程面板、任务详情 | engineering panel, mission details |
-| 任务回看 | 重播围攻奥里森 | replay Siege of Orison |
-| 驾驶操作 | 放下起落架、打开护盾、展开机翼 | gear down, turn on shields, open the wings |
-| 炮位操作 | 打开交替射击、打开夜视 | turn on staggered fire, enable night vision |
+| 主电源 | 打开电源、关闭电源 | turn on main power, turn off main power |
+| 引擎 | 打开引擎、关闭引擎 | turn on engines, turn off engines |
+| 护盾 | 打开护盾、关闭护盾 | turn on shields, turn off shields |
+| 武器电源 | 打开武器电源、关闭武器电源 | turn on weapon power, turn off weapon power |
+| 起落架 | 放下起落架、收起起落架 | gear down, gear up |
+| 飞行耦合 | 开启耦合、关闭耦合 | coupled mode on, coupled mode off |
+| 灯光 | 打开灯光、关闭灯光 | lights on, lights off |
+| 垂直起降 | 开启垂直起降、关闭垂直起降 | vertical mode on, vertical mode off |
+| 机翼 | 展开机翼、收起机翼 | deploy wings, fold wings |
+| 舱门 | 打开舱门、关闭舱门 | open the doors, close the doors |
+| 门锁 | 锁定舱门、解锁舱门 | lock the doors, unlock the doors |
+| 塔台 | 呼叫塔台、请求起飞、请求降落 | contact ATC, request takeoff, request landing |
+
+### 量子与模式 · Quantum and modes
+
+驾驶席 · 开关量子只切换导航模式。跃迁途中不执行。采矿、打捞需要对应船型。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 量子导航 | 打开量子、关闭量子、进入量子导航模式、退出量子导航模式 | quantum mode, exit quantum mode |
+| 飞行与巡航 | 切回飞行模式、切换巡航模式 | flight mode, cruise mode |
+| 战斗与武器 | 切换战斗模式、切换武器模式 | combat mode, guns mode |
+| 扫描 | 切换扫描模式 | scan mode |
+| 采矿与打捞 | 切换采矿模式、切换打捞模式 | mining mode, salvage mode |
+| 过载保护 | 打开过载保护、关闭过载保护 | turn on g safe, turn off g safe |
+| 瞄准辅助 | 打开瞄准辅助、关闭瞄准辅助 | turn on enhanced stick precision, turn off enhanced stick precision |
+| 近距辅助 | 打开近距辅助、关闭近距辅助 | turn on proximity assist, turn off proximity assist |
+| 高级显示 | 打开高级抬头显示、关闭高级抬头显示 | turn on advanced hud, turn off advanced hud |
+
+### 炮手与火控 · Gunnery
+
+驾驶员和炮手均可尝试交替射击、前后置瞄准。其余火控开关需要对应炮位开放。打开面板不会切换游戏席位。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 交替射击 | 开启交替射击、关闭交替射击、改为齐射 | turn on staggered fire, turn off staggered fire |
+| 前后置瞄准 | 切换前置瞄准、切换后置瞄准 | lead pip, lag pip |
+| 云台锁定 | 打开云台锁定、关闭云台锁定 | turn on gimbal lock, turn off gimbal lock |
+| 增光与夜视 | 打开夜视、关闭夜视 | turn on night vision, turn off night vision |
+| 精确瞄准线 | 打开精确瞄准线、关闭精确瞄准线 | turn on precision lines, turn off precision lines |
+| 独立瞄准点 | 打开单独瞄准点、关闭单独瞄准点 | turn on single pips, turn off single pips |
+| 准星淡出 | 打开瞄准点淡出、关闭瞄准点淡出 | turn on fading pips, turn off fading pips |
+| 炮手面板 | 打开炮手面板、查看火控面板 | gunner panel |
+
+### 星图与仪表 · Map and dashboard
+
+这里切换的是星纬画面。查看地点不会修改游戏里的航线。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 打开或收起星图 | 打开星图、关闭星图、打开地图、打开量子地图 | open map, close map |
+| 星图定位 | 查看十八区、查看奥里森、查看戴玛尔 | show Area18, show Orison, show Daymar |
+| 量子读数 | 切换量子单位、切换秒数、切换量子距离 | switch quantum units, show seconds, show quantum distance |
+| 工程面板 | 打开工程面板 | engineering |
+| 合约 | 打开任务面板、任务详情 | contracts |
+| 返回 | 返回、回到仪表盘 | go back |
+
+### 船内与步行 · Ship and station interiors
+
+按当前地图可用的楼层和舱室切换。船名、地点和甲板名都可以在上面搜索。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 舰内导航 | 打开舱位图、船内导航 | ship layout |
+| 货物配载 | 查看货物、查看货网格、查看货仓 | cargo grid |
+| 医疗舱和范围 | 查看医疗舱、查看医疗复活范围 | medical bay, respawn range |
+| 武备 | 查看本舰武器 | armory |
+| 步行导航 | 打开步行导航、十八区步行导航、奥里森步行导航 | walking map, walking map of AREA18 |
+| 上下楼 | 下一层、上一层、上楼、下楼 | next level, previous level, go upstairs, go downstairs |
+| 楼层与甲板 | 第一层、切换第二层、第三层、切到上层甲板 | first floor, second floor, third floor, switch to Bridge |
+
+### 价格与资料 · Prices and reference
+
+按本地资料查询，价格和库存以游戏内为准。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 船价与售点 | 北极星多少钱、银河在哪买、铁甲突袭多少钱 | how much is the Polaris, where to buy the Galaxy |
+| 出厂武器 | 北极星的武器配置、银河的默认武器配置 | show Polaris weapons, Galaxy loadout |
+| 量子引擎售点 | 一级量子引擎哪里买、二级量子引擎哪里买、三级量子引擎在哪买、四级量子引擎在哪买 | find size one quantum drive, find size two quantum drive, find size three quantum drive, find size four quantum drive |
+| 矿表与分布 | 查看矿表、查看矿产分布、量子矿在哪挖 | show mineral list, where to mine Quantainium |
+
+### 任务简报与监听 · Briefings and listening
+
+没有最近播放记录时，重播不会启动其他简报。想停止这次监听，直接说取消。
+
+| 用途 | 中文 | English |
+|---|---|---|
+| 重播简报 | 重播PV、重播围攻奥里森、重播玛瑙设施、重播哈索尔、重播尼克斯一、重播战术打击群 | replay last briefing, replay siege of orison, replay onyx, replay hathor, replay nyx one, replay tactical strike group |
+| 结束监听 | 取消、停止监听 | cancel |
+
+### 执行条件
 
 - 只读查询可在游戏正常步行或已识别的席位使用。矿表可按船采、车采、手采筛选，点矿种进入分布。点「矿表」回到原筛选。页面上的丰度、价格和装备来自参考快照，缺记录无法证明游戏中不存在。
 - 船价只查购买，不含租赁。武器只查对应型号的出厂火炮，变体缺表不借基础型的数据，不列个人改装、导弹或鱼雷。量子引擎按尺寸查，当前参考表 S4 尚无确认的在售记录。
@@ -41,7 +128,7 @@
 
 ## English quick start
 
-Playback is enabled for built-in sounds on a fresh install. Voice control and wake-word listening are off. Open Voice Control, check the Windows speech language, choose an input and test levels for ten seconds. Select a mode, then Review settings → Allow and enable. Press the voice key or say “Eason” in wake-word mode. Speak one command within six seconds. Use the English column above with English recognition.
+Playback is enabled for built-in sounds on a fresh install. Voice control and wake-word listening are off. Open Voice Control, check the Windows speech language, choose an input and test levels for ten seconds. Select a mode, then Review settings → Allow and enable. Press the voice key or say “Eason” or “Hey Eson” in wake-word mode. A greeting alone will not wake Eason. Speak one command within six seconds. Use the English column above with English recognition.
 
 Say Eason or use Numpad + or Shift + = in the foreground game after enabling the chosen wake mode. No on-screen wake button is required. Android beta.12 and the HarmonyOS 0.1.6 test build use the native phone dashboard QR. Select Once, Always while using the dashboard or Cancel. OS microphone access is still required. Leaving the foreground stops capture. Use the PC microphone for browsers, iOS or display-only mode.
 

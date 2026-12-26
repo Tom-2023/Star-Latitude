@@ -217,6 +217,38 @@ internal static class Inputs {
         });
         read.IsBackground=true;read.Start();return read;
     }
+    // The JS list begins with the addressed calls. Accept only named forms
+    // from that block, longest first, even if an older list has bare greetings.
+    internal static string[] WakePhrases(IEnumerable<string> phrases) {
+        const string addressed=@"^(?:(?:你好|嘿|在吗|你在吗)?(?:伊森|依森|eason|eson)|(?:伊森|依森|eason|eson)(?:你好|在吗|你在吗)|(?:hello|hey|areyouthere)(?:eason|eson)|(?:eason|eson)areyouthere)$";
+        return phrases.TakeWhile(word=>System.Text.RegularExpressions.Regex.IsMatch(VoiceInput.Canon(word),addressed))
+                      .OrderByDescending(word=>VoiceInput.Canon(word).Length).ToArray();
+    }
+    internal static string[] Courtesy(bool zh) {
+        return zh?new[]{"麻烦你","麻烦","请你","请","帮我","给我"}:new[]{"could you","can you","please"};
+    }
+    internal static string MatchLocal(string text,Dictionary<string,int> ids,string[] wakes,string[] courtesy) {
+        int id;
+        string key=VoiceInput.Canon(text);
+        if(ids.TryGetValue(key,out id))return "MATCH "+id;
+        bool prompt=false;
+        foreach(var word in wakes){
+            string call=VoiceInput.Canon(word);
+            if(key.StartsWith(call,StringComparison.Ordinal)){
+                key=key.Substring(call.Length);prompt=true;break;
+            }
+        }
+        if(!ids.TryGetValue(key,out id)){
+            foreach(var word in courtesy){
+                string filler=VoiceInput.Canon(word);
+                if(key.StartsWith(filler,StringComparison.Ordinal)){
+                    key=key.Substring(filler.Length);break;
+                }
+            }
+        }
+        if(!ids.TryGetValue(key,out id)||wakes.Any(word=>VoiceInput.Canon(word)==key))return "REJECT";
+        return "MATCH "+id+(prompt?" P":"");
+    }
     public static int Local(string tag,string device,List<string> phrases,Dictionary<string,int> ids, bool check) {
         bool remote=device=="phone";
         if(!remote&&!check)WatchParent();
@@ -230,9 +262,9 @@ internal static class Inputs {
             // Reuse a single vocabulary under optional wake and courtesy tokens,
             // instead of expanding every model and place for every salutation.
             bool zh=tag.StartsWith("zh",StringComparison.OrdinalIgnoreCase);
-            string[] wakes=zh?new[]{"你好伊森","嘿伊森","伊森","Eason"}:new[]{"hey eason","hello eason","eason"};
-            string[] courtesy=zh?new[]{"麻烦你","麻烦","请你","请","帮我","给我"}:new[]{"could you","can you","please"};
+            string[] wakes=WakePhrases(phrases),courtesy=Courtesy(zh);
             foreach(var block in new[]{wakes,courtesy}) {
+                if(block.Length==0)continue;
                 var prefixes=new GrammarBuilder{Culture=recognized.Culture};
                 prefixes.Append(new Choices(block));
                 gb.Append(prefixes,0,1);
@@ -249,27 +281,9 @@ internal static class Inputs {
             recognizer.EndSilenceTimeoutAmbiguous=TimeSpan.FromMilliseconds(490);
             recognizer.SpeechRecognized+=(sender,args)=>{
                 if(VoiceInput.Done.WaitOne(0))return;
-                int id;var r=args.Result;
+                var r=args.Result;
                 if(r==null||r.Confidence<.74f){ VoiceInput.Emit("REJECT"); return; }
-                string key=VoiceInput.Canon(r.Text);
-                if(ids.TryGetValue(key,out id)){VoiceInput.Emit("MATCH "+id);return;}
-                bool prompt=false;
-                foreach(var word in wakes){
-                    string call=VoiceInput.Canon(word);
-                    if(key.StartsWith(call,StringComparison.Ordinal)){
-                        key=key.Substring(call.Length);prompt=true;break;
-                    }
-                }
-                if(!ids.TryGetValue(key,out id)){
-                    foreach(var word in courtesy){
-                        string filler=VoiceInput.Canon(word);
-                        if(key.StartsWith(filler,StringComparison.Ordinal)){
-                            key=key.Substring(filler.Length);break;
-                        }
-                    }
-                }
-                if(!ids.TryGetValue(key,out id))VoiceInput.Emit("REJECT");
-                else VoiceInput.Emit("MATCH "+id+(prompt?" P":""));
+                VoiceInput.Emit(MatchLocal(r.Text,ids,wakes,courtesy));
             };
             recognizer.SpeechRecognitionRejected+=(sender,args)=>{
                 if(!VoiceInput.Done.WaitOne(0))VoiceInput.Emit("REJECT");

@@ -15,15 +15,37 @@ function parseLanguages(text){
 }
 const validInput=v=>v==='default'||v==='phone'||typeof v==='string'&&/^[0-9a-f]{64}$/.test(v)
 function winRTWords(lang,continuous,library){
- // The fallback recognizer has a finite list constraint. Put the original
- // controls and common queries first. Supplement with the same fixed IDs.
+ // WinRT accepts only a bounded flat list. Keep all direct commands for
+ // the active window, then add named one-shots without displacing them.
  const rows=phrases(lang,continuous),norm=require('./voice-library.cjs').norm
  const seen=new Set(rows.map(x=>norm(x.text)))
- const add=row=>{const word=norm(row.text);if(word&&!seen.has(word)){rows.push(row);seen.add(word)}}
- for(const row of library.items){
-  add(row)
-  if(continuous&&!['wake','cancel'].includes(row.id))add({...row,text:(lang==='zh'?'伊森':'Eason ')+row.text,prompt:true})
-  if(rows.length>=16380)break
+ const add=row=>{
+  if(rows.length>=16384||row.text.length>88)return
+  const word=norm(row.text)
+  if(word&&!seen.has(word)){rows.push(row);seen.add(word)}
+ }
+ for(const row of library.items)add(row)
+ if(continuous){
+  const zh=lang==='zh',join=zh?'':' '
+  const commands=library.items.filter(x=>!['wake','cancel'].includes(x.id))
+  const calls=library.items.filter(x=>x.id==='wake').map(x=>x.text)
+  const common=zh?['伊森','依森','你好伊森','在吗伊森','嘿伊森','Eason','Eson','hey Eason','hey Eson']:calls
+  const prompt=(prefix,row)=>add({...row,text:prefix+join+row.text,prompt:true})
+  const covered=new Set()
+  for(const row of commands){
+   if(row.value!=null)continue
+   const first=!covered.has(row.id)
+   covered.add(row.id)
+   if(!first&&zh&&!['map.open','cargo.open'].includes(row.id))continue
+   for(const lead of common){
+    prompt(lead,row)
+    if(first)prompt(lead+join+(zh?'请':'please'),row)
+   }
+  }
+  for(const row of commands){
+   if(rows.length>=16384)break
+   prompt(zh?'伊森':'Eason',row)
+  }
  }
  return rows
 }
@@ -80,6 +102,12 @@ function windowsEngine(packaged){
    if(ready&&i&&words[i]){
     const w=words[i]
     if(match[2]&&(!use||!continuous||w.id==='wake'||w.id==='cancel')){emit('reject');return}
+    if(!use&&w.prompt){
+     // View lookups require the original command text, not its wake prefix.
+     const row=require('./voice-library.cjs').resolve(w.text,lang)
+     if(!continuous||!row?.prompt||row.id!==w.id||row.value!==w.value){emit('reject');return}
+     emit('match',row);return
+    }
     emit('match',match[2]?{...w,prompt:true}:w);return
    }
    error('runtime')

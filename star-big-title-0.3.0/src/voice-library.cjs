@@ -117,10 +117,13 @@ function build(lang){
   adds('power.on',['打开电源','接通电源','开启电源'],undefined,'control')
   adds('power.off',['关闭电源','切断主电源'],undefined,'control')
   adds('stagger.off',['改为齐射','切换齐射模式'],undefined,'control')
+  adds('mode.quantum',['打开量子','开启量子','进入量子导航模式','进入量子模式','进入量子导航'],undefined,'control')
+  adds('mode.flight',['切回飞行模式','切回普通飞行'],undefined,'control')
   adds('mode.mining',['切到挖矿','切到采矿'],undefined,'control')
   adds('mode.salvage',['切到打捞','切到回收'],undefined,'control')
   adds('mode.weapons',['切换到武器','切武器模式'],undefined,'control')
  }
+ adds('mode.exitqt',zh?['关闭量子','退出量子','关掉量子','退出量子模式','关闭量子模式','退出量子导航模式','关闭量子导航','关闭量子导航模式']:['exit quantum mode','leave quantum mode','turn off quantum mode'],undefined,'control')
  adds('mineral.list',zh?['矿表','查看矿表','查一下矿表','查矿表','查找矿表','查找一个矿表','打开矿表','矿产分布','矿产分布图','打开矿产分布','查看矿产分布','看看矿产分布','矿点分布','打开矿产分布图','查看矿产分布图','矿石分布','看矿表','打开矿物表']:['mineral list','show mineral list','show mineral distribution','mineral distribution','ore map','show ore map'],'all')
  adds('film.play',zh?['重播','重播PV','重播批微','重播简报','重播任务简报','重放PV','再放一遍','再播一遍','重新播放','重播上一个PV','重新播放上一段','重播最近的简报']:['replay','replay briefing','replay last briefing','replay pv','play that again'],'recent')
  for(const [key,names] of Object.entries(brief))for(const n of names[ix].split('|')){
@@ -167,15 +170,21 @@ function build(lang){
  cache.set(lang,lib)
  return lib
 }
+// The same named calls are accepted on their own and before a command.
+// Match longest first so an opening such as "伊森你好" is consumed whole.
+const namedCalls=new Map()
 function resolve(text,lang='zh'){
  const dict=build(lang)
  const raw=norm(text),key=lang==='zh'?raw.replace(/s([1-4])(?=量子)/gu,(_,n)=>'s'+nums[Number(n)]):raw
  const direct=dict.byName.get(key)
  if(direct)return direct
- const m=(lang==='zh'?/^(嘿伊森|你好伊森|伊森|eason)?(麻烦你|麻烦|请你|请|帮我|给我)?(.+)$/u:/^(heyeason|helloeason|eason)?(canyou|please|couldyou)?(.+)$/u).exec(key)
- const row=dict.byName.get(m?.[3])
+ if(!namedCalls.has(lang))namedCalls.set(lang,dict.items.filter(x=>x.id==='wake').map(x=>norm(x.text)).sort((a,b)=>b.length-a.length))
+ const call=namedCalls.get(lang).find(lead=>key.startsWith(lead))
+ const body=call?key.slice(call.length):key
+ const polite=lang==='zh'?/^(麻烦你|麻烦|请你|请|帮我|给我)/u:/^(canyou|please|couldyou)/u
+ const row=dict.byName.get(body)||dict.byName.get(body.replace(polite,''))
  if(!row||['wake','cancel'].includes(row.id))return
- return {...row,prompt:!!m[1]}
+ return {...row,prompt:!!call}
 }
 function isIntent(word,lang){
  if(Object.hasOwn(vocabulary,word?.id))return 'base'

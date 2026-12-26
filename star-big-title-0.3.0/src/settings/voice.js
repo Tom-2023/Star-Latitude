@@ -1,6 +1,6 @@
 import captions from '../../../MERIDIAN-1.2/app/src/renderer/v5/voice-hud.js'
 import hotkeys from '../voice-keycodes.cjs'
-import grammar from '../voice-commands.cjs'
+import guide from './voice-guide.js'
 
 export function voiceControls({api,z,flash}){
  const root=document.querySelector('#voice')
@@ -99,6 +99,10 @@ export function voiceControls({api,z,flash}){
   <h2 data-copy="怎么说|What to say"></h2>
   <p id="vc-phrases"></p>
   <p data-copy="一次说一条。楼层与航电按本舰可用功能显示。查价、矿表和出厂配置只读，资料可能滞后。|Say one command at a time. Deck and avionics support varies by ship. Price, ore and stock weapon queries are read-only and may lag the game."></p>
+  <div class="vc-search">
+   <input type="search" id="vc-search" autocomplete="off" spellcheck="false" maxlength="64">
+   <small id="vc-count" role="status"></small>
+  </div>
   <div id="vc-rows"></div>
   <details><summary data-copy="设备切换和指令排查|Input device and command help"></summary>
    <p data-copy="游戏内将本地服务访问设为外部，游戏遥测和游戏遥测操作都选是。步行可查资料。操作需在对应席位并获游戏许可。手机还需触控授权。|Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Read-only queries work on foot. Actions require an authorized seat. Using a phone mic requires touch approval."></p>
@@ -353,6 +357,77 @@ export function voiceControls({api,z,flash}){
   }catch{if(token===phoneToken)phoneError='offline'}
   finally{if(token===phoneToken){phoneBusy='';paint()}}
  }
+ const books=new Map()
+ const needle=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/s([1-4])(?=量子|$)/g,(_,n)=>'s'+'零一二三四'[Number(n)])
+ let index=[]
+ function drawGuide(){
+  const term=needle($('search').value)
+  const fragment=document.createDocumentFragment()
+  const el=(kind,text,css)=>{
+   const n=document.createElement(kind)
+   if(text)n.textContent=text
+   if(css)n.className=css
+   return n
+  }
+  let count=0
+  for(const {cn,en,tip,hint,cards} of index){
+   const section=el('section',null,'vc-topic')
+   const same=needle(cn+' '+en).includes(term)
+   section.append(el('h3',z(cn,en)),el('p',z(tip,hint)))
+   const list=el('div',null,'vc-list')
+   for(const card of cards){
+    const match=same||needle(card.cn+' '+card.en).includes(term)
+    const hits=match?card.main:card.all.filter(w=>needle(w).includes(term))
+    if(!hits.length)continue
+    const row=el('div',null,'vc-line')
+    row.append(el('b',z(card.cn,card.en)))
+    const words=el('div',null,'vc-words')
+    const total=match?hits.length:Math.min(8,hits.length)
+    const append=(from,until)=>{for(let i=from;i<until;i++)words.append(el('span',hits[i]))}
+    append(0,total)
+    row.append(words)
+    if(total<hits.length){
+     let at=total
+     const more=el('button',z('更多匹配','More matches'),'secondary')
+     more.type='button'
+     more.onclick=()=>{
+      const end=Math.min(hits.length,at+24)
+      append(at,end);at=end
+      if(at===hits.length)more.remove()
+     }
+     row.append(more)
+    }
+    list.append(row)
+    count++
+   }
+   if(list.childElementCount){section.append(list);fragment.append(section)}
+  }
+  $('rows').replaceChildren(fragment)
+  $('count').textContent=count?z(count+' 组口令',count+' command groups'):z('没找到，试试更短的词','No matches. Try fewer words.')
+ }
+ $('search').oninput=drawGuide
+ async function showGuide(tag,locale){
+  const rows=$('rows')
+  rows.dataset.tag=tag
+  $('search').setAttribute('aria-label',z('查找语音口令','Search voice commands'))
+  $('search').placeholder=locale==='zh'?'搜索口令　电源　量子　交替射击　北极星':'Search commands, ships and locations'
+  $('search').value=''
+  index=[]
+  rows.replaceChildren()
+  $('count').textContent=z('读取本机口令…','Loading commands…')
+  try{
+   if(!books.has(locale)){
+    const result=await api.voiceInput('phrases',locale)
+    if(!result?.ok||!result.groups)throw Error('vocabulary')
+    books.set(locale,guide.rows(result.groups,locale))
+   }
+   if(rows.dataset.tag!==tag)return
+   index=books.get(locale)
+   drawGuide()
+  }catch{
+   if(rows.dataset.tag===tag)$('count').textContent=z('口令读取失败，请检查仪表组件','Could not read the instrument vocabulary.')
+  }
+ }
  function paint(){
   if(!state)return
   const use=z('zh','en')
@@ -398,38 +473,12 @@ export function voiceControls({api,z,flash}){
   $('diag').textContent=error||diagnostic+z('游戏受理 ','Accepted ')+state.acknowledged+z(' 次　未执行 ','　Not sent ')+state.rejected+z(' 次 · 仅本次运行',' · This session')
   $('diag').dataset.warning=String(!!error||bad)
   const zh=draft.lang==='zh'
-  const speech=z(zh?'常驻时说「伊森」「你好」「在吗」或「嘿」，看到提示后再说指令。也可以说「伊森，收起起落架」。':'常驻时说 “Eason” 或 “Hey”，再说指令。也可以说 “Eason, gear up.”',
-   zh?'Say “伊森”, “你好”, “在吗” or “嘿”, then say a command. Or say “伊森，收起起落架”.':'Say “Eason” or “Hey”, wait for the prompt and say a command. Or say “Eason, gear up.”')
-  $('phrases').textContent=speech+z('按键唤醒后可直接说。',' With a key, say the command directly.')
+  const calls=zh?'「伊森」「你好 Eason」「在吗 Eson」「Hey Eson」':'“Eason”, “Hey Eason”, “Hello Eson”'
+  $('phrases').textContent=z(
+   '常驻时先叫名字，比如'+calls+'。听到回应后，6 秒内说一条指令。单说「你好」「在吗」或「Hey」不会唤醒。按键唤醒后可直接说。',
+   'Address Eason by name, for example '+calls+'. After the reply, say one command within 6 seconds. A greeting alone will not wake Eason. With a key, say the command directly.')
   const tag=lang+'/'+draft.lang
-  if($('rows').dataset.tag!==tag){
-   $('rows').dataset.tag=tag
-   $('rows').replaceChildren()
-   const append=(name,example)=>{
-    const card=document.createElement('div')
-    const label=document.createElement('b')
-    label.textContent=name
-    const words=document.createElement('span')
-    words.textContent=example
-    card.append(label,words);$('rows').append(card)
-   }
-   // The full phrase index lives only in the Windows recognizer. A few literal
-   // examples keep the browser independent of the host's ship and site tables.
-   for(const [cn,enLabel,zhExample,enExample] of [
-    ['星图与量子','Map and quantum','打开星图 · 显示剩余距离','open map · show distance'],
-    ['舱图与楼层','Decks','舰内导航 · 下一层 · 第二层','ship layout · next deck · second floor'],
-    ['矿表与分布','Ore index','查看矿表 · 量子矿在哪挖','show mineral list · where to mine Quantainium'],
-    ['船价和售点','Ship prices','北极星多少钱','how much is the Polaris'],
-    ['出厂火炮','Stock guns','北极星的武器配置','show Polaris weapons'],
-    ['量子引擎售点','Drive shops','二级量子引擎哪里买','find size two quantum drive'],
-    ['工程与任务','Engineering and missions','打开工程面板 · 任务详情','engineering panel · mission details'],
-    ['重播简报','Replay a briefing','重播围攻奥里森','replay Siege of Orison'],
-    ['航电与供电','Avionics and power','打开夜视 · 打开护盾','enable night vision · turn on shields']
-   ])append(z(cn,enLabel),zh?zhExample:enExample)
-   for(const [key,options] of Object.entries(grammar.vocabulary)){
-    append(captions.actions[key][en?1:0],options[zh?0:1].split('|').slice(0,2).join(' · '))
-   }
-  }
+  if($('rows').dataset.tag!==tag)void showGuide(tag,draft.lang)
   $('consent').textContent=z('输入设备为 ','Input device — ')+deviceName(draft.input)+z('。','.')+' '+
     (draft.input==='phone'?z('手机保持前台时，麦克风声音加密传至这台电脑识别。','Phone audio is sent over an encrypted link to this PC for recognition while the app is in front.')+' ':'')+
     (draft.continuous?

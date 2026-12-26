@@ -6,13 +6,15 @@
 
 ### 新增 · Added
 
-- **feedback** 点主界面底栏或侧栏的 QQ 群号就能复制。复制权限受限时会选中群号，按 Ctrl+C 即可。 Click the QQ group number in the footer or sidebar to copy it. If clipboard access is unavailable, press Ctrl+C on the selected number.
+- **audio** 在「语音控制 → 怎么说」里搜索口令。驾驶席可说「打开电源」「关闭电源」「打开量子」「关闭量子」，支持的炮位可说「开启交替射击」「关闭交替射击」。量子口令只切换导航模式，不起跳、不中断跃迁。 Search commands in Voice control → What to say. Pilot examples include ship power and quantum mode on and off. Supported turrets can turn staggered fire on or off. Mode changes never start or interrupt a jump.
+- **feedback** 原来侧栏里的 QQ 群号可以点击复制。复制权限受限时会选中群号，按 Ctrl+C 即可。 Click the QQ number in the sidebar to copy it. If clipboard access is unavailable, press Ctrl+C on the selected number.
 
 ### 修复 · Fixed
 
 - **title** 十字军的卫星 Daymar 误写成了「代码尔」，现统一为「戴玛尔」。抵达大字、星图和哈索尔、玛瑙任务卡已同步修正。尼克斯星系的 Delamar 仍为「德拉玛」。 Fixed the Chinese name of Daymar in arrival titles, charts and Hathor and Onyx cards. Delamar in Nyx is a separate location.
 - **geodb** 统一六角湾、炽天使空间站、顿洛空港等地名，去掉「玛瑙 设施」中间多余的空格，并修正简报里颠倒的字。 Standardized Chinese station and spaceport names, fixed Onyx label spacing and corrected briefing subtitles.
 - **interiors** 校对舰船导览、舱室标注和教程里的用词。回看旧记录、拖回片头时，不再额外弹出舰长或驾驶员导览。 Corrected ship, compartment and tutorial labels. Seeking through a recording no longer starts an unrelated pilot or captain tour.
+- **audio** 常驻唤醒要带名字。可说「伊森」「你好 Eason」「在吗 Eson」「Hey Eson」。单说「你好」「在吗」或「Hey」不会唤醒。按键唤醒照旧。 Wake-word mode now requires a name, such as Eason or Hey Eson. A greeting alone cannot wake the assistant. Keyboard shortcuts are unchanged.
 
 ### 调整 · Changed
 

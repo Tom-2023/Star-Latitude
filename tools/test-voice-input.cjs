@@ -216,7 +216,12 @@ test('continuous wake requires a wake word, or an explicit single utterance pref
  assert.equal(d.service.summary().phase,'standby')
  await d.indicate('放下起落架')
  assert.equal(d.logs.length,0)
- for(const phrase of ['伊森','Eason','你好','在吗','嘿']){
+ for(const phrase of ['你好','在吗','你在吗','嘿','hey','你好放下起落架','在吗放下起落架','嘿打开舱门','hey开灯']){
+  await d.indicate(phrase)
+  assert.equal(d.service.summary().phase,'standby',phrase)
+  assert.equal(d.logs.length,0)
+ }
+ for(const phrase of ['伊森','依森','Eason','Eson','你好伊森','在吗伊森','嘿伊森','hey Eason','hey Eson']){
   await d.indicate(phrase)
   assert.equal(d.service.summary().phase,'listening')
   await d.indicate('取消')
@@ -261,7 +266,13 @@ test('English passive grammar never toggles a state already set and does not ret
  assert.equal(d.service.summary().status,'unchanged')
  assert.equal(d.logs.length,0)
  d.advance(3100)
- await d.indicate('hello')
+ for(const phrase of ['hello','hey','are you there','hello gear down','hey gear down','are you there gear down','gear down']){
+  await d.indicate(phrase)
+  assert.equal(d.service.summary().phase,'standby',phrase)
+  assert.equal(d.logs.length,0)
+ }
+ await d.indicate('hello Eson')
+ assert.equal(d.service.summary().phase,'listening')
  await d.indicate('can you lower the landing gear')
  assert.equal(d.service.summary().status,'blocked')
  d.advance(9000)

@@ -15,7 +15,7 @@ const switches={
 }
 const gunFlags={stagger:'staggeredFire',gimbal:'gimbalsLocked',lag:'useLagPips',amplify:'lightAmplification',lines:'precisionLines',single:'useSinglePips',fade:'useFadingPips'}
 const gunRequests={stagger:'fcstagger',gimbal:'fcgimbal',lag:'fclag',amplify:'fclight',lines:'fcline',single:'fcsingle',fade:'fcfade'}
-const ops={flight:['flymode','FLIGHT'],quantum:['qtmode','QUANTUM_NAVIGATION'],weapons:['gunsmode','COMBAT'],mining:['minemode','MINING'],salvage:['salvmode','SALVAGE'],scan:['scan','SCANNING']}
+const ops={exitqt:['flymode','FLIGHT'],flight:['flymode','FLIGHT'],quantum:['qtmode','QUANTUM_NAVIGATION'],weapons:['gunsmode','COMBAT'],mining:['minemode','MINING'],salvage:['salvmode','SALVAGE'],scan:['scan','SCANNING']}
 const table=Object.create(null)
 for(const [k,[key,state]] of Object.entries(switches))for(const on of [true,false])table[k+(on?'.on':'.off')]={key,state,target:on}
 for(const [k,prop] of Object.entries(gunFlags))for(const on of [true,false])table[k+(on?'.on':'.off')]={gun:true,key:gunRequests[k],state:m=>m.weapons?.[prop],target:on}
@@ -46,6 +46,8 @@ function check(m,id){
  }else if(x.role!=='PILOT'||gun(m))return {status:'blocked'}
  const val=rule.state(m)
  if(typeof val!==typeof rule.target||val==='UNSPECIFIED'||val==='')return {status:'unknown'}
+ // "Exit quantum" only leaves quantum navigation. Don't change a different role mode.
+ if(id==='mode.exitqt'&&val!=='QUANTUM_NAVIGATION'&&val!=='FLIGHT')return {status:'blocked'}
  if(id==='mode.nav'&&val==='NAV'&&x.op==='QUANTUM_NAVIGATION')
   return m.control.keys.includes('flymode')?{key:'flymode'}:{status:'blocked'}
  if(val===rule.target)return {status:'unchanged'}

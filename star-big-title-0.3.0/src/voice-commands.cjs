@@ -16,9 +16,14 @@ const vocabulary=Object.freeze({
  'door.close':['关闭舱门|关上舱门|关闭所有舱门|把舱门关上','close the doors|close all doors|close the ship doors'],
  'atc.request':['呼叫塔台|联系塔台|申请起降|请求起飞|请求降落|联系空管','contact ATC|call the tower|request clearance|request landing|request takeoff']
 })
+// Calls must address the assistant by name. Ordinary greetings must never
+// start a session or turn an otherwise unarmed command into a one-shot.
+const latin=['Eason','Eson']
+const calls=latin.flatMap(n=>[n,'hey '+n,'hello '+n,'are you there '+n,n+' are you there'])
+const zhCalls=['伊森','依森',...latin].flatMap(n=>['你好'+n,'嘿'+n,'在吗'+n,'你在吗'+n,n+'你好',n+'在吗',n+'你在吗'])
 const fixed={
- zh:{wake:['伊森','Eason','你好','在吗','嘿','伊森你好','嘿伊森','伊森在吗','你好伊森','伊森你在吗'],prefix:['伊森','嘿伊森','你好伊森'],please:['','请','帮我'],cancel:['取消','算了','退出','不用了','停止监听']},
- en:{wake:['Eason','hey','hello','are you there','hey Eason','hello Eason','Eason are you there'],prefix:['Eason ','hey Eason '],please:['','please ','can you '],cancel:['cancel','never mind','stand down','stop listening']}
+ zh:{wake:['伊森','依森',...calls,...zhCalls],prefix:['伊森','依森','你好伊森','在吗伊森','你在吗伊森','嘿伊森','嘿依森','Eason','Eson','hey Eason','hey Eson'],please:['','请','帮我'],cancel:['取消','算了','退出','不用了','停止监听']},
+ en:{wake:calls,prefix:calls.map(n=>n+' '),please:['','please ','can you '],cancel:['cancel','never mind','stand down','stop listening']}
 }
 const clean=t=>t.toLowerCase().replace(/[\s,.?!，。！？]/g,'')
 function phrases(lang,continuous){

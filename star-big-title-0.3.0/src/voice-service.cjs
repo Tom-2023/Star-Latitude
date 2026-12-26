@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path')
 const {windowsEngine,validInput}=require('./voice-engine.cjs')
 const voiceKeys=require('./voice-keycodes.cjs')
-const {isIntent}=require('./voice-library.cjs')
+const {isIntent,build}=require('./voice-library.cjs')
 const WINDOW=6000, RETURN_DELAY=800
 const defaults=()=>({manual:false,continuous:false,remote:false,lang:'zh'})
 function config(v){
@@ -406,6 +406,14 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  }
  async function run(action,arg){
   if(!enabled()||closed)return {ok:false,reason:'denied'}
+  // Read only the same offline vocabulary the selected recognizer uses.
+  // Do not attach a phone, probe a device or send an audio event for a lookup.
+  if(action==='phrases'){
+   if(arg!=='zh'&&arg!=='en')return {ok:false,reason:'language'}
+   const groups=Object.create(null)
+   for(const {text,id} of build(arg).items)(groups[id]??=[]).push(text)
+   return {ok:true,groups}
+  }
   attachPhone()
   const result=(ok=true,reason='')=>({ok,reason,state:summary()})
   if(action==='read')return result()
