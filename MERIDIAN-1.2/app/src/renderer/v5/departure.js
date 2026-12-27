@@ -16,13 +16,17 @@ const Departure=(()=>{
 <path d="M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z" fill="#f4f8ee"/><circle cx="18" cy="75" r="6" fill="#ff9d62"/></svg><b>STAR LATITUDE</b><small>星　纬</small>`;
  host.append(launch);
  const standby=typeof IdleInstrument!=='undefined'?IdleInstrument.mount(host):null;
+ function show(node,value){
+  if(node.textContent!==value)node.textContent=value;
+ }
  let first=true;
  const q=k=>host.querySelector(k),cells=[...host.querySelectorAll('footer>div')];
  let link='idle',paired=false,signature='';
  const name={waiting_auth:['请在电脑首页连接','Connect on desktop'],waiting_game:['等待游戏启动','Waiting for game'],auth_error:['请检查游戏口令','Check passphrase'],connecting:['正在连接','Connecting'],connected:['等待角色数据','Waiting for character'],idle:['正在建立连接','Starting connection'],unsupported:['版本不匹配','Unsupported version']};
  function status(s){link=s?.kind||'idle';if(typeof s?.paired==='boolean')paired=s.paired}
  function update(visible,model,steady=false){
-  standby?.(visible,model,steady);
+  const time=visible?new Date():null;
+  standby?.(visible,model,steady,time);
   if(host.hidden===!!visible)host.hidden=!visible;
   if(first){
    first=false;
@@ -33,16 +37,23 @@ const Departure=(()=>{
   }
   if(!visible){launch.hidden=true;return false}
   const en=window.StarDisplay?.en,fmt=(a,b)=>en?b:a;
-  const time=new Date(),key=[Math.floor(time.getTime()/1000),link,paired,en,model?.context?.game].join('/');
+  // The optical field above runs continuously. Only refresh the displayed
+  // minute when that minute or the actual connection information changes.
+  const key=[Math.floor(time.getTime()/60000),time.getTimezoneOffset(),link,paired,en,!!model,model?.context?.game,phone&&window.latitudeUnit].join('/');
   if(key===signature)return true;signature=key;
   const live=link==='connected',present=!!model&&live;
   const values=[present?(model?.context?.game==='IN_GAME'?fmt('已接收遥测','Receiving data'):fmt('等待进入宇宙','Waiting for universe')):(name[link]||name.idle)[en?1:0],phone||paired?fmt('已配对','Paired'):fmt('未配对','Not paired')];
-  q('header span').textContent=phone?window.latitudeUnit==='desktop'?fmt('移动副屏　/　PANEL','PANEL'):fmt('移动仪表　/　MOBILE','MOBILE'):fmt('出航准备　/　PREFLIGHT','PREFLIGHT');
-  q('article small').textContent=fmt('本地时间　 /　LOCAL TIME','LOCAL TIME');
+  show(q('header span'),phone?window.latitudeUnit==='desktop'?fmt('移动副屏　/　PANEL','PANEL'):fmt('移动仪表　/　MOBILE','MOBILE'):fmt('出航准备　/　PREFLIGHT','PREFLIGHT'));
+  show(q('article small'),fmt('本地时间　 /　LOCAL TIME','LOCAL TIME'));
   const pad=n=>String(n).padStart(2,'0');
-  q('.depart-time').textContent=pad(time.getHours())+':'+pad(time.getMinutes());
-  q('.depart-date').textContent=time.toLocaleDateString(en?'en-US':'zh-CN',{year:'numeric',month:'short',day:'numeric',weekday:'short'})+'　 /　UTC '+time.toISOString().slice(11,16);
-  cells.forEach((el,i)=>{el.dataset.ok=String(i?phone||paired:present);el.querySelector('small').textContent=i?fmt('手机连接 / MOBILE','MOBILE'):fmt('游戏数据 / TELEMETRY','TELEMETRY');el.querySelector('b').textContent=values[i]});
+  show(q('.depart-time'),pad(time.getHours())+':'+pad(time.getMinutes()));
+  show(q('.depart-date'),time.toLocaleDateString(en?'en-US':'zh-CN',{year:'numeric',month:'short',day:'numeric',weekday:'short'})+'　 /　UTC '+time.toISOString().slice(11,16));
+  cells.forEach((el,i)=>{
+   const ok=String(i?phone||paired:present);
+   if(el.dataset.ok!==ok)el.dataset.ok=ok;
+   show(el.querySelector('small'),i?fmt('手机连接 / MOBILE','MOBILE'):fmt('游戏数据 / TELEMETRY','TELEMETRY'));
+   show(el.querySelector('b'),values[i]);
+  });
   return true
  }
  return {update,status}

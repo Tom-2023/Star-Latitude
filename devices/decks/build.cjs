@@ -19,6 +19,18 @@ const read=name=>fs.readFileSync(path.join(__dirname,name));
 const sized=(doc,n)=>doc.replace(/(<svg [^>]*?)width="\d+" height="\d+"/,'$1width="'+n+'" height="'+n+'"');
 const {ids}=require('./brand-list.cjs');
 const {face}=require('./brand-art.cjs');
+const live=require('./state-keys.cjs');
+// Both adapters use the same small per-brand atlas. No dynamic file paths.
+function stateAtlas(name){
+ const head=Buffer.alloc(4*(1+live.rows.length)),chunks=[head];
+ let i=0,end=head.length;
+ for(const {enabled,status,id,gearKind,lang} of live.rows){
+   const pic=draw(svg(144,144,face(id,name,false,enabled,status,{gearKind,lang})));
+   head.writeUInt32LE(end,i++*4);end+=pic.length;chunks.push(pic);
+ }
+ head.writeUInt32LE(end,i*4);
+ return Buffer.concat(chunks);
+}
 function graphics() {
   const data=new Map();
   const doubles=(name,src,size)=>{
@@ -32,6 +44,7 @@ function graphics() {
     doubles(kind+'-state',keycap(shape,'#92e8fa',false,false),72);
   }
   for(const name of ids) {
+    data.set('keys/'+name+'-live.bin',stateAtlas(name));
     for(const state of ['','-on','-dim']) {
       for(const id of icons) {
         const image=svg(144,144,face(id,name,state==='-on',state!=='-dim'));
@@ -41,16 +54,36 @@ function graphics() {
   }
   return data;
 }
+// Stream Dock extracts every archive entry on its UI thread. Keep all
+// originals, but index the 3 x 20 sets as 60 files rather than 13k files.
+// The offset table follows the bundled whitelist exactly (no path lookup).
+function compactCaps(files) {
+  for(const id of ids)for(const state of ['','-on','-dim']){
+    const name='keys/'+id+state;
+    const index=Buffer.alloc(4*(icons.length+1)),chunks=[index];
+    let end=index.length;
+    for(const [i,icon] of icons.entries()){
+      const key=name+'/'+icon+'.png',data=files.get(key);
+      if(!data)throw new Error('Missing key graphic '+key);
+      index.writeUInt32LE(end,i*4);
+      end+=data.length;chunks.push(data);files.delete(key);
+    }
+    index.writeUInt32LE(end,4*icons.length);
+    files.set(name+'.bin',Buffer.concat(chunks));
+  }
+}
 function writeBundle(family,graphics) {
   const files=new Map(graphics);
   const name=hardware(family)+'.sdPlugin';
-  const folder=path.join(dist,'styled',name);
+  const folder=path.join(dist,family==='streamdock'?'packed':'styled',name);
+  if(family==='streamdock') compactCaps(files);
   const json=manifest(family);
   files.set('manifest.json',Buffer.from(JSON.stringify(json,null,2)+'\n','utf8'));
   for(const f of ['inspector.html','inspector.css','inspector.js']) files.set(f,read(f));
-  for(const f of ['actions.cjs','brand-list.cjs','devices.cjs','client.cjs','adapter.cjs','plugin.cjs']) files.set('plugin/'+f,read(f));
+  for(const f of ['state-keys.cjs','shield-health.cjs','shield-paint.cjs','actions.cjs','brand-list.cjs','devices.cjs','client.cjs','adapter.cjs','plugin.cjs']) files.set('plugin/'+f,read(f));
   if(family==='streamdock'){
     for(const f of ['n4-strip.cjs','brand-art.cjs']) files.set('plugin/'+f,read(f));
+    files.set('plugin/eason.cjs',Buffer.from("'use strict';\nmodule.exports=Object.freeze("+JSON.stringify(require('./eason.cjs'))+");\n"));
     // No runtime dependency on the desktop app or its installation path.
     files.set('plugin/strip-labels.cjs',Buffer.from("'use strict';\nmodule.exports=Object.freeze("+JSON.stringify(require('./strip-labels.cjs'))+");\n"));
   }
@@ -91,4 +124,4 @@ if (require.main===module) {
   for(const family of ['streamdock','streamdeck']) writeBundle(family,assets);
   fs.writeFileSync(path.join(dist,'line-icons.png'),draw(catalog()));
 }
-module.exports={graphics,writeBundle};
+module.exports={graphics,writeBundle,stateAtlas};

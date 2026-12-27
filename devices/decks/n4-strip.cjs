@@ -12,7 +12,7 @@ const warnings={mamba:['严重损毁','Critical'],eject:['紧急弹射','Eject']
  powerAlarm:['电源故障','Power'],weaponAlarm:['武器故障','Weapons'],engineAlarm:['引擎故障','Engines'],
  shieldAlarm:['护盾故障','Shields'],coolAlarm:['散热故障','Cooling'],driveAlarm:['量驱故障','QT drive'],
  radarAlarm:['雷达故障','Radar']}
-const groups=[['飞行控制','Flight'],['舱门导航','Doors / nav'],['声音调整','Audio']]
+const groups=[['飞行控制','Flight'],['舱门导航','Doors / nav'],['仪表切换','Displays'],['舰内与任务','Ship / jobs'],['星纬工具','Tools']]
 const pct=n=>Number.isInteger(n)&&n>=0&&n<=100?n:null
 const percent=n=>pct(n)===null?'—':n+'%'
 const two=n=>String(n).padStart(2,'0')
@@ -24,6 +24,7 @@ function clean(raw,state,device){
  return Object.freeze({v:1,group:Number.isInteger(raw.group)&&groups[raw.group]?raw.group:-1,
   volume:state.knobs.some(k=>k.turn==='audio.turn')?pct(raw.volume):null,
   view:state.knobs.some(k=>k.turn==='view.turn')&&typeof raw.view==='string'&&Object.hasOwn(views,raw.view)?raw.view:null,
+  mode:raw.mode==='health'?'health':'boost',boost:free?pct(raw.boost):null,
   hull:free?pct(raw.hull):null,shield:free?pct(raw.shield):null,
   warning:free&&typeof raw.warning==='string'&&Object.hasOwn(warnings,raw.warning)?raw.warning:null})
 }
@@ -43,6 +44,7 @@ function cell(data,j,expanded=false){
  if(key==='none'){
   if(j!==2)return {...base,type:'empty',title:captions.none[en],value:'—',foot:'',key}
   if(typeof s.warning==='string'&&Object.hasOwn(warnings,s.warning))return {...base,type:'alarm',value:warnings[s.warning][en]}
+  if(s.mode!=='health')return {...base,type:'boost',level:pct(s.boost),title:z('加力余量','Boost reserve'),value:percent(s.boost)}
   return {...base,type:'health',hull:pct(s.hull),shield:pct(s.shield),hullText:z('船体','Hull'),shieldText:z('护盾','Shield')}
  }
  const unavailable=z('暂不可用','Unavailable')
@@ -121,6 +123,10 @@ function svg(c,width=176,height=112){
   pic+=line('M4 4H376V238H4Z',hi,7)+line('M161 82L190 28L219 82ZM190 46V65M190 69V75','#ffdfbe',6)
   pic+=text(c.value,190,164,c.en?50:61,'#fff4e7')
   for(let k=0;k<9;k++)pic+=rect(43+k*33,197,28,11,hi,1)
+ }else if(c.type==='boost'){
+  pic+=line('M38 40L53 54L38 68M57 40L72 54L57 68',a,6)+text(c.title,94,65,c.en?32:36,a,'start')
+  pic+=text(c.value,190,155,84,f,'middle',700)+bar(36,178,308,21,c.level)
+  if(!drake)for(let k=1;k<4;k++)pic+=rect(35+k*77,201,2,7,a,0,.7)
  }else if(c.type==='health'){
   for(const [i,name]of [c.hullText,c.shieldText].entries()){
    const y=61+i*97,val=i?c.shield:c.hull

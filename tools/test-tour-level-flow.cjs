@@ -19,7 +19,14 @@ async function init(b,ship,role){
    window.scene=CommandTour.compile(ship,undefined,role)
    return scene.cues.map(c=>[c.id,c.startMs,c.endMs,c.layer])
  },{ship,role})
- const ref=JSON.parse(fs.readFileSync(path.join(root,'../tour-voice-all/audio-build.json'))).files[ship+'.'+role]
+ const delta=path.join(root,'../continuation/remember-1227/refit/stage.json')
+ const ref=(fs.existsSync(delta)&&JSON.parse(fs.readFileSync(delta))[ship+'.'+role])||JSON.parse(fs.readFileSync(path.join(root,'../tour-voice-all/audio-build.json'))).files[ship+'.'+role]
+ if(ref.ready===false){
+  assert.equal(await page.evaluate(()=>scene.recorded),false)
+  assert.deepEqual(ids.slice(-3).map(q=>q[0]),['oj.guns','oj.pdc',role==='pilot'?'common.end.pilot':'common.end'])
+  if(process.argv.includes('--video'))throw Error('PDC voice still pending, use the silent review renderer')
+  return {page,errors,ids,audio:null}
+ }
  assert.deepEqual(ids.map(q=>q.slice(0,3)),ref.cues.map(c=>[c.id,c.startMs,c.endMs]))
  return {page,errors,ids,audio:path.join(V,ref.file)}
 }

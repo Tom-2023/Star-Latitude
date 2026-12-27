@@ -24,6 +24,10 @@ public final class MainActivity extends Activity {
     private TextView scanHint,scanBack;
     private WebView web;
     private String panelOrigin;
+    private Runnable openingTimeout;
+    private TextView openingNotice;
+    private static final String LAST_DISPLAY="layout.display", BOOKMARK="receiver.origin", LAST_SEEN="receiver.seen", AUTO_VIEW="receiver.remember";
+    private static final String RECEIVER_PATH="/.well-known/star-latitude-receiver/";
     private AlertDialog micAsk;
     private ImageView micMark;
     private FrameLayout micOverlay;
@@ -149,7 +153,7 @@ public final class MainActivity extends Activity {
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr("手机仪表盘","Phone dashboard"))
             .setMessage(note+"\n"+choiceLabel())
             .setNeutralButton(tr("麦克风设置","Mic settings"),(d,n)->optionalMic())
-            .setPositiveButton(tr("退出仪表","Disconnect"),(d,n)->home())
+            .setPositiveButton(tr("返回连接页","Pairing options"),(d,n)->home())
             .setNegativeButton(tr("继续使用","Stay"),null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setFilterTouchesWhenObscured(true);
@@ -256,6 +260,7 @@ public final class MainActivity extends Activity {
         android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         consent=new MicConsent(prefs.getInt(MIC_SCOPE,MicConsent.UNDECIDED),
             prefs.contains(MIC_ENABLED)&&!prefs.getBoolean(MIC_ENABLED,false));
+        desktop=prefs.getBoolean(LAST_DISPLAY,false);
         priorOrientation=getResources().getConfiguration().orientation;
         chinese="zh".equals(java.util.Locale.getDefault().getLanguage());
         curve=getPreferences(MODE_PRIVATE).getBoolean("curve",Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).contains("huawei")&&Build.MODEL.toLowerCase(java.util.Locale.ROOT).startsWith("noh"));
@@ -266,7 +271,54 @@ public final class MainActivity extends Activity {
         root.addOnLayoutChangeListener((v,l,t,r,b,a,c,d,e)->{if(r-l!=d-a||b-t!=e-c)fit();});
         fullScreen();
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
-        home();
+        if(!reopen())home();
+    }
+    private String lastOrigin(){
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        String origin=prefs.getString(BOOKMARK,"");
+        long seen=prefs.getLong(LAST_SEEN,0),now=System.currentTimeMillis();
+        if(!LocalPair.savedOrigin(origin)||seen<=0||seen>now||(!prefs.getBoolean(AUTO_VIEW,false)&&!LocalPair.recent(seen,now))){
+            if(origin!=null&&!origin.isEmpty())forgetReceiver();
+            return null;
+        }
+        return origin;
+    }
+    private void forgetReceiver(){
+        getPreferences(MODE_PRIVATE).edit().remove(BOOKMARK).remove(LAST_SEEN).remove(AUTO_VIEW).apply();
+    }
+    private boolean reopen(){
+        String origin=lastOrigin();
+        if(origin==null)return false;
+        open(origin,false,true);return true;
+    }
+    private void cancelOpening(){
+        if(openingTimeout!=null){root.removeCallbacks(openingTimeout);openingTimeout=null;}
+        if(openingNotice!=null){root.removeView(openingNotice);openingNotice=null;}
+    }
+    private void receiverState(WebView source,String origin,String action){
+        if(source!=web||!origin.equals(panelOrigin)||isFinishing()||isDestroyed())return;
+        boolean restoring=openingTimeout!=null;
+        cancelOpening();
+        if(action.equals("clear")){
+            if(origin.equals(lastOrigin()))forgetReceiver();
+            // Keep the PC-confirmation screen when the same host answers but
+            // its session is gone. No pairing request until the user taps it.
+            if(restoring)return;
+            home();toast(tr("配对已结束，请重新扫码或在电脑确认连接","Pairing ended. Scan again or confirm on the PC."));return;
+        }
+        boolean keep=action.equals("keep-phone")||action.equals("keep-desktop");
+        if(keep)action=action.substring(5);
+        if(!action.equals("desktop")&&!action.equals("phone"))return;
+        boolean next=action.equals("desktop");
+        if(next!=desktop){
+            if(next){consent.disconnect();nativeMic=null;requestingNative=false;stopMic();}
+            desktop=next;
+        }
+        android.content.SharedPreferences.Editor prefs=getPreferences(MODE_PRIVATE).edit().putBoolean(LAST_DISPLAY,desktop);
+        if(keep)prefs.putBoolean(AUTO_VIEW,true);else prefs.remove(AUTO_VIEW);
+        if(LocalPair.savedOrigin(origin))prefs.putString(BOOKMARK,origin).putLong(LAST_SEEN,System.currentTimeMillis());
+        else prefs.remove(BOOKMARK).remove(LAST_SEEN).remove(AUTO_VIEW);
+        prefs.apply();
     }
     private void fit(){
         if(root==null||shortSide()==0)return;
@@ -408,7 +460,16 @@ public final class MainActivity extends Activity {
         final TextView micChoice=button("",false,this::optionalMic);nativeChoice=micChoice;
         micChoice.setTextSize(14);micChoice.setFilterTouchesWhenObscured(true);
         syncChoice();
+        LinearLayout recent=new LinearLayout(this);recent.setGravity(Gravity.CENTER);
+        TextView resume=button(tr("继续上次连接","Reconnect"),false,()->{
+            if(!reopen())home();
+        });
+        TextView forget=button(tr("忘记连接","Forget"),false,()->{forgetReceiver();home();});
+        recent.addView(resume,new LinearLayout.LayoutParams(0,W,3));
+        LinearLayout.LayoutParams remove=new LinearLayout.LayoutParams(0,W,2);remove.setMarginStart(dp(6));
+        recent.addView(forget,remove);row(form,recent,10);
         Runnable refresh=()->{
+            recent.setVisibility(lastOrigin()!=null?View.VISIBLE:View.GONE);
             micChoice.setVisibility(desktop?View.GONE:View.VISIBLE);
             heading.setText(desktop?tr("作为副屏","Secondary display"):tr("手机仪表盘","Phone dashboard"));
             guide.setText(desktop?
@@ -417,14 +478,19 @@ public final class MainActivity extends Activity {
         };
         refresh.run();
         roles.setOnCheckedChangeListener((group,id)->{
-            desktop=id==display.getId();if(desktop)consent.disconnect();syncChoice();refresh.run();
+            boolean requested=id==display.getId();
+            if(requested!=desktop){
+                desktop=requested;
+                getPreferences(MODE_PRIVATE).edit().putBoolean(LAST_DISPLAY,desktop).remove(BOOKMARK).remove(LAST_SEEN).remove(AUTO_VIEW).apply();
+            }
+            if(desktop)consent.disconnect();syncChoice();refresh.run();
             if(android.animation.ValueAnimator.areAnimatorsEnabled()){
                 heading.animate().cancel();heading.setAlpha(.55f);heading.animate().alpha(1f).setDuration(155).start();
             }
         });
         row(form,button(tr("扫描配对码","Scan pairing code"),true,this::scan),17);
         row(form,button(tr("粘贴链接或输入地址","Enter PC address or paste link"),false,this::paste),9);
-        row(form,label(tr("手动连接时核对六位数  ·  返回可切换用途","Check the six digits for manual pairing.\nBack lets you choose a different layout."),12,DUST),10);
+        row(form,label(tr("配对有效时重开自动连接  ·  返回可切换用途","Reopens an active pairing.\nBack lets you switch layouts."),12,DUST),10);
         CheckBox check=new CheckBox(this);check.setText(tr("曲面保护 · 按键向内收","Curved edges · Inset controls"));check.setTextSize(14);check.setTextColor(INK);check.setChecked(curve);
         check.setMinHeight(dp(48));
         check.setOnCheckedChangeListener((v,b)->{curve=b;getPreferences(MODE_PRIVATE).edit().putBoolean("curve",b).apply();fit();});row(form,check,2);
@@ -459,7 +525,7 @@ public final class MainActivity extends Activity {
     }
     private void about(){
         new AlertDialog.Builder(this).setTitle("Star Latitude  0.2.1")
-          .setMessage(tr("连接后旋转手机可切换横竖屏。首次扫描手机仪表码后，按需选择仅本次、始终允许或取消授权。用系统返回键管理，收音中按返回立即停麦。曲面手机可在连接前开启边缘保护。\n\n相机只用于本地扫码，不保存或上传照片。支持可信局域网内的星纬地址，仪表 HTTP 未加密。仅手机麦克风采用单独加密通道。默认只读，需从电脑授权触控。请勿粘贴游戏口令。离开前可在电脑端关闭对应设备输出。","Rotate to switch layout. After the first phone scan, allow for one session, remember the choice or decline. Use Back to manage the optional mic or stop active capture. Enable curved edge protection before connecting.\n\nCamera frames are processed locally and never saved. Only use this app on a trusted network. Dashboard HTTP is unencrypted. The microphone uses a separate encrypted channel after you scan your PC’s phone code. Phone control requires permission on the PC. Never paste a game passphrase.")+"\n\nZXing 3.5.3 · Apache 2.0\n© ZXing authors · github.com/zxing/zxing")
+          .setMessage(tr("在电脑勾选「记住这台设备」并点「完成」，下次先开电脑端，再开手机可自动连接。触控权限单独选择。未勾选时，电脑端需保持运行，离线最多 12 小时。地址改变请重新配对。「忘记连接」停止自动重连。重新打开应用后如需手机麦克风，请用手机仪表码扫码。\n\n连接后旋转手机可切换横竖屏。首次扫描手机仪表码后，按需选择仅本次、始终允许或取消授权。用系统返回键管理，收音中按返回立即停麦。曲面手机可在连接前开启边缘保护。\n\n相机只用于本地扫码，不保存或上传照片。支持可信局域网内的星纬地址，仪表 HTTP 未加密。仅手机麦克风采用单独加密通道。默认只读，需从电脑授权触控。请勿粘贴游戏口令。离开前可在电脑端关闭对应设备输出。","Select Remember this device and Done on your PC. Start the PC app first to reconnect. Control permission is separate. Without that choice, the PC session stays valid for up to 12 hours offline while running. Pair again if the address changes. Forget stops automatic reconnect. Scan again to use the phone mic after restarting this app.\n\nRotate to switch layout. After the first phone scan, allow for one session, remember the choice or decline. Use Back to manage the optional mic or stop active capture. Enable curved edge protection before connecting.\n\nCamera frames are processed locally and never saved. Only use this app on a trusted network. Dashboard HTTP is unencrypted. The microphone uses a separate encrypted channel after you scan your PC’s phone code. Phone control requires permission on the PC. Never paste a game passphrase.")+"\n\nZXing 3.5.3 · Apache 2.0\n© ZXing authors · github.com/zxing/zxing")
           .setNeutralButton("Apache 2.0",(d,n)->showLicense()).setPositiveButton(android.R.string.ok,null).show();
     }
     private void showLicense(){
@@ -508,8 +574,9 @@ public final class MainActivity extends Activity {
         else toast(tr("没有相机权限，可粘贴配对链接","Use the paste option without camera permission."));
     }
     private void toast(String txt){Toast.makeText(this,txt,Toast.LENGTH_LONG).show();}
+    private void open(String input,boolean scan){open(input,scan,false);}
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private void open(String input,boolean scan){
+    private void open(String input,boolean scan,boolean returning){
         final NativeMic trusted=scan&&!desktop?NativeMic.scan(input):null;
         // Do not silently fall back to delivering a scanner credential to the web.
         final String url=scan&&!desktop?(trusted==null?null:trusted.dashboard):LocalPair.address(input,desktop,scan);
@@ -525,7 +592,7 @@ public final class MainActivity extends Activity {
         WebSettings settings=v.getSettings();settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(false);
         settings.setGeolocationEnabled(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5 StarLatitudeDevice/6 StarLatitudeBuild/"+installedCode()+" StarLatitudeMic/2");
+        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5 StarLatitudeDevice/6 StarLatitudeBuild/"+installedCode()+" StarLatitudeMic/2 StarLatitudeResume/1 StarLatitudeRemember/1");
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);settings.setUseWideViewPort(true);settings.setTextZoom(100);
         if(Build.VERSION.SDK_INT>=29)settings.setForceDark(WebSettings.FORCE_DARK_OFF);
         CookieManager.getInstance().setAcceptCookie(false);
@@ -538,6 +605,17 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r){
                 if(allowed(r.getUrl())&&r.getMethod().equals("GET")){
+                    String path=r.getUrl().getEncodedPath();
+                    if(path!=null&&path.startsWith(RECEIVER_PATH)){
+                        String action=path.substring(RECEIVER_PATH.length());
+                        if(!r.isForMainFrame()&&!r.isRedirect()&&r.getUrl().getEncodedQuery()==null&&
+                            r.getRequestHeaders().entrySet().stream().anyMatch(h->"X-Star-Latitude-Receiver".equalsIgnoreCase(h.getKey())&&"1".equals(h.getValue()))&&
+                            ("clear".equals(action)||"phone".equals(action)||"desktop".equals(action)||"keep-phone".equals(action)||"keep-desktop".equals(action))){
+                            root.post(()->receiverState(view,origin,action));
+                        }
+                        return new WebResourceResponse("text/plain","UTF-8",200,"OK",
+                            java.util.Collections.singletonMap("Cache-Control","no-store"),new java.io.ByteArrayInputStream(new byte[0]));
+                    }
                     if(DeviceReport.PATH.equals(r.getUrl().getEncodedPath()))return DeviceReport.request(MainActivity.this,view,r,chinese,origin);
                     return TouchIdentity.intercept(origin,r);
                 }
@@ -548,7 +626,18 @@ public final class MainActivity extends Activity {
                 if(r.isForMainFrame()&&web==view)root.post(()->{if(web==view){home();toast(tr("请检查同一局域网、电脑配对窗口和星纬防火墙权限","Check the private network, the PC pairing window and app firewall permission."));}});
             }
         });
-        root.addView(v,new FrameLayout.LayoutParams(F,F));fullScreen();fit();v.loadUrl(url);
+        if(returning){
+            openingNotice=button(tr("正在恢复上次连接  ·  取消","Reconnecting  ·  Cancel"),false,this::home);
+            openingTimeout=()->{
+                if(web!=v)return;
+                home();toast(tr("暂时连不上上次的电脑，可以重试或重新扫码","PC unavailable. Retry or scan a new code."));
+            };
+            root.postDelayed(openingTimeout,7000);
+        }
+        root.addView(v,new FrameLayout.LayoutParams(F,F));fullScreen();fit();
+        if(returning)root.addView(openingNotice,new FrameLayout.LayoutParams(W,W,Gravity.CENTER));
+        boolean saved=returning&&getPreferences(MODE_PRIVATE).getBoolean(AUTO_VIEW,false);
+        v.loadUrl(returning?url+"&sl-resume=1"+(saved?"&sl-saved=1":""):url);
     }
     // The dedicated microphone invitation never enters the WebView. Keep
     // the paired dashboard alive below the native scanner and consent dialog.
@@ -558,7 +647,7 @@ public final class MainActivity extends Activity {
           .setMessage(tr("用手机麦克风向这台电脑发出语音指令？需要先在电脑上允许触控，再扫描电脑语音设置中的专用码。",
                          "Use this phone for voice commands? Allow controls on the PC, then scan its dedicated microphone code in Voice settings."))
           .setNeutralButton(tr("手机麦克风","Phone mic"),(d,n)->optionalMic())
-          .setPositiveButton(tr("退出仪表","Disconnect"),(d,n)->home())
+          .setPositiveButton(tr("返回连接页","Pairing options"),(d,n)->home())
           .setNegativeButton(tr("继续使用","Stay"),null).show();
     }
     private void requestMicScan(){
@@ -667,6 +756,7 @@ public final class MainActivity extends Activity {
     }
     private void closeCamera(){if(camera!=null){camera.stop();camera=null;}scanHint=null;scanBack=null;}
     private void closeWeb(){
+        cancelOpening();
         if(web!=null)consent.disconnect();
         phonePageReady=false;
         if(micPicker!=null){micPicker.dismiss();micPicker=null;}
@@ -674,6 +764,7 @@ public final class MainActivity extends Activity {
         if(web!=null){WebView last=web;web=null;last.stopLoading();root.removeView(last);last.clearHistory();last.destroy();}
     }
     private void back(){
+        if(openingTimeout!=null){home();return;}
         if(micOverlay!=null){endMicScan();return;}
         if(nativeMic!=null){
             if(micMark!=null){

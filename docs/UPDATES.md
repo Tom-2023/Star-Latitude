@@ -1,17 +1,26 @@
 # 下载、更新与回退 · Windows x64
 
-> **0.5.1 文字紧急热修**　已装 0.5.0 的朋友更新电脑端即可，安卓 0.2.1-beta.12 不用重装。建议先备份自己的设置和预设。[本次修正](0.5.1-hotfix.zh-CN.md)　·　[历次更新](../CHANGELOG.md)
+> **0.5.2 电脑端与安卓 0.2.1-beta.13**　请先备份设置和预设。以发布页实际提供的版本为准。[本次更新](0.5.2-beta.zh-CN.md)　·　[0.5.1 文字热修](0.5.1-hotfix.zh-CN.md)　·　[历次更新](../CHANGELOG.md)
 
-## 从 0.4.11 或 0.5.0 升级到 0.5.1
+## 从 0.4.11、0.5.0 或 0.5.1 升级到 0.5.2
 
 1. **先留一份自己的数据。** 退出游戏，从系统托盘完全退出星纬。将 `%APPDATA%\Star Latitude` 和 `%APPDATA%\Star Latitude Instruments` 两个文件夹复制到自己电脑上的其他位置。里面可能有身份和配对信息，请勿上传或发到群里。
-2. **在星纬里检查更新。** 重新启动电脑端，点首页右上角版本栏 →「检查更新」。看到 0.5.1，核对公告后选「更新并重启」。程序会校验下载内容、保留旧目录并重启。更新期间手机和副屏会短暂断开。先不想换版，可以选「本次不更新」。
-3. **检查手机。** 安卓建议更新到 0.2.1-beta.12。电脑端「使用教程 → 安卓」生成下载码，用系统相机扫码，下载完成后打开 APK，旧版用户选「更新」。启动星纬，在应用内选「手机仪表盘」，扫一次普通配对码。麦克风权限可先跳过。需要时在手机授权，电脑允许触控，在「语音控制」选手机，试麦后再确认开启。原 beta.9 仍走独立麦克风码。iPhone、iPad 用 Safari，浏览器和「作为副屏」使用电脑麦克风。详见[多端连接](RECEIVERS.md)。
+2. **在星纬里检查更新。** 重新启动电脑端，点首页右上角版本栏 →「检查更新」。看到 0.5.2，核对公告后选「更新并重启」。程序会校验下载内容、保留旧目录并重启。更新期间手机和副屏会短暂断开。先不想换版，可以选「本次不更新」。
+3. **检查手机。** 安卓建议更新到 0.2.1-beta.13。电脑端「使用教程 → 安卓」生成下载码，用系统相机扫码，下载完成后打开 APK，旧版用户选「更新」。启动星纬，在应用内选「手机仪表盘」，扫一次普通配对码。麦克风权限可先跳过。需要时在手机授权，电脑允许触控，在「语音控制」选手机，试麦后再确认开启。原 beta.9 仍走独立麦克风码。iPhone、iPad 用 Safari，浏览器和「作为副屏」使用电脑麦克风。鸿蒙请用系统相机扫网页配对码，在系统浏览器打开。仅指定设备已装 0.1.6 签名调试版时才用应用内扫码。详见[使用说明](USAGE.md)。
 4. **先看一眼自己的预设。** 核对常驻页面、欢迎语、自定义音效、音量、矿头组合和武器。星座半人马座旧版 P5 组有两个合并的 S3 挂点，无法准确对应新版的独立武器。原来的选择会保留，出现「部分旧版挂点已变化，待复核」时，请逐项确认后再保存。
 
-如果还看不到 0.5.1，请先核对[正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)上的版本和文件名。只提交了源码、尚未发布安装包时，软件不会更新。国内镜像同步较晚时可以在软件里指定 GitHub。
+如果还看不到 0.5.2，请先核对[正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)上的版本和文件名。只提交了源码、尚未发布安装包时，软件不会更新。国内镜像同步较晚时可以在软件里指定 GitHub。
 
-**显示更新包失败时也请看一下路径。** 更新器会在原目录旁边临时解压。实测有一组路径达到 260 个字符时会停止，旧版仍能使用。目录过深、混有私人文件或文件被占用时，请先退出所有星纬窗口和托盘程序。保留原目录，把校验通过的完整包解压到新的空目录，如 `D:\Games\StarLatitude`。
+## 旧版提示「更新程序未能启动」怎么办
+
+看到程序目录旁边多了一个包或临时目录，先别手动合并。更新器本来就要在旁边准备新版，通过检查后才换目录。**文件在旁边不代表更新成功。** 打开控制台，核对右上角的版本号。
+
+旧版在 `D:\星纬` 这类紧挨盘符根目录的位置可能误报。改过主程序名、更新工具不匹配也可能看到同一提示。当前这次升级先运行的是旧版本自带的更新工具。遇到这个错误，可以直接手动换版。
+
+1. 退出游戏，从托盘彻底退出星纬。按上面的步骤备份两份个人目录。保留整个旧程序目录和已有的备份。
+2. 去[项目发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)或[国内镜像](https://cnb.cool/star-latitude/app/-/releases)，确认有目标版的 Windows x64 完整 ZIP 和同名 `.zip.sha256`，按下文校验。文件名或校验值不符就停止。不要运行临时目录里的程序，也不要单独下载或替换更新工具。
+3. 完整解压到新的空目录，例如 `D:\Games\StarLatitude`，确保上一级也能写入、有足够空间。ZIP、校验文件和个人文件都放在程序目录外。不要覆盖旧目录、改 EXE 名字或把新旧文件拼在一起。
+4. 打开新目录内的 `Star Latitude.exe`，核对版本、预设和手机连接，再更新自己的快捷方式。仍有问题时，先从托盘退出新版，再从保留的旧目录启动。
 
 ## 如果想退回 0.4.11
 
@@ -19,7 +28,7 @@
 - 手动解压的用户可以直接运行保留的旧版。旧目录已丢失时，从 [0.4.11 发布页](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11) 取 Windows 完整包，校验后解压到另一个空目录。不要往新版文件夹里覆盖。
 - 旧程序会重存它认识的设置。若想保留新版专有选择，回退之前请再备份个人目录。例如在 0.5.0 打开的「手机播放简报」，退回 0.4.11 再升级后可能恢复默认关闭。回退程序无需清空个人目录。
 
-**程序备份与设置快照分别保留。** 0.5.1 首次正常启动会尝试把已有的 `latitude.json`、`settings.json`、`display.json` 复制到 `%APPDATA%\Star Latitude\Rollback\before-0.5.1`，完成后写入 `.done`。控制台设置与标题设置原本保存在 `Star Latitude`，显示设置原本保存在 `Star Latitude Instruments`。只想恢复某一项时，退出星纬并另存现有文件，再把对应的快照文件复制回原目录。快照不包含自定义音频、矿头预设、口令、账单和手机浏览器数据。请保留手机原来的浏览器、站点数据和配对入口。
+**程序备份与设置快照分别保留。** 0.5.2 首次正常启动会尝试把已有的 `latitude.json`、`settings.json`、`display.json` 复制到 `%APPDATA%\Star Latitude\Rollback\before-0.5.2`，完成后写入 `.done`。控制台设置与标题设置原本保存在 `Star Latitude`，显示设置原本保存在 `Star Latitude Instruments`。只想恢复某一项时，退出星纬并另存现有文件，再把对应的快照文件复制回原目录。快照不包含自定义音频、矿头预设、口令、账单和手机浏览器数据。请保留手机原来的浏览器、站点数据和配对入口。
 
 ## 推荐的旧版本
 
@@ -34,12 +43,12 @@
 ## 第一次使用或从 04b 升级
 
 1. 在 [星纬正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest) 下载名称以 `-win-x64.zip` 结尾的文件和同名 `.zip.sha256`。GitHub 自动生成的 Source code 包只含源码。
-2. 将命令中的文件名换成实际下载的 ZIP 文件名，再比较结果与发布页上的 SHA-256。包内还含每个文件的校验清单。项目使用独立发布密钥签署更新清单。EXE 没有 Windows Authenticode 证书。不要停用操作系统防护。
+2. 在下载目录打开 PowerShell。下方用 0.5.2 的文件名举例，请替换成实际下载的 ZIP 文件名。把输出的 Hash 与发布页同版 `.zip.sha256` 里开头的 64 位值逐位比较，忽略大小写。不一致就不要解压或运行。包内还含每个文件的校验清单。项目使用独立发布密钥签署更新清单。EXE 没有 Windows Authenticode 证书。不要停用操作系统防护。
 3. 从托盘退出上一版。完整解压到一个新的、本人可写的短路径，例如 `D:\Apps\StarLatitude`。请把压缩包、校验文件和私人文档放在程序目录外。双击 `Star Latitude.exe`。保留整个目录结构。
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.5.1-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.5.2-win-x64.zip'
 ```
 
 ## 下载渠道
@@ -72,12 +81,31 @@ $check.ExitCode
 
 ## English
 
-If you use 0.4.5 through 0.5.0, exit the game and quit Star Latitude from the tray. Back up both `%APPDATA%\Star Latitude` and `%APPDATA%\Star Latitude Instruments` privately. Reopen the console, select the version button and check for updates. Once 0.5.1 is available, review the notice and confirm **Update and restart**. Starting with 0.4.6, **Not this time** defers the offer until you relaunch or reopen from the tray.
+If you use 0.4.5 through 0.5.1, exit the game and quit Star Latitude from the tray. Back up both `%APPDATA%\Star Latitude` and `%APPDATA%\Star Latitude Instruments` privately. Reopen the console, select the version button and check for updates. Once 0.5.2 is available, review the notice and confirm **Update and restart**. Starting with 0.4.6, **Not this time** defers the offer until you relaunch or reopen from the tray.
 
-Use Android 0.2.1-beta.12. Scan the APK download code with your system camera and install the update. In the app, choose Phone dashboard and scan the regular pairing code once. Mic access is optional. If you want phone audio, grant mic access, authorize touch on the PC and select the phone in Voice Control. Test levels first, then confirm before listening. A separate mic code is only needed on the older beta.9 client. iPhone and iPad use Safari. Use the PC microphone for browsers and display-only clients. The HarmonyOS 0.1.6 debug build passed QR pairing and voice commands to open and close the star map on one designated device.
+For Android 0.2.1-beta.13, scan the download QR code under **Help → Tutorial → Android** with the system camera. Install or update the app. In **Phone dashboard**, scan the PC pairing code. On the PC, select **Remember this device** and click **Done**. This restores the display on future connections.
 
-For a new install, download the Windows x64 ZIP and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Verify the digest, then fully extract into a new writable folder with a short path such as `D:\Games\StarLatitude`. Run `Star Latitude.exe` there. Long temporary paths can interrupt an update. Keep personal files outside the program directory. The 04b build needs a one-time manual upgrade. The Windows executable has no Authenticode certificate.
+To use the Android microphone, allow touch on the PC, grant microphone access on the phone and choose the phone in **Eason**. Test levels, then confirm before listening. After restarting the phone app, scan the pairing code again for microphone use. For iPhone and iPad, open the dashboard in Safari. Browsers and display-only clients use the PC microphone.
 
-To roll back, quit from the tray and launch `Star Latitude.exe` in the sibling `Star-Latitude-backup-0.4.11-…` folder or extract the [0.4.11 release](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11) to a separate directory. A failed startup check prompts an automatic recovery attempt. Back up your profile again before the downgrade. The older build may discard settings added in 0.5.0 when it saves.
+For a new install, download the Windows x64 ZIP and its SHA-256 companion from [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest). Run the PowerShell command above in your download folder, using the actual ZIP filename. Compare the Hash against all 64 hexadecimal characters at the start of the matching `.zip.sha256` file. Stop on any mismatch. Then fully extract into a new writable folder with a short path such as `D:\Games\StarLatitude`. Run `Star Latitude.exe` there. Long temporary paths can interrupt an update. Keep personal files outside the program directory. The 04b build needs a one-time manual upgrade. The Windows executable has no Authenticode certificate.
 
-The first normal startup of 0.5.1 attempts to save `latitude.json`, `settings.json` and `display.json` under `%APPDATA%\Star Latitude\Rollback\before-0.5.1`. Keep your full backup for custom recordings, mining presets and other profile files. Preserve your phone browser’s site data separately. Review weapon presets on the Constellation Mk V Centaurus. Two old P5 size-three slots are retained but cannot be assigned automatically to individual mounts.
+**Older versions may report “Unable to start the installer”.** The updater prepares files next to the program folder before switching versions. Never merge those files into the running copy or start a temporary helper yourself. Older updaters can reject a folder directly under a drive root, such as `D:\StarLatitude`. A renamed executable or a mismatched helper can also trigger this message. The current installation runs its own updater first.
+
+Quit the game and exit Star Latitude from the tray. Back up both profile folders above and keep the old program intact. Follow the manual install steps above with a fresh, writable folder under another folder, such as `D:\Games\StarLatitude`. Leave the ZIP and checksum outside the application. Open the original `Star Latitude.exe` there and check its version and your presets before changing any shortcuts.
+
+To roll back, quit from the tray and back up both profile folders again. After an in-app update, run `Star Latitude.exe` from the sibling `Star-Latitude-backup-…` folder for your previous version. After a manual upgrade, use the original folder you kept. Older builds may discard newer settings when saving. If an in-app upgrade fails its startup check, the updater attempts to restore the previous version automatically.
+
+The first normal startup of 0.5.2 attempts to save `latitude.json`, `settings.json` and `display.json` under `%APPDATA%\Star Latitude\Rollback\before-0.5.2`. Keep your full backup for custom recordings, mining presets and other profile files. Preserve your phone browser’s site data separately. Review weapon presets on the Constellation Mk V Centaurus. Two old P5 size-three slots are retained but cannot be assigned automatically to individual mounts.
+
+### Local build and startup check
+
+For an unsigned local preview, first prepare the [desktop dependencies](https://github.com/Tom-2023/Star-Latitude#桌面构建) and both keypad plugins. From the project root, run the following commands. Use a new output name for each build.
+
+```powershell
+npm.cmd --prefix star-big-title-0.3.0 run build:win
+python tools/assemble.py --name Star-Latitude-Preview
+$check = Start-Process -FilePath '.\out\Star-Latitude-Preview\Star Latitude.exe' -ArgumentList '--check-installation' -WindowStyle Hidden -PassThru -Wait
+$check.ExitCode
+```
+
+The check runs with a temporary profile. Exit code 0 means the console and instrument modules loaded. Code 21 means the instruments did not load. Code 23 means startup timed out. To include a verified, locally built Android package, add `--android` to the assembly command. Keep the entire output folder together. The Electron build directory alone lacks the instrument runtime. In-place updates require an official release identity.

@@ -52,7 +52,7 @@ const report=[]
 for (let [w,h] of [[1280,720],[1920,1200],[720,1280],[1080,1080],[2560,1080],[3840,1080],[1950,930]])for(let role of ['captain','pilot']){
  const s=stats(w,h,role)
  assert.deepEqual(s.clips,[],role+' '+w+'×'+h+' clipped hull')
- assert.deepEqual(Array.from(s.results,c=>c.cue),['common.tour','oj.bridge','oj.title','oj.dine','oj.pods','oj.dock','oj.pool','oj.crew','oj.cmd','oj.hangar','oj.engine'])
+ assert.deepEqual(Array.from(s.results,c=>c.cue),['common.tour','oj.bridge',...(role==='pilot'?[]:['oj.title']),'oj.dine','oj.pods','oj.dock','oj.pool','oj.crew','oj.cmd','oj.hangar','oj.engine'])
  for(const q of s.results){
   assert.ok(Math.max(q.reverseX,q.reverseY)<.01,q.cue+' reverses position at '+w+' × '+h)
   assert.ok(q.restDrift<.01,q.cue+' continues moving at rest')
@@ -61,4 +61,4 @@ for (let [w,h] of [[1280,720],[1920,1200],[720,1280],[1080,1080],[2560,1080],[38
 }
 fs.mkdirSync(root,{recursive:true})
 fs.writeFileSync(path.join(root,'projection-qa.json'),JSON.stringify(report,null,1))
-console.log('PASS 890 Jump',report.length,'role and viewport pairs × 11 cues × 121 camera samples. No clipping, reversal or drift at rest.')
+console.log('PASS 890 Jump',report.length,'role and viewport pairs × 11 captain or 10 pilot cues × 121 camera samples. No clipping, reversal or drift at rest.')

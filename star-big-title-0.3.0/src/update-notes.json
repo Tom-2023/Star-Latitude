@@ -2,9 +2,177 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "edition": "Pilot 05",
   "history": [
+    {
+      "version": "0.5.2",
+      "date": "2026-12-28",
+      "changes": [
+        [
+          "change",
+          "updates",
+          "【0.5.2 测试版】星纬 QQ 群 981910367。想一起跑货、缺个炮手，或者用着哪里不对劲，都欢迎来聊。更新前先备份自己的设置和预设。",
+          "0.5.2 beta. Join QQ group 981910367 to find a crew or report an issue. Back up your settings and presets before updating."
+        ],
+        [
+          "change",
+          "updates",
+          "Windows x64 建议留 4 GiB 磁盘，开游戏后另留 6 GiB 可用内存。32 逻辑处理器电脑只开菜单约 1.78% CPU、730 MiB。三屏模拟航行约 5.58%～6.55% CPU、2,583～3,123 MiB，含离屏回传和模拟手机开销，未运行游戏。",
+          "On Windows x64, allow 4 GiB of disk space and aim for 6 GiB of free memory after starting the game. On a 32-thread PC, the menu averaged 1.78% CPU and 730 MiB. Simulated three-screen flight averaged 5.58–6.55% CPU and 2,583–3,123 MiB, including offscreen capture and phone emulation. The game was not running."
+        ],
+        [
+          "change",
+          "network",
+          "建议使用 Android 12 及以上、6 GB 内存，或 iPhone 12、iPad mini 6 同级设备配 iOS / iPadOS 17 及以上。苹果设备用 Safari 听告警，用电脑麦克风发口令。iPad mini 7 仅做过模拟布局检查。",
+          "We recommend Android 12+ with 6 GB RAM, or iPhone 12 or iPad mini 6 class hardware with iOS or iPadOS 17+. On Apple devices, use Safari for alerts and the PC mic for commands. iPad mini 7 layout checks were simulated."
+        ],
+        [
+          "change",
+          "network",
+          "安卓 APK 可直接从电脑完整包传到手机，或在安卓教程扫码下载。鸿蒙请用系统相机扫配对码，在浏览器打开，语音用电脑麦克风。原生 0.1.6 仅有指定设备签名调试版。星纬未验证鸿蒙 5 及以上通过卓易通运行 APK 的兼容性。",
+          "Transfer the Android APK from the PC package or scan the Android setup QR. On HarmonyOS, scan the pairing QR with Camera and use the browser and PC mic. Native 0.1.6 is signed only for designated test devices. APK support via Zhuoyitong on HarmonyOS 5+ is unverified."
+        ],
+        [
+          "new",
+          "updates",
+          "小字看不清时，打开「设置 → 显示校准」。主程序、手机仪表和副屏可以分开调文字对比度、背景明暗与冷暖。默认保留原配色，点「恢复本屏默认值」只重置当前选择的屏幕。",
+          "Open Settings → Display calibration to adjust text contrast, background brightness and warmth separately for the PC app, phone dashboard and secondary display. The original palette is the default. Reset this display only affects the selected screen."
+        ],
+        [
+          "new",
+          "pairing",
+          "安卓建议用电脑「使用教程 → 安卓」里的 beta.13，已有旧版选「更新」。扫配对码后在电脑勾「记住这台设备」，点「完成」。下次先开电脑端，再打开原设备。手机应用重开后要用手机麦，需重扫配对码。",
+          "Get Android beta.13 from Tutorial → Android and choose Update. Pair, select Remember this device on the PC and press Done. Next time start the PC app first. Scan again to use the phone microphone after restarting the phone app."
+        ],
+        [
+          "new",
+          "foot",
+          "地面载具现在能分屏看。手机显示车速、航向和车况，副屏显示沿途场景、合约和下一站。场景是美术示意，不能用来判断障碍。",
+          "For ground vehicles, use the phone for speed, heading and vehicle status, and the second display for scenery, contracts and the next stop. The scenery is illustrative and cannot show actual obstacles."
+        ],
+        [
+          "new",
+          "armory",
+          "炮手进量子时自动展开航线，也能切回「护盾分区」看船体和盾量。四面、前后或全向按实际回传显示，只有总量就不拆分。",
+          "The gunner view opens the route during quantum travel. Switch back to Shields to see hull and shield readings. Four faces, front and rear, or a single bubble appear only when reported. A total alone is never split into faces."
+        ],
+        [
+          "new",
+          "armory",
+          "伊德里斯炮位未识别出型号时，可能先显示两门 S5 M7A 的「预设」示例。识别后自动示例让位。也能点「手动模板」或「切换模板」选型号和数量。只模拟伤害和击毁时间，不改游戏配装。",
+          "On an Idris, a twin S5 M7A preset may stand in while weapon types are unknown. Live identification replaces the automatic example. Use Manual fit or Edit fit to compare other guns and quantities. The estimates do not change your loadout."
+        ],
+        [
+          "new",
+          "briefings",
+          "没看完任务简报？在当前跟踪合约里点「播放简报」或「重播简报」。舰长、驾驶员、炮手、工程师、鱼雷操控员和步行时都能用。只播匹配的任务，玛瑙按支线选片。",
+          "Open the tracked contract and choose Play briefing or Replay briefing. This works on foot and in the captain, pilot, gunner, engineer and torpedo roles. Only matching films are offered, including the relevant Onyx branch."
+        ],
+        [
+          "change",
+          "briefings",
+          "保留原来的自动播放。一块屏上提前点播后，同一次 45 秒计时不会再播一遍。手机默认关闭，在电脑「设置 → 副屏与动画」开启「允许手机播放任务和地点简报」。",
+          "Automatic playback remains available. Playing early prevents a second start from the same 45-second timer on that screen. To enable phone playback, go to Settings → Displays on the PC and turn on Allow briefings on phones."
+        ],
+        [
+          "new",
+          "decks",
+          "【实验】妙联宝 Stream Dock 和 Elgato Stream Deck 可以按型号存多套按键和旋钮。点「＋ 新建预设」命名，换用时先「载入」预览，再点「保存布局」应用。",
+          "Stream Dock and Stream Deck support local key and dial presets per model. Choose New preset to save a named set, Load to preview and Save layout to apply."
+        ],
+        [
+          "new",
+          "decks",
+          "给每页选「本页跟随」，进入指定状态时自动翻页。N4 和 N4 Pro可试「N4 Pro 常用」双页示例，最右旋钮翻页。新图标和翻页按模拟回传检查过，实体设备和不同固件还要实测。",
+          "Use Follow on this page to switch on a state change. The N4 Pro example for N4 and N4 Pro uses the rightmost dial to turn pages. Icons and paging were checked in simulation. Hardware and firmware combinations still need testing."
+        ],
+        [
+          "new",
+          "decks",
+          "起落架键现在直接写「收起」「收放中」「放下」，没数据标「未知」。护盾键有分区数据才画各面的余量，只有总量就只画总量。",
+          "Landing gear keys show UP, MOVING, DOWN or UNKNOWN. The shield key renders only reported faces or the total when no face data is available."
+        ],
+        [
+          "new",
+          "decks",
+          "N4 Pro 触摸条第三格放「星纬旋钮」，把旋转和按下都留空，默认看加力余量。选「本页第三格」可改回「护盾和船体」。告警优先，已绑定的旋钮功能保留。",
+          "On N4 Pro, place the Star Latitude dial in strip slot 3 and leave turn and press unassigned to show boost reserve. Choose Hull and shields under Slot 3 on this page to switch back. Alerts have priority. Custom dial bindings are kept."
+        ],
+        [
+          "change",
+          "fly",
+          "经典驾驶员快捷键继续保留。在「副屏与动画 → 驾驶员快捷键」选「独立引擎」，能单独关引擎，保留主电源。",
+          "Classic pilot shortcuts remain available. In Displays → Pilot shortcuts, choose Engines only to keep main power on when shutting down the engines."
+        ],
+        [
+          "new",
+          "chart",
+          "在手机或副屏的「巡航」「货运」和舱图的货运配载页打开「航线规划」，三个入口共用一条路线。先取货再送达，里程为估算，游戏内仍需自己设航线。",
+          "Open Route planner from Cruise, Cargo or the cargo grid on your phone or second display. All three share one plan. Distance estimates put pickups before deliveries. Set your course in the game yourself."
+        ],
+        [
+          "new",
+          "balance",
+          "「飞行报告 → 航程回顾」能看去过的站点、导出星图动图。每天还能抽一张「今日航签」，要不要放进分享图由你决定。分享前请核对路线和金额。",
+          "Review visited locations and export a chart GIF in Flight report → Journey. Draw one card each day and choose whether to share it. Check your route and amounts before sharing."
+        ],
+        [
+          "new",
+          "voice",
+          "在主程序里叫醒伊森，直接说「详细记录」「声音设置」或「连接苹果手机」。也能点伊森旁边的箭头打字。游戏里可以问「奥里森卖什么船」「英仙座多少钱」，结果来自离线资料。",
+          "Wake Eason in the desktop app and say “Flight details”, “Audio settings” or “Connect my iPhone”. Use the arrow next to Eason to type. In game, ask “What ships are sold at Orison?” or “How much is the Perseus?” for offline listings."
+        ],
+        [
+          "new",
+          "audio",
+          "「设置 → 音频设置 → 量子音乐」可选一首本机音乐。默认不附歌，也不上传。音量单独调，淡入、淡出各自能关，也能选 1、2、3 秒。点「移除」保留原文件。后续预告里再细讲。",
+          "Choose a local track in Settings → Audio settings → Quantum music. No track is included or uploaded. Set volume separately. Each fade can be off or last 1, 2 or 3 seconds. Remove keeps the original file. A future preview will walk through it."
+        ],
+        [
+          "new",
+          "audio",
+          "量子音乐只在电脑上播，临近抵达时给退出提示让路。告警发到手机上时，导弹、近地等提醒一样能压低电脑音乐，量子退出提示或紧急撤离警报会停掉音乐。",
+          "Music plays on the PC and ends ahead of the exit cue. Even when routed to a phone, missile and terrain alerts lower PC music. Quantum exit and evacuation alarms stop it."
+        ],
+        [
+          "new",
+          "audio",
+          "谢谢 PinkNekoPunch 提供 11 条中文战机报警声音。原音继续保留。打开「音频设置」，点对应音效旁的「＋」就能单独选中文声音。",
+          "Thanks to PinkNekoPunch for 11 Chinese fighter alerts. Keep the original sounds or use + beside an individual cue in Audio settings to select a Chinese alert."
+        ],
+        [
+          "change",
+          "audio",
+          "「伊森助手 → 语音播放」能分别选任务 PV 旁白、舰长导览和驾驶员导览的声音去向。新装默认开声音，语音操控默认关。需要全静音就关「音频设置 → 声音总开关」。",
+          "Set mission, captain and pilot narration outputs separately in Eason → Voice output. Audio starts on and voice control starts off for new installs. Turn off Master audio to mute every display."
+        ],
+        [
+          "change",
+          "pairing",
+          "iPhone 和 iPad 用 Safari 连「手机仪表盘」。电脑端把对应告警选成「手机」，再点仪表上的「启用告警声音」，留在前台。按钮收起后点「•••」看状态。语音操控仍用电脑麦。",
+          "Pair iPhone or iPad in Safari as a phone dashboard. Route the alert to Phone on the PC, tap Enable alert sounds and keep the dashboard visible. Check ••• for status. Use the PC microphone for voice control."
+        ],
+        [
+          "change",
+          "interiors",
+          "舰船逐层导览在副屏播放。驾驶员和舰长开关分开，初次使用驾驶员默认开、舰长默认关。坐稳、主电源开启后才准备播放，换席、离座或紧急告警会中断。",
+          "Ship tours play on the secondary display. Pilot tours default to on and captain tours to off. Playback requires a confirmed seat and main power. Changing or leaving the seat, or an emergency, can interrupt the tour."
+        ],
+        [
+          "fix",
+          "updates",
+          "修正安装路径位于盘符根目录时的更新路径处理。旧客户端更新报错，先备份设置，将程序放进普通可写目录再试，或把完整包解压到新目录。",
+          "Fixed update path handling at drive roots. If an older client cannot update, back up your settings and retry from a writable subfolder, or extract the full download into an empty folder."
+        ],
+        [
+          "change",
+          "feedback",
+          "地面载具、炮手新读数、任务重播、量子音乐、实体按键和苹果设备声音菜单做过模拟检查，仍需真机反馈。碰到问题带上船名、席位、设备型号和操作步骤。截图请遮住配对码、地址和口令。",
+          "Ground views, gunner readings, briefing replay, quantum music, keypad displays and iOS audio menus were checked in simulations. Please include your ship, seat, device and steps when reporting an issue. Hide pairing codes, addresses and passphrases."
+        ]
+      ]
+    },
     {
       "version": "0.5.1",
       "date": "2026-12-26",

@@ -1,5 +1,4 @@
-/* Electron paints real Windows caption buttons in their own surface. Match the
-   entire band to windowPalette(), including the area behind modal scrims. */
+/* Chromium owns the entire band. Native caption glyphs overlay it, without a second plate. */
 :root {
  --sl-head:max(44px,env(titlebar-area-height,44px));
  --sl-band:#09151f;--sl-caption:#dce4ed;--sl-status:#aec7d3;
@@ -22,6 +21,18 @@ html[data-skin=glass][data-tone=graphite] {
  --seed-grid:#c1d7da;--seed-star:#fff;--seed-pin:#f5ae84;
  --seed-line:#dde1e3;--seed-top:#43464c;--seed-plate:#101114e8;--seed-bottom:#262830;
 }
+html[data-skin=glass][data-glass-choice=planet] {
+ --sl-band:#14202d;--sl-caption:#f4f5ef;--sl-status:#c7ddeb;
+ --seed-grid:#f3d19c;--seed-star:#fffaf0;--seed-pin:#ffad6c;
+}
+/* No app-icon tile or glass rim on the in-app wordmarks. The rail and
+   the app title share one unplated symbol, including day/night changes. */
+svg.sl-wordmark{flex:none;display:block;pointer-events:none;overflow:visible;align-self:center;max-width:100%}
+#rail .brand .sl-wordmark{height:auto;width:55px;grid-row:1/3;justify-self:center}
+.window-bar .sl-wordmark{width:28px;height:28px}
+.window-bar #sl-pure-mark g{stroke-linecap:round}
+@media(max-width:1080px){#rail .brand .sl-wordmark{width:48px}}
+@media(max-height:705px){#rail .brand .sl-wordmark{width:38px}}
 html[data-skin][data-tone] body>header.window-bar {
  position:relative;z-index:5;height:var(--sl-head);min-height:var(--sl-head);box-sizing:border-box;
  color:var(--sl-caption);background:var(--sl-band)!important;border:0;text-shadow:none;
@@ -173,4 +184,225 @@ html[data-skin=briefing] body>dialog[open] button:not(.ref,.quiet,.switch){borde
 @media (prefers-reduced-motion:reduce) {
  html[data-skin] select::picker(select),html[data-skin] select::picker-icon,
  html[data-skin] #rail #sl-colors button::before{transition:none!important}
+}
+
+/* Keep the native drag and snap areas rectangular. Only the inner glass
+   surface is rounded so the corner pixels remain part of the window. */
+html[data-skin=glass][data-tone] body>header.window-bar{
+ border-radius:0 0 21px 21px;
+ box-shadow:inset 0 -1px 0 #ffffff3b,0 4px 12px #0614260b;
+}
+html[data-skin=glass][data-tone=graphite] body>header.window-bar{
+ box-shadow:inset 0 -1px 0 #ffffff14,0 4px 14px #030a1319
+}
+html[data-skin=glass][data-tone] body>header.window-bar:after{
+ content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(110deg,#ffffff13,transparent 40%,#e6fbff08)
+}
+
+/* Display calibration. The original palette stays on :root and the presets
+   are untouched. Changes sit behind content, never above images or icons. */
+html[data-tune-type] #console{
+ --ink:var(--dt-ink);--dim:var(--dt-dim);--soft:var(--dt-dim);
+ --md-sys-color-on-surface:var(--dt-ink);
+ --md-sys-color-on-surface-variant:var(--dt-dim);
+ --md-outlined-text-field-label-text-color:var(--dt-dim);
+ color:var(--ink)
+}
+html[data-tune-type] #console :is(#pages button[aria-current=false],.rail-bottom>label,.release-code,.dt-description){color:var(--dt-dim)}
+html[data-tune-type][data-skin=glass] :is(#console,#intro,#support,#update-sheet,#account-sheet,#motion-trial){
+ --sheet-ink:var(--dt-sheet);--sheet-muted:var(--dt-fine)
+}
+html[data-tune-surface][data-skin=glass] #console{background-color:var(--dt-wash)}
+html[data-skin=glass] #console[data-dt-shift]{background-image:linear-gradient(var(--dt-veil),var(--dt-veil))}
+html[data-tune-surface][data-skin=glass] :is(#intro,#support,#update-sheet,#account-sheet,#motion-trial){
+ box-shadow:inset 0 0 0 100vmax var(--dt-wash),var(--sheet-sheen),0 28px 84px -18px #06112066
+}
+html[data-tune-surface]:not([data-skin=glass]) #console :is(#workspace,#rail,#hero,.scene>section,.home-grid>section,.display-grid>section,.title-edit>section,.guide-grid>section,.aw-list,.aw-desc){
+ box-shadow:inset 0 0 0 100vmax var(--dt-wash)
+}
+#calibration{--dt-radius:6px;--dt-line:color-mix(in srgb,var(--dim) 35%,transparent);--dt-tile:color-mix(in srgb,var(--ink) 4%,transparent);container-type:inline-size}
+[data-skin=glass] #calibration{--dt-radius:18px}
+/* The Nyx wallpaper's sunlit ridge falls directly under the fine print. */
+html[data-skin=glass][data-glass-choice=planet] #calibration .dt-console{
+ --lake:linear-gradient(132deg,#131c2473,#08141ced 140%),#0b182036
+}
+html[data-skin=glass][data-glass-choice=planet] #calibration .dt-devices button{
+ background-color:#0713218c
+}
+html[data-skin=glass][data-glass-choice=planet] #calibration .dt-devices [aria-pressed=true]{
+ background-color:#203845ba
+}
+[data-skin=briefing] #calibration{--dt-radius:0px}
+#calibration svg{fill:none}
+#calibration .dt-devices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:clamp(12px,2vh,22px)}
+#calibration .dt-devices button{
+ display:flex;align-items:center;justify-content:center;min-width:0;min-height:50px;padding:8px;
+ gap:10px;font:inherit;font-weight:590;line-height:1.3;color:var(--dim);border:1px solid var(--dt-line);
+ border-radius:var(--dt-radius);background:var(--dt-tile);transition:background .16s,border-color .16s
+}
+#calibration .dt-devices button svg{width:20px;height:20px;flex-shrink:0}
+#calibration .dt-devices button[aria-pressed=true]{
+ color:var(--teal);border-color:currentColor;background:color-mix(in srgb,var(--teal) 11%,transparent)
+}
+#calibration .dt-devices button:hover,#calibration .dt-actions button:not(:disabled):hover{
+ background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)
+}
+#calibration :is(input,button):focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+#calibration .dt-console{display:grid;grid-template-columns:minmax(0,.96fr) minmax(270px,1fr);gap:clamp(18px,3.6cqw,48px);align-items:center;padding:clamp(18px,3.1cqw,42px);min-width:0}
+#calibration .dt-stage{display:grid;min-width:0;gap:14px}
+#calibration .dt-frame{
+ position:relative;overflow:hidden;isolation:isolate;min-height:220px;height:clamp(220px,29cqw,415px);
+ display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,2.25cqw,34px);
+ --dt-star:#8edbd4;--dt-sky:#0c1c29;--dt-cloud:#193c4b;
+ color:var(--dt-readable);background:radial-gradient(ellipse at 84% 36%,var(--dt-cloud),transparent 64%),var(--dt-sky);
+ border-radius:var(--dt-radius);border:1px solid var(--dt-line);text-shadow:none
+}
+[data-skin=briefing] #calibration .dt-frame{--dt-star:#ffbf6a;--dt-sky:#09131c;--dt-cloud:#193448}
+[data-skin=glass] #calibration .dt-frame[data-screen=home]{--dt-star:#cfdee8;--dt-sky:#191c20;--dt-cloud:#353e49}
+[data-skin=glass][data-glass-choice=violet] #calibration .dt-frame[data-screen=home]{--dt-star:#dacaff;--dt-sky:#211d31;--dt-cloud:#44375d}
+[data-skin=glass][data-glass-choice=planet] #calibration .dt-frame[data-screen=home]{--dt-star:#d3edf1;--dt-sky:#0b1924;--dt-cloud:#314552}
+[data-skin=glass] #calibration .dt-frame[data-screen=home].dt-day{--dt-star:#165877;--dt-sky:#c7dceb;--dt-cloud:#f8fcff}
+#calibration .dt-frame:before,#calibration .dt-frame:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#calibration .dt-frame:before{
+ opacity:.09;
+ background:linear-gradient(to right,currentColor 1px,transparent 1px),linear-gradient(to bottom,currentColor 1px,transparent 1px);
+ background-size:7cqw 7cqw;mask-image:linear-gradient(100deg,transparent,#000)
+}
+#calibration .dt-frame:after{background:var(--dt-surface)}
+#calibration .dt-orbit{position:absolute;z-index:-1;width:69%;height:92%;top:0;right:-.5%;color:var(--dt-star);pointer-events:none}
+#calibration .dt-frame header,#calibration .dt-meta{display:flex;align-items:center;gap:10px;color:var(--dt-detail);font-size:13px;line-height:1.45}
+#calibration .dt-frame header b{font:700 15px Consolas,monospace;color:var(--dt-star);letter-spacing:.09em}
+#calibration .dt-readout{display:grid;margin-top:auto;margin-bottom:clamp(12px,2.2cqw,28px);justify-self:start}
+#calibration .dt-readout>span{font-size:clamp(13px,1.35cqw,18px);color:var(--dt-detail)}
+#calibration .dt-readout b{font:540 clamp(40px,5.45cqw,76px)/1.13 "Google Sans Variable",sans-serif;letter-spacing:-.046em;font-variant-numeric:tabular-nums}
+#calibration .dt-readout b span{color:var(--dt-star);margin:0 .016em}
+#calibration .dt-meta i{height:1px;background:currentColor;opacity:.44;flex:1}
+#calibration .dt-description{font-size:13px;line-height:1.65;color:var(--dim);margin:0;max-width:56ch}
+#calibration #dt-parameters{display:grid;gap:clamp(12px,2.35vh,25px);min-width:0}
+#calibration .dt-control{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+#calibration .dt-control label{font:inherit;font-weight:620;font-size:clamp(14px,1.5cqw,18px);color:var(--ink)}
+#calibration .dt-control output{font:600 16px/1.5 Consolas,monospace;color:var(--teal);min-width:4.2em;text-align:right;background:transparent;padding:0}
+#calibration .dt-control>span{font-size:12.5px;color:var(--dim);line-height:1.5}
+#calibration .dt-max{text-align:right}
+#calibration .dt-control input{
+ --dt-track:linear-gradient(90deg,var(--teal) var(--dt-progress),var(--dt-line) var(--dt-progress));
+ appearance:none;display:block;width:100%;height:30px;background:transparent;grid-column:1/-1;cursor:pointer;
+ margin:0;border:0;outline-offset:1px;padding:0;border-radius:6px;accent-color:var(--teal);box-shadow:none
+}
+#calibration #dt-back{--dt-track:linear-gradient(90deg,#172637,#8da0b1,#fff)}
+#calibration #dt-tint{--dt-track:linear-gradient(90deg,#57aff6,#d3dfe2,#ffab56)}
+#calibration .dt-control input::-webkit-slider-runnable-track{
+ height:6px;background:var(--dt-track);border-radius:9px;box-shadow:0 0 0 1px var(--dt-line)
+}
+#calibration .dt-control input::-webkit-slider-thumb{
+ appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6px;background:var(--ink);
+ border:3px solid var(--panel);box-shadow:0 0 0 1px var(--ink),0 2px 5px #0003
+}
+#calibration .dt-actions{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:flex-end;padding-top:14px;border-top:1px solid var(--dt-line)}
+#calibration .dt-actions span{font-size:13px;color:var(--dim);margin-right:auto}
+#calibration .dt-actions .dt-error{color:var(--glass-issue,#ffb9a3)}
+#calibration .dt-actions button{color:var(--ink);padding:8px 15px;line-height:1.4;border:1px solid var(--dt-line);font-size:14px;min-height:38px}
+#calibration .dt-actions button:disabled{opacity:.65;cursor:default}
+@container (max-width:760px){
+ #calibration .dt-devices button{gap:7px;font-size:13px;min-height:45px}
+ #calibration .dt-console{padding:16px;gap:18px}
+ #calibration .dt-actions{padding-top:10px}
+ #calibration .dt-actions button{padding-inline:10px;font-size:13px}
+ #calibration #dt-parameters{gap:12px}
+}
+@container (max-width:565px){
+ #calibration .dt-console{grid-template-columns:minmax(0,1fr);gap:14px;padding:15px}
+ #calibration .dt-stage{grid-template-columns:minmax(160px,1fr) minmax(120px,.9fr);align-items:center;gap:14px}
+ #calibration .dt-frame{height:143px;min-height:0;padding:12px}
+ #calibration .dt-readout b{font-size:30px}
+ #calibration .dt-readout{margin-bottom:3px}
+ #calibration .dt-devices button{gap:5px;padding:7px 4px;min-height:46px;font-size:13px}
+ #calibration .dt-devices button svg{width:16px;height:16px}
+ #calibration #dt-parameters{gap:8px}
+}
+@container (max-width:385px){
+ #calibration .dt-devices button{flex-direction:column}
+ #calibration .dt-stage{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){#calibration .dt-devices button{transition:none}}
+@media(forced-colors:active){#calibration .dt-control input{appearance:auto}}
+
+/* Keep the title's glass inside the measured slot. The Eason control starts
+   beyond that edge even when the header is too narrow and wraps. */
+@media (forced-colors:none){
+ html[data-skin=glass] #console #workspace>.page-head>div:first-child{
+  box-sizing:border-box;align-self:center;display:flex;flex-direction:column;justify-content:center;
+  align-items:flex-start;gap:5px;flex:none;padding:10px clamp(15px,1.5vw,22px);
+  max-inline-size:100%;min-block-size:66px;position:relative;isolation:isolate;
+ }
+ html[data-skin=glass] #console #workspace>.page-head>div:first-child::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;mask:none;
+  border-radius:20px;border:1px solid #fcfdff40;
+  box-shadow:inset 0 1px 1px #ffffff2e,inset 0 -1px 1px #23344915;
+  background:linear-gradient(127deg,#ffffff1f,#c2e7eb09);
+ }
+ html[data-skin=glass] #console #workspace>.page-head :is(#edition,#headline){
+  margin:0;padding:0;border:0;display:block;white-space:nowrap;
+ }
+ html[data-skin=glass] #console #workspace>.page-head #headline{
+  line-height:1.24;font-weight:640;font-size:clamp(22px,2.12vw,30px);letter-spacing:.018em
+ }
+ html[data-skin=glass] #console #workspace>.page-head #edition{
+  font:600 11px/1.25 "Google Sans Variable",system-ui,sans-serif;letter-spacing:.15em;
+  white-space:pre;font-variant-numeric:tabular-nums
+ }
+ html[data-skin=glass] #console #workspace #quickTiming{
+  min-inline-size:min(100%,max(13em,168px));min-block-size:36px;
+  text-align:center;justify-content:center;padding-inline:28px!important;font-size:14px;font-weight:520;
+  border:1px solid #effaff52;border-radius:18px;
+  background:linear-gradient(126deg,#f2fbff29,#f0fdff08);
+  box-shadow:inset 0 1px 1px #ffffff3f,inset 0 -1px 1px #23415416;
+ }
+}
+@supports (appearance:base-select) and selector(::picker(select)){
+ @media (forced-colors:none){
+  html[data-skin=glass]{
+   --frost-menu:linear-gradient(146deg,#527493b0,#456f89a6 69%,#53798eba);
+  }
+  html[data-skin=glass][data-tone=graphite]{--frost-menu:linear-gradient(143deg,#333f50cb,#131b26ca)}
+  html[data-skin=glass][data-glass-choice=violet]{--frost-menu:linear-gradient(137deg,#675c8cbb,#423866ca)}
+  html[data-skin=glass][data-glass-choice=planet]{--frost-menu:linear-gradient(142deg,#324352c9,#162434cd)}
+  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size])::picker(select){
+   min-inline-size:min(calc(100vw - 24px),max(anchor-size(width),11.8em));
+   inline-size:max-content;max-inline-size:min(calc(100vw - 24px),max(25em,anchor-size(width)));
+   margin-block:6px;padding:5px;box-sizing:border-box;background:var(--frost-menu);
+   backdrop-filter:blur(22px) saturate(122%);border-radius:19px;
+   border:1px solid #f1fcff66;color:white;
+   box-shadow:0 8px 24px #152d4933,inset 0 1px 2px #fff3,inset 0 -1px 1px #09294521;
+  }
+  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option{
+   min-block-size:35px;box-sizing:border-box;padding:7px 25px;line-height:1.35;
+   display:flex;align-items:center;justify-content:center;position:relative;
+   border:none;margin:1px 0;box-shadow:none;border-radius:13px;
+   color:#fff;background:transparent;letter-spacing:.01em;
+   font-family:"Google Sans Variable","Microsoft YaHei UI",system-ui,sans-serif;
+   font-size:max(13px,1em);font-weight:500;text-align:center;text-wrap:balance;
+   text-shadow:0 1px 2px #18344d69;transition:background-color .15s ease;
+  }
+  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option:enabled:is(:hover,:focus-visible){
+   background-color:#ebfbff20;color:#fff
+  }
+  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option:enabled:checked{
+   color:#fff;background:linear-gradient(117deg,#fbffff43,#dffbff1f);font-weight:625;
+   box-shadow:inset 0 0 0 1px #e8f7ff2a,inset 0 1px 0 #fff2
+  }
+  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option:checked::checkmark{
+   position:absolute;inset-inline-start:11px;display:block;content:"";width:5px;height:9px;
+   border:solid currentColor;border-width:0 1.7px 1.7px 0;rotate:45deg;translate:0 -1px
+  }
+  html[data-skin=glass] #console #quickTiming::picker-icon{content:"";inset-inline-end:15px}
+  html[data-skin=glass] #console #quickTiming{background-image:linear-gradient(126deg,#f2fbff29,#f0fdff08)!important}
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html[data-skin=glass] :is(#console,dialog) select::picker(select){--frost-menu:#38546a;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option{transition:none}
 }

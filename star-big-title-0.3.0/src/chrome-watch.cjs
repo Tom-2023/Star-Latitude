@@ -2,6 +2,11 @@
 
 // Native Windows caption buttons are outside Chromium's page. Keep their paint in
 // step with the renderer when daylight changes or a sleeping laptop wakes.
+// At fractional Windows scale a native opaque plate can overhang the
+// Chromium band by one physical pixel. Only the glyphs need separate paint.
+function overlay({symbolColor,height}) {
+  return {color:'#00000000',symbolColor,height}
+}
 function watch(win, windowPalette) {
   let timer
   function dispose() {
@@ -21,7 +26,7 @@ function watch(win, windowPalette) {
     const palette = windowPalette()
     try {
       win.setBackgroundColor(palette.color)
-      win.setTitleBarOverlay?.(palette)
+      win.setTitleBarOverlay?.(overlay(palette))
     } catch { /* The window may be closing or its host may not implement WCO. */ }
   }
   for (const event of ['show','restore','focus']) win.on(event, sync)
@@ -29,4 +34,4 @@ function watch(win, windowPalette) {
   sync()
   return dispose
 }
-module.exports = {watch}
+module.exports = {watch, overlay}

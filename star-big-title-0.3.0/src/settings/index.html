@@ -14,6 +14,13 @@
   <link rel="stylesheet" href="decks.css">
   <link rel="stylesheet" href="references.css">
   <link rel="stylesheet" href="voice.css">
+  <link rel="stylesheet" href="flight-reports.css">
+  <link rel="stylesheet" href="haul.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="apple-guide.css">
+  <link rel="stylesheet" href="mist-glass.css">
+  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="health.css">
   <script src="../title-motion.js" defer></script>
   <script src="../title-face.js" defer></script>
   <script src="../layout.js" defer></script>
@@ -21,10 +28,14 @@
 </head>
 <body>
 
-  <header class="window-bar"><img src="mark.svg" alt="" width="26" height="26"><b data-zh="星纬" data-en="STAR LATITUDE"></b><small data-zh="STAR LATITUDE" data-en="FLIGHT CONSOLE"></small><div id="status" role="status"></div></header>
+  <header class="window-bar"><svg class="sl-wordmark" viewBox="3 3 94 94" aria-hidden="true" focusable="false" width="28" height="28"><g id="sl-pure-mark"><g fill="none" stroke="var(--seed-grid)"><circle cx="50" cy="50" r="35" stroke-width="3"/><path d="M16 50H84M25 28Q50 40 75 28M25 72Q50 60 75 72" stroke-width="2.5" opacity=".8"/>
+<ellipse cx="50" cy="50" rx="45" ry="15" transform="rotate(-32 50 50)" stroke-width="3.5"/></g>
+<path d="M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z" fill="var(--seed-star)"/><circle cx="18" cy="75" r="6" fill="var(--seed-pin)"/></g></svg><b data-zh="星纬" data-en="STAR LATITUDE"></b><small data-zh="STAR LATITUDE" data-en="FLIGHT CONSOLE"></small><div id="status" role="status"></div></header>
   <main hidden id="console">
     <aside id="rail">
-      <div class="brand"><img src="mark.svg" alt="" width="55" height="55"><strong data-zh="星纬" data-en="Latitude"></strong><span>STAR LATITUDE</span></div>
+      <div class="brand"><svg class="sl-wordmark" viewBox="3 3 94 94" aria-hidden="true" focusable="false" width="55" height="55"><use href="#sl-pure-mark"/></svg><strong data-zh="星纬" data-en="Latitude"></strong><span>STAR LATITUDE</span><button type="button" id="sl-find" aria-controls="sl-query" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg></button></div>
+      <input id="sl-query" type="search" hidden maxlength="60" autocomplete="off">
+      <div id="sl-results" hidden></div>
       <nav id="pages"></nav>
       <div class="rail-bottom">
        <button id="bulletin" data-zh="启动公告" data-en="Startup notices"></button>
@@ -34,6 +45,7 @@
        <div class="sl-colors" role="group" id="sl-colors" aria-label="玻璃配色" hidden>
         <button type="button" data-tone="mist" data-zh="雾蓝" data-en="Mist"></button>
         <button type="button" data-tone="graphite" data-zh="石墨" data-en="Graphite"></button>
+        <button type="button" data-tone="violet" data-zh="暮紫" data-en="Violet"></button>
         <button type="button" data-tone="auto" data-zh="昼夜" data-en="Auto"></button>
         <button type="button" data-tone="planet" data-zh="尼克斯 I" data-en="Nyx I"></button></div>
        <label for="lang" data-text="uiLang"></label>
@@ -43,8 +55,12 @@
       </div>
     </aside>
     <article id="workspace">
-     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small data-installed-version="v">—</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
-     <div id="connect" class="scene">
+     <div class="page-head"><div><small id="edition">01 &nbsp; / &nbsp; COMMAND</small><h1 id="headline"></h1></div><div class="release-actions"><button id="revision" aria-haspopup="dialog"><small data-installed-version="v">—</small><span id="revision-label" aria-live="polite" data-zh="版本与更新" data-en="Releases"></span></button><button type="button" class="quiet" id="tip-open" aria-haspopup="dialog" aria-controls="tip-sheet"><svg viewBox="0 0 22 24" aria-hidden="true"><path d="M13.7 1a.88.88 0 0 1 .82 1.25L11.8 9.3h6.65c.84 0 1.16.88.68 1.51L8.98 23.05c-.72.78-1.98.06-1.62-.93l2.74-8.1H3.28c-.83 0-1.2-.94-.67-1.55L12.98 1.35A1 1 0 0 1 13.7 1Z"/></svg><span data-zh="为星纬充电" data-en="Support"></span></button><button class="quiet" id="top-guide" data-zh="功能介绍　↗" data-en="Field guide　↗"></button></div></div>
+     <nav id="section-tabs" hidden></nav>
+     <div id="reports" class="scene" hidden></div>
+     <div id="diagnose" class="scene" hidden></div>
+     <div id="compatibility" class="scene" hidden></div>
+     <div id="connect" class="scene" hidden>
       <aside id="motion-offer" role="status" hidden>
        <div><b data-zh="地点大字 B 和战术简报 C 有了新动效" data-en="New animations for B and C"></b>
          <p data-zh="原来的设置已保留。可先试看，再决定是否切换。" data-en="Your settings are unchanged. Preview the new styles before switching."></p></div>
@@ -90,7 +106,7 @@
       <md-icon-button id="previewSound"><svg data-icon="play"></svg></md-icon-button>
     </section></div>
        <section class="outputs">
-        <div class="output-head"><h2 data-zh="显示设备" data-en="Displays"></h2><small id="panel-link" role="status"></small></div>
+        <div class="output-head"><h2 data-zh="显示设备" data-en="Displays"></h2><small id="panel-link" role="status"></small><button class="ref" id="manage-pair" data-launch="phone" data-zh="管理配对" data-en="Pairing" hidden></button></div>
         <div class="device-row" data-for="right"><button class="device" data-launch="right"><i></i><span data-zh="右侧副屏" data-en="Right display"></span><small data-zh="仅电脑" data-en="Desktop"></small></button><button class="stop-device" data-launch="stopRight" disabled title="关闭右侧副屏 / Close desktop" data-zh="关闭" data-en="Close"></button></div>
         <div class="device-row" data-for="phone"><button class="device" data-launch="phone"><i></i><span data-zh="手机与平板" data-en="Phone or tablet"></span><small data-zh="扫码配对" data-en="Pair by QR"></small></button><button class="stop-device" data-launch="stopPhone" disabled title="关闭手机与平板 / Disconnect phone" data-zh="关闭" data-en="Close"></button></div>
         <div class="device-row" data-for="dual"><button class="device" data-launch="dual"><i></i><span data-zh="同时开启双屏" data-en="Both displays"></span><small data-zh="局域网" data-en="Local network"></small></button><button class="stop-device" data-launch="stopDual" disabled title="关闭双屏 / Close both" data-zh="全关" data-en="Close all"></button></div>
@@ -100,7 +116,7 @@
       <section class="boot-quick">
         <div><h2 data-zh="登舰动画" data-en="Ship animation"></h2><md-switch id="enableBoot"></md-switch></div>
         <label for="quickTiming" data-zh="启动时长" data-en="Duration"></label>
-        <select id="quickTiming"><option value="-1" data-zh="按舰型与尺寸自动" data-en="Ship and size preset"></option><option value="3">3 s</option><option value="5">5 s</option><option value="99" data-zh="自定义" data-en="Custom"></option></select>
+        <select id="quickTiming"><option value="-1" data-zh="自动 · 舰型与尺寸" data-en="Auto by ship type &amp; size"></option><option value="3">3 s</option><option value="5">5 s</option><option value="99" data-zh="自定义" data-en="Custom"></option></select>
         <input id="quickSec" aria-label="Seconds" type="number" min="3" max="30" step="1" value="6" hidden>
         <button data-page="displays" class="ref" data-zh="时长说明　↗" data-en="Timing rules　↗"></button>
       </section>
@@ -110,7 +126,7 @@
       <div class="title-edit"><div class="canvas-column">
        <div class="row"><b id="display-size"></b><button class="ref" id="auto" data-zh="恢复自动适配" data-en="Restore auto fit"></button></div>
        <div class="screen-bed">      <div id="sample" aria-live="polite">
-        <div id="sampleTitle" class="location-group" data-style="original"><strong id="primary" class="location-main"></strong><div id="secondary" class="location-sub" lang="zh-CN"></div><span class="sample-time title-clock">17:42 · 参考时间</span></div>
+        <div id="sampleTitle" class="location-group" data-style="original"><strong id="primary" class="location-main"></strong><div id="secondary" class="location-sub" lang="zh-CN"></div><span class="sample-time title-clock" data-zh="17:42 · 参考时间" data-en="17:42 · Reference time">17:42 · 参考时间</span></div>
         <button id="grip" type="button" aria-label="Resize" hidden></button><span id="centre-x"></span><span id="centre-y"></span></div>
 </div>
        <div class="row edit-desc"><span id="editTip"></span><span id="layout-size"></span></div>
@@ -195,6 +211,14 @@
           </div>
           <p id="editionSummary"></p><div class="sl-setup-head"><span id="editionTip" data-zh="预览中切换船厂和版本。应用后手机、电脑副屏一起生效。" data-en="Compare ships and layouts in the demo. Apply to both phones and desktop displays."></span><button class="hot" id="editionUse" data-zh="应用版本" data-en="Apply layout"></button></div>
         </section>
+        <section class="sl-equipment" id="pilotControls">
+          <div class="sl-setup-head"><h2 data-zh="驾驶员快捷键" data-en="Pilot shortcuts"></h2><small data-zh="选择后生效" data-en="Applied on selection"></small></div>
+          <div class="sl-versions" role="group" aria-labelledby="pilot-ctrl-help">
+           <button type="button" data-pilot="classic"><b data-zh="原版联动" data-en="Classic"></b><small data-zh="落地后引擎已开　快捷键关闭主电源" data-en="Landed, engines on → power off"></small></button>
+           <button type="button" data-pilot="independent"><b data-zh="独立引擎" data-en="Engines only"></b><small data-zh="开引擎 ⇄ 关引擎　保留主电源" data-en="Toggle engines, keep power on"></small></button>
+          </div>
+          <p id="pilot-ctrl-help" data-zh="独立版仍可一键冷启动。需要整船断电时，在「飞行控制 → 系统」点主电源。「飞行」页的切换键移到 NAV 和 SCM 之间。" data-en="One-touch startup still works in Engines only mode. To shut down the ship, use Flight controls → Systems → Power. On the Flight tab, the mode switch sits between NAV and SCM."></p>
+        </section>
         <section class="sl-equipment" id="greeting">
          <div class="sl-setup-head"><div><small>04　/　WELCOME</small><h2 data-zh="登舰欢迎语" data-en="Boarding greeting"></h2></div>
           <select id="helloMode" aria-label="登舰欢迎语方式"><option value="off" data-zh="关闭" data-en="Off"></option><option value="seat" data-zh="按席位称呼" data-en="By seat"></option><option value="custom" data-zh="随机自定义" data-en="Custom shuffle"></option></select></div>
@@ -232,9 +256,9 @@
         <p data-zh="手机和副屏单独记忆。设备切换为副屏后，使用电脑副屏的选择。" data-en="Each layout remembers its own page. A tablet assigned to the desktop layout follows the desktop selection."></p>
        </section>
        <section class="sl-oled"><div><h2 data-zh="待机官网简讯" data-en="Standby news"></h2><p data-zh="待机时每 20 分钟查 RSI 官网。中文界面由本机翻译新消息，保留原文链接，无需密钥。" data-en="Checks RSI every 20 minutes on standby. Chinese translation runs locally. No key needed."></p></div><md-switch id="idleNews"></md-switch></section>
-       <section class="sl-oled"><div><h2 data-zh="舰长逐层导览" data-en="Captain’s deck tour"></h2><p data-zh="默认关闭。确认舰长席且飞船已通电，在副屏播放已收录舰型的分层示意。" data-en="Off by default. A confirmed captain and ship power start the deck tour on the companion display."></p></div><md-switch id="captainTour"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="舰长逐层导览" data-en="Captain’s deck tour"></h2><p data-zh="默认关闭。开启后，已收录舰型在确认席位和供电后可在副屏播放导览。独立舰长席优先。没有独立舰长席时，星纬可将明确识别的副驾视为舰长。" data-en="Off by default. Enable for secondary display tours on supported ships after seat and power confirmation. A dedicated captain’s chair takes priority. Without one, Star Latitude can treat a confirmed copilot as captain."></p></div><md-switch id="captainTour"></md-switch></section>
        <section class="sl-oled"><div><h2 data-zh="驾驶员逐层导览" data-en="Pilot deck tour"></h2><p data-zh="默认开启。识别到驾驶席并确认飞船供电后，在副屏介绍已收录的舰型。" data-en="On by default. A confirmed pilot and ship power start a tour on the companion display for supported ships."></p></div><md-switch id="pilotTour"></md-switch></section>
-       <section class="sl-oled"><div><h2 data-zh="导览语音" data-en="Tour narration"></h2><p data-zh="由副屏播放舰船介绍，跟随音效总音量。关闭后仍可看分层示意。" data-en="Play the ship tour on the companion display at the master alerts volume. Diagrams remain available when muted."></p></div><md-switch id="tourVoice"></md-switch></section>
+       <section class="sl-oled"><div><h2 data-zh="导览语音" data-en="Tour narration"></h2><p data-zh="关闭后仍可查看分层示意。在伊森助手的「语音播放」里可分别指定舰长和驾驶员的播放设备。" data-en="Diagrams remain when muted. Choose an output per seat under Eason → Voice output."></p></div><md-switch id="tourVoice"></md-switch></section>
        <section class="sl-oled"><div><h2 data-zh="导览双语字幕" data-en="Bilingual tour captions"></h2><p data-zh="在舰船导览下方显示中英文讲解。任务简报不受影响。" data-en="Show Chinese and English tour captions, independently of mission briefings."></p></div><md-switch id="tourCaptions"></md-switch></section>
        <section class="sl-oled"><div><h2 data-zh="允许手机播放任务和地点简报" data-en="Allow briefings on phones"></h2><p data-zh="默认关闭，只有手机时也不播放。建议使用副屏，手机保留操控。舰船导览始终只在副屏播放。" data-en="Off even when only a phone is connected. Use a second display to keep phone controls clear. Ship tours stay on companion displays."></p></div><md-switch id="phoneBriefings"></md-switch></section>
        <section class="sl-oled"><div><h2 data-zh="尼克斯一到达介绍" data-en="Nyx I introduction"></h2><p data-zh="量子抵达尼克斯一后播放，飞往其他星球不会触发。" data-en="Plays after a quantum arrival at Nyx I."></p></div><md-switch id="nyxBriefing"></md-switch></section>
@@ -244,6 +268,7 @@
        <section id="references" hidden></section>
        <section class="pair-help"><div><h2 data-zh="配对与触控权限" data-en="Pairing and control"></h2><p id="pairHelp"></p></div><div><button class="hot" data-launch="dual" data-zh="双屏实测" data-en="Start both"></button><button class="secondary" data-launch="demoPair" data-zh="双屏演示" data-en="Demo both"></button></div></section>
      </div>
+     <div id="calibration" class="scene" hidden></div>
      <div id="alerts" class="scene" hidden></div>
      <div id="voice" class="scene" hidden></div>
      <div id="decks" class="scene" hidden></div>
@@ -259,6 +284,24 @@
     </section></div>
     </article>
   </main>
+  <dialog id="tip-sheet" aria-labelledby="tip-heading" aria-describedby="tip-note">
+   <div class="tip-scroll">
+    <header><div><small>STAR LATITUDE　 /　 SUPPORT</small><h2 id="tip-heading" data-zh="为星纬充电" data-en="Support Star Latitude"></h2></div>
+      <button id="tip-close" type="button" class="secondary" autofocus data-zh="关闭" data-en="Close"></button>
+    </header>
+    <p id="tip-note" data-zh="喜欢星纬的话，可以请我喝杯咖啡。支持全凭自愿，所有功能免费。" data-en="If you enjoy Star Latitude, you can buy me a coffee. Tips are optional and all features are free."></p>
+    <div class="tip-methods">
+      <section data-provider="wechat"><h3><span></span><b data-zh="微信支付" data-en="WeChat Pay"></b></h3>
+        <button type="button" class="tip-qr" aria-pressed="false"><img src="backers-wechat.jpg" draggable="false" decoding="async" alt="微信支付 · WeChat Pay"></button>
+      </section>
+      <section data-provider="alipay"><h3><span></span><b data-zh="支付宝" data-en="Alipay"></b></h3>
+        <button type="button" class="tip-qr" aria-pressed="false"><img src="backers-alipay.jpg" draggable="false" decoding="async" alt="支付宝 · Alipay"></button>
+      </section>
+    </div>
+    <p class="tip-scan" data-zh="用对应的应用扫码，付款前请核对收款方和金额。点击二维码可看原图。" data-en="Scan with the matching app. Check the recipient and amount before paying. Select a code to see the original."></p>
+    <footer><span data-zh="谢谢你陪星纬一起成长" data-en="Thanks for flying with us"></span><button type="button" class="secondary" data-open="home" data-zh="去 B 站充电  ↗" data-en="Support on Bilibili  ↗"></button></footer>
+   </div>
+  </dialog>
   <dialog id="update-sheet" aria-labelledby="up-label">
    <div class="up-top"><div><small>SL   /   RELEASES</small><h2 id="up-label" data-zh="版本与更新" data-en="Releases"></h2></div><button class="quiet" id="up-close" data-zh="关闭" data-en="Close"></button></div>
    <div id="update-scroll">
@@ -322,7 +365,7 @@
    <footer><button class="secondary" id="trial-close" data-zh="保留原设置" data-en="Keep current"></button><button class="hot" id="trial-use" data-zh="B、C 都用新版" data-en="Use new B and C"></button></footer>
   </dialog>
   <dialog id="welcome" aria-labelledby="welcome-title">
-    <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"> STAR LATITUDE</span><select id="intro-lang" aria-label="界面语言"><option value="system" data-zh="跟随系统" data-en="System default"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>
+    <div class="welcome-top"><span><img src="mark.svg" alt="" width="31" height="31"><svg class="sl-day-mark" viewBox="3 3 94 94" aria-hidden="true" width="31" height="31"><use href="#sl-pure-mark"/></svg> STAR LATITUDE</span><select id="intro-lang" aria-label="界面语言"><option value="system" data-zh="跟随系统" data-en="System default"></option><option value="zh" data-zh="简体中文" data-en="Simplified Chinese"></option><option value="en">English</option></select></div>
     <div id="intro"></div>
     <div id="intro-foot"><span id="stepcount"></span><button id="back" class="secondary"></button><button id="accept" class="hot"></button></div>
   </dialog>

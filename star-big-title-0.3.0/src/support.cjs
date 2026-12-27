@@ -133,4 +133,4 @@ function session(start=Date.now()){
  }
  return {mark,pack,save,preview,issue,discard}
 }
-module.exports={session,clean,offThread,collect};
+module.exports={session,clean,offThread,collect,zip};

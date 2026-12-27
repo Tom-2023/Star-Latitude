@@ -561,3 +561,98 @@ html[data-skin=glass] #alerts .aw-mix button{border-radius:1.6em}
 #rail .sl-qq-contact:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 [data-qq-copy] b{user-select:text;-webkit-user-select:text}
 [data-qq-copy]:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+.outputs .output-head #manage-pair{font-size:13px;line-height:1.4;min-height:28px;padding:2px 5px;margin:0;width:auto;white-space:nowrap}
+.outputs .output-head #manage-pair[hidden]{display:none}
+
+/* The rail uses the same local index for search, shortcuts and disclosure. */
+#pages[hidden],#section-tabs[hidden],#sl-results[hidden],#sl-query[hidden],#rail.sl-finding .sl-plate{display:none!important}
+#rail .brand{grid-template-columns:minmax(32px,31%) minmax(0,1fr) 25px;column-gap:6px}
+#rail .brand span{font-size:clamp(8px,.615vw,9.5px);letter-spacing:0;white-space:nowrap;justify-self:start;font-stretch:condensed}
+#rail .brand strong{white-space:nowrap;letter-spacing:.5px;font-size:clamp(18px,1.55vw,22px)}
+#rail .brand #sl-find{grid-column:3;grid-row:1/3;display:grid;place-items:center;width:28px;height:31px;color:var(--dim);padding:3px;border:0;background:none;box-shadow:none;border-radius:50%;cursor:pointer}
+#rail #sl-find svg{width:18px;height:18px;fill:none;stroke:currentColor}
+#rail .brand #sl-find:is(:hover,[aria-expanded=true]){background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+#sl-query{max-width:100%;min-width:0;color:var(--ink);background:color-mix(in srgb,var(--bg) 42%,transparent);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:7px 10px;font:inherit;font-size:14px}
+[data-skin=glass] #sl-query{border-radius:20px;box-shadow:var(--rim)}
+#sl-results{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+#sl-results button{display:grid;text-align:left;gap:3px;color:var(--ink);background:none;padding:6px 12px;border-radius:9px}
+#sl-results button small{font-size:11px;color:var(--dim)}
+#sl-results button:is(:focus,:hover){background:color-mix(in srgb,var(--teal) 14%,transparent)}
+/* The icon centre is the branch axis. Both levels share a text origin and
+   full-width hit target even when the rail switches to compact spacing. */
+#rail #pages{--nav-inset:clamp(9px,1.2vw,16px);--nav-icon:20px;--nav-gap:9px}
+#rail #pages>button{width:100%;gap:var(--nav-gap);min-width:0;padding-inline-start:var(--nav-inset)}
+#rail #pages>button>svg{flex:0 0 var(--nav-icon)}
+#pages>button>i{display:block;width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;flex:none;transform:rotate(45deg);margin-left:auto;opacity:.68}
+#pages>button[aria-expanded=true]>i{transform:translateY(-2px) rotate(135deg)}
+@media(prefers-reduced-motion:no-preference){#pages>button>i{transition:transform .32s cubic-bezier(.22,.68,.16,1)}}
+#rail #pages #section-tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;padding:0;margin:0;min-width:0;overflow:hidden;position:relative}
+#rail #pages #section-tabs::before{content:'';position:absolute;inset-block:0;left:calc(var(--nav-inset) + var(--nav-icon)/2 - .5px);width:1px;z-index:1;pointer-events:none;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+#rail #pages #section-tabs button{align-items:center;justify-content:flex-start;box-sizing:border-box;border:0;border-radius:7px;margin:0;min-width:0;width:100%;min-height:31px;text-align:left;padding:5px 8px 5px calc(var(--nav-inset) + var(--nav-icon) + var(--nav-gap));font-size:13px;font-weight:500;line-height:18px;color:var(--dim);box-shadow:none;white-space:normal;background:none}
+#rail #pages #section-tabs button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#rail #pages #section-tabs button[aria-current=true]{background:color-mix(in srgb,var(--teal) 13%,transparent);color:var(--teal);font-weight:660}
+#rail #pages #section-tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+[data-skin=glass] #rail #pages #section-tabs button{border-radius:18px}
+[data-skin=briefing] #rail #pages #section-tabs button{border-radius:1px}
+#rail{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 17%,transparent) transparent}
+@media(max-width:1100px){#rail .brand{grid-template-columns:35px minmax(0,1fr) 22px;gap:4px}#rail .brand span{font-size:8px;letter-spacing:0}#pages>button{font-size:14px;padding-inline:8px}#rail #pages{--nav-inset:8px;--nav-gap:7px}}
+@media(max-height:890px){#rail #pages>button{min-height:36px;padding-block:5px}#rail #pages{gap:2px}#rail #pages #section-tabs button{padding-block:4px;min-height:28px}#rail .brand{margin-bottom:12px}#rail .rail-bottom{gap:4px;padding-top:8px}}
+@media(max-height:775px){#rail #pages>button{min-height:32px;padding-block:4px}#rail #pages #section-tabs button{min-height:25px;font-size:12.5px;padding-block:3px}#rail .brand{margin-block:1px 7px}#rail #pages{gap:1px}#rail{padding-block:10px}}
+@media(max-height:690px){#rail #pages>button{min-height:29px;padding-block:3px}#rail #pages #section-tabs button{min-height:23px;padding-block:2px}}
+
+#rail #pages #section-tabs [hidden]{display:none!important}
+
+/* The app never handles payments. QR images are the locally bundled
+   originals. Only their quiet margins and the surrounding UI are styled. */
+#workspace .release-actions{gap:clamp(6px,.67vw,12px)}
+#workspace #tip-open{display:inline-flex;align-items:center;gap:6px;min-height:35px;white-space:nowrap;font-weight:640;color:var(--teal);padding-inline:12px}
+#tip-open svg{width:17px;height:19px;fill:currentColor;filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 30%,transparent))}
+#tip-open span{font-size:14px}
+#tip-open:hover svg{transform:translateY(-1.2px) rotate(-6deg)}
+#tip-open svg{transition:transform .28s ease}
+html[data-skin=glass][data-tone=mist] #workspace #tip-open{color:#135570}
+html[data-skin] #tip-sheet{width:min(640px,90vw);max-height:92vh;box-sizing:border-box;margin:auto;padding:0;color:var(--ink);overflow:clip}
+ /* The moving reflection canvas is a sibling of the reader. It can reach
+    outside the sheet without creating scrollbars or shifting either QR. */
+#tip-sheet .tip-scroll{box-sizing:border-box;max-height:calc(92vh - 2px);padding:24px 30px 21px;overflow:auto;overscroll-behavior:contain}
+#tip-sheet:has(.tip-qr:hover)>canvas.sl-reflected{visibility:hidden}
+#tip-sheet[open]{display:block}
+#tip-sheet :is(header,footer){display:flex;gap:13px;align-items:center;justify-content:space-between}
+#tip-sheet h2{margin:6px 0 0;font-size:25px;line-height:1.25}
+#tip-sheet small{font-weight:650;letter-spacing:1.8px;color:var(--teal);font-size:11px}
+#tip-sheet p{margin:12px 0 16px;font-size:14px;color:var(--dim);line-height:1.6}
+#tip-sheet .tip-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#tip-sheet .tip-methods section{text-align:center;border:1px solid var(--line);border-radius:14px;padding:14px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+#tip-sheet .tip-methods h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:center;align-items:center;gap:7px}
+#tip-sheet h3 span{width:9px;height:9px;border-radius:50%;background:#04c166;box-shadow:0 0 10px #08bf665c}
+#tip-sheet [data-provider=alipay] h3 span{background:#3386ff;box-shadow:0 0 10px #3386ff66}
+html[data-skin] #tip-sheet button.tip-qr{margin:auto;display:block;position:relative;width:100%;aspect-ratio:1;max-width:min(246px,38vh);height:auto;min-height:0;padding:0;overflow:hidden;background:#fff!important;box-shadow:none!important;border:0;border-radius:11px;transform:none!important;cursor:zoom-in;filter:none!important;isolation:isolate}
+html[data-skin] #tip-sheet button.tip-qr::after,html[data-skin] #tip-sheet button.tip-qr::before{content:none!important}
+#tip-sheet .tip-qr img{display:block;position:absolute;max-width:none;max-height:none;pointer-events:none;user-select:none;height:auto}
+#tip-sheet [data-provider=alipay] img{width:180%;top:-70.5%;left:-40%;clip-path:inset(26.3% 22% 37.4%)}
+#tip-sheet [data-provider=wechat] img{width:164%;top:-50.2%;left:-32%;clip-path:inset(24.1% 22% 35.4%)}
+#tip-sheet .tip-methods:has([aria-pressed=true]) section:has([aria-pressed=false]){display:none}
+#tip-sheet .tip-methods:has([aria-pressed=true]){grid-template-columns:minmax(0,1fr)}
+html[data-skin] #tip-sheet .tip-methods button[aria-pressed=true]{max-width:min(340px,36vh);cursor:zoom-out}
+#tip-sheet .tip-methods button[aria-pressed=true] img{inset:0;width:100%;clip-path:none}
+#tip-sheet [data-provider=alipay] button[aria-pressed=true]{aspect-ratio:1200/1800}
+#tip-sheet [data-provider=wechat] button[aria-pressed=true]{aspect-ratio:1279/1768}
+#tip-sheet footer{padding-top:13px;border-top:1px solid var(--line);font-size:14px}
+#tip-sheet footer button{font:inherit;padding:9px 18px}
+#tip-sheet .tip-scan{font-size:13px;text-align:center}
+html[data-skin=glass] #tip-sheet,html[data-skin=glass] #tip-sheet section{border-radius:24px}
+html[data-skin=briefing] #tip-sheet .tip-methods section,html[data-skin=briefing] #tip-sheet button.tip-qr{border-radius:2px}
+@media(max-width:1150px){#workspace :is(#top-guide,#tip-open,#revision){padding-inline:9px}#workspace #tip-open span{font-size:13px}}
+@media(max-width:1000px){#workspace .page-head .release-actions{justify-content:flex-end;flex-wrap:wrap;max-width:60%}#workspace .page-head #revision{max-width:13em}}
+@media(max-height:640px){html[data-skin] #tip-sheet .tip-scroll{padding:16px 24px}#tip-sheet p{margin-block:7px}#tip-sheet footer{padding-top:8px}}
+@media(prefers-reduced-motion:no-preference){#tip-sheet[open]{animation:tip-in .27s cubic-bezier(.19,.8,.17,1) both}@keyframes tip-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:none}}}
+
+/* Individual fighter cues share the built-in sound picker. */
+#alerts .aw-airbank{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4em 1em;font-size:.94em;line-height:1.58;color:var(--dim);padding:.66em 0;border-bottom:1px solid var(--line)}
+#alerts .aw-airbank .ref{padding:.25em .4em;color:var(--teal);font:inherit;font-weight:650}
+#alerts .aw-airbank>span+span{white-space:nowrap}
+#alerts .aw-clip small[data-zh-clip]{order:0;flex:1 0 min(100%,14em);color:var(--teal)}
+#alerts .aw-airbank[hidden],#alerts .aw-clip [hidden]{display:none!important}
+
+.sl-device-note{color:var(--ink);font-size:.96em;line-height:1.6;border-inline-start:3px solid var(--teal);background:color-mix(in srgb,var(--teal) 8%,transparent);padding:.75em 1em;margin:.5em 0 1.05em}

@@ -4,11 +4,11 @@
 ;(()=>{
  function palette({theme,glassTone},hour=new Date().getHours()){
   const glass=theme==='glass'
-  const dark=glass&&(glassTone==='graphite'||glassTone==='planet'||glassTone==='auto'&&(hour<7||hour>=19))
+  const dark=glass&&(glassTone==='graphite'||glassTone==='violet'||glassTone==='planet'||glassTone==='auto'&&(hour<7||hour>=19))
   return {
    tone:glass?(dark?'graphite':'mist'):theme==='briefing'?'briefing':'orbit',
-   color:glass?dark?'#242526':'#e2f0f2':theme==='briefing'?'#0c1419':'#09151f',
-   symbolColor:glass?dark?'#f4f4f4':'#203949':'#dce4ed'
+   color:glass&&glassTone==='violet'?'#241c39':glass&&glassTone==='planet'?'#14202d':glass?dark?'#242526':'#e2f0f2':theme==='briefing'?'#0c1419':'#09151f',
+   symbolColor:glass&&glassTone==='planet'?'#f4f5ef':glass?dark?'#f4f4f4':'#203949':'#dce4ed'
   }
  }
  function atBoundary(cb){
@@ -20,8 +20,8 @@
  }
  if(typeof window==='undefined'){
   const caption=prefs=>{
-   const {color,symbolColor}=palette(prefs)
-   return {color,symbolColor,height:34}
+   const {symbolColor}=palette(prefs)
+   return {color:'#00000000',symbolColor,height:34}
   }
   const watch=(win,getPrefs)=>{
    let timer
@@ -37,7 +37,7 @@
   }
   function paint(win,prefs){
    const overlay=caption(prefs)
-   try{win.setBackgroundColor(overlay.color);win.setTitleBarOverlay?.(overlay)}catch{}
+   try{win.setBackgroundColor(palette(prefs).color);win.setTitleBarOverlay?.(overlay)}catch{}
   }
   module.exports={
    palette,paint,watch,
@@ -51,6 +51,7 @@
  function paint(){
   const el=document.documentElement
   el.dataset.theme=palette({theme,glassTone}).tone
+  el.toggleAttribute('data-violet',theme==='glass'&&glassTone==='violet')
   el.toggleAttribute('data-planet',theme==='glass'&&glassTone==='planet')
   clearTimeout(timer)
   if(glassTone==='auto')timer=atBoundary(paint)

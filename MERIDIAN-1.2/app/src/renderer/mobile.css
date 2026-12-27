@@ -158,3 +158,60 @@ body[data-device=mobile] #link #pair-input::placeholder{color:var(--link-muted);
 body[data-device=mobile] :is(#link,#actions) button:focus-visible{outline:2px solid var(--link-accent);outline-offset:3px}
 body[data-receiver-skin=briefing] #link .sl-link-brand::after{content:"";width:25px;height:8px;background:repeating-linear-gradient(110deg,var(--link-gold) 0 3px,transparent 3px 5px)}
 @media(max-height:285px){body[data-device=mobile] #link .sl-link-brand{display:none}}
+
+#actions{overflow-y:auto;align-content:safe center}
+#sl-alert-state{flex:1 0 100%;display:grid;align-items:center;justify-items:center;gap:.45em;padding-bottom:clamp(8px,3vh,32px);color:var(--link-ink,#eefaff);font:500 clamp(13px,2.4vmin,18px)/1.46 system-ui,sans-serif}
+#sl-alert-state strong{font-size:1.25em;color:var(--link-accent,#a0f3f0)}
+#sl-alert-state span{max-width:min(88vw,35em);text-wrap:balance}
+body[data-device=mobile] #sl-enable-alerts:not([hidden]){color:var(--link-text);background:var(--link-button);border-color:color-mix(in srgb,var(--link-accent),transparent 56%);border-radius:var(--link-radius);min-height:42px;max-width:88vw;box-shadow:0 3px 18px #00142634}
+body:has(#actions:not([hidden])) #sl-enable-alerts{display:none}
+
+/* Keep the one-time audio prompt away from the ground manufacturer header. */
+@media (max-aspect-ratio: 6/5){
+ body:has(.sg-ground:not([hidden])) #sl-enable-alerts:not([hidden]){top:calc(env(safe-area-inset-top,0px) + min(18vw,14vh));font-size:clamp(12px,2vw,16px);padding:5px 14px}
+ .cockpit:has(.sg-ground:not([hidden])) .sg-make small{letter-spacing:1.6px;font-size:14px}
+}
+
+body[data-receiver-skin=violet]{
+ --link-bg:radial-gradient(94% 110% at 20% -16%,#5d4d83,#251d37 63%,#171326);
+ --link-accent:#e0d4ff;--link-muted:#d2cbe6;--link-button:#e2d8ff;--link-dim:#211939bc;--link-pick:#564775;--link-radius:28px
+}
+
+/* The receiver's layers are independent of the ship maker's own palette. */
+body[data-device=mobile] :is(#link,#actions){
+ isolation:isolate;overflow-x:hidden;
+ padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
+}
+body[data-device=mobile] .sl-receiver-fade{
+ position:fixed;inset:0;z-index:-1;pointer-events:none
+}
+body[data-device=mobile] :is(#link,#actions) :is(button,h1,strong,span,#info,#pair-again){
+ max-width:100%;overflow-wrap:anywhere;text-align:center;text-wrap:balance
+}
+body[data-device=mobile] #sl-alert-state{min-width:0;grid-template-columns:minmax(0,1fr)}
+body[data-device=mobile] #pair-input{min-width:0;max-width:100%;padding:.65em .8em}
+body[data-device=mobile] #tip{width:max-content;max-width:calc(100vw - 48px);white-space:normal;text-align:center;text-wrap:balance}
+body[data-device=mobile] :is(#link,#actions,#profile-prompt,.nav-choices,.news-copy,.fc-rail,.sa-scroll,.sl-scroll,.sl-results,.hr-list,.hr-matches,.mine-calc main){
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y
+}
+body[data-device=mobile] :is(#link,#actions) button{min-width:min(151px,100%);margin-inline:0}
+body[data-device=mobile] #actions{column-gap:10px}
+@media(max-width:540px){
+ body[data-device=mobile] #actions>button{flex:0 0 min(100%,20rem);margin-block:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-device=mobile] :is(#actions,#link){
+  transition:opacity .36s,color .49s ease
+ }
+ body[data-device=mobile] :is(#link,#actions) :is(button,#hint,#info,#word,#sl-role,#sl-alert-state,strong,input),
+ body[data-device=mobile] #sl-enable-alerts{
+  transition:color .49s ease,background-color .56s ease,border-color .5s ease,border-radius .48s ease
+ }
+ body[data-device=mobile] #link .sl-link-brand svg *{transition:stroke .49s ease,fill .49s ease}
+}
+/* A landscape mini tablet leaves a narrower label beside the combat tools. */
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:17/10) {
+ html:lang(en) body[data-device=mobile] #phone-dashboard[data-unit=phone][data-page=combat] .switch-nav .section-name{
+  font-size:.86em;letter-spacing:.015em
+ }
+}

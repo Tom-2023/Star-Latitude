@@ -11,7 +11,7 @@ const root=path.resolve(__dirname,'../MERIDIAN-1.2/app/src')
 const moduleFile=path.join(root,'mobile-host.cjs')
 const {MobileHost}=require(moduleFile)
 const {WebSocket}=createRequire(moduleFile)('ws')
-const {files}=require('./approved-voices-050.json')
+const {version,files}=require('./mission-media.cjs').approved()
 const list=Object.keys(files).sort()
 const digest=b=>createHash('sha256').update(b).digest('hex')
 const agent=new http.Agent({keepAlive:true,maxSockets:3})
@@ -71,7 +71,13 @@ async function get(name){
  result.invalid416++
 }
 async function main(){
- assert.equal(list.length,78)
+ assert.equal(list.length,version==='0.5.2'?92:78)
+ if(version==='0.5.2'){
+  const {declared,media}=require(path.join(root,'narration.cjs'))
+  const expected=list.map(n=>'/v5/'+n)
+  assert.deepEqual(declared.slice().sort(),expected)
+  assert.deepEqual([...media].sort(),expected)
+ }
  const actual=fs.readdirSync(path.join(root,'renderer','v5')).filter(name=>name.endsWith('.mp3')).sort()
  assert.deepEqual(actual,list)
  let socket

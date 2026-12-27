@@ -5,7 +5,7 @@ from pathlib import Path
 
 base = Path(__file__).resolve().parents[1]
 out = base/'out'
-report = out/'qa1226'/'continuation'/'phone-mic'/'apk-verification-12.json'
+report = out/'qa1226'/'continuation'/'phone-mic'/'apk-verification-13.json'
 build = Path(os.environ['ANDROID_TOOLS'])
 java = Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java')
 apk_id = 'dev.starlatitude.companion'
@@ -14,7 +14,8 @@ approved = {
  9:'888c0a61d049b11f473b96b634de8802659250d3c7858f06688274acdb0b9930',
  10:'47e6d067d910fcbb63b4abf468f42408f5d4a3379f01fe5d564be3fe97fa3df7',
  11:'6c33cbbd8dc1ae29191f13c64876e27bb3cedcdf78cb635273cf1116539cd212',
- 12:'df0f69ba81db95eeb64a89bd08f8f4e06886a87412948968ea3baf85c97bfd15'
+ 12:'df0f69ba81db95eeb64a89bd08f8f4e06886a87412948968ea3baf85c97bfd15',
+ 13:'b4e85d727c71aa33dfbfb9e543227db58cb9e090b598661d64651f88a5bf1ca1'
 }
 if not __debug__:
     raise SystemExit('Run with assertions enabled.')
@@ -27,11 +28,12 @@ def check(v):
     assert path.is_file() and not path.is_symlink()
     sha=hashlib.sha256(path.read_bytes()).hexdigest()
     assert sha==approved[v]
-    if v==12:
+    if v>=12:
         assert sha==path.with_suffix('.apk.sha256').read_text(encoding='utf-8-sig').split()[0]
+    if v==13:
         assert path.name in (base/'tools/assemble.py').read_text(encoding='utf-8')
         source=(base/'MERIDIAN-1.2/app/src/companion-download.cjs').read_text(encoding='utf-8')
-        assert all(s in source for s in (sha,path.name,'versionCode=32',"versionName='0.2.1-beta.12'",'Star-Latitude-12.apk'))
+        assert all(s in source for s in (sha,path.name,'versionCode=33',"versionName='0.2.1-beta.13'",'Star-Latitude-13.apk'))
     meta=read(exe('aapt2'),'dump','badging',path)
     label=f'0.2.1-beta.{v}'
     assert f"package: name='{apk_id}' versionCode='{20+v}' versionName='{label}'" in meta
@@ -55,7 +57,14 @@ def check(v):
         assert set(names)>={'AndroidManifest.xml','assets/NOTICE.txt','assets/ZXing-Apache-2.0.txt','assets/Star-Latitude-LICENSE.txt','classes.dex'}
         assert not any(n.endswith(('.keystore','.key','.pem','.log','.jks','.p12','.apk','.wav','.pcm')) for n in names)
         dex=z.read('classes.dex')
-        if v==12:
+        if v==13:
+            assert all(s.encode('utf8') in dex for s in (
+                'receiver.origin','receiver.seen','receiver.remember','layout.display',
+                'StarLatitudeResume/1','StarLatitudeRemember/1','sl-resume=1','sl-saved=1',
+                '继续上次连接','receiverState','reopen'))
+        elif v==12:
+            assert b'StarLatitudeRemember/1' not in dex and b'receiver.remember' not in dex
+        if v>=12:
             assert all(s.encode('utf8') in dex for s in ('MicConsent;','voiceInputScopeV2','仅本次使用','始终允许（在使用手机仪表时）','取消授权'))
         if v>=10:
             assert all(s in dex for s in (b'PhoneMic;',b'MicTicket;',b'STAR-LATITUDE-MIC-V1',b'STAR-LATITUDE-MIC-V2',b'NativeMic;',b'SL-DASHBOARD-V2',b'AudioRecord;',b'AndroidKeyStore'))
@@ -69,7 +78,8 @@ c1,a=check(9)
 c2,b=check(10)
 c3,c=check(11)
 c4,d=check(12)
-assert c0==c1==c2==c3==c4 and h['versionCode']<a['versionCode']<b['versionCode']<c['versionCode']<d['versionCode']
+c5,e=check(13)
+assert c0==c1==c2==c3==c4==c5 and h['versionCode']<a['versionCode']<b['versionCode']<c['versionCode']<d['versionCode']<e['versionCode']
 report.parent.mkdir(parents=True,exist_ok=True)
-report.write_text(json.dumps(dict(appId=apk_id,minSdk=26,targetSdk=36,prior=h,legacy=a,baseline=b,previous=c,candidate=d,certMatches=True,signatureSchemes=['v2','v3'],zipalign4=True,hardwareTested=False,installed=False),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print('PASS package, previous signer, v2/v3 verification, versionCode 28 -> 29 -> 30 -> 31 -> 32, 3 permissions, archive, app entry point, distribution hash. Static, no installation.')
+report.write_text(json.dumps(dict(appId=apk_id,minSdk=26,targetSdk=36,prior=h,legacy=a,baseline=b,preConsent=c,previous=d,candidate=e,rememberDex=True,certMatches=True,signatureSchemes=['v2','v3'],zipalign4=True,hardwareTested=False,installed=False),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print('PASS package, previous signer, v2/v3 verification, versionCode 28 -> 29 -> 30 -> 31 -> 32 -> 33, remembered receiver DEX, 3 permissions, archive, app entry point, distribution hash. Static, no installation.')

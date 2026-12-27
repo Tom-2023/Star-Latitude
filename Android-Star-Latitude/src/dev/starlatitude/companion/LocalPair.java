@@ -41,5 +41,14 @@ final class LocalPair {
         String auth=m.group(6)==null?"":"pair="+m.group(6)+"&";
         return originOf(m)+"/#"+auth+"sl-device="+(desktop?"desktop":"phone");
     }
+    // Only the six receiver ports may be reopened without a new user gesture.
+    // A copied URL with a path, QR fragment, or any extra data is never a bookmark.
+    static boolean savedOrigin(String value){
+        Matcher m=parse(value);
+        return m!=null&&value.equals(originOf(m))&&m.group(5).matches("4288[0-5]");
+    }
+    static boolean recent(long at,long now){
+        return at>0&&at<=now&&now-at<12*60*60*1000L;
+    }
     private LocalPair(){}
 }

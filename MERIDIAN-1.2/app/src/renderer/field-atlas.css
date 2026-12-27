@@ -264,3 +264,15 @@ dialog.sl-field{border:0;outline:none;--sf-fg:#ecf7fc;--sf-a:#87eee4;--sf-d:#a5c
 .sl-field .sf-district-step{cursor:pointer}
 .sl-field .sf-district-step:hover rect{fill:#315679}
 @media(max-width:390px){.sl-field[data-guide=yes] .sf-scheme{padding-inline:.36em}.sl-field[data-guide=yes] .sf-nav select{max-width:39%}}
+
+/* Direct surface-vehicle route sheet and device options. No changes to flight overlays. */
+.sg-ground>dialog.hr-sheet[open]{--hc:var(--g-key);--hi:var(--g-text);--hf:var(--g-soft);--hb:var(--g-base);--hr:var(--g-line);--round:4px;background:radial-gradient(ellipse at 87% 8%,var(--g-veil),transparent 60%),var(--hb);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .sg-ground>dialog.hr-sheet[open]::backdrop{animation:sg-route-veil .23s ease-out both}
+ .sg-ground>dialog.hr-sheet[inert]::backdrop{animation:sg-route-fade .175s ease-in both}
+ @keyframes sg-route-veil{from{opacity:0}to{opacity:1}}
+ @keyframes sg-route-fade{to{opacity:0}}
+ body:has(.sg-ground[data-phase=live]:not([hidden])) #actions{transition:opacity .175s ease,display .175s allow-discrete}
+ body:has(.sg-ground[data-phase=live]:not([hidden])) #actions[hidden]{opacity:0;pointer-events:none}
+ @starting-style{body:has(.sg-ground[data-phase=live]:not([hidden])) #actions:not([hidden]){opacity:0}}
+}

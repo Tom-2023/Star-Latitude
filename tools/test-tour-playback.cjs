@@ -9,7 +9,10 @@ async function main(){
   const {page,errors}=await setup(browser)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.addScriptTag({url:'/v5/story-player.js'})
-  const report=await page.evaluate(async quick=>{
+  // Default is the full strict release check. Local --refit exercises
+  // the not-yet-recorded sessions in subtitle-only mode as well.
+  const refit=process.argv.includes('--refit')
+  const report=await page.evaluate(async ({quick,refit})=>{
    window.latitudePrefs={tourCaptions:true,tourVoice:true,tourVolume:62}
    const state=CommandTour.state,A=window.Audio,wait=t=>new Promise(r=>setTimeout(r,t))
    const records=[],audios=[]
@@ -28,9 +31,19 @@ async function main(){
     check(!state().active&&!document.querySelector('.sl-captain-tour'),'leftover overlay')
     check(!audios.some(z=>z.hasAttribute('src')||!z.paused),'leftover sound')
    }
+   const temporary=new Set(refit?['a2hercules.captain','a2hercules.pilot','constellationmkivphoenix.captain','constellationmkivphoenix.pilot','constellationmkivphoenixemerald.captain','constellationmkivphoenixemerald.pilot','constellationmkivandromeda.captain','constellationmkivandromeda.pilot','constellationmkivaquila.captain','constellationmkivaquila.pilot','constellationmkivtaurus.captain','constellationmkivtaurus.pilot','constellationmkivtauruswikelowarspecial.captain','constellationmkivtauruswikelowarspecial.pilot','890jump.captain','890jump.pilot','ironclad.captain','ironclad.pilot','ironcladassault.captain','ironcladassault.pilot','reclaimer.pilot','carrack.pilot','carrackexpedition.pilot','caterpillar.captain','caterpillar.pilot']:[])
+   let sub=0,silent=0
    const ships=quick?['polaris','ironclad','890jump']:CommandTourLines.ships
    for(const ship of ships)for(const role of ['captain','pilot']){
     const scene=CommandTour.compile(ship,undefined,role)
+    if(temporary.has(ship+'.'+role)){
+     const count=audios.length
+     check(scene&&!scene.recorded,'expected silent draft '+ship)
+     check(play(ship,role),'subtitles '+ship)
+     await wait(80)
+     check(state().active&&count===audios.length,'stale audio for '+ship)
+     end();silent++;sub+=scene.cues.length;continue
+    }
     check(scene?.recorded,'timeline '+ship)
     check(play(ship,role),'play '+ship)
     check(!play('polaris'),'multiple tours')
@@ -77,7 +90,7 @@ async function main(){
    await until(s=>s.volume<.1,'duck')
    await until(s=>s.volume>.27,'restore')
    end()
-   check(play('890jump','pilot',{automatic:true,greeted:true,greetingRemainingMs:200}),'auto')
+   check(play(refit?'polaris':'890jump','pilot',{automatic:true,greeted:true,greetingRemainingMs:200}),'auto')
    check(state().audio==='greeting'&&a().paused,'duplicate greeting')
    await until(s=>s.index===1&&s.audio==='playing','skip greeting')
    end()
@@ -101,10 +114,10 @@ async function main(){
    check(!state().active&&a().paused,'emergency')
    tick();check(!state().active,'restarted after emergency')
    SLStories.leave()
-   return {tracks:records.length,cues:records.reduce((n,r)=>n+r.cues,0),tailMs:[Math.min(...records.map(r=>r.tail)),Math.max(...records.map(r=>r.tail))],controls:'ok',welcomeAndCabin:'ok',emergency:'ok'}
-  },process.argv.includes('--quick'))
+   return {silent,sub,tracks:records.length,cues:records.reduce((n,r)=>n+r.cues,0),tailMs:[Math.min(...records.map(r=>r.tail)),Math.max(...records.map(r=>r.tail))],controls:'ok',welcomeAndCabin:'ok',emergency:'ok'}
+  },{quick:process.argv.includes('--quick'),refit})
   assert.deepEqual(errors,[])
-  if(!process.argv.includes('--quick')){assert.equal(report.tracks,54);assert.equal(report.cues,800)}
+  if(!process.argv.includes('--quick')){assert.equal(report.silent,refit?25:0);assert.equal(report.tracks,refit?43:68);assert.equal(report.cues+report.sub,1022)}
   console.log(JSON.stringify(report))
  }finally{await browser.close()}
 }

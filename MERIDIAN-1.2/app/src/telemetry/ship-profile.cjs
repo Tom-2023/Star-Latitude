@@ -25,6 +25,7 @@ function shipProfile(ship){
  const lookup=table=>hits.map(value=>table.get(value)||table.get((ship.makerKey||'')+value)).find(Boolean);
  // Match a specific game class before generic or translated display names.
  const hull=deckIndex.identify(ship),kit=deckIndex.configuration(ship);
+ const mkiv=hull?.id?.startsWith('constellationmkiv');
  const variant=deckIndex.classLabel(ship,hull);
  const deckKit=kit.module||kit.medPort&&'tier'+kit.medPort;
  // Bare Galaxy never implies a mission module, even when the pilot previously
@@ -35,10 +36,10 @@ function shipProfile(ship){
   const parent=hull.base&&exact.get(normalize(deckIndex.byId.get(hull.base)?.name));
   return {...(deckKit?{deckKit}:{}),nameZh:variant?.zh||hull.zh,nameEn:variant?.name||hull.name,makerKey:hull.code,manufacturer:manufacturers.get(hull.code),
    role:hull.role||parent?.role,size:parent?.size,padType:parent?.padType||envelope[hull.id],
-   lengthM:Number(hull.length)||parent?.lengthM,cargoScu:moduleCapacity??(typeof hull.capacity==='number'&&hull.capacity>=0?hull.capacity:undefined)};
+   lengthM:Number(hull.length)||parent?.lengthM,cargoScu:moduleCapacity??(mkiv&&hull.base?deckIndex.byId.get(hull.base)?.capacity:undefined)??(typeof hull.capacity==='number'&&hull.capacity>=0?hull.capacity:undefined)};
  }
  if(!row)return {};
- return {...(deckKit?{deckKit}:{}),nameZh:variant?.zh||row.nameZh,nameEn:variant?.name||row.name,makerKey:row.code,manufacturer:row.manufacturer,role:row.role,size:row.size,padType:row.padType,lengthM:row.lengthM,
+ return {...(deckKit?{deckKit}:{}),nameZh:variant?.zh||row.nameZh,nameEn:variant?.name||row.name,makerKey:row.code,manufacturer:row.manufacturer,role:row.role,size:row.size,padType:row.padType,lengthM:mkiv&&hull.length?hull.length:row.lengthM,
     cargoScu:moduleCapacity??(typeof row.cargoScu==='number'&&row.cargoScu>=0?row.cargoScu:undefined)};
 }
 module.exports={shipProfile};

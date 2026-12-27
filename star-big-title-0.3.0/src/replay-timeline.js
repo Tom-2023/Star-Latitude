@@ -284,8 +284,77 @@ window.ReplayTimeline=(()=>{
    else return false
    e.preventDefault();return true
   }
-  updateSelection();model(true);void scan()
-  return {move,key}
+  // Voice and the marker list share the same read-only index. Match the kind
+  // of the event, not a search result in a ship name or an arbitrary tap.
+  const indexed=scan()
+  function eventMatch([at,type,title,detail],what){
+   const rising=!/解除|cleared|状态变化|changed/i.test(title)
+   switch(what){
+    case 'any':return true
+    case 'shield0':return type==='shield'&&/^(护盾归零|Shields depleted)$/i.test(title)
+    case 'shieldHit':return type==='shield'&&/^(疑似护盾受击|Possible shield hit|受击告警|Impact warning)/i.test(title)&&rising
+    case 'missile':return type==='missile'&&rising
+    case 'fault':return type==='fault'&&rising
+    case 'radar':return type==='fault'&&rising&&/\bRADR\b/i.test(detail)
+    case 'seatIn':return type==='seat'&&/^(入座|Entered seat)$/i.test(title)
+    case 'seatOut':return type==='seat'&&/^(离座|Left seat)$/i.test(title)
+    case 'leave':return type==='seat'&&/^(离舰迹象|Probable disembarkation)$/i.test(title)
+    case 'nav':return type==='nav'&&/^(位置更新|Location changed)$/i.test(title)
+    case 'gear':return type==='state'&&/^(起落架|Landing gear)/i.test(title)
+    case 'qtEnd':return type==='qt'&&/^(退出量子|Quantum exit)$/i.test(title)
+    case 'jump':return type==='qt'&&/^(量子目标|Jump target)$/i.test(title)
+    default:return false
+   }
+  }
+  async function byVoice({id,value,deadline}){
+   const [what,dir]=String(value).split('/')
+   const refuse=(reason,cn,en)=>{message(z(cn,en));return {reason}}
+   const ok=()=>({ok:true,ms:Math.round(time())})
+   if(saving||Date.now()>deadline)return {reason:'busy'}
+   if(id==='desk.mark'){
+    if(what==='pause')play(false)
+    else if(what==='play')play(true)
+    else if(what==='list')panel(true)
+    else if(['in','out'].includes(what)){
+     play(false)
+     if(what==='out'&&time()<=(entry??0))return refuse('order','出点要晚于入点','Out must be after in')
+     mark(what);panel(true,true)
+     message((what==='in'?z('入点  ','In  '):z('出点  ','Out  '))+marker(time()))
+    }else return {reason:'blocked'}
+    return ok()
+   }
+   const point=Math.round(time())
+   let seekTo,row
+   if(id==='desk.seek'&&/^\d{1,6}$/.test(dir)){
+    const ms=Number(dir)*1000
+    if(what==='time')seekTo=ms
+    if(what==='forward')seekTo=point+ms
+    if(what==='back')seekTo=point-ms
+   }else if(id==='desk.event'){
+    if(busy)message(z('正在查找回放标记…','Looking for markers…'))
+    await indexed
+    if(Date.now()>deadline)return {reason:'busy'}
+    if(error||capped)return refuse('partial','事件索引不完整，请用时间定位','Index incomplete. Try a time instead.')
+    const check=r=>eventMatch(r,what)
+    if(dir==='first')row=all.find(check)
+    if(dir==='last')row=all.findLast(check)
+    if(dir==='prev')row=all.findLast(r=>r[0]<point&&check(r))
+    if(dir==='next')row=all.find(r=>r[0]>point&&check(r))
+    if(!row)return refuse('noevent','这个方向没有匹配的标记','No matching marker in that direction')
+    seekTo=row[0]
+   }
+   if(!Number.isSafeInteger(seekTo)||seekTo<0||seekTo>total)
+    return refuse('bounds','超出这段回放的时间范围','Outside this recording')
+   play(false)
+   const index=row?rows.indexOf(row):-1
+   picked=index;manual=0
+   await seek(seekTo)
+   if(Math.abs(time()-seekTo)>1)return {reason:'busy'}
+   message(row?line(row):marker(seekTo))
+   return ok()
+  }
+  updateSelection();model(true)
+  return {move,key,byVoice}
  }
  return {clock,mount}
 })()

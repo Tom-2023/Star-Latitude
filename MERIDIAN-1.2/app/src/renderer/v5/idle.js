@@ -45,8 +45,8 @@ const IdleInstrument=(()=>{
     [[0,'#ffffff',.95],[.22,'#f3fcff',.6],[.48,'#c7dce0',.31],[.75,'#7089a7',.55],[.87,'#98bacd',.47],[1,'#eafaff',.88]]:
     [[0,'#f5ffff',.92],[.19,'#cfe6eb',.47],[.5,'#557182',.31],[.74,'#04101b',.48],[.9,'#5e7888',.25],[1,'#dceaf2',.71]]:
     [[0,'#ade3eb'],[.24,'#489ab3'],[.48,'#215a79'],[.72,'#102c42'],[.93,'#081723'],[1,'#15334a']]
-  const wire=glass?(spec?'#ffffff':'#c9d8e0'):'var(--idle-accent)'
-  const satellite=spec?'#496a83':'#f4ffff'
+  const wire=tone==='field'?'var(--sl-halo,#c9d8e0)':glass?(spec?'#ffffff':'#c9d8e0'):'var(--idle-accent)'
+  const satellite=tone==='field'?'var(--sl-star,#f4ffff)':spec?'#496a83':'#f4ffff'
   const paths=[]
   for(let i=0;i<25;i++){
    const h=fmt(Math.cos(i*Math.PI/24)*176)
@@ -356,7 +356,7 @@ const IdleInstrument=(()=>{
   const z=(a,b)=>english?b:a
   const button=(id,cn,en)=>{const el=q('[data-news='+id+']');el.setAttribute('aria-label',z(cn,en));el.title=z(cn,en)}
   const count=n=>String(n).padStart(2,'0')
-  function draw(animate){
+  function draw(animate,refresh=false){
    if(!bundle)return
    const item=bundle.items[current],index=count(current+1)+' / '+count(bundle.items.length)
    const kinds={chairman:['制作人来信','Chairman'],dev:['开发者回应','Developer'],version:['版本','Patch notes'],event:['活动','Events'],news:['官方动态','News']}
@@ -385,11 +385,11 @@ const IdleInstrument=(()=>{
     q('.news-count').textContent=index
     const original=q('.news-origin')
     original.hidden=!!(english||!item.titleZh)
-    original.open=false
+    if(!refresh||original.hidden)original.open=false
     q('.news-origin summary').textContent='对照英文原文'
     q('.news-origin div').textContent=[item.title,item.summary].filter(Boolean).join('\n\n')
     source.textContent=item.url
-    q('.news-copy').scrollTop=0
+    if(!refresh)q('.news-copy').scrollTop=0
     q('[data-news=prev]').disabled=q('[data-news=next]').disabled=bundle.items.length===1
     copy.textContent=z('复制原文链接','Copy source URL')
     button('close','收起资讯','Close update');button('prev','上一条','Previous');button('next','下一条','Next')
@@ -461,7 +461,8 @@ const IdleInstrument=(()=>{
    }
    current=Math.max(0,data.items.findIndex(item=>item.url===active))
    last=performance.now()
-   draw(false)
+   // Keep the native scroll momentum on a refresh of the same article.
+   draw(false,!!active&&active===data.items[current].url)
   }
   applyNews(latestNews)
   return function tick(show,reduce){
@@ -478,6 +479,328 @@ const IdleInstrument=(()=>{
    if(!low&&!hover&&sheet.hidden&&bundle.items.length>1&&now-last>=11500)turn(1)
   }
  }
+ // Idle-only optical field. The right-hand globe is the original SVG.
+ // Use the existing Departure.update heartbeat for ordinary idle frames.
+ function daylight(d){
+  const clock=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600+d.getMilliseconds()/3600000
+  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+  return smooth((clock-6)/2)*(1-smooth((clock-18)/2))
+ }
+ // Read the actual, transformed orbit lights and screen-space glass bounds.
+ // Only the pointer can request a one-shot frame. Idle light follows the
+ // existing display tick, including on systems without WebGL.
+ function glassOptics(host){
+  const surfaces=[...host.querySelectorAll('header span,footer>div,.news-cover,#idle-press')]
+  const buttons=[...host.querySelectorAll('#idle-press button')]
+  const panes=new Float32Array(20),radii=new Float32Array(5)
+  const nodes=surfaces.concat(buttons)
+  let enabled=false,hover=null,pending=0,last=-1,px=0,py=0,globe=null,stars=[]
+  const fine=n=>n.toFixed(1)+'px'
+  function leave(){
+   if(pending)cancelAnimationFrame(pending)
+   pending=0
+   if(hover){delete hover.dataset.idleShine;hover=null}
+  }
+  function aim(){
+   pending=0
+   if(!enabled||document.hidden||host.hidden){leave();return}
+   // Status cards intentionally pass clicks through. Hit-test in viewport
+   // space, so a moving grid and zoomed / mirrored views behave identically.
+   let hit=null,r
+   for(let i=nodes.length-1;i>=0;i--){
+    const node=nodes[i]
+    if(node.disabled)continue
+    r=node.getBoundingClientRect()
+    if(!r.width||px<r.left||px>r.right||py<r.top||py>r.bottom)continue
+    const rad=Math.min(r.width/2,r.height/2,parseFloat(getComputedStyle(node).borderTopLeftRadius)||0)
+    if(Math.hypot(Math.max(r.left+rad-px,px-r.right+rad,0),Math.max(r.top+rad-py,py-r.bottom+rad,0))<=rad){hit=node;break}
+   }
+   if(hit!==hover)leave()
+   if(!hit)return
+   hit.style.setProperty('--sl-glint-x',fine(px-r.left))
+   hit.style.setProperty('--sl-glint-y',fine(py-r.top))
+   if(!hover){hover=hit;hit.dataset.idleShine=''}
+  }
+  function move(e){
+   if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return
+   px=e.clientX;py=e.clientY
+   if(!pending)pending=requestAnimationFrame(aim)
+  }
+  function toggle(on){
+   if(enabled===on){
+    if(on&&!globe?.isConnected){globe=host.querySelector('.idle-orb');stars=[...globe.querySelectorAll('.idle-turn circle[r="5.4"]')].slice(0,2);last=-1}
+    return
+   }
+   enabled=on
+   const op=on?'addEventListener':'removeEventListener'
+   window[op]('pointermove',move,{capture:true,passive:true})
+   document[op]('pointerleave',leave)
+   window[op]('blur',leave)
+   window[op]('resize',leave)
+   if(on){
+    host.dataset.idleOptics=''
+    globe=host.querySelector('.idle-orb')
+    // Front and rear halves use the same transform. Measure each only once.
+    stars=[...globe.querySelectorAll('.idle-turn circle[r="5.4"]')].slice(0,2)
+   }else{
+    leave();last=-1;globe=null;stars=[]
+    delete host.dataset.idleOptics
+    panes.fill(0)
+   }
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)toggle(false)})
+  function light(on,now,t){
+   toggle(on&&!document.hidden&&!host.hidden)
+   if(!enabled||now-last<90&&last>=0)return
+   last=now
+   const bounds=host.getBoundingClientRect(),orb=globe.getBoundingClientRect()
+   if(!bounds.width||!orb.width)return
+   const lamps=stars.map(el=>el.getBoundingClientRect())
+   // The moving highlights are the two broad light lobes in standbyField.
+   const skyX=bounds.left+bounds.width*(.91+.12*Math.sin(t))
+   const skyY=bounds.top+bounds.height*(.19+.18*Math.cos(t))
+   const lowX=bounds.left+bounds.width*(.06+.13*Math.cos(t))
+   const lowY=bounds.top+bounds.height*(1.06-.13*Math.sin(t))
+   const records=surfaces.map((node,i)=>{
+    const r=node.getBoundingClientRect(),a=r.width/2,b=r.height/2
+    if(!a||!b){panes[i*4+2]=0;return null}
+    const x=r.left+a,y=r.top+b
+    panes.set([x-bounds.left,y-bounds.top,a,b],i*4)
+    radii[i]=Math.min(a,b,parseFloat(getComputedStyle(node).borderTopLeftRadius)||0)
+    // Compress grazing angles toward the corner, leaving a narrow hot rim
+    // and a dimmer internal reflection on the opposing side of the pane.
+    const at=(lx,ly)=>{
+     const dx=lx-x,dy=ly-y
+     const nx=dx/(a+.56*Math.abs(dy)),ny=dy/(b+.32*Math.abs(dx))
+     const s=Math.max(1,Math.abs(nx),Math.abs(ny))
+     return fine(a*(1+nx/s))+' '+fine(b*(1+ny/s))
+    }
+    const ox=orb.left+orb.width*.5,oy=orb.top+orb.height*.5
+    const near=Math.hypot(x-ox,y-oy)/Math.max(1,bounds.height)
+    const trail=lamps.map(s=>at(s.left+s.width/2,s.top+s.height/2))
+    return [node,at(ox,oy),trail[0],trail[1],at(skyX,skyY),at(lowX,lowY),(.64/(1+near*near)).toFixed(3)]
+   })
+   for(const row of records)if(row){
+    const [node,orb,a,b,sky,low,strength]=row
+    const put=(k,v)=>{if(v&&node.style.getPropertyValue(k)!==v)node.style.setProperty(k,v)}
+    put('--sl-orb-ray',orb);put('--sl-orbit-a',a);put('--sl-orbit-b',b)
+    put('--sl-sky-ray',sky);put('--sl-low-ray',low);put('--sl-orb-energy',strength)
+   }
+  }
+  return {light,panes,radii,toggle}
+ }
+ function standbyField(host,bed,optics){
+const vertex='#version 300 es\nout vec2 uv;void main(){vec2 a=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=vec2(a.x,1.-a.y);gl_Position=vec4(a*2.-1.,0.,1.);}'
+const fragment=`#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform vec2 scale;
+uniform float t,day,night,iris;
+uniform vec2 glassSize;
+uniform vec4 panes[5];
+uniform float radii[5];
+float sq(float x){return x*x;}
+float fog(vec2 v){return exp2(-dot(v,v));}
+// Bend the existing sky along each rounded bevel in CSS pixel space. This
+// changes only the underlying light ribbons, never the dial or the text.
+vec2 bend(vec2 uv0){
+ vec2 px=uv0*glassSize;
+ for(int i=0;i<5;i++){
+  vec4 box=panes[i];
+  vec2 d=px-box.xy;
+  vec2 edge=abs(d)-box.zw;
+  if(box.z<=0.||max(edge.x,edge.y)>0.)continue;
+  float radius=radii[i];
+  vec2 q=max(edge+radius,0.);
+  float len=length(q);
+  float depth=radius-len;
+  if(depth<=0.||len<.01)continue;
+  float w=min(10.,radius*.7);
+  float z=clamp(depth/w,0.,1.);
+  vec2 slope=sign(d)*q/len;
+  return uv0+slope*(w*3.6*z*sq(1.-z))/glassSize;
+ }
+ return uv0;
+}
+void main(){
+ vec2 xy=bend(uv);
+ // Adaptive dawn is lit by the same sweeping ice / copper rim as the trailer.
+ float morning=day;
+ float moon=1.-day;
+ vec3 ice=mix(vec3(.59,.77,.98),vec3(.79,.65,1.),iris);
+ vec3 top=mix(vec3(.42,.57,.72),vec3(.17,.10,.34),iris);
+ vec3 rose=mix(vec3(.92,.72,.53),vec3(1.,.55,.78),iris);
+ vec3 cold=mix(vec3(.024,.030,.042),vec3(.063,.041,.122),iris);
+ vec3 bg=cold+mix(vec3(.066,.077,.094),vec3(.103,.084,.183),iris)*fog((xy-vec2(.55,.32))*vec2(1.75,1.42));
+ float rim=fog((xy-vec2(.91+.12*sin(t),.19+.18*cos(t)))*vec2(2.1,2.22));
+ float low=fog((xy-vec2(.06+.13*cos(t),1.06-.13*sin(t)))*vec2(1.98,2.6));
+ vec3 sunset=vec3(.51,.268,.163)*night*4.*morning*moon;
+ bg+=mix(vec3(.083,.094,.113),top*.35,max(iris,night))*rim+mix(vec3(.052,.070,.106),vec3(.13,.06,.18),iris)*low;
+ vec3 sky=vec3(.680,.810,.903)+vec3(.113,.103,.091)*fog((xy-vec2(.13,.05))*2.55)
+     +vec3(-.144,.042,.047)*rim+vec3(.135,.014,.013)*fog((xy-vec2(.83,.955))*3.88)
+     +vec3(.015,-.036,.054)*low;
+ bg=mix(bg,sky,morning)+sunset*fog((xy-vec2(.69,1.1))*vec2(2.3,3.13));
+ for(int j=0;j<3;j++){
+  float n=float(j);
+  vec2 center=j==2?vec2(.275,1.387):vec2(.556+.135*n,.412+.086*n);
+  vec2 p=(xy-center)*vec2(scale.x,1.);
+  float phase=t+n*1.106;
+  p-=vec2(.109*sin(phase)+.033*sin(t*2.+n),.061*cos(phase));
+  float rot=.476+.095*n+.081*sin(t+.53*n);
+  vec2 axis=vec2(cos(rot),sin(rot));
+  vec2 v=vec2(dot(p,axis*vec2(1.,-1.))*(j==2?.66:.535+.111*n),dot(p,axis.yx));
+  float r=length(v);
+  vec2 cs=v/max(.0001,r);
+  // Harmonics of the unit circle avoid a visible atan seam and keep the
+  // position and the first derivative identical on either side of the loop.
+  vec2 c2=vec2(cs.x*cs.x-cs.y*cs.y,2.*cs.x*cs.y);
+  vec2 c3=vec2(dot(c2,cs*vec2(1.,-1.)),dot(c2,cs.yx));
+  vec2 c4=vec2(c2.x*c2.x-c2.y*c2.y,2.*c2.x*c2.y);
+  float u=t+n,rr=j==0?.493:j==1?.398:.84;
+  float D=r-rr-.029*dot(c3,vec2(sin(u),cos(u)));
+  if(abs(D)>.39)continue;
+  float energy=sq(.5+.5*dot(c3,vec2(cos(t-n*2.4),sin(t-n*2.4))));
+  float a=n+2.*t;
+  float spot=.5+.5*dot(c4,vec2(sin(a),cos(a)));spot=sq(sq(sq(sq(spot))));
+  float k=.17+.52*energy+.51*spot;
+  float width=.055+.075*sq(dot(cs,vec2(sin(u),cos(u))));
+  float z=D/width;
+  vec3 base=mix(ice,rose,sq(dot(c2,vec2(cos(u),sin(u))))*(.27+.62*night+.51*iris));
+  float vis=(.38+.62*smoothstep(0.,.76,xy.x))*(j==2?.7:1.);
+  float belt=exp2(-sq(z+.24)*1.43);
+  float thin=exp2(-sq(z-.044)*33.);
+  float side=smoothstep(-.84,-.07,z)*(1.-smoothstep(-.04,.13,z));
+  float sharp=(.08+.55*spot+.34*energy)*vis;
+  float edge=exp2(-sq(D/max(.0012,scale.y)))+.28*exp2(-sq(D/.0059));
+  vec3 ref=mix(base,vec3(.93,.98,1.),.12+.5*spot);
+  vec3 dark=ref*(.16*belt+.142*thin)*k-bg*.55*side;
+  vec3 bright=vec3(-.137,-.048,-.019)*belt*k+vec3(-.116,-.098,-.058)*side+ref*.143*thin*k;
+  bg+=mix(dark,bright,morning)*vis;
+  bg+=sharp*(edge*ref*.73+spot*vec3(.14,.16,.2)*exp2(-sq(D/.014)));
+ }
+ // One stationary half-step on either side of the 8-bit boundary.
+ // Adjacent pixels cross it separately; no time-dependent film grain.
+ float stable=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
+ color=vec4(bg+vec3(stable),1.);
+}`
+
+ const cycle=42000
+ const contrast=matchMedia('(forced-colors: active)')
+ const solid=matchMedia('(prefers-reduced-transparency: reduce)')
+ const remote=document.body.dataset.device==='mobile'
+ const small=remote||navigator.hardwareConcurrency<=4
+ const budget=small?168000:490000
+ const interval=1000/(small?10:20)
+ let el=null,g=null,program,vars,failed=false,limited=false
+ let last=-1,selected=null,old=null,ink=null,start=-1,stamp=-1,quiet=false
+ function init(){
+  try{
+   g=el.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power',preserveDrawingBuffer:false})
+   if(!g)return false
+   program=g.createProgram()
+   for(const [type,source] of [[g.VERTEX_SHADER,vertex],[g.FRAGMENT_SHADER,fragment]]){
+    const shader=g.createShader(type);g.shaderSource(shader,source);g.compileShader(shader)
+    if(!g.getShaderParameter(shader,g.COMPILE_STATUS)){console.warn('Background shader:',g.getShaderInfoLog(shader));return false}
+    g.attachShader(program,shader);g.deleteShader(shader)
+   }
+   g.linkProgram(program)
+   if(!g.getProgramParameter(program,g.LINK_STATUS))return false
+   g.useProgram(program);vars=Object.fromEntries(['scale','day','night','iris','t'].map(k=>[k,g.getUniformLocation(program,k)]))
+   vars.panes=g.getUniformLocation(program,'panes[0]')
+   vars.radii=g.getUniformLocation(program,'radii[0]')
+   vars.glassSize=g.getUniformLocation(program,'glassSize')
+   return true
+  }catch{return false}
+ }
+
+ function attach(){
+  if(!el){
+   el=document.createElement('canvas');el.className='sl-idle-flow'
+   el.setAttribute('aria-hidden','true')
+   el.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();failed=true;g=null;el.remove()
+    if(selected)host.dataset.idleFlow='fallback'
+   })
+   el.addEventListener('webglcontextrestored',()=>{failed=false;g=null;last=stamp=-1})
+  }
+  if(!g&&!init()){failed=true;g=null;return false}
+  if(el.parentNode!==bed)bed.prepend(el)
+  return true
+ }
+ let tween=0,goal=0,iris=-1,autoLight=-1
+ function setSky(d,v,a){
+  // One continuous solar fraction drives both the canvas and every CSS
+  // material, including the text shadows. No whole-minute palette changes.
+  if(stamp===d&&iris===v&&autoLight===a)return false
+  if(stamp!==d)host.style.setProperty('--sl-sky-amount',String(d))
+  if(iris!==v)host.style.setProperty('--sl-sky-iris',String(v))
+  if(autoLight!==a)host.style.setProperty('--sl-sky-auto',String(a))
+  stamp=d;iris=v;autoLight=a
+  return true
+ }
+ function deactivate(){
+  if(!selected)return
+  if(tween)cancelAnimationFrame(tween)
+  tween=0;selected=null;last=start=stamp=iris=autoLight=-1;old=ink=null
+  delete host.dataset.idleFlow;delete host.dataset.idleAuto
+  for(const key of ['amount','iris','auto'])host.style.removeProperty('--sl-sky-'+key)
+  el?.remove()
+ }
+ // The idle telemetry loop sleeps between 10 Hz samples. Only a live
+ // palette change borrows display frames. Retarget from the last paint,
+ // and leave the orbit and 42 s sky on their original clocks.
+ function step(){
+  tween=0
+  if(start>=0&&selected&&!document.hidden&&!host.hidden)update(selected,quiet,goal)
+ }
+ function update(mode,low,day){
+  goal=day
+  if(!mode||contrast.matches||solid.matches){optics.toggle(false);deactivate();return}
+  if(document.hidden)return
+  const now=performance.now()
+  const angle=Math.PI*2*(((low?3600:now)%cycle)/cycle)
+  optics.light(!low&&(!remote||window.latitudeUnit==='desktop'),now,angle)
+  if(mode==='planet'){deactivate();return}
+  const save=!!navigator.connection?.saveData
+  const change=selected!==mode||limited!==save
+  limited=save
+  if(change||quiet!==low){
+   old=ink;start=old&&!low&&selected!==mode?now:-1;stamp=last=-1
+   selected=mode;quiet=low
+   host.dataset.idleAuto=String(mode==='auto')
+  }
+  const scale=Math.min(1,window.devicePixelRatio||1,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))
+  const w=Math.max(2,Math.round(innerWidth*scale)),h=Math.max(2,Math.round(innerHeight*scale))
+  const resize=!!el&&!failed&&!limited&&(el.width!==w||el.height!==h)
+  const passive=low||failed||limited
+  if(start>=0&&!tween)tween=requestAnimationFrame(step)
+  const period=start>=0?1000/(small?30:60):passive?(mode==='auto'?1000:Infinity):interval
+  if(last>=0&&!resize&&now-last<period-1.5)return
+  last=now
+  const auto=mode==='auto'
+  const wanted=[day,+auto,+(mode==='violet')]
+  const p=start<0?1:Math.min(1,Math.max(0,(now-start)/1760))
+  const mix=p*p*p*(10-15*p+6*p*p)
+  ink=p===1?wanted:wanted.map((d,i)=>old[i]+(d-old[i])*mix)
+  if(p===1)start=-1
+  if(!setSky(ink[0],ink[2],ink[1])&&passive&&!resize&&start<0)return
+  if(failed||limited||!attach()){
+   el?.remove();if(host.dataset.idleFlow!=='fallback')host.dataset.idleFlow='fallback';return
+  }
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h;g.viewport(0,0,w,h)}
+  g.uniform1f(vars.day,ink[0]);g.uniform1f(vars.night,ink[1]);g.uniform1f(vars.iris,ink[2])
+  g.uniform1f(vars.t,angle)
+  g.uniform2f(vars.glassSize,innerWidth,innerHeight)
+  g.uniform4fv(vars.panes,optics.panes)
+  g.uniform1fv(vars.radii,optics.radii)
+  g.uniform2f(vars.scale,Math.max(1.08,Math.min(2.18,w/h)),1.05/h)
+  g.drawArrays(g.TRIANGLES,0,3)
+  if(host.dataset.idleFlow!=='on')host.dataset.idleFlow='on'
+ }
+ return update
+ }
+
  function mount(host){
   if(document.body.dataset.device==='mobile')host.dataset.menu='standby'
   const q=s=>host.querySelector(s),aside=q('aside'),grid=q('.depart-grid')
@@ -493,10 +816,13 @@ const IdleInstrument=(()=>{
   foot.querySelector('img').onerror=()=>{foot.hidden=true}
   q('article').append(foot)
   host.prepend(bed)
+  const optics=glassOptics(host),flow=standbyField(host,bed,optics)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  let art='',palette='',last='',maker='',wasVisible=false,clockMinute=-1,lastTone=''
-  function paint(main,choice,low){
-   const k=main+'/'+choice
+  let art='',palette='',last='',maker='',wasVisible=false
+  function paint(main,choice,low,mode,day){
+   const glass=main==='glass'&&choice!=='planet'
+   const k=glass?'glass/field':main+'/'+choice
+   if(host.dataset.glass!==choice)host.dataset.glass=choice
    if(k!==art){
     if(art&&wasVisible&&!low&&aside.animate){
      const timing={duration:540,easing:'cubic-bezier(.18,.78,.23,1)'}
@@ -505,14 +831,14 @@ const IdleInstrument=(()=>{
     }
     art=k
     host.dataset.idle=main
-    host.dataset.glass=choice
     bed.innerHTML=main==='glass'?'':stars()
-    aside.innerHTML=main==='briefing'?tactical():globe(main==='glass',choice)
+    aside.innerHTML=main==='briefing'?tactical():globe(main==='glass',glass?'field':choice)
     for(const el of aside.querySelectorAll('[data-period]')){
      el.style.setProperty('--period',el.dataset.period)
      el.style.setProperty('--phase',el.dataset.phase)
     }
    }
+   flow(main==='glass'?(mode==='auto'?'auto':choice):null,low,day)
    const action=low?'true':'false'
    if(action!==host.dataset.idleQuiet)host.dataset.idleQuiet=action
   }
@@ -530,8 +856,9 @@ const IdleInstrument=(()=>{
     icon.setAttribute('title',en?brand[2]:brand[1])
    }
   }
-  return function update(visible,model,steady){
+  return function update(visible,model,steady,instant){
    if(!visible){
+    if(wasVisible)flow(null,true,0)
     if(model?.flags?.hasVehicle&&model?.ship&&(model.ship.makerKey||model.ship.manufacturer)!==last){
      last=model.ship.makerKey||model.ship.manufacturer
      maker=Cockpit.code(model.ship)
@@ -544,17 +871,13 @@ const IdleInstrument=(()=>{
    const main=['glass','briefing'].includes(prefs.theme)?prefs.theme:'orbit'
    const low=!!(motion.matches||steady||navigator.connection?.saveData)
    const selected=main==='glass'?prefs.glassTone:''
-   let tone='mist'
-   if(selected==='auto'){
-    const minute=Math.floor(new Date().getTime()/60000)
-    if(minute!==clockMinute||!lastTone){
-     clockMinute=minute
-     const h=new Date().getHours()
-     lastTone=h>=7&&h<19?'mist':'graphite'
-    }
-    tone=lastTone
-   }else if(selected==='graphite'||selected==='planet')tone=selected
-   paint(main,tone,low)
+   // Keep the old descriptive tone for integrations. It never selects a
+   // new visual subtree or a new palette while the automatic field is active.
+   const clock=selected==='auto'?(instant||new Date()):null
+   const day=clock?daylight(clock):+(selected==='mist'||!selected)
+   const tone=clock?(day>.5||day===.5&&clock.getHours()<12?'mist':'graphite'):
+     ['graphite','violet','planet'].includes(selected)?selected:'mist'
+   paint(main,tone,low,selected,day)
    launch(true,main,low);news(true,low)
    setBrand(maker,!!window.StarDisplay?.en)
    if(!wasVisible&&!low&&!host.classList.contains('idle-gathering')&&grid.animate)grid.animate([{opacity:.35},{opacity:1}],{duration:510,easing:'cubic-bezier(.18,.8,.32,1)'})

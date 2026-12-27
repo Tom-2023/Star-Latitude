@@ -3,7 +3,7 @@
 // cadence, options and timestamps live here. Nothing in this file is a preset.
 const fs=require('node:fs'),path=require('node:path')
 const minute=60000
-const periods=Object.freeze({clocks:4320,sites:1440,arms:1440,mining:480,prices:30,contracts:5})
+const periods=Object.freeze({clocks:4320,sites:1440,arms:1440,fuel:1440,mining:480,prices:30,contracts:5})
 const intervals=Object.freeze([-1,0,30,60,360,1440,4320,10080])
 const sourceKeys=Object.keys(periods)
 const dataKeys=sourceKeys.filter(s=>s!=='contracts')
@@ -25,7 +25,7 @@ async function localBuild(appData){
   return /^\d{6,10}$/.test(String(id))?Number(id):0
  }catch{return 0}
 }
-function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visible=()=>true,
+function create({dir,appData,clocks,sites,contracts,panel,fuel,enabled=()=>true,visible=()=>true,
  onChange=()=>{},now=Date.now,readBuild=()=>localBuild(appData),timers={setInterval,clearInterval,setTimeout,clearTimeout}}){
  const file=path.join(dir,'reference-sync-v1.json')
  let opts={minutes:-1,sites:false},attempts={},lastFailure={},saveFailed=false
@@ -65,6 +65,7 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
  function values(){
   const c=clocks.describe(),s=sites.describe(),q=contracts.summary?.()
   const result={
+   fuel:fuel?.status()||{unavailable:true,at:0},
    clocks:{at:Math.min(c.verse.at||0,c.nyx.at||0),count:(c.verse.count||0)+(c.nyx.count||0),failed:[c.verse,c.nyx].some(x=>['failed','invalid'].includes(x.state))},
    sites:{at:s.at,count:s.labels||0,failed:['failed','unverified','invalid'].includes(s.state)},
    contracts:{at:q?contractAt:0,count:q?.linked||0,local:true,available:!!q}
@@ -87,7 +88,7 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
    const span=every*minute
    const retry=row.failed?Math.min(3*3600000,span):span
    row.nextAt=!span||k==='contracts'?0:Math.max(row.at?row.at+span:0,row.checkedAt?row.checkedAt+retry:0)
-   row.needsDisplay=opts.minutes<0&&k!=='clocks'&&k!=='contracts'
+   row.needsDisplay=opts.minutes<0&&k!=='clocks'&&k!=='fuel'&&k!=='contracts'
   }
   return {...opts,source,busy:!!pending,current,saveFailed,auto:online&&opts.minutes!==0}
  }
@@ -95,7 +96,8 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
   if(!force&&buildReadAt&&now()-buildReadAt<DAY/24&&now()>=buildReadAt)return
   try{build=await readBuild();get().arms.setGameBuild?.(build);buildReadAt=now()}catch{}
  }
- async function fetchOne(k){
+ async function fetchOne(k,manual){
+  if(k==='fuel')return !!(await fuel?.sync(manual))
   if(k==='clocks'){
    const out=await clocks.sync()
    return [out.verse,out.nyx].every(i=>!['invalid','failed'].includes(i.state))
@@ -117,7 +119,7 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
   if(!permitted()||(!sourceKeys.includes(which)&&which!=='all'&&which!=='timer'))return Promise.resolve(describe())
   if(pending)return pending
   const auto=which==='timer',all=which==='all'
-  const allowed=k=>k!=='sites'||opts.sites||which==='sites'
+  const allowed=k=>k==='fuel'?!!fuel:k!=='sites'||opts.sites||which==='sites'
   if(auto&&!opts.minutes)return Promise.resolve(describe())
   const eligible=k=>{
    if(!allowed(k))return false
@@ -135,7 +137,7 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
     if(!permitted()||!eligible(k))continue
     current=k;publish()
     let ok=false
-    try{ok=await fetchOne(k)}catch{}
+    try{ok=await fetchOne(k,!auto)}catch{}
     if(closed)return
     attempts[k]=now()
     lastFailure[k]=!ok
@@ -171,7 +173,7 @@ function create({dir,appData,clocks,sites,contracts,panel,enabled=()=>true,visib
   if(action==='now'&&(p==='all'||sourceKeys.includes(p)))return run(p)
   return describe()
  }
- function close(){closed=true;online=false;timers.clearInterval(timer);timers.clearTimeout(startup)}
+ function close(){fuel?.close();closed=true;online=false;timers.clearInterval(timer);timers.clearTimeout(startup)}
  return {start,change,describe,check:()=>run(),handle,close,cleared}
 }
 module.exports={create,periods,intervals,validPolicy,localBuild}

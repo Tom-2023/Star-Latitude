@@ -29,7 +29,14 @@ function walk(area){
 }
 async function check(browser,phone){
  let model=flight(),seq=0,timer,host
- const page=await browser.newPage({viewport:phone?{width:926,height:428}:{width:1366,height:768},deviceScaleFactor:process.env.SL_LOCAL_SUITE==='redmi'?3:1,hasTouch:phone})
+ const mini=process.env.SL_LOCAL_SUITE==='mini7'
+ const page=await browser.newPage(mini?{viewport:{width:1133,height:744},deviceScaleFactor:2,isMobile:true,hasTouch:true,
+  userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',locale:'zh-CN'}:{viewport:phone?{width:926,height:428}:{width:1366,height:768},deviceScaleFactor:process.env.SL_LOCAL_SUITE==='redmi'?3:1,hasTouch:phone})
+ if(mini)await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'platform',{value:'MacIntel'})
+  Object.defineProperty(navigator,'maxTouchPoints',{value:5})
+  Object.defineProperty(navigator,'standalone',{value:true})
+ })
  const errors=[],events=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack?.slice(0,270))})
  page.on('console',e=>{if(e.type()==='error'&&/STAR LATITUDE/i.test(e.text())){errors.push(e.text().slice(0,180));console.log(errors.at(-1))}})
@@ -89,7 +96,13 @@ async function check(browser,phone){
     assert.ok(await page.evaluate(()=>!!document.fullscreenElement),'not full screen')
     assert.ok(!host.decision(true,host.approval.code==='000000'?'000001':'000000'))
     assert.ok(host.decision(true,host.approval.code))
-   }else await page.goto(invite.url)
+   }else{
+    await page.goto(invite.url)
+    if(mini){
+     await tap(process.env.SL_REMOTE_DESKTOP?'#sl-as-panel':'#sl-as-phone')
+     await tap('#sl-role-connect')
+    }
+   }
    await page.waitForSelector('#link.ready',{state:'attached',timeout:8200})
   }else{
    await page.goto(pathToFileURL(path.join(root,'renderer/index.html')).href+'?boot=0&lang=zh&shift=off')
@@ -99,7 +112,7 @@ async function check(browser,phone){
   await wait(450)
   const extra=process.env.SL_LOCAL_SUITE
   if(extra){
-   const suites={voiceviews:'check-voice-views',foldcrew:'check-fold-crew',redmi:'check-redmi',fold3:'check-fold3',prices:'check-prices',stories:'check-stories',matrix:'check-qt-matrix',ejection:'check-ejection',quantum:'check-quantum',devices:'check-devices',crew:'check-crew',boot:'check-boot',map:'check-map',missions:'check-pv',contracts:'check-contracts',freight:'check-freight',news:'check-news',route:'check-route'}
+   const suites={makerqa:'check-maker-contrast',voiceviews:'check-voice-views',foldcrew:'check-fold-crew',mini7:'check-redmi',redmi:'check-redmi',fold3:'check-fold3',prices:'check-prices',stories:'check-stories',matrix:'check-qt-matrix',ejection:'check-ejection',quantum:'check-quantum',devices:'check-devices',crew:'check-crew',boot:'check-boot',map:'check-map',missions:'check-pv',contracts:'check-contracts',freight:'check-freight',news:'check-news',route:'check-route'}
    assert.ok(Object.hasOwn(suites,extra))
    await require('./'+suites[extra]+'.cjs')({page,phone,host,flight,walk,set,wait,tap,visible,snap,events,pin})
    assert.deepEqual(errors,[]);assert.deepEqual(events,[]);assert.deepEqual(await page.evaluate(()=>act),[])
@@ -275,7 +288,7 @@ async function check(browser,phone){
  }catch(e){await snap(phone?'phone-error':'screen-error');throw e}finally{clearInterval(timer);host?.stop();await page.close()}
 }
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--allow-file-access-from-files','--mute-audio']})
+ const browser=process.env.SL_ENGINE==='webkit'?await require('../star-big-title-0.3.0/node_modules/playwright-core').webkit.launch({headless:true}):await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--allow-file-access-from-files','--mute-audio']})
  let failures=0
  try{for(const phone of [true,false]){
   if(process.argv[2]&&process.argv[2]!== (phone?'phone':'desktop'))continue

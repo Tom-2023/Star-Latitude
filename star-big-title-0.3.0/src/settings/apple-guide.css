@@ -1,0 +1,65 @@
+#apk-panel.sl-ios{container-type:inline-size;min-width:0;gap:10px;padding:16px 14px;text-align:left}
+.sl-ios .ios-steps{display:flex;align-items:center;justify-content:center;gap:3cqi;width:100%}
+.sl-ios .ios-holder{flex:none;width:clamp(110px,40cqi,174px);aspect-ratio:7/15;position:relative;display:grid;place-items:center}
+.sl-ios .ios-screen{width:100%;height:100%;border-radius:13% / 6.1%;background:#05121c;box-shadow:0 0 0 2px #b2dfeb4d,0 7px 20px #0003;overflow:hidden;position:absolute;transition:transform .9s cubic-bezier(.2,.8,.27,1)}
+.sl-ios.turn .ios-screen{transform:rotate(-90deg) scale(.46)}
+.sl-ios video{display:block;width:100%;height:100%}
+.sl-ios .ios-screen i{position:absolute;border:2px solid #9bfff1;width:17%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;box-shadow:0 0 0 2px #08232fa3,0 0 8px #64e3ddaf;pointer-events:none}
+.sl-ios .ios-screen i:after{content:"";position:absolute;inset:-1px;border:1px solid #aefcf8;border-radius:50%;animation:ios-tap 1.28s ease-out infinite}
+@keyframes ios-tap{from{opacity:1;scale:.7}to{opacity:0;scale:1.57}}
+.sl-ios .ios-choices{display:grid;flex:1;max-width:224px;gap:3px}
+#apk-panel.sl-ios button{display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:clamp(12px,3.65cqi,14px);line-height:1.24;text-align:left;min-height:37px;height:auto;padding:8px 6px;border-radius:5px;box-shadow:none;background:transparent;border:none;color:inherit;white-space:normal;transition:background .25s}
+#apk-panel.sl-ios .ios-choices button:before{content:attr(data-num);font:600 11px/1.3 ui-monospace,monospace;opacity:.78}
+#apk-panel.sl-ios button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+#apk-panel.sl-ios button[aria-current=step]{background:color-mix(in srgb,currentColor 16%,transparent);font-weight:700;box-shadow:inset 2px 0 currentColor}
+html[data-skin=glass] #apk-panel.sl-ios button{border-radius:16px;padding-inline:11px}
+html[data-skin=glass] #apk-panel.sl-ios button[aria-current=step]{box-shadow:inset 0 1px #fff3}
+.sl-ios .ios-transport{display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%}
+#apk-panel.sl-ios .ios-transport strong{color:inherit;opacity:.8;font-size:12px;text-align:right}
+#apk-panel.sl-ios .ios-transport button{flex:none;background:color-mix(in srgb,currentColor 9%,transparent);min-height:33px}
+@container (max-width:307px){
+ .sl-ios .ios-steps{flex-direction:column}
+ .sl-ios .ios-holder{width:114px}
+ .sl-ios .ios-choices{width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #apk-panel.sl-ios .ios-choices button{font-size:12px;min-height:33px;gap:5px;padding:5px}
+ .sl-ios.turn .ios-screen{transform:rotate(-90deg) scale(.76)}
+}
+@media(prefers-reduced-motion:reduce){.sl-ios .ios-screen{transition:none}.sl-ios .ios-screen i:after{animation:none}}
+/* Shared walkthrough. Mock controls are drawings, the walkthrough controls
+   and the real installer button stay visually separate. */
+#apk-panel.rc-aside{gap:8px;container-type:inline-size;padding:14px}
+#apk-panel.rc-aside :is(.walk-device,.walk-icon){display:none}
+#apk-panel .rc-guide{width:min(100%,400px);max-width:100%;color:var(--ink);font-size:13px}
+#apk-panel .rc-top,#apk-panel .rc-play{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#apk-panel .rc-top{color:var(--teal);padding:0 4px}
+#apk-panel .rc-top output{font:600 12px Consolas,monospace}
+#apk-panel .rc-shot{height:184px;display:grid;place-items:center}
+#apk-panel .rc-layout{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;box-shadow:inset 0 1px 1px #e2faff4d,0 11px 23px #00152620;background:color-mix(in srgb,var(--bg) 60%,transparent);border:1.5px solid color-mix(in srgb,var(--teal) 46%,transparent);box-sizing:border-box;color:var(--ink)}
+#apk-panel .rc-layout.wide{width:min(98%,264px);height:146px;position:relative;border-radius:12px;padding:25px 9px 8px}
+#apk-panel .rc-layout.hand{width:min(94%,191px);height:172px;position:relative;border-radius:22px;padding:24px 8px 8px}
+#apk-panel .rc-id{position:absolute;inset:0 0 auto 0;text-align:center;padding:7px 1px;font:600 12px 'Segoe UI','Microsoft YaHei UI',sans-serif;letter-spacing:.025em;opacity:.85}
+#apk-panel .rc-id span{display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:middle;margin-right:5px;background:var(--teal)}
+#apk-panel .rc-split{display:grid;grid-template-columns:1fr 1fr;width:100%;overflow:hidden;border-radius:13px;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#apk-panel .rc-split span{display:grid;place-items:center;font-size:12px;line-height:1.2;min-height:26px;border-radius:13px;padding:1px 3px}
+#apk-panel .rc-split .selected,#apk-panel .rc-touch,#apk-panel .rc-tick{background:var(--teal);color:var(--bg);font-weight:680}
+#apk-panel .rc-touch{display:inline-grid;place-items:center;min-height:33px;border-radius:36px;line-height:1.3;padding:2px 13px;font-size:13px;position:relative}
+#apk-panel .rc-small{font-weight:550;line-height:1.3}
+#apk-panel .rc-qr{height:70px;width:70px;color:var(--teal)}
+#apk-panel .rc-caption{min-height:42px;font-size:13px;line-height:1.5;display:grid;align-items:center;text-wrap:balance}
+#apk-panel .rc-tick{display:inline-grid;width:21px;height:21px;place-items:center;font-style:normal;margin-right:6px;border-radius:6px}
+#apk-panel .rc-choice,#apk-panel .rc-success{font-size:14px;font-weight:630}
+#apk-panel .rc-pin{font:600 clamp(19px,8cqi,24px)/1.4 Consolas,monospace}
+#apk-panel .rc-address{font:600 clamp(11px,4cqi,14px) Consolas,monospace;overflow-wrap:anywhere;max-width:100%}
+#apk-panel .rc-play{justify-content:center;gap:9px}
+#apk-panel .rc-play button{min-height:32px;line-height:1.2;min-width:36px;padding:5px 12px;font-size:14px}
+#apk-panel .rc-play .quiet{font-size:23px;line-height:.9}
+#apk-panel .rc-play .secondary{min-width:92px}
+#apk-panel .rc-play button:disabled{opacity:.35}
+[data-skin=briefing] #apk-panel .rc-layout.wide,[data-skin=briefing] #apk-panel .rc-split,[data-skin=briefing] #apk-panel .rc-touch,[data-skin=briefing] #apk-panel .rc-split span{border-radius:3px}
+@media(prefers-reduced-motion:no-preference){
+ #apk-panel .rc-touch::after,#apk-panel .rc-tick::after{content:'';width:26px;aspect-ratio:1;position:absolute;right:3%;top:50%;background:color-mix(in srgb,var(--teal) 25%,transparent);border:1px solid var(--teal);border-radius:50%;opacity:0;animation:rc-point 2.5s ease-out .2s 1}
+ #apk-panel .rc-tick{position:relative}
+ #apk-panel .rc-tick::after{top:-11%;right:-9%}
+ #apk-panel .rc-paused ::after{animation-play-state:paused}
+ @keyframes rc-point{0%{opacity:0;transform:translate(14px,12px) scale(.55)}22%,33%{opacity:1;transform:scale(.8)}48%{opacity:.9;transform:scale(.5)}85%,100%{opacity:0;transform:scale(1.55)}}
+}

@@ -1,0 +1,247 @@
+/* One instrument surface from manufacturer mark, through the plinth, to live data. */
+.cockpit[data-ground=true]>.instrument{visibility:hidden!important;pointer-events:none!important}
+.cockpit[data-ground=true]>.sg-ground{visibility:visible}
+.sg-ground,.sg-ground *{box-sizing:border-box}
+.sg-ground[hidden],.sg-ground [hidden]{display:none!important}
+.sg-ground{position:absolute;inset:0;overflow:hidden;background:var(--g-base);isolation:isolate;color:var(--g-text);font:500 24px/1.25 Barlow,'Microsoft YaHei UI','PingFang SC',sans-serif;
+ --g-text:color-mix(in srgb,var(--g-key) 14%,#fff);--g-soft:color-mix(in srgb,var(--g-key) 39%,#c6cfd6);--g-line:color-mix(in srgb,var(--g-key) 24%,transparent);--g-veil:color-mix(in srgb,var(--g-key) 9%,transparent);text-align:left;letter-spacing:normal;direction:ltr;container-type:normal}
+.sg-ground .sg-safe{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.sg-ground .sg-face{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 75% 73% at 74% 48%,var(--g-field),transparent),radial-gradient(ellipse 64% 60% at 15% 20%,color-mix(in srgb,var(--g-field) 74%,transparent),transparent),var(--g-base)}
+.sg-face:before,.sg-face:after,.sg-grid{content:'';inset:0;position:absolute;pointer-events:none}
+.sg-face:before{opacity:.49;background:linear-gradient(90deg,var(--g-veil) 1px,transparent 1px),linear-gradient(0deg,var(--g-veil) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(137deg,#000,transparent 95%)}
+.sg-face:after{background:repeating-linear-gradient(0deg,transparent 0 3px,#01060b15 3px 4px)}
+.sg-grid{background:radial-gradient(ellipse at center,var(--g-line) 0 1.3px,transparent 1.6px) 0 0 /112px 112px;opacity:.87}
+.sg-face b,.sg-face strong{font-weight:600;color:inherit}
+.sg-face small,.sg-face em,.sg-face span{font:inherit;color:inherit}
+.sg-face .sg-logo{position:absolute;z-index:1;font-size:45px;line-height:88px;font-weight:600;text-align:center;color:var(--g-key);width:144px;height:88px;transform-origin:center;top:0;left:0;pointer-events:none}
+.sg-logo.sg-art{background:currentColor;mask:var(--g-logo) no-repeat center center/144px 144px}
+.sg-make,.sg-top,.sg-name,.sg-hello,.sg-pod,.sg-badge,.sg-legend,.sg-live,.sg-txt,.sg-track{position:absolute}
+.sg-make{display:grid;gap:5px;font-size:24px;font-weight:600;letter-spacing:2px;padding:3px 0 3px 26px;border-left:1px solid var(--g-line)}
+.sg-make small{font-size:15px;font-weight:600;letter-spacing:3px;color:var(--g-soft)}
+.sg-top{height:9px;background:linear-gradient(90deg,var(--g-key) 12%,var(--g-line) 12%);clip-path:polygon(0 7px,21% 7px,calc(21% + 13px) 0,100% 0,100% 1px,calc(21% + 13px) 1px,21% 9px,0 9px)}
+.sg-badge,.sg-live button{clip-path:polygon(0 11px,11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
+.sg-badge{display:flex;align-items:center;gap:14px;color:var(--g-text);font-size:23px;font-weight:600;letter-spacing:1.5px;padding:13px 24px;background:linear-gradient(105deg,var(--g-line),var(--g-veil))}
+.sg-badge svg{width:34px;height:34px;stroke:var(--g-key);stroke-width:1.8px;fill:none}
+.sg-name{transform-origin:0 center;pointer-events:none}
+.sg-name .sg-type{font-size:21px;letter-spacing:4px;color:var(--g-key);font-weight:600;display:flex;align-items:center;gap:16px}
+.sg-type:before{content:'';height:3px;width:43px;background:var(--g-key)}
+.sg-name .sg-cn{font-weight:700;letter-spacing:3px;line-height:1.17;margin:23px 0 8px -4px;text-shadow:0 0 26px var(--g-veil)}
+.sg-name .sg-en{font-size:42px;letter-spacing:7px;color:var(--g-key);font-weight:500}
+.sg-name .sg-info{font-size:26px;color:var(--g-soft);letter-spacing:3px;margin-top:26px}
+.sg-hello{height:93px;border-top:1px solid var(--g-line);display:flex;justify-content:space-between;align-items:center;gap:23px}
+.sg-hello>div{display:flex;align-items:baseline;gap:24px;font-size:30px;font-weight:600;letter-spacing:2px;overflow:hidden}
+.sg-hello>div:before{content:'';flex:none;width:9px;height:9px;align-self:center;transform:rotate(45deg);background:var(--g-warm);box-shadow:0 0 16px var(--g-warm)}
+.sg-hello>div b{white-space:normal;line-clamp:2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sg-hello span{color:var(--g-soft);font-weight:500;font-size:23px;letter-spacing:1px}
+.sg-hello small{display:flex;align-items:center;gap:17px;font-size:17px;letter-spacing:3px;color:var(--g-key);flex:none}
+.sg-hello small:before{content:'';width:114px;height:6px;background:repeating-linear-gradient(90deg,var(--g-key) 0 8px,transparent 8px 11px);transform:skewX(-20deg)}
+.sg-pod{width:1024px;height:554px;pointer-events:none;transform-origin:center}
+.sg-pod .sg-mat,.sg-pod .sg-shape{position:absolute;inset:0;display:block;width:100%;height:100%}
+.sg-pod .sg-shape{width:96%;height:91%;left:2%;top:0}
+.sg-pod .sg-spin{position:absolute;width:94%;height:94%;left:3%;top:3%;border-radius:50%;border:3px solid transparent;border-top-color:var(--g-key);border-bottom-color:var(--g-key);opacity:.53}
+.sg-pod .sg-rack{position:absolute;width:1024px;height:1024px;top:-116px;transform:scaleY(.248)}
+.sg-pod .sg-shadow{position:absolute;width:70%;height:22%;top:62%;left:15%;background:radial-gradient(ellipse,#000a,transparent 70%);opacity:.83}
+.sg-live{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:19px}
+.sg-drive{display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;max-width:100%}
+.sg-txt{display:flex;justify-content:center;align-items:center;gap:21px;white-space:nowrap;color:var(--g-text);font-size:33px;letter-spacing:1px}
+.sg-txt span{color:var(--g-key);font-size:21px;letter-spacing:2px;text-overflow:ellipsis;overflow:hidden}
+.sg-live .sg-read{display:grid;grid-template-columns:1.42fr 1fr;gap:22px}
+.sg-read .sg-speed,.sg-read .sg-dial,.sg-cells>div,.sg-log{display:grid;align-content:center;gap:7px}
+.sg-face .sg-live small{display:block;color:var(--g-soft);font-size:23px;letter-spacing:2px;font-weight:500}
+.sg-read .sg-speed b{line-height:1.02;font-variant-numeric:tabular-nums;font-size:var(--g-fig);font-weight:500}
+.sg-read .sg-dial b{line-height:1.15;font-size:calc(var(--g-fig)*.55);font-weight:500;letter-spacing:2px;color:var(--g-key)}
+.sg-dial .sg-ticks{position:relative;overflow:hidden;height:27px;mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+.sg-dial .sg-ticks:before{position:absolute;inset:0;content:'';background:repeating-linear-gradient(90deg,var(--g-soft) 0 1.25px,transparent 1.25px 11px) center bottom / 100% 10px no-repeat,repeating-linear-gradient(90deg,var(--g-key) 0 2px,transparent 2px 55px) left var(--g-compass,0px) bottom / 100% 21px no-repeat}
+.sg-dial .sg-ticks:after{content:'';position:absolute;left:50%;width:4px;height:26px;background:var(--g-warm);top:0}
+.sg-live .sg-place,.sg-log{min-width:0;overflow:hidden;border-top:1px solid var(--g-line);padding-top:17px;line-height:1.25}
+.sg-live .sg-place b,.sg-log b{display:block;font-size:33px;line-height:1.25;letter-spacing:.7px;margin-top:4px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.sg-live .sg-place b:before{display:inline-block;content:'';width:13px;height:13px;transform:translateY(-3px) rotate(45deg);border:3px solid var(--g-warm);margin-right:21px}
+.sg-cells{display:flex;gap:36px}
+.sg-cells>div{flex:1 1 0;display:grid;grid-template-columns:1fr auto;align-items:end}
+.sg-cells b{font-size:33px}
+.sg-cells i{height:9px;background:var(--g-veil);grid-column:1/-1;mask-image:repeating-linear-gradient(90deg,#000 0 33px,transparent 33px 38px)}
+.sg-cells em{display:block;height:100%;background:var(--g-key)}
+.sg-cells [data-low=true] em{background:var(--g-warm)}
+.sg-live .sg-act{display:flex;gap:12px}
+.sg-live .sg-act button{position:relative;flex:1 1 0;min-width:0;background:linear-gradient(110deg,var(--g-line),var(--g-veil));margin:0;padding:0 7px;box-shadow:inset 0 -2px var(--g-line);border:0;font:600 27px/1.18 Barlow,'Microsoft YaHei UI',sans-serif;letter-spacing:.75px;text-align:center;height:var(--g-hit);cursor:pointer;color:var(--g-text);text-wrap:balance;touch-action:manipulation}
+.sg-live .sg-act button:enabled:is(:active,:focus-visible),.sg-live .sg-act button[data-active="on"]{background:var(--g-key);color:var(--g-base)}
+.sg-live .sg-act button[data-active=pending]{box-shadow:inset 0 -4px var(--g-warm)}
+.sg-live .sg-act button:disabled{opacity:.53}
+.sg-log:first-child{border-top:0;padding:0}
+.sg-log span{color:var(--g-soft);font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-log:last-child b{color:var(--g-key)}
+.sg-ground[data-form=portrait] .sg-live .sg-act button{font-size:29px}
+.sg-ground[data-form=portrait] .sg-log b,.sg-ground[data-form=portrait] .sg-live .sg-place b{font-size:38px}
+.sg-ground[data-form=portrait] .sg-cells{gap:48px}
+.sg-ground[data-form=portrait] .sg-log span,.sg-ground[data-form=portrait] .sg-live small{font-size:27px}
+.sg-ground[data-form=portrait] .sg-hello small{display:none}
+.sg-ground[data-form=portrait] .sg-hello span{font-size:21px}
+.sg-ground[data-form=portrait] .sg-name{width:840px;text-align:center;transform-origin:center}
+.sg-ground[data-form=portrait] .sg-type{justify-content:center}
+.sg-ground[data-form=portrait] .sg-type:after{content:'';height:3px;width:43px;background:var(--g-key)}
+.sg-ground[data-form=wide] .sg-live .sg-place b,.sg-ground[data-form=wide] .sg-log b{font-size:30px}
+.sg-ground[data-form=wide] .sg-hello{height:72px}
+.sg-ground[data-form=wide] .sg-log{gap:4px;padding-top:10px}
+.sg-ground[data-form=wide] .sg-live .sg-place{padding-top:11px}
+.sg-ground:is([data-style=arc],[data-style=orbit],[data-style=band]) .sg-badge,.sg-ground:is([data-style=arc],[data-style=orbit],[data-style=band]) .sg-live button{clip-path:inset(0 round 50px)}
+.sg-ground:is([data-style=orbit],[data-style=arc]) .sg-grid{mask-image:radial-gradient(ellipse at 67% 40%,#000,transparent 64%)}
+.sg-ground[data-style=rig] .sg-top,.sg-ground[data-style=dash] .sg-top,.sg-ground[data-style=works] .sg-top{clip-path:none;background:repeating-linear-gradient(118deg,var(--g-key) 0 12px,transparent 13px 18px),var(--g-veil);mask-image:linear-gradient(90deg,#000 16%,transparent 86%)}
+.sg-ground[data-style=signal] .sg-face:after{background:repeating-linear-gradient(0deg,#10090526 0 2px,transparent 2px 5px)}
+.sg-ground[data-style=range] .sg-badge,.sg-ground[data-style=range] .sg-live button{clip-path:polygon(4% 0,96% 0,100% 14%,100% 86%,96% 100%,4% 100%,0 86%,0 14%)}
+.sg-ground[data-style=split] .sg-top{height:5px;clip-path:polygon(0 1px,49% 1px,50% 4px,51% 1px,100% 1px,100% 3px,51% 3px,50% 5px,49% 3px,0 3px)}
+.sg-ground[data-style=horizon] .sg-badge,.sg-ground[data-style=horizon] .sg-live button{clip-path:inset(0 round 14px)}
+
+.sg-ground[data-style=axis] .sg-logo.sg-art{color:#fff}
+
+/* The options cue uses the actual ground menu, never the concealed ship strip. */
+body:has(.sg-ground:not([hidden])) #menu-tip,body:has(.sg-ground[data-phase=boarding]:not([hidden])) #sl-enable-alerts{display:none!important}
+.sg-ground .sg-menu{position:absolute;z-index:2;background:transparent;color:var(--g-key);font:600 28px/1 Barlow,sans-serif;border:0;box-shadow:none;letter-spacing:4px;width:90px;height:84px;cursor:pointer;touch-action:manipulation}
+.sg-ground .sg-menu svg{display:block;width:55px;fill:currentColor;margin:auto}
+.sg-ground .sg-menu:is(:hover,:focus-visible){background:var(--g-veil);border-radius:12px}
+.sg-ground .sg-guide{position:absolute;font:500 22px/1.15 Barlow,'Microsoft YaHei UI',sans-serif;letter-spacing:1.1px;color:var(--g-key);pointer-events:none;opacity:0}
+.sg-ground[data-phase=live] .sg-guide{animation:sg-suggest 2350ms ease both}
+@keyframes sg-suggest{0%,100%{opacity:0}16%,78%{opacity:.9}}
+.sg-ground[data-form=portrait] .sg-badge{font-size:20px;padding:12px 15px;gap:8px}
+.sg-ground[data-form=portrait] .sg-guide{display:none}
+.sg-ground[data-form=portrait] .sg-make{letter-spacing:1px}
+.sg-ground[data-form=portrait] .sg-make small{letter-spacing:1.05px}
+.sg-ground .sg-stack{position:relative;isolation:isolate;min-height:0;overflow:hidden;border-radius:2px}
+.sg-stack>.sg-drive,.sg-region,.sg-region .sg-picture{position:absolute;inset:0;margin:0}
+.sg-stack>.sg-drive{background:linear-gradient(113deg,var(--g-base),color-mix(in srgb,var(--g-field) 64%,var(--g-base)));z-index:2;padding:10px 20px 13px 21px}
+.sg-stack[data-view=task]>.sg-drive{padding-inline:21px}
+.sg-region{isolation:isolate;overflow:hidden;touch-action:manipulation}
+/* A fixed floor and contact shadow share the last vehicle transform.
+   The skyline is the only plane with drift. */
+.sg-face>.sg-horizon{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:var(--g-base);mask-image:linear-gradient(180deg,#0008,#000 26%,#000 84%,transparent)}
+.sg-horizon .sg-picture{position:absolute;opacity:var(--sg-arrival,0);mask-image:linear-gradient(transparent,#000 12%,#000 87%,transparent)}
+.sg-scene,.sg-land,.sg-floor{position:absolute;inset:0;width:100%;height:100%}
+.sg-scene{overflow:hidden}
+.sg-land{transform:translate3d(var(--sg-x,0),var(--sg-y,0),0) scale(calc(1.02 + .022 * var(--sg-push,0)));transform-origin:63% 56%;transition:transform .71s cubic-bezier(.17,.71,.22,1);animation:sg-drift 29s ease-in-out infinite alternate}
+@keyframes sg-drift{0%{translate:-.42%}100%{translate:.42%}}
+.sg-horizon:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--g-base) 83%,transparent),transparent 65%),linear-gradient(0deg,color-mix(in srgb,var(--g-base) 83%,transparent),transparent 25%,transparent 65%,color-mix(in srgb,var(--g-base) 72%,transparent)),radial-gradient(ellipse 36% 22% at 70% 52%,color-mix(in srgb,var(--g-base) 18%,transparent),transparent)}
+.sg-face .sg-stack>.sg-drive{background:transparent;text-shadow:0 2px 14px var(--g-base);padding-inline:17px}
+.sg-pod .sg-contact{display:block;position:absolute;inset:0;opacity:var(--sg-park,0);width:100%;height:100%}
+.sg-pod :is(.sg-shadow,.sg-mat,.sg-rack){opacity:calc(1 - var(--sg-park,0))}
+.sg-txt,.sg-badge,.sg-name,.sg-live,.sg-hello{text-shadow:0 1px 6px var(--g-base),0 2px 13px var(--g-base)}
+.sg-face .sg-caption:not(:empty){position:absolute;display:grid;padding:0 0 5% 1%;top:31%;gap:14px;text-shadow:0 3px 16px var(--g-base)}
+.sg-face .sg-caption:not(:empty) small{letter-spacing:4px;color:var(--g-key);font-size:20px}
+.sg-face .sg-caption:not(:empty) b{font-size:60px;line-height:1.22;overflow-wrap:anywhere}
+.sg-ground[data-display=instrument] .sg-horizon{mask-image:linear-gradient(90deg,#0001 17%,#0003 41%,#000b 77%)}
+.sg-ground[data-display=instrument] .sg-drive strong{color:#fff}
+.sg-ground[data-form=portrait] .sg-horizon{mask-image:linear-gradient(180deg,transparent,#000 20%,#000 39%,#0003 68%,transparent)}
+.sg-ground[data-form=portrait] .sg-caption:not(:empty){top:13%}
+@media(prefers-reduced-motion:reduce){.sg-horizon .sg-land,.sg-ground[data-phase=live] .sg-guide{animation:none}.sg-land{transition:none}}
+/* The vertical stack also serves unfolded displays. Size labels from the
+   available data area, leaving the model and touch targets intact. */
+.sg-stack{container-type:size}
+.sg-log span:empty{display:none}
+@container (max-height:436px){
+ .sg-ground .sg-stack .sg-log{gap:3px;padding-top:8px}
+ .sg-ground .sg-stack .sg-log:first-child{padding-top:0}
+ .sg-ground .sg-stack .sg-log b{font-size:30px;line-height:1.22;margin-top:0}
+ .sg-ground .sg-stack .sg-log :is(small,span){font-size:22px;line-height:1.17}
+}
+@container (max-height:319px){
+ .sg-ground .sg-stack .sg-log{gap:1px;padding-top:4px}
+ .sg-ground .sg-stack .sg-log b{font-size:26px;line-height:1.18}
+ .sg-ground .sg-stack .sg-log :is(small,span){font-size:19px;line-height:1.12}
+}
+
+.sg-ground .sg-signature{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.sg-ground [hidden]{display:none!important}
+.sg-glints{position:absolute;left:0;top:20%;width:100%;height:49%;pointer-events:none;color:var(--g-key);background:radial-gradient(ellipse 14% 1.6% at 42% 64%,currentColor,transparent),radial-gradient(ellipse 13% 1.6% at 90% 78%,currentColor,transparent),radial-gradient(ellipse 4% 16% at 93% 69%,currentColor,transparent);opacity:.13;animation:sg-breathe 7s ease-in-out alternate infinite}
+.sg-scene[data-land=cave] .sg-glints{background:radial-gradient(ellipse 7% 30% at 91% 41%,var(--g-warm),transparent),radial-gradient(ellipse 7% 27% at 39% 50%,var(--g-key),transparent)}
+.sg-scene[data-land=cargo] .sg-glints{background:radial-gradient(ellipse 13% 2% at 71% 4%,var(--g-warm),transparent),radial-gradient(ellipse 2% 26% at 40% 20%,var(--g-key),transparent)}
+.sg-scene[data-land=combat] .sg-glints{background:radial-gradient(ellipse 11% 24% at 46% 55%,var(--g-key),transparent),radial-gradient(ellipse 11% 32% at 91% 51%,var(--g-key),transparent);animation-duration:2.8s}
+.sg-ground[data-style=signal] .sg-shape{filter:drop-shadow(0 -1px 1.4px #ffd15369)}
+.sg-ground[data-style=signal] .sg-face:after{z-index:3;opacity:.81}
+.sg-ground[data-style=signal] .sg-top{height:6px;clip-path:none;background:linear-gradient(90deg,var(--g-key) 8%,var(--g-line) 8% 94%,var(--g-key) 94%)}
+.sg-ground[data-style=range] .sg-top{clip-path:polygon(0 20%,36% 20%,36.8% 85%,63.2% 85%,64% 20%,100% 20%,100% 50%,64% 50%,63.2% 100%,36.8% 100%,36% 50%,0 50%)}
+.sg-ground[data-phase=live] .sg-face .sg-glints{will-change:opacity}
+.sg-ground .sg-face .sg-pod .sg-contact{visibility:visible}
+.sg-ground .sg-face .sg-pod .sg-mat{mix-blend-mode:screen}
+.sg-ground:is([data-style=rig],[data-style=works]) .sg-logo{filter:drop-shadow(0 1px 3px var(--g-base))}
+@keyframes sg-breathe{from{opacity:.08}to{opacity:.37}}
+@media(prefers-reduced-motion:reduce){.sg-ground .sg-glints{animation:none}}
+
+/* Keep the three-dots artwork anchored while accommodating portrait touch. */
+.sg-ground .sg-menu{overflow:visible}
+.sg-ground .sg-menu::before{content:'';position:absolute;inset:var(--sg-target-y,0) var(--sg-target-x,0) var(--sg-target-y,0) var(--sg-target-left,0)}
+
+.sg-floor{width:150%;left:-25%;transform-origin:50% 55.56%;pointer-events:none}
+.sg-scene{overflow:hidden}
+.sg-horizon .sg-picture::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,var(--g-base),transparent 17%,transparent 84%,color-mix(in srgb,var(--g-base) 58%,transparent));opacity:var(--sg-moving,0)}
+.sg-horizon .sg-picture .sg-land{margin-left:var(--sg-parallax,0%);scale:calc(1 + var(--sg-focus,0))}
+.sg-ground[data-display=panel] .sg-region:not([hidden]) .sg-caption{max-width:98%}
+
+/* The parent .sg-stack already has container-type:size. Keep the existing
+   desktop and portrait top anchors, never position into the vehicle column. */
+.sg-ground .sg-stack .sg-caption:not(:empty){
+ width:94%;max-width:94%;min-width:0;padding:0 0 0 1%;grid-template-columns:minmax(0,1fr);
+ gap:clamp(4px,2.6cqh,13px);pointer-events:auto
+}
+.sg-ground .sg-stack .sg-caption:not(:empty)>:is(small,b,span){
+ display:block;min-width:0;max-width:100%;margin:0;letter-spacing:normal;line-height:1.2;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.sg-ground .sg-stack .sg-caption:not(:empty)>small{
+ font-size:clamp(19px,min(3.8cqw,8.2cqh),24px);color:var(--g-key);letter-spacing:.06em
+}
+.sg-ground .sg-stack .sg-caption:not(:empty)>b{
+ font-size:clamp(29px,min(9.25cqw,15cqh),60px);
+ white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
+}
+.sg-ground .sg-stack .sg-caption:not(:empty)>span{
+ color:var(--g-text);opacity:.91;font-size:clamp(21px,min(4.82cqw,9.1cqh),32px);
+ font-weight:550;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
+}
+.sg-ground .sg-stack .sg-caption:not(:empty)>:is(small,b,span):is(:empty,[hidden]){display:none!important}
+@container(max-height:436px){
+ .sg-ground .sg-stack .sg-caption:not(:empty){gap:clamp(3px,1.2cqh,6px)}
+ .sg-ground .sg-stack .sg-caption:not(:empty)>b{font-size:clamp(26px,min(8.2cqw,12cqh),49px)}
+ .sg-ground .sg-stack .sg-caption:not(:empty)>span{font-size:clamp(18px,min(4.6cqw,7.8cqh),29px)}
+}
+.sg-ground .sg-stack .sg-log b[data-long=yes],.sg-ground .sg-live .sg-place b[data-long=yes]{font-size:26px;letter-spacing:.07px}
+@container(max-height:384px){
+ .sg-ground .sg-stack .sg-log b[data-long=yes]{font-size:22px}
+}
+
+/* Transparent background layers, independent of telemetry and caption boxes. */
+.sg-horizon .sg-air{position:absolute;inset:auto;top:0;left:0;pointer-events:none;user-select:none}
+.sg-astral{animation:sg-orbit 38s ease-in-out infinite alternate,sg-pulse 5s ease-in-out infinite alternate}
+.sg-motes{opacity:.64;animation:sg-wind 32s linear infinite,sg-airsway 13s ease-in-out infinite}
+@keyframes sg-wind{
+ from{transform:translate3d(0,0,0)}
+ to{transform:translate3d(var(--sg-wrap),0,0)}
+}
+@keyframes sg-airsway{0%,100%{translate:0 0}50%{translate:0 var(--sg-lift)}}
+@keyframes sg-orbit{from{transform:translate3d(-3.3%,0,0)}to{transform:translate3d(3.3%,4.4%,0)}}
+@keyframes sg-pulse{from{opacity:.4}to{opacity:.96}}
+@media (prefers-reduced-motion:reduce){
+ .sg-horizon .sg-air{animation:none}
+ .sg-horizon .sg-motes,.sg-horizon .sg-ferry{display:none}
+}
+
+/* Keep the centred projection anchored to the same ground position, with
+   overdraw for weapons on the turn. Only the road texture is periodic. */
+.sg-pod .sg-shape{width:107.755102%;height:110.887417%;left:-3.877551%;top:-9.9437086%}
+.sg-horizon .sg-street{position:absolute;inset:0;pointer-events:none;overflow:hidden;mask-image:linear-gradient(transparent 57%,#0008 61%,#000 66%,#000b 87%,transparent)}
+.sg-route-camera{position:absolute;inset:0;width:1600px;height:900px;transform-origin:0 0}
+.sg-foreshorten{position:absolute;left:var(--sg-contact-x);top:var(--sg-contact-y);width:0;height:0;transform-origin:0 0;transform:perspective(1050px) rotateX(73.04045deg);transform-style:preserve-3d}
+.sg-stone{display:block;position:absolute;left:-2048px;top:-2048px;width:4096px;height:4096px;pointer-events:none}
+.sg-horizon :is(.sg-ferry,.sg-approach,.sg-meteor){opacity:0;animation:none}
+@media(prefers-reduced-motion:reduce){
+ .sg-horizon :is(.sg-approach,.sg-meteor,.sg-motes,.sg-ferry){display:none}
+}
+
+/* The vehicle caches its original paint at seat entry. Apply calibration one
+   level below it so changing sliders never invalidates the vehicle geometry. */
+html[data-sl-text] .sg-ground>.sg-safe{
+ --g-text:color-mix(in srgb,var(--ink),var(--sl-tune-edge) var(--sl-tune-ink));
+ --g-soft:color-mix(in srgb,var(--label),var(--sl-tune-edge) var(--sl-tune-copy));
+ color:var(--g-text)
+}
+html[data-sl-back] .sg-ground>.sg-safe{
+ --g-base:color-mix(in srgb,color-mix(in srgb,var(--base),var(--sl-tune-lift) var(--sl-tune-wash)),var(--sl-tune-tone) var(--sl-tune-chroma));
+ --g-field:color-mix(in srgb,color-mix(in srgb,var(--hue),var(--sl-tune-lift) var(--sl-tune-wash)),var(--sl-tune-tone) var(--sl-tune-chroma))
+}

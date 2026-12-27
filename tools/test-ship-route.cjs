@@ -27,7 +27,7 @@ for(const from of ['pilot','gunner']){
   })
  }
  test(from+' → ambiguous reports keep 1.32s hold',()=>{
-  for(const station of [{},{seatName:'Passenger One'},{seatName:'Co-Pilot'},{seatName:'Torpedo Operator'}]){
+  for(const station of [{},{seatName:'Passenger One'},{seatName:'Crew Seat'},{seatName:'Torpedo Operator'}]){
    const send=deck(from,'GAMA_Railen')
    for(const t of [400,700,1010,1370,1719])assert.equal(send(t,station),from)
    assert.equal(send(1720,station),'crew')

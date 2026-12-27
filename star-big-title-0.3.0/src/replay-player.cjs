@@ -77,7 +77,30 @@ async function show({archive,panelSrc,folder,zh,win,hidden=false}){
   title:zh?'星纬 · 仪表回放':'Star Latitude · Instrument review',autoHideMenuBar:true,
   webPreferences:{session:ses,preload:path.join(__dirname,'replay-export.cjs'),backgroundThrottling:!hidden,webSecurity:true,sandbox:true,contextIsolation:true,nodeIntegration:false,webviewTag:false,devTools:false}}
  const view=new BrowserWindow(options)
- let exporting=false
+ let exporting=false,pending,serial=0
+ const isOpen=()=>!view.isDestroyed()&&!view.webContents.isDestroyed()
+ const focused=()=>isOpen()&&view.isFocused()
+ const answer=data=>{
+  const old=pending
+  if(!old)return
+  clearTimeout(old.timer);pending=null;old.resolve(data)
+ }
+ view.webContents.ipc.on('sl-replay-response',(e,n,data)=>{
+  if(!pending||!isOpen()||e.senderFrame!==view.webContents.mainFrame||e.senderFrame?.url!==base+'/'||n!==pending.n)return
+  const reason=['noevent','partial','order','bounds','busy'].includes(data?.reason)?data.reason:'blocked'
+  answer(data?.ok===true&&Number.isSafeInteger(data.ms)&&data.ms>=0&&data.ms<=archive.info.length?{ok:true,ms:data.ms}:{reason})
+ })
+ function voice(id,value){
+  if(!isOpen()||pending||exporting)return {reason:'busy'}
+  if(!['desk.mark','desk.event','desk.seek'].includes(id)||typeof value!=='string'||value.length>36)return {reason:'blocked'}
+  if(!hidden&&!view.isFocused()){if(view.isMinimized())view.restore();view.show()}
+  return new Promise(resolve=>{
+   const n=++serial
+   pending={n,resolve,timer:setTimeout(()=>answer({reason:'busy'}),5500)}
+   try{view.webContents.send('sl-replay-request',{id,value,serial:n,deadline:Date.now()+4950})}
+   catch{answer({reason:'blocked'})}
+  })
+ }
  view.webContents.ipc.handle('sl-export-selection',async(e,ranges,mode)=>{
   if(!folder||exporting||view.isDestroyed()||e.senderFrame!==view.webContents.mainFrame||e.senderFrame?.url!==base+'/')return {ok:false,problem:'busy'}
   exporting=true
@@ -92,6 +115,7 @@ async function show({archive,panelSrc,folder,zh,win,hidden=false}){
  const close=()=>{if(!view.isDestroyed())view.destroy()}
  win?.once('closed',close)
  view.once('closed',()=>{
+  answer({reason:'closed'})
   win?.removeListener('closed',close)
   ses.protocol.unhandle('https')
   void ses.clearStorageData().catch(()=>{})
@@ -101,6 +125,6 @@ async function show({archive,panelSrc,folder,zh,win,hidden=false}){
   await view.loadURL(base+'/')
   if(!hidden&&!view.isDestroyed())view.show()
  }catch(err){close();throw err}
- return hidden?{close,view}:{close}
+ return {close,isOpen,focused,voice,...(hidden?{view}:{})}
 }
 module.exports={show,serve,templates}

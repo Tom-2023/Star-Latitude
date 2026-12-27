@@ -1,0 +1,46 @@
+{
+ "radarAlarm": [
+  "空中雷达告警",
+  "Radar"
+ ],
+ "missile": [
+  "导弹与反制",
+  "Missile and countermeasures"
+ ],
+ "sink": [
+  "注意高度",
+  "Altitude"
+ ],
+ "terrain": [
+  "近地警告",
+  "Terrain"
+ ],
+ "pull": [
+  "拉起",
+  "Pull up"
+ ],
+ "gearCheck": [
+  "放起落架",
+  "Gear down"
+ ],
+ "shieldAlarm": [
+  "剩余低",
+  "Shields low"
+ ],
+ "engineAlarm": [
+  "检查操纵面",
+  "Check control surfaces"
+ ],
+ "coolAlarm": [
+  "发动机超温",
+  "Engine overheat"
+ ],
+ "powerAlarm": [
+  "发电机失效",
+  "Generator failure"
+ ],
+ "ejectVoice": [
+  "弹射",
+  "Eject"
+ ]
+}

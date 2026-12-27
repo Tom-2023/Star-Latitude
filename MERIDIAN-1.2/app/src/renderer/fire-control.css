@@ -184,3 +184,514 @@
 .sl-fire .fc-ref [data-state]:is([data-state=older],[data-state=ahead],[data-state=error]){color:#ffcf8b}
 .sl-fire .fc-fields{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-self:end;gap:.35em;padding-top:.42em;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .sl-fire .fc-fields small{line-height:1.23;color:var(--soft)}
+
+/* Fire-control only. The live vessel strip stays independent of weapon group redraws. */
+.sl-fire.brand-surface{grid-template-rows:auto auto minmax(0,1fr) auto;gap:min(1.35vh,.74em)}
+.sl-fire .fc-vessel{display:grid;grid-template-columns: .78fr .64fr 1.55fr .92fr 1.75fr auto;align-items:stretch;gap:.5em;font-variant-numeric:tabular-nums}
+.sl-fire .fc-vessel>div{border-inline-start:2px solid var(--line);padding:.12em .55em}
+.sl-fire .fc-vessel small,.sl-fire .fc-vessel b{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;line-height:1.22}
+.sl-fire .fc-vessel small{color:var(--soft);font-size:.74em;letter-spacing:.045em}
+.sl-fire .fc-vessel b{font-size:1.16em;font-weight:600;color:var(--ink)}
+.sl-fire .fc-vessel :is(.fc-eta,.fc-hull,.fc-screen) b{font-family:var(--digits);color:var(--accent)}
+.sl-fire .fc-eta[data-urgency=soon] :is(b,small){color:var(--amber)}
+.sl-fire .fc-eta[data-urgency=exit]{border-inline-start-color:#ff766a;background:linear-gradient(90deg,#ec4d3433,transparent)}
+.sl-fire .fc-eta[data-urgency=exit] :is(b,small){color:#ff9587}
+.sl-fire :is(.fc-vessel button,.fc-editor button,.fc-editor select){font:600 .92em var(--face);background:color-mix(in srgb,var(--accent) 8%,var(--base));color:var(--accent);cursor:pointer;border:1px solid var(--line);padding:.27em .7em;min-height:2.8em;touch-action:manipulation}
+.sl-fire .fc-vessel .fc-brief{text-align:left}
+.sl-fire .fc-brief b{font-size:1.03em}
+.sl-fire .fc-brief small{color:var(--accent)}
+.sl-fire .fc-editor{position:absolute;inset:0;background:color-mix(in srgb,var(--base) 88%,transparent);z-index:6;display:grid;overflow-y:auto;padding:3vh 4vw}
+.sl-fire .fc-editor[hidden],.sl-fire .fc-editor [hidden]{display:none}
+.sl-fire .fc-sheet{align-self:center;justify-self:center;width:min(100%,36em);display:grid;gap:.84em;padding:1.25em;background:linear-gradient(120deg,var(--sub),transparent),var(--base);border-block:2px solid var(--accent)}
+.sl-fire .fc-sheet h2{font:600 1.34em var(--face)}
+.sl-fire .fc-sheet p,.sl-fire .fc-pickers small{color:var(--soft);line-height:1.42}
+.sl-fire .fc-pickers{display:grid;grid-template-columns:4.7em minmax(0,1fr) 4.7em;gap:.5em}
+.sl-fire .fc-pickers select{display:block;width:100%;color:var(--ink);text-overflow:ellipsis}
+.sl-fire .fc-pickers option{background:var(--base);color:var(--ink)}
+.sl-fire .fc-apply{display:flex;align-items:center;gap:.45em}
+.sl-fire .fc-apply button:first-child{margin-inline-end:auto}
+.sl-fire .fc-apply button:last-child,.sl-fire :is(.fc-vessel button,.fc-editor button):is(:hover,:focus-visible){background:var(--accent);color:var(--base)}
+.sl-fire .fc-vessel button:is(:hover,:focus-visible) :is(b,small){color:inherit}
+.sl-fire[data-maker=rsi] :is(.fc-vessel button,.fc-editor button){clip-path:polygon(.45em 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%,0 .45em)}
+.sl-fire:is([data-maker=orig],[data-maker=gama]) :is(.fc-vessel button,.fc-editor button,.fc-sheet,.fc-editor select){border-radius:.8em}
+@media(max-aspect-ratio:5/4){
+ .sl-fire .fc-vessel{grid-template-columns:.88fr .74fr 1.36fr .96fr;gap:.32em}
+ .sl-fire .fc-vessel>div{padding-inline:.32em}
+ .sl-fire .fc-vessel .fc-brief{grid-column:1/4}
+ .sl-fire .fc-vessel .fc-pick{padding:.24em}
+}
+@media(max-width:500px) and (orientation:portrait){
+ .sl-fire .fc-sheet{padding:1em}
+ .sl-fire .fc-pickers{grid-template-columns:1fr 1fr}
+ .sl-fire .fc-pickers label:nth-child(2){grid-column:1/-1;grid-row:2}
+}
+@media(max-height:450px) and (orientation:landscape){
+ .sl-fire.brand-surface{gap:1vh}
+ .sl-fire .fc-vessel{gap:.32em}
+ .sl-fire .fc-sheet{gap:.5em;padding:.8em 1.25em}
+}
+
+/* Compact vessel strip. Short readouts and tap targets stay inside the shell. */
+.sl-fire.brand-surface .seat-bearing strong,.sl-fire .fc-info .fc-metrics b,.sl-fire .fc-drawer .fc-vitals strong{line-height:1.18}
+.sl-fire .fc-vessel progress{display:block;appearance:none;width:100%;height:max(2px,.13em);margin-top:.12em;border:0;background:var(--line);color:var(--accent);accent-color:var(--accent)}
+.sl-fire .fc-vessel progress[hidden]{visibility:hidden}
+.sl-fire .fc-vessel progress::-webkit-progress-bar{background:var(--line)}
+.sl-fire .fc-vessel progress::-webkit-progress-value{background:var(--accent)}
+.sl-fire .fc-vessel progress::-moz-progress-bar{background:var(--accent)}
+.sl-fire .fc-vessel .fc-route{display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
+.sl-fire .fc-route span{color:var(--soft);font-size:.69em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.17}
+.sl-fire .fc-eta{align-content:center}
+.sl-fire .fc-vessel :is(.fc-brief,.fc-pick){min-height:max(34px,2.8em)}
+.sl-fire .fc-rail button.fc-assumed b,.sl-fire .fc-rail button.fc-assumed span{color:var(--amber)}
+.sl-fire .fc-pickers select{font-size:max(13px,.92em)}
+.sl-fire .fc-m7a{min-height:2.8em}
+.sl-fire .fc-editor select:focus-visible,.sl-fire :is(.fc-vessel,.fc-editor) button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(max-aspect-ratio:5/4){
+ .sl-fire .fc-main{grid-template-rows:minmax(0,1fr) auto;gap:1.2vh}
+ .sl-fire .fc-info{
+  display:grid;grid-template-columns:1.14fr 1fr;
+  grid-template-areas:"label status" "type type2" "data data" "misc misc" "tips tips" "peak peak" "more more";
+  align-items:center;gap:.26em .5em;padding:.46em .74em;align-content:center;max-height:42vh;
+ }
+}
+@media(max-aspect-ratio:5/4),(min-aspect-ratio:9/5){
+ .sl-fire .fc-info>.fc-caption{grid-area:label}
+ .sl-fire .fc-info h2{grid-area:type}
+ .sl-fire .fc-info>p{grid-area:type2;font-size:.9em;text-align:end}
+ .sl-fire .fc-info .fc-condition{grid-area:status;text-align:end}
+ .sl-fire .fc-info .fc-metrics{grid-area:data;padding:.32em 0}
+ .sl-fire .fc-info .fc-aux{grid-area:misc;padding:0;justify-content:space-between}
+ .sl-fire .fc-info .fc-missing{grid-area:tips}
+ .sl-fire .fc-info .fc-compare{grid-area:peak;justify-content:space-between}
+ .sl-fire .fc-info .fc-library{grid-area:more;min-height:2.5em}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (min-width:584px){
+ .sl-fire .fc-info{grid-template-areas:"label status" "type type2" "data data" "tips misc" "peak more";gap:.44em .9em}
+ .sl-fire .fc-info .fc-aux{justify-content:flex-end}
+ .sl-fire .fc-info .fc-compare{border-bottom:0}
+ .sl-fire .fc-vessel{grid-template-columns:.75fr .55fr 1.55fr 1fr 1.61fr auto}
+ .sl-fire .fc-vessel .fc-brief{grid-column:auto}
+ .sl-fire .fc-vessel .fc-pick{padding-inline:.52em}
+}
+@media (max-aspect-ratio:5/4) and (max-height:680px){
+ .sl-fire.brand-surface{padding-block:max(1.7vh,env(safe-area-inset-top)) max(1.7vh,env(safe-area-inset-bottom));gap:.86vh}
+ .sl-fire .fc-info{gap:.15em .42em;padding:.36em .58em}
+ .sl-fire .fc-info .fc-metrics{padding:.19em 0}
+ .sl-fire .fc-info .fc-compare{padding:.15em 0 .34em}
+ .sl-fire .fc-info .fc-compare small{font-size:.81em}
+ .sl-fire .fc-info .fc-compare b{font-size:.97em}
+ .sl-fire .fc-info .fc-library{padding:.3em}
+ .sl-fire .fc-rail button{min-height:2.48em;margin-bottom:.2em;padding-block:.22em}
+ .sl-fire .fc-stack{gap:.27em}
+}
+@media (min-aspect-ratio:5/4) and (max-height:430px),(min-aspect-ratio:5/4) and (max-aspect-ratio:8/5){
+ .sl-fire .fc-info{padding-block:.48em;gap:.28em}
+ .sl-fire .fc-info .fc-metrics{padding:.25em 0}
+ .sl-fire .fc-aux{padding-top:0}
+}
+@media(max-height:360px) and (min-aspect-ratio:5/4){
+ .sl-fire .fc-info{padding-block:.23em;gap:.2em}
+ .sl-fire .fc-info .fc-compare{padding:.13em 0 .27em}
+ .sl-fire .fc-route span{font-size:.68em}
+}
+
+@media(min-aspect-ratio:9/5){
+ .sl-fire.brand-surface{font-size:clamp(11px,min(1.72vw,3.43vh),47px)}
+ .sl-fire .fc-info{
+   display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+   grid-template-areas:"label label" "type type2" "data data" "status misc" "tips tips" "peak peak" "more more";
+   grid-template-rows:auto auto auto auto minmax(min-content,1fr) auto auto;
+   padding:.53em .85em;gap:.34em .5em;align-items:center
+ }
+ .sl-fire .fc-info .fc-missing{align-self:start}
+ .sl-fire .fc-info .fc-condition{text-align:left}
+ .sl-fire .fc-info .fc-aux{justify-content:flex-end}
+}
+@media(max-height:450px) and (min-aspect-ratio:9/5) {
+ .sl-fire .fc-info{padding:.38em .72em;gap:.29em .42em}
+}
+
+/* Turret watch. Keep barrel and command hit targets in the same columns
+   while the middle view switches between deflectors and the current leg. */
+.sl-fire .fc-main {
+ grid-template-areas:"rack watch gun";grid-template-columns:minmax(0,1.04fr) minmax(0,1.25fr) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr);gap:1.15vw;font-size:.88em
+}
+.sl-fire .fc-main .fc-stack{grid-area:rack;gap:.37em}
+.sl-fire .fc-main .fc-rail button{grid-template-columns:1.42em minmax(0,1fr) 1.82em minmax(3.1em,max-content);gap:.26em;padding:.44em .52em}
+.sl-fire .fc-main .fc-toggle{padding-inline:.4em}
+.sl-fire .fc-main .fc-empty{font-size:.9em;line-height:1.43;color:var(--soft)}
+.sl-fire .fc-watch,.sl-fire .fc-main .fc-info {
+ min-width:0;min-height:0;display:grid;border-block:1px solid var(--line);
+ background:linear-gradient(134deg,var(--sub),transparent 72%)
+}
+.sl-fire .fc-main .fc-info {
+ grid-area:gun;align-items:center;align-content:stretch;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto minmax(min-content,1fr) auto auto;
+ grid-template-areas:"label" "type" "type2" "data" "status" "misc" "tips" "peak" "more";
+ gap:.33em;padding:.59em .68em;border-top:2px solid var(--accent);
+}
+.sl-fire .fc-main .fc-info>.fc-caption{grid-area:label}
+.sl-fire .fc-main .fc-info h2{grid-area:type;font-size:1.43em}
+.sl-fire .fc-main .fc-info>p{grid-area:type2;font-size:.83em;text-align:start}
+.sl-fire .fc-main .fc-info .fc-condition{grid-area:status;text-align:start;line-height:1.25}
+.sl-fire .fc-main .fc-info .fc-metrics{grid-area:data;padding:.38em 0;margin:0}
+.sl-fire .fc-main .fc-metrics small{font-size:.77em;letter-spacing:0}
+.sl-fire .fc-main .fc-info .fc-metrics b{font-size:1.48em}
+.sl-fire .fc-main .fc-info .fc-aux{grid-area:misc;padding:0;gap:.3em;justify-content:space-between}
+.sl-fire .fc-main .fc-info .fc-missing{grid-area:tips;align-self:start;line-height:1.29;min-height:0;font-size:.81em}
+.sl-fire .fc-main .fc-info .fc-compare{grid-area:peak;display:grid;gap:.18em;padding:.4em .58em;border:1px solid var(--line);text-align:start;background:var(--sub);line-height:1.13}
+.sl-fire .fc-main .fc-info .fc-compare b{white-space:nowrap;font-size:1.07em}
+.sl-fire .fc-main .fc-info .fc-library{grid-area:more;margin-top:0;min-height:2.54em;padding:.35em .48em}
+.sl-fire .fc-watch {
+ grid-area:watch;position:relative;isolation:isolate;overflow:hidden;
+ grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);container:fire-watch / size;
+ background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 52%),color-mix(in srgb,var(--base) 78%,transparent);
+}
+.sl-fire .fc-watch [hidden]{display:none!important}
+.sl-fire .fc-watch-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.27em}
+.sl-fire .fc-watch button{
+ color:var(--soft);background:var(--sub);display:flex;align-items:center;justify-content:center;
+ gap:.48em;cursor:pointer;touch-action:manipulation;border:0;box-shadow:inset 0 0 0 1px var(--line);
+ min-height:max(30px,2.65em);font:600 .89em/1.16 var(--face);transition:background .2s,color .2s
+}
+.sl-fire .fc-watch-tabs svg{width:1.18em;height:1.18em}
+.sl-fire .fc-watch-tabs button[aria-pressed=true]{
+ color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--base));
+ box-shadow:inset 0 .12em var(--accent), inset 0 0 0 1px var(--line)
+}
+.sl-fire .fc-watch button:is(:hover,:focus-visible){color:var(--ink);background:color-mix(in srgb,var(--accent) 21%,var(--base))}
+.sl-fire .fc-watch button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.sl-fire[data-maker=rsi] .fc-watch button{clip-path:polygon(.44em 0,100% 0,100% calc(100% - .44em),calc(100% - .44em) 100%,0 100%,0 .44em)}
+.sl-fire[data-maker=drak] .fc-watch-tabs button[aria-pressed=true]{background:var(--accent);color:var(--base)}
+.sl-fire:is([data-maker=orig],[data-maker=gama]) .fc-watch{border-radius:.85em}
+.sl-fire .fc-guard,.sl-fire .fc-course{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;position:relative;overflow:hidden}
+.sl-fire .fc-guard{grid-template-rows:minmax(0,1fr) auto;color:var(--accent)}
+.sl-fire .fc-envelope {
+ display:grid;min-height:0;position:relative;align-items:center;isolation:isolate;
+ grid-template-columns:15% minmax(0,1fr) 15%;grid-template-rows:auto minmax(0,1fr) auto;
+ padding:.54em .18em;
+ background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 12%,transparent),transparent 76%)
+}
+.sl-fire .fc-envelope:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.19;
+ background:linear-gradient(var(--line) 1px,transparent 1px) center/100% 1.65em,
+    linear-gradient(to right,var(--line) 1px,transparent 1px) center/1.65em 100%;
+ mask-image:radial-gradient(ellipse,#000 25%,transparent 94%)
+}
+.sl-fire .fc-holo{position:relative;align-self:stretch;grid-row:2;grid-column:2;min-height:0}
+.sl-fire .fc-holo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--accent)}
+.sl-fire .fc-holo .sa-shell{fill:currentColor;fill-opacity:.13;stroke:currentColor;stroke-width:5;stroke-linejoin:round}
+.sl-fire .fc-holo :is(.sa-ribs,.sa-spine,.sa-glass,.sa-panels){stroke:currentColor;stroke-width:2.9;fill:none;opacity:.65}
+.sl-fire .fc-holo .sa-glass{fill:currentColor;fill-opacity:.34;opacity:.95}
+.sl-fire .fc-holo .sa-panels{fill:currentColor;fill-opacity:.047}
+.sl-fire .fc-sectors path{stroke-width:15}
+.sl-fire .fc-sectors .fc-arc-back{stroke:var(--line)}
+.sl-fire .fc-sectors .fc-arc-fill{stroke:currentColor;transition:stroke-dasharray .27s ease,stroke-dashoffset .27s ease,color .27s}
+.sl-fire .fc-watch [data-tone=low]{color:var(--amber)}
+.sl-fire .fc-watch [data-tone=danger]{color:var(--red,#ff7565)}
+.sl-fire .fc-watch [data-tone=absent]{color:var(--soft)}
+.sl-fire .fc-watch .fc-sectors [data-tone=absent] .fc-arc-fill{visibility:hidden}
+.sl-fire .fc-envelope:is([data-faces="0"],[data-faces="1"]) .fc-arc,
+.sl-fire .fc-envelope:is([data-faces="2"],[data-faces="4"]) .fc-bubble,
+.sl-fire .fc-envelope[data-faces="2"] .fc-arc:nth-child(n+3){display:none}
+.sl-fire .fc-guard[data-hull=none] .fc-holo{visibility:hidden}
+.sl-fire .fc-guard[data-hull=none] .fc-single{grid-row:1/4;grid-column:1/4}
+.sl-fire .fc-sector,.sl-fire .fc-single{justify-self:center;display:flex;gap:.44em;align-items:center}
+.sl-fire .fc-single{grid-area:1/1/2/4}
+.sl-fire .fc-sector small,.sl-fire .fc-single small{font-size:.75em;font-weight:550;letter-spacing:.05em;line-height:1.3;color:var(--soft)}
+.sl-fire .fc-sector b,.sl-fire .fc-single b{font:600 1.32em/1.15 var(--digits)}
+.sl-fire .fc-sector:is([data-direction="0"],[data-direction="1"]){grid-row:2;flex-direction:column;gap:.08em}
+.sl-fire .fc-sector[data-direction="0"]{grid-column:1}
+.sl-fire .fc-sector[data-direction="1"]{grid-column:3}
+.sl-fire .fc-sector[data-direction="2"]{grid-area:3/2}
+.sl-fire .fc-sector[data-direction="3"]{grid-area:1/2}
+.sl-fire .fc-envelope:not([data-faces="4"]) .fc-holo{grid-row:1/4}
+.sl-fire .fc-envelope:is([data-faces="0"],[data-faces="1"]) .fc-holo{grid-row:2/4}
+.sl-fire .fc-guard-foot{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+ gap:.47em;border-top:1px solid var(--line);font-size:.9em;padding:.54em .68em
+}
+.sl-fire .fc-guard-foot b{font:600 1.25em/1.12 var(--digits)}
+.sl-fire .fc-guard-foot :is(small,span){color:var(--soft);font-size:.85em}
+.sl-fire .fc-watch progress{appearance:none;width:100%;height:max(2px,.17em);color:inherit;accent-color:currentColor;background:var(--line);border:0}
+.sl-fire .fc-watch progress[hidden]{display:block!important;visibility:hidden}
+.sl-fire .fc-watch progress::-webkit-progress-bar{background:var(--line)}
+.sl-fire .fc-watch progress::-webkit-progress-value{background:currentColor;transition:width .35s ease}
+.sl-fire .fc-watch progress::-moz-progress-bar{background:currentColor}
+.sl-fire .fc-course{grid-template-rows:auto minmax(0,1fr) auto auto;color:var(--accent)}
+.sl-fire .fc-range{display:flex;align-items:baseline;gap:.42em;white-space:nowrap;padding:.43em .59em .29em;line-height:1.14;border-bottom:1px solid var(--line)}
+.sl-fire .fc-range small{font-size:.74em;color:var(--soft);letter-spacing:.03em}
+.sl-fire .fc-range b{font:600 1.82em/1.04 var(--digits);color:var(--ink)}
+.sl-fire .fc-range b[data-compact=true]{font-size:1.39em}
+.sl-fire .fc-range span{font-size:.9em;color:var(--soft)}
+.sl-fire .fc-range strong{margin-left:auto;font:600 1.2em/1.1 var(--digits)}
+.sl-fire .fc-orbits{
+ display:grid;place-items:center;position:relative;overflow:hidden;min-height:0;
+ color:var(--soft);font-size:.86em;
+ background:radial-gradient(ellipse at center,var(--sub),transparent 76%)
+}
+.sl-fire .fc-orbits :is(canvas,svg){position:absolute;inset:0;width:100%;height:100%;display:block}
+.sl-fire .fc-orbits canvas{touch-action:none}
+.sl-fire .fc-course .fc-leg{height:max(2px,.14em)}
+.sl-fire .fc-course .fc-objective{min-height:max(30px,2.6em);justify-content:flex-start;line-height:1.26;padding:.36em .65em;gap:.45em;text-align:start;color:var(--ink);box-shadow:none}
+.sl-fire .fc-objective i{font:600 1.16em var(--digits);color:var(--amber)}
+.sl-fire .fc-objective span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-fire .fc-objective b{margin-inline-start:auto;flex:none;color:var(--accent);font-family:var(--digits)}
+@media(prefers-reduced-motion:no-preference){
+ .sl-fire .fc-sweep{animation:fc-scan 5.8s cubic-bezier(.31,.08,.37,.97) infinite}
+ @keyframes fc-scan{0%{transform:translateX(-183px)}82%,100%{transform:translateX(1020px)}}
+}
+@media(max-aspect-ratio:5/4){
+ .sl-fire .fc-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"watch watch" "rack gun";grid-template-rows:minmax(0,.88fr) minmax(0,1fr);font-size:1em;gap:1.2vh 1.5vw}
+ .sl-fire .fc-main .fc-stack{font-size:.914em}
+ .sl-fire .fc-main .fc-info{font-size:.9em;max-height:none;gap:.22em;padding:.48em .63em}
+ .sl-fire .fc-watch{grid-template-columns:24% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .sl-fire .fc-watch-tabs{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ .sl-fire .fc-watch-tabs button{flex-direction:column}
+}
+@media(max-aspect-ratio:5/4) and (max-width:459px), (max-aspect-ratio:11/20){
+ .sl-fire .fc-main {
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"watch" "rack" "gun";
+  grid-template-rows:minmax(0,1fr) auto auto;font-size:.96em;gap:.94vh
+ }
+ .sl-fire .fc-main .fc-stack{font-size:1em;grid-template-rows:auto minmax(3em,auto) auto;gap:.22em}
+ .sl-fire .fc-main .fc-rail{max-height:6.23em}
+ .sl-fire .fc-main .fc-rail button{min-height:2.83em;margin-bottom:.24em}
+ .sl-fire .fc-main .fc-info{
+  font-size:.94em;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  grid-template-areas:"label status" "type type2" "data data" "tips misc" "peak peak" "more more";
+  grid-template-rows:auto auto auto auto auto auto;gap:.2em .34em;padding:.4em .64em;
+ }
+ .sl-fire .fc-main .fc-info :is(.fc-condition,p){text-align:right}
+ .sl-fire .fc-main .fc-info .fc-condition{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.83em}
+ .sl-fire .fc-main .fc-info .fc-aux{justify-content:flex-end}
+ .sl-fire .fc-main .fc-info .fc-compare{
+  display:flex;align-items:center;justify-content:space-between;padding:.34em 0;background:none;border-width:0 0 1px
+ }
+ .sl-fire .fc-main .fc-info .fc-metrics{padding:.21em 0}
+ .sl-fire .fc-main .fc-info h2{font-size:1.14em}
+ .sl-fire .fc-main .fc-watch{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .sl-fire .fc-main .fc-watch-tabs{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+ .sl-fire .fc-main .fc-watch-tabs button{flex-direction:row}
+}
+@media(max-height:480px) and (min-aspect-ratio:5/4){
+ .sl-fire .fc-main .fc-info{gap:.28em .46em;padding:.38em .58em}
+ .sl-fire .fc-main .fc-info .fc-metrics{padding:.27em 0}
+ .sl-fire .fc-main .fc-toggle{min-height:max(28px,2.65em)}
+}
+@media(max-width:720px) and (orientation:landscape) and (min-aspect-ratio:5/4){
+ .sl-fire .fc-main{font-size:.96em;gap:.75vw}
+ .sl-fire .fc-main .fc-info{font-size:.94em}
+ .sl-fire .fc-main .fc-info .fc-metrics b{font-size:1.35em}
+ .sl-fire .fc-main .fc-rail button{grid-template-columns:1.38em minmax(0,1fr) 1.6em auto}
+ .sl-fire .fc-main .fc-toggle{padding-inline:.27em}
+ .sl-fire .fc-main .fc-toggle small{letter-spacing:0}
+}
+@media(max-width:459px) and (max-height:730px) and (orientation:portrait) {
+ .sl-fire .fc-main{gap:.66vh}
+ .sl-fire .fc-main .fc-stack{font-size:.95em;gap:.18em}
+ .sl-fire .fc-main .fc-rail{max-height:5.38em}
+ .sl-fire .fc-main .fc-rail button{min-height:2.46em;padding-block:.16em}
+ .sl-fire .fc-main .fc-info{gap:.16em .34em;padding:.28em .62em}
+ .sl-fire .fc-main .fc-info .fc-library{min-height:2.25em;padding:.21em .34em}
+ .sl-fire .fc-main .fc-watch{grid-template-columns:22% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .sl-fire .fc-main .fc-watch-tabs{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ .sl-fire .fc-main .fc-watch-tabs button{flex-direction:column}
+}
+@container fire-watch (max-height:200px){
+ .sl-fire .fc-envelope{padding-block:.25em}
+ .sl-fire .fc-guard-foot{padding:.32em .6em}
+ .sl-fire .fc-range{padding:.37em .5em .2em}
+ .sl-fire .fc-range b{font-size:1.55em}
+}
+@container fire-watch (max-height:140px){
+ .sl-fire .fc-guard-foot{display:none}
+ .sl-fire .fc-course .fc-objective{min-height:24px;padding-block:.18em}
+ .sl-fire .fc-range{padding:.2em .44em}
+}
+
+/* Reserve the second route line before entering quantum. No jump when
+   destination text appears. Portrait phones get a two-key barrel strip. */
+.sl-fire .fc-vessel .fc-route span{min-height:1.17em}
+.sl-fire .fc-guard-foot{grid-template-columns:auto minmax(0,1fr) auto auto}
+.sl-fire .fc-envelope[data-faces="0"] .fc-holo{opacity:.93}
+@media(max-height:705px) and (orientation:portrait) and (max-width:459px){
+ .sl-fire.brand-surface{padding-block:max(1.1vh,env(safe-area-inset-top)) max(1.2vh,env(safe-area-inset-bottom));gap:.65vh}
+ .sl-fire.brand-surface .fc-top{gap:.22em .55em;padding-bottom:.25em}
+ .sl-fire .fc-main .fc-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.26em;max-height:3em}
+ .sl-fire .fc-main .fc-rail button{margin:0;grid-template-columns:minmax(0,1fr) 1.5em max-content;padding:.3em;min-height:3em}
+ .sl-fire .fc-main .fc-rail button small{display:none}
+ .sl-fire .fc-main .fc-rail .fc-empty{grid-column:1/-1}
+ .sl-fire .fc-main .fc-info .fc-condition{font-size:.81em}
+ .sl-fire .fc-main .fc-info{font-size:.91em;grid-template-areas:"type type2" "data data" "status misc" "tips tips" "peak peak" "more more";gap:.12em .22em}
+ .sl-fire .fc-main .fc-info .fc-condition{text-align:left}
+ .sl-fire .fc-main .fc-info>.fc-caption{display:none}
+ .sl-fire .fc-main .fc-info .fc-compare{padding:.25em 0}
+ .sl-fire .fc-watch button{padding-inline:.36em}
+}
+@media(max-height:600px) and (orientation:portrait) and (max-width:459px){
+ .sl-fire.brand-surface .fc-top .fc-id,.sl-fire.brand-surface .fc-top .fc-config,.sl-fire.brand-surface .fc-top .fc-ready{display:flex;align-items:baseline;gap:.3em;line-height:1.1}
+ .sl-fire.brand-surface .fc-top .fc-id{padding-left:.36em}
+ .sl-fire.brand-surface .fc-top .fc-id small{display:none}
+ .sl-fire.brand-surface .fc-top .fc-id b{font-size:1.04em}
+ .sl-fire.brand-surface .fc-top .fc-ready{flex-direction:row}
+ .sl-fire.brand-surface .fc-top .fc-ready strong{font-size:1.18em}
+ .sl-fire.brand-surface .fc-top .fc-config b{font-size:.96em}
+ .sl-fire.brand-surface .fc-top .seat-identity{font-size:.95em}
+ .sl-fire .fc-main .fc-watch-tabs button{gap:.25em}
+ .sl-fire .fc-main .fc-info{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"type type2" "data data" "status misc" "tips tips" "peak more";grid-template-rows:auto auto auto auto auto}
+ .sl-fire .fc-main .fc-info .fc-compare{border:0}
+ .sl-fire .fc-main .fc-info .fc-compare small{display:none}
+ .sl-fire .fc-main .fc-info .fc-library{font-size:.85em}
+ .sl-fire .fc-main .fc-info .fc-metrics small{font-size:.85em}
+ .sl-fire .fc-main .fc-info .fc-aux{font-size:.77em;flex-wrap:nowrap;white-space:nowrap}
+ .sl-fire .fc-main .fc-info .fc-aux span{min-width:fit-content}
+ .sl-fire .fc-main .fc-info .fc-metrics{padding-block:.14em}
+}
+@media(min-width:460px) and (max-aspect-ratio:5/4) and (min-aspect-ratio:11/20){
+ .sl-fire .fc-main .fc-watch{grid-template-columns:minmax(7.65em,18%) minmax(0,1fr)}
+ .sl-fire .fc-watch .fc-watch-tabs{align-content:center;grid-template-rows:repeat(2,minmax(3.4em,32%));gap:.5em;padding-inline:.35em}
+ .sl-fire .fc-watch .fc-watch-tabs button{flex-direction:column;gap:.4em}
+}
+@media(max-aspect-ratio:11/20) and (min-height:730px){
+ .sl-fire .fc-main .fc-rail:has(>button:nth-child(2):last-child){display:grid;grid-template-columns:1fr 1fr;gap:.32em;max-height:3.38em}
+ .sl-fire .fc-main .fc-rail button{grid-template-columns:1.22em minmax(0,1fr) 1.51em auto;gap:.21em;padding-inline:.26em;min-height:3.3em}
+ .sl-fire .fc-main .fc-rail:has(>button:nth-child(2):last-child) button{margin:0}
+}
+
+@media(min-width:460px) and (min-aspect-ratio:11/20) and (max-aspect-ratio:5/4){
+ .sl-fire .fc-main .fc-stack,.sl-fire .fc-main .fc-info{font-size:min(.91em,2.27vw)}
+}
+@media(max-width:459px) and (min-aspect-ratio:1/2) and (max-aspect-ratio:5/4){
+ .sl-fire.brand-surface{font-size:clamp(12px,min(3.22vw,1.62vh),17px)}
+}
+
+/* Gunner-only backdrop. Both layers sit behind the instrument and its hull.
+   The whole Gatac family keeps its existing finish. */
+.sl-fire.fc-etch:not([data-maker=gama]):not([hidden])::before{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+ --fc-pitch:clamp(17px,3.1cqmin,34px);
+ --fc-hair:color-mix(in srgb,var(--accent) 4.7%,transparent);
+ background-image:linear-gradient(to right,var(--fc-hair) 1px,transparent 1px),
+                  linear-gradient(to bottom,var(--fc-hair) 1px,transparent 1px);
+ background-size:var(--fc-pitch) var(--fc-pitch);
+ background-position:center
+}
+@media(prefers-reduced-motion:no-preference){
+ .sl-fire.fc-etch.fc-drift:not([data-maker=gama]):not([hidden])::after{
+  content:"";position:absolute;inset:0 0 auto;height:clamp(18px,5.4cqh,64px);z-index:-1;pointer-events:none;
+  background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 1.2%,transparent) 60%,
+   color-mix(in srgb,var(--accent) 3.5%,transparent) calc(100% - 1px),
+   color-mix(in srgb,var(--accent) 11%,transparent) calc(100% - 1px));
+  animation:fc-backdrop-pass 12.8s linear infinite
+ }
+ @keyframes fc-backdrop-pass{
+  from{transform:translateY(-101%)}
+  92%,to{transform:translateY(101cqh)}
+ }
+}
+
+/* Ship heading belongs to the ship, not the local firing group.
+   Narrow two-line headers already place it on the identity row. */
+.sl-fire.brand-surface .fc-top .seat-bearing{
+ order:-1;display:grid;align-content:center;justify-items:end;flex-shrink:0;
+ margin-inline-end:clamp(.36em,1.55vw,1.7em);line-height:1.24
+}
+.sl-fire.brand-surface .fc-top .seat-bearing strong{font-size:1.42em}
+.sl-fire.brand-surface .fc-top .fc-ready{min-width:max-content;align-items:flex-end;flex-shrink:0}
+.sl-fire.brand-surface .fc-top .fc-ready span{white-space:nowrap}
+@media(max-aspect-ratio:5/4),(max-width:580px){
+ .sl-fire.brand-surface .fc-top .seat-bearing{margin-inline-end:0}
+}
+@media(max-height:380px) and (min-aspect-ratio:5/4){
+ .sl-fire.brand-surface .fc-top .seat-bearing{margin-inline-end:.72em}
+}
+/* Each silhouette is painted behind the label. Touch and keyboard focus retain
+   the complete rectangular target, including the two tips of a Railen key. */
+.sl-fire[data-maker=gama]{
+ --fc-cut:polygon(0 50%,9% 0,91% 0,100% 50%,91% 100%,9% 100%);
+ --fc-key-edge:linear-gradient(114deg,var(--accent),var(--line) 33%,var(--line) 66%,var(--tip,var(--accent)));
+ --fc-key-glaze:linear-gradient(155deg,#bc8aff27,transparent 57%,#ac83fa0c)
+}
+.sl-fire[data-maker=gama][data-gatac=railen]{
+ --fc-cut:polygon(0 50%,12% 0,88% 0,100% 50%,88% 100%,12% 100%);
+ /* Two reflected edges taper into the hull instead of a luminous outline.
+    Keep the label centre clear. The facets sit on the existing paint layers. */
+ --fc-key-edge:linear-gradient(114deg,#88deff35,#e4e4ff94 15%,#cdb1ff27 33%,#9284e613 64%,#b3aeff65 87%,#8ae9ff32);
+ --fc-key-glaze:
+  radial-gradient(ellipse 40% 85% at 16% -13%,#decaff35,transparent),
+  radial-gradient(ellipse 47% 90% at 99% 95%,#8bcdf626,transparent),
+  linear-gradient(112deg,#b7bfff12 0%,#b7a7ff09 32%,transparent 33% 75%,#7ab4f809 76%),
+  linear-gradient(180deg,#c4ecff0d,transparent 43% 75%,#bab9ff0d)
+}
+.sl-fire[data-maker=gama]:not([data-gatac=railen]){--fc-round:.14em 1.15em;--fc-cut:none}
+.sl-fire[data-maker=orig]{
+ --fc-round:99em;
+ --fc-key-edge:linear-gradient(160deg,#e7ffffa0,var(--line) 39% 64%,#aff8ff77);
+ --fc-key-glaze:linear-gradient(182deg,#e8ffff1c,transparent 42%,#bde4f007 81%,#e9ffff12)
+}
+.sl-fire[data-maker=orig] :is(.fc-telemetry,.fc-watch-tabs,.fc-rail,.fc-vessel){--fc-wash:11%}
+.sl-fire[data-maker=orig] .fc-info{background:linear-gradient(135deg,#d8f9ff0a,transparent);border-radius:1.5em;border:1px solid var(--line)}
+.sl-fire[data-maker=orig] .fc-watch {border-radius:1.4em}
+.sl-fire[data-maker=orig] .fc-rail button{padding-inline:1em}
+.sl-fire:is([data-maker=orig],[data-maker=gama]) :is(.fc-toggle,.fc-brief,.fc-compare,.fc-library,.fc-objective){
+ text-align:center;justify-content:center
+}
+.sl-fire:is([data-maker=orig],[data-maker=gama]) .fc-toggle{padding-inline:.18em}
+.sl-fire[data-maker=gama][data-gatac=railen] .fc-rail button{--fc-cut:polygon(0 50%,4.8% 0,95.2% 0,100% 50%,95.2% 100%,4.8% 100%);padding-inline:6%}
+.sl-fire[data-maker=gama][data-gatac=railen] :is(.fc-toggle,.fc-watch-tabs button,.fc-pick){--fc-cut:polygon(0 50%,13% 0,87% 0,100% 50%,87% 100%,13% 100%)}
+.sl-fire[data-maker=gama][data-gatac=railen] :is(.fc-library,.fc-brief,.fc-compare,.fc-objective){--fc-cut:polygon(0 50%,5% 0,95% 0,100% 50%,95% 100%,5% 100%)}
+.sl-fire[data-maker=gama][data-gatac=railen] .fc-toggle strong{letter-spacing:.025em}
+.sl-fire[data-maker=gama][data-gatac=railen] .fc-toggle[data-value=on] strong{color:#c6f7ff}
+.sl-fire[data-maker=gama][data-gatac=railen] .fc-toggle[data-value=on] strong::before{
+ content:'';display:inline-block;vertical-align:.1em;width:.38em;height:.38em;transform:rotate(45deg);
+ background:currentColor;box-shadow:0 0 .55em #88d7f4a0;margin-inline-end:.42em
+}
+.sl-fire[data-maker=rsi]{--fc-cut:polygon(.59em 0,100% 0,100% calc(100% - .59em),calc(100% - .59em) 100%,0 100%,0 .59em)}
+.sl-fire[data-maker=anvl]{--fc-cut:polygon(.44em 0,calc(100% - .44em) 0,100% .44em,100% calc(100% - .44em),calc(100% - .44em) 100%,.44em 100%,0 calc(100% - .44em),0 .44em);--fc-key-glaze:linear-gradient(90deg,#ffffff0d 3%,transparent 3% 97%,#ffffff0d 97%)}
+.sl-fire[data-maker=crus]{--fc-cut:polygon(0 0,100% 0,100% calc(100% - .78em),calc(100% - .78em) 100%,0 100%);--fc-key-glaze:linear-gradient(to right,#134b7924 .2em,transparent .2em)}
+.sl-fire[data-maker=misc]{--fc-round:.48em;--fc-key-glaze:linear-gradient(#ffffff0d,transparent 30%,transparent 84%,#0002 84%)}
+.sl-fire[data-maker=mrai]{--fc-round:1.15em .23em;--fc-key-glaze:linear-gradient(117deg,#ffffff15,transparent 35%)}
+.sl-fire[data-maker=cnou]{--fc-round:.44em .44em 0 0;--fc-key-glaze:linear-gradient(0deg,#ffffff16 .2em,transparent .2em)}
+.sl-fire[data-maker=argo]{--fc-cut:polygon(.44em 0,100% 0,100% 100%,.44em 100%,0 calc(100% - .44em),0 .44em);--fc-key-glaze:linear-gradient(90deg,#f6a65560 .24em,transparent .24em)}
+.sl-fire[data-maker=grin]{--fc-round:.16em;--fc-key-glaze:linear-gradient(92deg,#b5c35846 .26em,transparent .26em),linear-gradient(180deg,#ffffff10,transparent)}
+.sl-fire[data-maker=tmbl]{--fc-cut:polygon(.69em 0,100% 0,calc(100% - .69em) 100%,0 100%);--fc-key-glaze:linear-gradient(112deg,#ffffff22,transparent 40%)}
+.sl-fire[data-maker=krig]{--fc-cut:polygon(0 0,calc(100% - .6em) 0,100% 100%,.6em 100%);--fc-key-glaze:linear-gradient(74deg,transparent 74%,#ffffff12 74%)}
+.sl-fire[data-maker=grey]{--fc-cut:polygon(0 0,calc(100% - .78em) 0,100% .78em,100% 100%,0 100%);--fc-key-glaze:linear-gradient(0deg,#ffba791c .21em,transparent .21em)}
+.sl-fire[data-maker=espr]{--fc-round:.15em 1.25em 1.25em .15em}
+.sl-fire[data-maker=banu]{--fc-round:1.55em .45em 1.55em .45em;--fc-key-glaze:linear-gradient(135deg,#ffd09a24,transparent 53%,#f9af481c)}
+.sl-fire[data-maker=xnaa]{--fc-round:.15em 1.4em .15em 1.4em;--fc-key-glaze:linear-gradient(135deg,#def4ff18,transparent 66%)}
+.sl-fire[data-maker=vncl]{--fc-cut:polygon(0 0,91% 0,100% 22%,92% 100%,0 100%,.4em 52%)}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs],[data-maker=""]) button{
+ position:relative;isolation:isolate;background:transparent;clip-path:none;
+ border-color:transparent;box-shadow:none;border-radius:var(--fc-round,0);
+ --fc-key-surface:color-mix(in srgb,var(--accent) var(--fc-wash,7%),var(--base));
+ --fc-key-rim:var(--fc-key-edge,var(--line))
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs],[data-maker=""]) button::before,
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs],[data-maker=""]) button::after{
+ content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;
+ clip-path:var(--fc-cut,none);border-radius:inherit;background:var(--fc-key-rim)
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs],[data-maker=""]) button::after{
+ inset:1px;background:var(--fc-key-glaze,linear-gradient(118deg,#ffffff07,transparent)),var(--fc-key-surface)
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs]) button:is([aria-pressed=true],[data-value=on]){
+ --fc-key-rim:var(--accent);--fc-key-surface:color-mix(in srgb,var(--accent) 22%,var(--base))
+}
+.sl-fire.brand-surface[data-maker=gama][data-gatac=railen] button:is([aria-pressed=true],[data-value=on]){
+ --fc-key-rim:linear-gradient(114deg,#c4b9ff68,#f3edffdf 13%,#beadff4a 38%,#9ebcff36 61%,#91f1ffc7 89%,#9af4ff79);
+ --fc-key-surface:linear-gradient(115deg,#544286,#302556 37%,#28224b 55%,#25556d 100%)
+}
+.sl-fire.brand-surface[data-maker=orig] button:is([aria-pressed=true],[data-value=on]){
+ --fc-key-rim:linear-gradient(160deg,#f5ffff,#5edbeebe 47%,#cfffffe6);
+ --fc-key-surface:linear-gradient(180deg,#30576a,#173445)
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs]) button:is([aria-busy=true],[data-pending=true]){
+ --fc-key-rim:var(--amber)
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs]) button:enabled:is(:hover,:focus-visible,:active){
+ --fc-key-rim:var(--ink);--fc-key-surface:color-mix(in srgb,var(--accent) 29%,var(--base));color:var(--ink)
+}
+.sl-fire.brand-surface[data-maker]:not([data-maker=drak],[data-maker=aegs]) button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}

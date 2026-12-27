@@ -21,7 +21,7 @@ test('packaged bilingual property inspectors, 256–422 px, transient pairing, n
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
     page.on('request',r=>{if(!r.url().startsWith('file:'))network.push(r.url());});
-    const root=path.join(__dirname,'dist','styled',hardware(family)+'.sdPlugin');
+    const root=path.join(__dirname,'dist',family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
     const id='key-0',action=hardware(family)+'.key';
     const testData={family,paired:false,status:'unpaired',model:family==='streamdeck'?'Stream Deck +':'MiraBox N4 Pro',
       rows:2,cols:family==='streamdeck'?4:5,dials:4,page:0,pages:0,kind:'key',index:0};

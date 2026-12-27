@@ -5,6 +5,7 @@
 ;(function(root){
  const revision='5.0.0-LIVE.13468618'
  const catalog={
+  caterpillar:['Caterpillar','毛虫','DRAK','Medium freighter','中型货船',111.5,39.5,13.4,576,'2–4','drake-caterpillar'],
   polaris:['Polaris','北极星','RSI','Corvette','护卫舰',181,87,40,576,'12','rsi-polaris'],
   idrisp:['Idris-P','伊德里斯-P','AEGS','Patrol frigate','巡逻护卫舰',243,127,57.5,1374,'22–28','aegs-idris-p'],
   idrism:['Idris-M','伊德里斯-M','AEGS','Military frigate','军用护卫舰',243,127,57.5,1326,'21–28','aegs-idris-m'],
@@ -42,10 +43,15 @@
   if(typeof id==='object'){
    const d=id.ship||id
    if(typeof d==='string')return fits(d)
+   if(typeof d.id==='string'&&d.id.startsWith('constellationmkiv')&&Object.hasOwn(hulls,d.id))return d.id
+   if(d.base?.startsWith?.('constellationmkiv')&&typeof d.className==='string'){
+    const alt=fleet?.aliases[d.className.toLowerCase().replace(/[^a-z0-9]/g,'')]
+    if(alt&&Object.hasOwn(hulls,alt))return alt
+   }
    if(typeof d.base==="string"&&Object.hasOwn(hulls,d.base))return d.base
    if(typeof d.id==="string"&&Object.hasOwn(hulls,d.id))return d.id
    if(typeof DeckIndex!=='undefined'&&typeof DeckIndex.identify==='function'){
-    const row=DeckIndex.identify(d),key=row?.base||row?.id
+    const row=DeckIndex.identify(d),key=(row?.id?.startsWith('constellationmkiv')&&Object.hasOwn(hulls,row.id))?row.id:row?.base||row?.id
     if(key&&Object.hasOwn(hulls,key))return key
    }
    for(const key of [d.className,d.nameEn,d.name,d.nameZh]){if(typeof key!=='string')continue;const k=fits(key);if(k)return k}
@@ -53,7 +59,7 @@
   }
   if(typeof id!=='string')return ''
   if(typeof DeckIndex!=='undefined'&&typeof DeckIndex.identify==='function'){
-   const row=DeckIndex.identify(id),base=row?.base||row?.id
+   const row=DeckIndex.identify(id),base=(row?.id?.startsWith('constellationmkiv')&&Object.hasOwn(hulls,row.id))?row.id:row?.base||row?.id
    if(base&&Object.hasOwn(hulls,base))return base
   }
   const extended=fleet?.aliases[id.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')]
@@ -61,6 +67,7 @@
   const key=id.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'').replace(/^(?:aegisdynamics|robertsspaceindustries|drakeinterplanetary|originjumpworks|aegs|rsi|drake|drak|origin|orig|aegis)/,'')
   if(Object.hasOwn(hulls,key))return key
   const alias=({
+   caterpillarpirate:'caterpillar',caterpillarpirateedition:'caterpillar',caterpillarbestinshowedition:'caterpillar',caterpillarbestinshow:'caterpillar',caterpillar2019:'caterpillar',毛虫:'caterpillar',毛毛虫:'caterpillar',毛虫海盗版:'caterpillar',毛虫年度展会版:'caterpillar',
    polariscollectormilitary:'polaris',北极星:'polaris',北极星维科洛战争版:'polaris',polariswikelowarspecial:'polaris',小伊p:'idrisp',小伊m:'idrism',伊德里斯p:'idrisp',伊德里斯m:'idrism',
    伊德里斯p维科洛战争版:'idrisp',idrispcollectormilitary:'idrisp',idrispwikelowarspecial:'idrisp',idrispfw25:'idrisp',
    ironcladwikeloworkspecial:'ironclad',ironcladassaultwikelowarspecial:'ironcladassault',
@@ -311,6 +318,43 @@
  idris('idrisp',false)
  idris('idrism',true)
 
+ // Caterpillar, standard / Pirate / Best in Show. Port is positive Y. The
+ // bridge is an offset assembly, never mirrored across the hold. Coordinates
+ // use the two historical deck plans, not a guessed detachment operation.
+ const catModules=[23,34.6,46.2,57.8]
+ const catCab=[[56,18.5],[58,16.5],[65,16.2],[68,15],[81,15],[84,16.4],[86.4,16.4],[86.4,22],[81,22],[80,23.5],[67,23.5],[63,22.4],[58.6,22.4],[56,21]]
+ const catNeck=[[66,6.6],[75,6.6],[75,16.4],[66,16.4]]
+ const catWing=[[65,-5.5],[69,-11],[81,-11],[82,-14],[96,-14],[98,-16],[110.5,-16],[111.5,-9.5],[103,-4]]
+ const catShell=[[0,5.2],[1.4,6.2],[5.1,6.2],[6,7.5],[16.1,7.5],[17,6.95],
+  ...catModules.flatMap(x=>[[x-5.6,7.4],[x-4.55,8],[x+4.55,8],[x+5.6,7.4]]),
+  [64.2,7.3],[66.2,8.7],[73,8.7],[75.5,9.1],[85,9.1],[87,10],[96,10],[100,9],[105.2,9],[105.2,6.4],[111.5,6.4],[111.5,2.55],[108.5,2.55],[108.5,0]]
+ const catLadder=()=>area('access','stairs',77.5,0,5.5,3.2,'层间楼梯/Stairs',91)
+ const catWalk=()=>catModules.map((x,n)=>area('hatch'+(n+1),'ladder',x+3.1,3.55,1.55,1.8,'货舱梯 '+(n+1)+'/Ladder '+(n+1),73,{group:'accessBay'}))
+ install('caterpillar','caterpillar',catShell,
+  catModules.flatMap(x=>[[[x-5.3,.5],[x+5.2,.5],[x+5.2,2.6],[x+4,3.55],[x-4,3.55],[x-5.3,2.6]],
+   [[x-4.1,4.3],[x+4.1,4.3],[x+4.8,6.8],[x-4.8,6.8]]]),[[111.5,4.5,4.1]],[
+   floor('hold',2.85,'主甲板下层/Lower main deck','生活区在货舱与后部机房之间  外侧开口连接各段货舱|Crew quarters sit between the cargo modules and engineering.',[
+    area('nose','hold',9.5,0,13.2,10.1,'舰艏货舱/Forward hold',100,{subgrids:[[-1.2,0,4,5,3],[2.75,0,2,5,2]]}),
+    ...catModules.map((x,i)=>area('bay'+(i+1),'grid',x,0,10.35,12.1,'货舱 '+(i+1)+'/Bay '+(i+1),99,{group:'bays',subgrids:[[-.69,.7,6,4,4],[3.82,.7,1,4,2],[-.69,-2.66,5,1,4]]})),
+    area('quarters','hab',69,0,8.6,10.6,'舰员宿舍/Crew quarters',99,{fittings:'sleep'}),
+    catLadder(),area('lower','turret',83,0,4.7,4.7,'腹炮通道/Ventral access',86),
+    area('eng','eng',95.4,0,15.6,12.4,'机房/Engineering',96),
+    area('entry','lift',75.2,-5.15,3.4,2.9,'登舰梯/Boarding lift',79),
+    area('podBottom','hab',74.3,19.3,14.5,4.7,'指挥舱下层/Lower pod',77)
+   ],[passage(1.35,8,5.8,64,5.8,64,0,99,0),passage(1.5,75.2,-5.15,75.2,0)]),
+   floor('upper',8.07,'主甲板上层/Upper main deck','指挥舱在左舷  沿横廊回到船体可到右舷牵引台|Port command module. The cross passage leads to the starboard tractor station.',[
+    area('bridge','bridge',63.6,19.4,10.4,5.5,'左舷指挥舱/Command module',110),
+    area('link','pass',70.1,11.8,3.8,9.65,'横廊/Cross passage',86),
+    area('pod','hab',76.4,19.2,10.6,5.4,'指挥舱后段/Aft pod',75),
+    area('tow','tow',72,-8.25,6.1,4.3,'右舷牵引台/Starboard tractor',91),
+    area('catwalk','pass',39,-5.45,51,1.9,'货舱栈道/Cargo catwalk',91),
+    ...catWalk(),catLadder(),area('power','power',90.4,0,13.9,8.5,'动力设备/Power plant',95)
+   ],[passage(1.5,63,19.4,70,19.4,70,-5.45,14,-5.45),passage(1.6,70,0,93,0)])
+  ],0,[
+   area('upperGun','turret',17.9,0,4.2,4.2,'背部炮塔/Dorsal',98,{z:12.8,size:'2 × S4'}),
+   area('lowerGun','turret',81.8,0,4.5,4.5,'腹部炮塔/Ventral',98,{z:.55,size:'2 × S4'})
+  ],{family:'caterpillar',summary:'2 MAN   /   576 SCU',colors:['#ffbd62','#ee8344','#a8efdc'],offsetParts:[catCab,catNeck,catWing]})
+
  // Retain the reviewed five-stop Ironclad layout. The port command-pod hatch
  // lies 11.77 m along the 28.43 m module, forward of the ladder at 19.47 m.
 
@@ -334,9 +378,14 @@
   install(id,'ironclad',drakEdge,drakPanels,[[117,13,6.5],[117,0,6]],[
    floor('cargo',shaftStops[0],'主甲板/Cargo deck',assault?'前货网各 720 SCU，车位无固定货格。|Two forward grids, 720 SCU apiece. Vehicle pads are not cargo grids.':'前网各 720 SCU，后网各 360 SCU。|Forward grids 720 SCU each. Aft grids 360 each.',[
     area('ramp','ramp',10,0,19,18,assault?'重型坡道/Heavy ramp':'前坡道/Bow ramp',94),
-    ...holds,...after,lift(),area('work',assault?'work':'rear',74,0,11,14,assault?'维修区/Workshop':'后舱/Aft bay',82),
+    ...holds,...after,lift(),area('work',assault?'work':'rear',80.75,0,4.25,12,assault?'维修区/Workshop':'后舱/Aft bay',82),
+    // Two small port bays abreast on the approach to the main lift, distinct
+    // from the Assault's aft vehicle spaces. Layout only, no added cargo.
+    area('sideBay1','garage',73.5,5.06,8.56,4.48,'左舷小车库 1/Port bay 1',97,{group:'sideBays',shape:'parking',entry:'inboard'}),
+    area('sideBay2','garage',73.5,10.21,8.56,4.48,'左舷小车库 2/Port bay 2',97,{group:'sideBays',shape:'parking',entry:'inboard'}),
+    area('lowerWell','turret',73.8,0,4.5,4.5,'腹炮入口/Ventral access',103),
     area('machinery','eng',91,0,16,12,'工程舱/Engine room',88)
-   ],[passage(2,20,0,66,0),passage(2,66,-15,66,15,69,15)]),
+   ],[passage(2,20,0,66,0),passage(1.85,66,-11.2,66,15,69,15),passage(1.65,66,5.06,69.22,5.06),passage(1.65,66,10.21,69.22,10.21),passage(1.8,66,0,71.55,0)]),
    floor('utility',shaftStops[1],'对接与工程/Docking & engineering','右舷是空间站对接口。左舷指挥模块另有接口。|Station collar to starboard. Separate command-pod connection to port.',[
     area('secure',assault?'arms':'locker',17,0,10,13,assault?'军械库/Armory':'独立货舱 40/Secure 40',96,assault?{cells:4}:{subgrids:[[-2.3,-3.8,2,2,2],[-2.3,0,2,2,2],[-2.3,3.8,2,2,2],[2.3,-3.8,2,2,2],[2.3,3.8,2,2,2]]}),
     ...(!assault?[area('tow','tow',8,10.5,6,6,'牵引台/Tractor beam',81)]:[area('noseP','turret',8,10.5,6,6,'左炮位/Port gun',81)]),
@@ -364,7 +413,8 @@
   ],0,[
    area('noseS','turret',9.5,-12,4.8,4.8,'右前炮/Stbd bow',96,{z:14,group:'nose',size:'2 × S3'}),
    ...(assault?[area('noseP','turret',9.5,12,4.8,4.8,'左前炮/Port bow',96,{z:14,group:'nose',size:'2 × S3'})]:[]),
-   area('lower','turret',74,0,6,6,'腹炮/Ventral',91,{z:4,size:'2 × S5'}),
+   area('lower','turret',74,0,6,6,'腹炮/Ventral',91,{z:4,size:assault?'4 × S5':'2 × S5'}),
+   ...pair('rack','launcher',86,11.6,8.5,3.4,'鱼雷发射井/Torpedo cells',74,{z:20,size:'5 × S5',cells:5}),
    ...(assault?pair('ram','station',9.2,11.4,4,4,'前遥控炮/Fwd remote',69,{z:4,size:'4 × S3'}):[]),
    area('inside','station',62,0,3.2,3.2,'货舱内炮/Interior remote',59,{z:11,size:'2 × S2'}),
    ...pair('remote','station',80,13,4.5,4.5,'遥控炮/Remote',73,{z:19,size:'2 × S3'})
@@ -442,7 +492,8 @@
    // infer seats or a port/starboard assignment from a weapon hardpoint ID.
    area('remote1','station',155,0,4.5,4.5,'遥控炮/Remote',78,{group:'remotes',z:12,size:'2 × S3'}),
    area('remote2','station',187,0,4.5,4.5,'遥控炮/Remote',78,{group:'remotes',z:36,size:'2 × S3'})
- ],{family:'origin',summary:'2 MAN   /   2 REMOTE   /   388 SCU',colors:['#b2ebfc','#babafa','#ffe1a6']})
+  ,...[[3,50,49],[8,50,21],[32,27,21],[32,73,21],[57,50,59],[90,50,59],[92,50,23]].map(([x,y,z],i)=>area('pdc'+i,'station',x*2.1,(50-y)*.8,2.5,2.5,'近防/PDC',48,{z:(100-z)*.4,group:'pdc',size:'S1'}))
+ ],{family:'origin',summary:'2 MAN   /   2 REMOTE   /   7 PDC   /   388 SCU',colors:['#b2ebfc','#babafa','#ffe1a6']})
 
  // Reclaimer: central box girder, articulated salvage claw below the nose and paired
  // engine booms. Power is in the centre, never in the outboard engine pods.
@@ -485,7 +536,7 @@
    area('lift','lift',26,-5,4,3,'前梯/Fwd lift',67),area('comp','eng',41,0,15,11,'设备舱/Equipment',69),
    area('pods','pod',55,-6,7,5,'逃生舱室/Escape',92),area('server','scan',55,6,7,5,'服务器间/Server room',56),
    area('dock','dock',65,0,6,5,'对接枢纽/Docking hub',97),area('mess','mess',65,-8,7,6,'餐厅/Mess',81),
-   area('capt','capt',79,-7,11,7,'船长舱/Captain',105),area('bunks','hab',79,7,11,7,'舰员休息区/Quarters',89),
+   area('capt','capt',79,-7,11,7,'船长舱/Captain',105),area('bunks','hab',79,7,11,7,'舰员宿舍/Quarters',89,{fittings:'sleep'}),
    ...pair('airlock','lock',91,12,5,5,'气闸/Airlock',93),recLift()
   ],[passage(1.9,49,0,62,0),passage(2,68,0,95,0),passage(2,91,-9.5,91,9.5)])
  ],4,[
@@ -499,6 +550,17 @@
  // These are draughtsman's stations for a legible side elevation. The crown and keel
  // are interpolated independently. Superstructure and pods have their own profiles.
  const drawings={
+  caterpillar:{
+   sections:[[0,8.4,2.1],[3,9.38,1.8],[15,9.5,1.7],[17.8,11,1.1],[19.8,10,1.1],[63,10,1.1],[66,11.2,1.2],[72,11.5,1.3],[78,11.7,.4],[81,11.7,.1],[86,12,.1],[89,13.4,.5],[99,13.4,1.2],[104.8,11.7,1.9],[108,10.8,2.1],[111.5,10.8,2.1]],
+   sideExtras:[[[56,9.1],[59,10.5],[76,10.5],[85,9.3],[86,4.3],[78,3.4],[66,3.4],[56,6.1]]],
+   sidePanels:[...catModules.map(x=>[[x-4.9,2],[x-4.9,8.4],[x-4.1,9.3],[x+4.15,9.3],[x+4.9,8.4],[x+4.9,2]]),
+    [[2,3],[4,8],[14.7,8],[14.7,3]],[[66,4],[69,10],[79,10],[83,4]],[[86,3],[88.8,12],[102,10.5],[102,4]]],
+   cap:[[65,17],[76,17],[81,18],[81,21],[65,21]],center:[[72,-3],[99,-3],[103,0],[99,3],[72,3]],
+   glassSide:[[56.4,7.7],[57,9.3],[60,10.2],[64,10.2],[64,9],[59,8.7]],
+   glassPlan:[[56,18.7],[59.2,17.2],[62,17.2],[62,21.9],[58.4,21.9],[56,20.8]],
+   louvers:[[66,6,5,1.44],[88,6,8,1.7],[5,4.3,5,1.58]]
+  },
+
   polaris:{
    sections:[[0,15,13],[12,18,11],[20,20,8],[36,22,7],[53,22,5],[70,22,4],[95,24,4],[116,25,4],[130,25,4],[143,23,3],[159,23,4],[173,20,7],[181,18,11]],
    sideExtras:[
@@ -679,7 +741,7 @@
  fleet?.register({catalog,drawings,hulls,install,area,pair,passage,floor,compartment})
  for(const h of Object.values(hulls)){
   h.drawing=drawings[h.style]
-  h.parts=[h.outline,...(h.booms||[]).flatMap(b=>[b,mirror(b)])]
+  h.parts=[h.outline,...(h.offsetParts||[]),...(h.booms||[]).flatMap(b=>[b,mirror(b)])]
   h.panelLines=h.panels.flatMap(p=>[p,mirror(p)])
   h.sideParts=[h.drawing.sections.map(([x,z])=>[x,z]).concat(h.drawing.sections.slice().reverse().map(([x,,z])=>[x,z])),...h.drawing.sideExtras]
   if(h.module){
@@ -788,8 +850,116 @@
     prev=bank
    }
   }
+  // Original survey solids. Each section holds x, centre, half beam, keel,
+  // crown and optional bank. Keep a shared seam on each chine for clean orbits.
+  function shipFairing(stations,side,main=.25,ink=0,chine=.61){
+   const sections=stations.map(([x,y,w,low,top,tilt=0])=>
+    [[-1,.43],[-.86,.27],[-.58,.05],[.58,.05],[.86,.27],[1,.43],[.91,.66],[chine,.925],[0,1],[-chine,.925],[-.91,.66]]
+     .map(([r,z])=>[x,(y+w*r)*side,low+(top-low)*z+r*tilt]))
+   for(let j=1;j<sections.length;j++){
+    const a=sections[j-1],b=sections[j]
+    for(let k=0;k<a.length;k++){
+     const f=(k+1)%a.length
+     add([a[k],a[f],b[f],b[k]],main*[.56,.43,.5,.43,.56,.7,1,.88,.88,1,.7][k],(k===5||k===10)?1:ink,.31,.57)
+    }
+   }
+   add(sections[0],main*.6,ink,.46);add(sections.at(-1),main*.8,1,.5)
+  }
+  function flank(pts,side,t,ink=0,width=.66){
+   add(pts.map(([x,y,z])=>[x,y*side,z]),t,ink,.47,width)
+  }
+  function wingPanel(vertices,side,thickness,t,ink=0){
+   const upper=vertices.map(([x,y,z])=>[x,y*side,z])
+   const lower=upper.map(([x,y,z])=>[x,y,z-thickness])
+   add(upper,t,ink,.56);add(lower,t*.53,ink,.24)
+   for(let j=0;j<lower.length;j++){
+    const i=(j+1)%upper.length;add([lower[j],upper[j],upper[i],lower[i]],t*.6,ink^1,.35,.57)
+   }
+  }
+  function outlet(x,cy,cz,a,b,bank,sgn){
+   const circ=(dx,s)=>Array.from({length:12},(_,i)=>{const q=(i+.5)*TAU/12;return [x+dx,(cy+a*cos(q)*s)*sgn,cz+(b*sin(q)+bank*cos(q))*s]})
+   const rim=circ(0,1),throat=circ(.12,.7)
+   add(rim,.38,0,.72);add(throat,.21,1,.73);edges.push([...rim,rim[0]])
+  }
+  const modelH=h.family==='hercules',modelC=h.family==='centaurus'
+  if(modelH||modelC){
+   if(modelH){
+    // The high spine and the low flight deck meet at a fine beak.
+    shipFairing([[0,0,.65,12.15,12.58],[1.9,0,2.65,11.79,14.25],[5.2,0,4.65,11.22,16.67],[10.8,0,5.18,10.82,17.42],
+     [19,0,6.6,9.14,17.12],[28,0,7.47,6.05,16.95],[37,0,11.57,3.13,18],[45.45,0,15.58,1.54,19.87],[53.65,0,17.7,.92,21.56],
+     [62.28,0,17.89,.58,22.95],[69.78,0,16.24,.47,20.31],[75.4,0,8.84,2.1,14.85],[79.34,0,5.67,3.71,9.87]],1,.25,0,.43)
+    flank([[1.49,1.72,14.05],[2.65,2.37,15.21],[4.1,3.05,15.51],[4.57,2.61,15.77],[2.92,1.61,15.37],[2.58,0,15.21],[2.92,-1.61,15.37],[4.57,-2.61,15.77],[4.1,-3.05,15.51],[2.65,-2.37,15.21],[1.49,-1.72,14.05]],1,.53,1,1.14)
+    for(const sign of [-1,1]){
+     wingPanel([[1.4,2.2,12.74],[11.2,6.66,13.74],[32.16,12.97,14.72],[48.26,19,12.48],[56.09,16.53,10.8],[39,10.42,14.12],[23,6.83,15.2],[8.3,3.15,14.75]],sign,1.04,.29)
+     wingPanel([[28.6,6.8,16.51],[45,15.78,16.47],[58,19.32,15.69],[66.63,18.42,15.72],[59.69,16.04,16.06],[44.2,12.24,17.05],[34.21,7.07,17.54]],sign,1.49,.22,1)
+     flank([[25.13,6.21,16.38],[33.76,9.06,15.73],[52.8,20.7,11.36],[61.55,22.63,10.88],[61.66,19.87,13.89],[46.49,13.78,16.7],[35.62,7.31,17.18]],sign,.19,1)
+     // Swept leading edge, separate inner lift duct, downward outer wing.
+     wingPanel([[30.13,10.42,14.85],[32.65,13.32,13.68],[38.47,23.5,9.08],[48.34,27.86,7.27],[51.9,22.04,10.15],[42.41,13.61,13.91]],sign,2.18,.26)
+     shipFairing([[34.31,23.58,3.83,3.07,10.21,-1.43],[35.46,23.31,4.38,2.22,11.19,-1.47],[39.82,23.26,4.61,1.95,11.71,-1.35],[47.7,23.84,4.29,2.72,10.86,-1.27],[52.34,22.65,4.14,3.37,10.17,-1.22]],sign,.31)
+     for(const s of [-1,1])outlet(34.13,23.59+s*1.68,6.82-s*.68,1.39,1.45,-.57,sign)
+     wingPanel([[46.47,21.08,11.08],[48.71,28.91,7.7],[52.47,33.34,5.62],[64.16,35,4.78],[64.7,26.83,9.32],[62.17,25.32,9.92],[57.62,17.55,12.49]],sign,1.3,.27)
+     wingPanel([[59.4,19.24,14.32],[62.17,25.32,9.92],[64.7,26.83,9.32],[68.04,18.76,13.68]],sign,1.71,.35)
+     flank([[51.92,30.37,7.17],[63.31,32.08,6.27],[63.66,33.54,5.57],[52.38,31.91,6.57]],sign,.33,1)
+     // Two open booms above the aft ramp. The fork must stay open from above.
+     wingPanel([[59.77,16.63,16.04],[69.52,18.78,15.46],[87.55,19.98,16.56],[89.16,21.66,18.02],[93.78,21.6,18.52],[94,11.24,20.81],[89.6,11.06,20.1],[82.7,15.48,17.37],[75.8,15.2,16.93],[68.46,10.44,18.77]],sign,1.27,.34)
+     flank([[61,17.07,16.08],[70,17.82,15.85],[87.2,18.64,17.17],[91.64,18.94,18.64],[91.71,11.44,20.75],[89.57,11.28,20.83],[82.3,15.97,17.79],[75.32,15.45,17.23],[69.31,9.93,19.28]],sign,.13,1)
+     wingPanel([[69,4.49,19.78],[75.51,15.44,16.73],[73.12,19.1,15.39],[66.53,16.48,17.26],[63.42,5.36,22.32]],sign,1.23,.24)
+     for(const s of [-1,1])outlet(74.67,10.54+s*1.69,10.07-s*1.16,1.86,1.8,-.83,sign)
+     flank([[37.16,4.76,18.37],[41.92,6.55,18.54],[42.61,4.51,19.02],[39.91,4.61,18.92]],sign,.3,1)
+     // Variant-specific protection, vertical lift shutters and ventral stores.
+     if(h.id!=='c2hercules')wingPanel([[22.53,7.28,12.98],[35.92,11.13,8.15],[50.16,13.97,3.24],[64,12.1,4.03],[63.77,16.98,7.1],[46.62,16.33,7.16],[33.74,12.87,11.74]],sign,.72,.29,1)
+     if(h.id==='a2hercules'){
+      solid(plate(58,sign*6.05,17,6.97),.31,3.3,.34,1)
+      for(let i=0;i<2;i++)casing(50.4+i*7.96,57.58+i*7.96,sign*6,.96,1.55,.81,8)
+      solid(plate(46,sign*23,4.83,3.93),1.41,4.89,.35,1)
+     }
+    }
+    for(let i=0;i<7;i++)edges.push([[30+i*2.8,-4.84,5-i*.42],[30+i*2.8,4.84,5-i*.42]])
+    flank([[35,-2.9,17.76],[53.07,-4.7,21.52],[66,-4.72,22.4],[66,4.72,22.4],[53.07,4.7,21.52],[35,2.9,17.76]],1,.21)
+    solid(plate(57,0,6.13,4.65),20.33,21.8,.19,1)
+   }else{
+    // Centaurus. A split flight deck under a projecting brow, a separate
+    // cargo cradle, two armoured cheek planes and staggered propulsion rafts.
+    shipFairing([[.72,0,2.89,10.5,11.34],[4.19,0,4.84,9.24,11.93],[11.89,0,5.43,7.7,13.79],[19.42,0,7.75,7.26,14.5],
+     [27.46,0,10.33,5.28,15.51],[35.3,0,12.17,3.85,15.33],[44,0,14.77,2.08,14.65],[54,0,13.61,1.92,13.73],[63.13,0,11.92,1.18,13.34],[71.3,0,9.23,2.03,12.17],[79.96,0,5.67,4.68,10.21]],1,.22,0,.56)
+    shipFairing([[37.66,0,5.42,2.61,6.54],[42.45,0,7.42,.74,6.7],[61.37,0,7.58,.5,6.26],[66.18,0,5.28,1.39,5.82]],1,.32,1)
+    for(const s of [-1,1]){
+     // Clear nose glazing and the faceted beam below it.
+     wingPanel([[0,.06,12.08],[1.32,3.19,12.21],[8.14,4.6,13.79],[15.51,3.83,14.48],[15.26,0,14.51]],s,.51,.33)
+     flank([[.47,.34,11.6],[1.62,3.39,11.76],[8.47,4.89,13.36],[7.39,4.87,10.07],[2.39,3.4,10.28],[.63,0,10.58]],s,.57,1,1.21)
+     wingPanel([[.36,.15,10.9],[1.31,3.43,10.69],[6.37,5.29,10.32],[10.44,5.13,9.2],[5.46,2.61,9.14]],s,.62,.31)
+     wingPanel([[7.71,4.28,12.32],[11.37,7.66,12.43],[21.01,8.72,13.51],[28.51,6.2,15.07],[19.33,4.14,14.25],[14.56,3.62,13.96]],s,2.38,.36)
+     flank([[11.51,7.74,12.39],[18.53,8.45,13.04],[19.41,8.61,12.12],[18.02,8.65,10.28],[13.41,8,10.5]],s,.22,1)
+     wingPanel([[14.85,7.15,10.91],[23.3,10.76,11.37],[35.4,16.41,10.68],[49.11,21.58,9.8],[53.68,16.13,9.02],[44.18,9.72,10.69],[27.67,6.83,12.55]],s,1.81,.31)
+     flank([[21.29,8.33,11.96],[36.46,15.87,10.91],[49.11,21.58,9.81],[47.25,18.7,10.45],[31.32,10.23,11.94]],s,.17,1)
+     wingPanel([[19.7,6.23,13.84],[27.21,9.94,14.71],[45.58,18.83,14.5],[50.41,19.25,14.07],[51.73,16.48,15.36],[46.38,11.72,16.78],[32.4,6.64,16.29],[25.84,4.61,15.51]],s,2.06,.37)
+     flank([[30.45,8.48,15.87],[45.18,16.27,15.48],[47.6,15.67,15.57],[40.71,10.28,16.67],[32.63,8.12,16.62]],s,.17,1)
+     wingPanel([[28,5.81,15.74],[45.25,12.16,16.84],[49.12,13.41,16.69],[60.38,8.53,16.17],[52.18,3.86,16.35],[39.08,3.52,16.59]],s,1.49,.25)
+     wingPanel([[43.86,11.32,15.48],[51.93,18.6,15.81],[65.92,17.82,14.72],[73.05,10.69,11.95],[64.75,7.16,9.8],[53.69,8.2,13.41]],s,2.67,.23,1)
+     wingPanel([[55.34,11.37,7.44],[66.26,18.16,6.34],[79.51,20.98,7.21],[81.24,20.05,7.4],[75.48,10.89,9.32],[65.9,8.17,10.13]],s,1.8,.28)
+     wingPanel([[65.54,12.6,9.19],[76.23,12.14,9.38],[80.95,18.21,10.81],[79.88,20.26,10.88],[73.34,17.65,10.28]],s,.77,.24)
+     wingPanel([[49.1,12.4,15.73],[56.84,17.74,17.23],[64.52,18.37,16.53],[70.25,13.49,12.1],[58.16,9.81,13.33]],s,2.25,.26,1)
+     // Upper drive ends forward of the lower pair. No large solid sidewall.
+     shipFairing([[46.33,16.81,.91,15.12,16.39],[49.54,17.75,2.35,14.49,18.93],[57.3,18.61,3.12,14.61,20.24],[67.96,20.11,3.64,14.15,20.3],[74.47,20.31,2.43,14.86,19.32]],s,.34,0,.55)
+     shipFairing([[54.5,14.31,1.08,3.37,5.38],[61.4,15.36,2.97,2.98,6.78],[71.2,17.2,4.14,2.19,7.8],[78.33,17.57,3.64,2.76,7.07],[82.5,17.01,2.66,3.08,7.03]],s,.3)
+     flank([[51.3,16.97,18.84],[63.48,17.73,19.44],[71.1,19.59,20.14],[68.1,21.29,20.43],[56.36,20.49,19.76]],s,.27,1)
+     outlet(74.56,20.11,17.27,2.6,2.21,0,s);outlet(82.5,16.99,5.15,2.65,1.92,0,s)
+     flank([[60.91,9.66,12.47],[66.08,10.33,15.03],[72.77,12.61,17.68],[74.11,13.13,17.79],[71.22,12,11.18]],s,.31)
+     for(let j=0;j<4;j++){
+      const x=54.49+j*1.45;edges.push([[x,(15.86+.09*j)*s,18.94],[x+.67,(19.82+.24*j)*s,20.06]])
+      edges.push([[x+12,14.23*s,6.89],[x+13,18.67*s,7.85]])
+     }
+    }
+    solid(plate(23,0,4.8,4.68),13.68,16.1,.34)
+    solid(plate(23,0,4.43,4.61),4.08,7.81,.25)
+    solid(plate(23,0,6.34,5.69),6.22,8.64,.19,1)
+    for(let i=0;i<6;i++)edges.push(plane([[43+i*3.27,-6.77],[43+i*3.27,6.77]],.68))
+    shipFairing([[59,0,1.79,12.18,14.51],[66.53,0,4.6,11.57,14.94],[75.31,0,5.71,10.12,13.72],[78.41,0,4.48,9.89,11.68]],1,.28,1)
+   }
+  }
   const role=h.style
   const narrow=h.margin??(role==='ironclad'?.91:role==='yacht'?.48:.64)
+  if(!modelH&&!modelC){
   for(const sign of [-1,1]){
    const rails=h.edge.map(([x,w])=>{
     const [top,low]=heightPair(h,x),y=w*sign
@@ -889,6 +1059,7 @@
    const t=x+i*d
    edges.push(relief([[t,s*(y-1.3)],[t+.5,s*(y+1.3)]],.63))
   }
+  }
   if(role==='polaris'){
    solid(h.drawing.center,17,21.7,.24,1)
    solid(h.drawing.cap,19,25.6,.26,0)
@@ -930,7 +1101,36 @@
    solid(oval(210,0,12,11),31,34,.23)
    for(let i=0;i<3;i++)edges.push([[221+i*3,0,32],[221+i*3,0,i===1?57.5:49]])
    if(h.id==='idrism')solid(plate(32,0,61,4.5),2,7,.32)
+  }else if(role==='caterpillar'){
+   // Each bay has its own door, upper hinge and sill. The bridge projects
+   // forward of the port-side support. Never extrude a second starboard pod.
+   solid(catWing,2.9,8.6,.24)
+   solid(catNeck,4.8,9.5,.39,1)
+   solid(catCab,3.6,9.75,.37)
+   solid(plate(73,19.4,14.2,5.75),9.62,10.7,.19,1)
+   for(let j=0;j<3;j++)solid(plate(66+j*3.3,19.4,.66,6.35),10.45,11.1,.42)
+   for(const side of [-1,1]){
+    casing(93,111.5,side*4.32,7.2,5.4,6.4,10)
+    casing(84,110.2,side*8.42,5.5,3.25,7.3,10)
+    for(const x of catModules){
+     solid(plate(x,side*7.47,9.8,1.01),1.9,8.85,.27)
+     solid(plate(x,side*7.52,10.2,1.12),8.6,9.46,.35,1)
+     solid(plate(x-5.38,side*6.9,.92,2.35),1.26,10.38,.4,1)
+     for(const z of [2.12,5.5,8.52])edges.push([[x-4.9,side*8.06,z],[x+4.9,side*8.06,z]])
+     edges.push([[x-4.2,side*8.05,2.7],[x-3.5,side*8.05,7.55],[x+3.5,side*8.05,7.55],[x+4.2,side*8.05,2.7]])
+    }
+   }
+   casing(90,111,-13,5.6,4.8,6.25,10)
+   for(let i=0;i<5;i++)solid(plate(17.2+i*11.6,0,1.15,13.7),9.88,10.58,.41)
+   solid(plate(42,0,47,2.3),9.84,10.55,.32,1)
+   solid(plate(7.95,0,14.9,10),8.7,9.56,.21)
   }else if(role==='ironclad'){
+   // Recessed twin doors open inboard. The hull stays closed to vacuum.
+   for(const a of h.decks[0].rooms.filter(a=>a.group==='sideBays')){
+    for(const sy of [-1,1])solid(plate(a.x,a.y+sy*(a.w-.32)/2,a.l,.32),2.1,6.79,.21,1)
+    solid(plate(a.x,a.y,a.l-.32,a.w-.32),2.12,2.41,.31)
+    for(let j=0;j<4;j++)edges.push([[a.x-a.l/2,a.y-1.83,2.8+.87*j],[a.x-a.l/2,a.y+1.83,2.8+.87*j]])
+   }
    casing(101,117,0,12,3.89,6.23,10)
    solid(h.drawing.cap,15,16.7,.28)
    for(let i=0;i<5;i++)solid(plate(21+i*7.4,0,7,19.5),16.7,17.15,.1,1)
@@ -1016,9 +1216,9 @@
    solid(plate(51,0,58,7),4,10,.28)
    for(const s of [-1,1])solid([[7,s*4],[13,s*8],[23,s*8],[33,s*2],[20,s*3.5],[11,s*2]],4,8,.3,1)
   }
-  const glassHeight=h.extended?h.glazeZ:role==='idris'?48.9:role==='ironclad'?20:role==='yacht'?37.7:null
+  const glassHeight=role==='caterpillar'?10.05:h.extended?h.glazeZ:role==='idris'?48.9:role==='ironclad'?20:role==='yacht'?37.7:null
   const glazing=glassHeight===null?relief(h.drawing.glassPlan,1):plane(h.drawing.glassPlan,glassHeight)
-  add(glazing,.49,0,.84)
+  if(!modelH&&!modelC)add(glazing,.49,0,.84)
   if(role==='polaris'){
    for(const sign of [-1,1]){
     for(const [x,y] of [[4,3],[8,4],[12,4.3],[16,3.3]])edges.push(relief([[x,0],[x+1,y*sign]],1.04))

@@ -526,7 +526,7 @@ const SiteGuide5=(()=>{
 ["stanton","Yela","Onyx Facility S2C8","玛瑙设施 S2C8","Onyx Facility","surface",1,1,"known",null,null,0,true],
 ["stanton","Yela","Onyx Facility S2C9","玛瑙设施 S2C9","Onyx Facility","surface",1,1,"known",null,null,0,true],
 ["stanton","Yela","Rolo's Crater","罗洛陨坑","Forward Operating Base","surface",5,1,"known",null,null,1,true],
-["stanton","Yela","Security Pos tHasik","哈西克安保站","Security Outpost","surface",5,1,"known",null,null,1,true],
+["stanton","Yela","Security Post Hasik","哈西克安保站","Security Outpost","surface",5,1,"known",null,null,1,true],
 ["stanton","Yela","Security Post Iteke","伊特克安保站","Security Outpost","surface",5,1,"known",null,null,1,true],
 ["stanton","Yela","Security Post Klipra","克利普拉安保站","Security Outpost","surface",5,1,"known",null,null,1,true],
 ["stanton","Yela","Security Post Moka","莫卡安保站","Security Outpost","surface",5,1,"known",null,null,1,true],
@@ -593,7 +593,7 @@ const SiteGuide5=(()=>{
  const norm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'');
  const byBody=new Map(),byName=new Map();
  const systems={stanton:'斯坦顿',pyro:'派罗',nyx:'尼克斯'};
- const aliases={daymar:['戴玛尔','代码尔','戴玛','代马尔'],levski:['利物斯基','利夫斯基','列夫斯基'],area18:['18区','十八区'],orison:['奥利森','奥迪森'],grimhex:['格里姆黑克斯'],seraphimstation:['赤天使','赤天使空间站','炽天使'],ruinstation:['废墟站'],rupturaolp:['Rupture OLP'],orbituary:['讣闻站','轨道讣告']};
+ const aliases={daymar:['戴玛尔','代码尔','戴玛','代马尔'],levski:['利物斯基','利夫斯基','列夫斯基'],area18:['18区','十八区'],orison:['奥利森','奥迪森'],grimhex:['格里姆黑克斯'],seraphimstation:['赤天使','赤天使空间站','炽天使','赤天使站','炽天使站','炽天使太空站','赤天使太空站'],checkmate:['死星空间站','死星站','死局站','死星太空站','死局太空站','Checkmate Station'],ruinstation:['废墟站'],rupturaolp:['Rupture OLP'],orbituary:['讣闻站','轨道讣告']};
  const bodiesByName=new Map();
  for(const [name,[sys,planet,zh,internal]] of Object.entries(bodies)){
   for(const value of [name,zh,internal,...aliases[norm(name)]||[]])bodiesByName.set(norm(value),name)

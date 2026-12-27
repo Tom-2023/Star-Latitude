@@ -51,7 +51,7 @@ async function main(){
   await page.goto(pathToFileURL(path.join(root,'index.html')).href)
   await page.evaluate(()=>document.fonts.ready)
   await page.keyboard.press('Escape')
-  await click('#pages [data-page=decks]')
+  await click('#pages > [data-page=decks]')
   await page.locator('#dk-keys .dk-cap').first().waitFor({state:'visible'})
   await wait(330)
  }
@@ -93,7 +93,7 @@ async function main(){
    d.instance.observe({
     header:{sequence:seq},game:{state:'GAME_STATE_IN_GAME',menuOpen:false},
     actor:{state:{locomotion:'ACTOR_LOCOMOTION_STATE_SEATED'}},
-    vehicle:{state:{type:'VEHICLE_TYPE_SPACESHIP',className:'DRAK_Ironclad',health:.86,
+    vehicle:{state:{type:'VEHICLE_TYPE_SPACESHIP',className:'DRAK_Ironclad',health:.86,flight:{instruments:{boost:{reserves:seq===1?.74:.29,output:.13}}},
      shields:{level:seq>=3?.47:.61},annunciators:warning?{misl:'ANNUNCIATOR_STATE_MAJOR_ON'}:{}}}
    })
    await prime()
@@ -102,13 +102,29 @@ async function main(){
   const sees=async(target,txt)=>page.waitForFunction(([selector,word])=>document.querySelector(selector)?.textContent?.includes(word),[target,txt])
   const liveShot=async name=>page.locator('.dk-stage').screenshot({path:path.join(out,'deck-strip-'+name+'.png')})
   await sees(third,'—')
-  await readouts(1);await sees(third,'86%');await liveShot('ship')
+  await readouts(1);await sees(third,'74%');await liveShot('boost')
+  assert.ok((await page.locator(third).textContent()).includes('加力余量'))
   await readouts(2,true);await sees(third,'导弹来袭');await liveShot('missile')
-  await readouts(3);await sees(third,'47%')
-  await click(third);await choose('#dk-press','voice.wake')
-  await sees(third,'语音');await liveShot('custom')
+  await readouts(3);await sees(third,'29%')
+  await click(third)
+  await readouts(4)
+  await page.locator('.dk-work').screenshot({path:path.join(out,'deck-third-control.png')})
+  assert.equal(await page.locator('#dk-third-mode').inputValue(),'boost')
+  await choose('#dk-third-mode','health')
+  await sees(third,'船体')
+  assert.equal(client.state.strip.mode,'boost') // preview does not change hardware
+  await click(button('save'));await wait(170)
+  await readouts(5);await sees(third,'47%');await sees(third,'86%');await liveShot('ship')
+  assert.equal(client.state.strip.mode,'health')
+  await choose('#dk-press','voice.wake')
+  assert.ok(await page.locator('#dk-third-mode').isHidden())
+  await sees(third,'伊森');await liveShot('custom')
   assert.ok(!(await page.locator(third).textContent()).includes('船体'))
-  await click(button('undo'));await sees(third,'47%')
+  await click(button('undo'));await readouts(6);await sees(third,'47%')
+  await click(third);await choose('#dk-third-mode','boost')
+  await click(button('save'));await wait(170)
+  await readouts(7);await sees(third,'29%')
+  assert.equal(client.state.strip.mode,'boost')
   d.instance.observe(null);await prime();await sees(third,'—')
   await prime()
   assert.equal(await dial(client,3,1),true)
@@ -196,6 +212,18 @@ async function main(){
      await animation(theme,tone)
      for(const model of models){
       await choose('#dk-model',model.id)
+      if(model.id==='n4pro'){
+       await click(key(2,'dial'))
+       const picker=page.locator('#dk-third-mode')
+       assert.ok(await picker.isVisible())
+       assert.deepEqual(await picker.locator('option').allTextContents(),lang==='zh'?['加力余量','护盾和船体']:['Boost reserve','Hull and shields'])
+       await picker.selectOption('health')
+       assert.equal((await page.locator(key(2,'dial')).textContent()).split('—').length,3)
+       await picker.selectOption('boost')
+       assert.ok((await page.locator(key(2,'dial')).textContent()).includes('—'))
+       await click(button('undo'))
+       await click(key(2,'dial'))
+      }else assert.ok(await page.locator('#dk-third-mode').isHidden())
       const report=await page.evaluate(()=>{
        const root=document.querySelector('#decks')
        const rect=el=>el.getBoundingClientRect()

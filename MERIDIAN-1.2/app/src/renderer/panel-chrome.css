@@ -31,7 +31,7 @@ html[data-theme=graphite]{
  --sheen:inset 0 1px 1px #ffffff25,inset 0 -1px 1px #0002,0 5px 14px #0001;
  --wall:radial-gradient(ellipse at 78% 46%,#4c5057,transparent 58%),linear-gradient(137deg,#32363b,#151619)
 }
-html[data-planet]{--wall:linear-gradient(100deg,#0c1724ee,#14243295),url("idle-nyx.webp") center/cover}
+html[data-theme][data-planet]{--top:#14202d;--wall:linear-gradient(100deg,#0c1724ee,#14243295),url("idle-nyx.webp") center/cover}
 html[data-theme] body{
  color:var(--ink);min-height:100dvh;
  background:linear-gradient(var(--top) 34px,transparent 91px),var(--wall)
@@ -91,3 +91,5 @@ html[data-theme] .panel-settings small{min-height:39px}
 @keyframes sl-link-pulse{from{opacity:.31}to{opacity:.75}}
 @keyframes sl-plate-in{from{opacity:.5;translate:0 4px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-transparency:reduce){html[data-theme] body{background:var(--top)}}
+
+html[data-theme][data-violet]{--top:#241c39;--a:#d7caff;--on-a:#21183a;--soft:#d8ceed;--raised:#332d47;--wall:radial-gradient(ellipse at 78% 46%,#514471,transparent 58%),linear-gradient(137deg,#312944,#181327)}

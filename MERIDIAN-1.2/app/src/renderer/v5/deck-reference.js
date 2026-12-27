@@ -129,7 +129,7 @@ const SLDeckPlans=(()=>{
    const cargo=variant==='taurus',explorer=variant==='aquila',salon=variant==='phoenix';
    const q=cargo?36:0,span=cargo?189:213;
    register('constellationmkiv'+variant,{
-    size:cargo?[70,27.8,15.3]:salon?[63.5,27.8,15.3]:[62,26.6,16.3],
+    size:cargo?[69,28.6,16.3]:[62,26.6,16.3],
     parts:[half((explorer?'0,11 6,32 18,47 38,63 75,74':'0,24 57,71 110,78')+
        ' 152,88 222,85 337,77 385,90 440,101 635,103 739,96 855,77 883,50 928,50 954,25'),
       ...both([[497+q,139],[533+q,177],[571+q,span],[688+q,span],[736+q,171],[851,161],[997,114],[938,106],[971,91],[1000,62],[896,67],[737+q,67],[644+q,131]]),
@@ -595,7 +595,7 @@ const SLDeckPlans=(()=>{
     many(23,j=>path('M'+(51+49*j)+' 256v16','ds-plate'));
   d.hints={
    stores:assault?['只高亮前段固定货网格。后段左右两处为车辆停泊位。','Only forward cargo grids. Aft parking pads are not grids.']:['前后两组固定货网格，左右各一排。','Port and starboard cargo grids, fore and aft.'],
-   bays:['后段左、右两个车位通往维修作业区，不计为磁吸货格。','Two aft parking positions next to the workshop. No cargo snap grid here.'],
+   bays:assault?['两处后车位通往维修区。左舷另有两间并排的小车库，不计为货格。','Two aft parking positions lead to the workshop. Two separate small bays to port have no cargo grids.']:['从腹炮通道往主电梯走，左舷有两间并排的小车库，不计为货格。','Two side-by-side bays to port between the ventral turret and the main lift. No cargo grids.'],
    exits:['薄荷绿为对外通道，淡紫色为舱内梯道。','External openings in mint, internal vertical access in violet.'],
    corridor:['青色标出本层通廊。双短线为通道门，不代表舱门实时开关。','Passages in cyan. Paired bars mark doorways, not their live state.'],
    bunks:['生活层为船员舱，上层为船长室。','Crew on the habitation deck. Owner’s room above.']
@@ -657,21 +657,29 @@ const SLDeckPlans=(()=>{
    }
    lane('crossway','M665 103H707V143H694V377H706V425H665Z',682,264,'后横廊','Crossway',69);
    lane('foreAisle',square(242,252,423,24,2),398,264,'中央通道','Centre aisle',42);
+   // Two port bays, parallel with the aft grid, open onto the crossway.
+   for(let n=0;n<2;n++){
+    const y=291+n*46;
+    zone('sideBay'+(n+1),'garage',702,y,86,40,'左舷车库 '+(n+1),'Port bay '+(n+1),90,{group:'sideBays',cls:'parking',tags:'bays',info:['左舷小车库 '+(n+1)+'  ·  从腹炮通道往主电梯走，两间并排，不计入货格。','Side-by-side bays to port between the ventral turret and lift. No cargo grid.']});
+    d.furniture+=path('M711 '+(y+7)+'h69v7m0 12v7h-69','ds-park-line');
+    portal(702,y+20,true,22)
+   }
+   lane('bayAccess','M694 285H701V377H694Z',698,331,'车库通道','Bay access',42);
    if(assault){
-    zone('work_1','work',704,177,103,145,'维修区','Workshop',86,{tags:'systems',cls:'mech',info:['车辆维修作业区在车位后方。','Vehicle workshop aft of the parking pads.']});
-    zone('kit_1','arms',710,104,86,56,'装备柜','Equipment',56);
+    zone('work_1','work',704,131,103,145,'维修区','Workshop',86,{tags:'systems',cls:'mech',info:['车辆维修作业区在车位后方。','Vehicle workshop aft of the parking pads.']});
+    zone('kit_1','arms',835,79,65,50,'装备柜','Equipment',56);
     mark('turret_1','turret',857,279,49,42,'下炮位','Lower gun',78);
-    d.furniture+=many(4,j=>rect(715+j*19,116,14,33,'ds-rack',2)+rect(714+j*22,296,18,12,'ds-rack',2));
+    d.furniture+=many(4,j=>rect(840+j*14,90,10,25,'ds-rack',2)+rect(714+j*22,251,18,12,'ds-rack',2));
    }else{
-    zone('rear_1','rear',709,151,99,167,'后舱','Aft bay',78,{info:['后货格之后的横向舱段，连接工程舱与左舷梯间。','Behind the aft grids, linking engineering and port stairs.']});
-    d.furniture+=many(5,j=>rect(718+16*j,165,11,21,'ds-rack',2))
+    zone('rear_1','rear',709,135,99,143,'后舱','Aft bay',78,{info:['后货格之后的横向舱段，连接工程舱与左舷梯间。','Behind the aft grids, linking engineering and port stairs.']});
+    d.furniture+=many(5,j=>rect(718+16*j,200,11,21,'ds-rack',2))
    }
    lane('engLane','M808 236H837V279H808Z',822,258,'工程通道','Engineering link',30);
    zone('eng_1','eng',837,134,147,209,'工程舱','Engineering',89);
    d.furniture+=many(3,j=>panel(868+41*j,166)+panel(868+41*j,310));
-   mainAccess();stairs();shaft();outboard();
+   mainAccess();mark('stairs_1','stairs',819,366,44,36,'内楼梯','Stairs',72);shaft();outboard();
    for(const v of [169,358])portal(242,v,true,20);
-   portal(696,258);portal(837,258);portal(748,339,false);portal(721,391,false);
+   portal(696,258);portal(837,258);portal(748,282,false);portal(721,391,false);
    d.summary=assault?['重型前坡道进入车辆舱。前段左右为货格，后段两处停车位接维修区。','Heavy bow ramp. Two forward grids, then two parking positions and a workshop.']:['前坡道直达主货舱。前后各有左右货格，两侧外梯经舷侧栈道进舱。','Bow ramp, port and starboard grids fore and aft. Boarding ladders lead to side doors.'];
   }else if(i===1){
    // Catwalks beside the open hold stay separate from the ramp on the deck below.
@@ -880,6 +888,9 @@ const SLDeckPlans=(()=>{
    // A tractor, exploration suite or shared aft seats have no gun ID.
    const kind=a.kind==='station'?({scan:'scan',tractor:'tow',station:/^starlancer/.test(h.id)?'auxiliary':a.kind}[a.id]||a.kind):a.kind;
    const item=add(a.id,kind,xyPath(tour.compartment(a)),x,y,w,b,a.zh,a.en,a.rank,{pin:a.pin,group:a.group,tags:tag});
+   if(h.family==='connie4'&&(a.id==='mUp'||a.id==='mDown')){
+    item.kind=a.id;item.cls='amber'
+   }
    item.depth=Math.round(1000*a.x/h.length);
    d.pois[a.id]=[item.depth,Math.round(a.y*scale)];
    item.clutter=a.rank<52;
@@ -1044,7 +1055,8 @@ const SLDeckPlans=(()=>{
   if(labels)ref={...ref,levels:ref.levels.map(([name,q],i)=>[labels[i]||name,q])};
   const h=tour?.hulls[id]||tour?.hulls[ref.shared];
   // Keep the reviewed two-variant Drake plan with its fifth lookout stop.
-  const detailed=h&&h.style!=='ironclad';
+  // Keep the existing two-dimensional Caterpillar cargo walkways and weapon anchors.
+  const detailed=h&&h.style!=='ironclad'&&h.style!=='caterpillar';
   m.refPlan=detailed?{...ref,review:h,levels:h.decks.map((f,n)=>[f.zh+'/'+f.en,ref.levels[n]?.[1]||[]])}:ref;
   m.open=detailed?h.focus:defaults[id]??ref.first??ref.levels.length-1;
   m.decks=m.refPlan.levels.map(([lbl],i)=>{const [zh,en]=lbl.split('/');return {zh,en,columns:[[id+'_'+i]],kind:'survey'}});

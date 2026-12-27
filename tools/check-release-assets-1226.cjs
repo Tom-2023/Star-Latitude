@@ -124,7 +124,7 @@ const expectedAck={
  robot:'54182caef2bc2fa0943376f52fe73e83bbb7366edd6d3d163c6ee492f45b49a2'
 }
 const routes=[
- 'mamba','eject','ejectVoice','pull','missile','terrain','sink','traffic','proximity',
+ 'mamba','eject','ejectVoice','pull','missile','terrain','sink','traffic','proximity','gearCheck',
  'powerAlarm','weaponAlarm','engineAlarm','shieldAlarm','coolAlarm','driveAlarm','radarAlarm','system',
  'qtTicks','qtDisconnect','gearUp','gearDown','doorOpen','doorShut','lock','unlock','coupled','vtol',
  'fire','atcCall','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'
@@ -216,8 +216,8 @@ async function checkVoice(){
  return {helper:actual,manifestMatches:expected===actual,staged:!!dist,input:'off',helperLaunched:false,windowMs:service.WINDOW}
 }
 function shippedTracks(){
- const output=json(join(base,'tools/approved-voices-050.json')),names=Object.keys(output.files)
- ok(output.version===result.sections.inventory?.version&&names.length===78&&output.codec==='mp3','approved film manifest')
+ const output=require('./mission-media.cjs').approved(),names=Object.keys(output.files)
+ ok(output.version===result.sections.inventory?.version&&names.length===(output.version==='0.5.2'?92:78)&&output.codec==='mp3','approved film manifest')
  only(files(v5,/\.mp3$/i),names,'film audio')
  let bytes=0,seconds=0
  for(const key of names){
@@ -270,6 +270,33 @@ function voice(){
  }
  ok(fx.make('cabinPA')?.cues.length>=3,'cabin announcement')
  for(const cue of names.filter(q=>/^(navy-|evac-)/.test(q)))ok(fx.sample(cue),'alarm '+cue)
+ const selectable=['too-low-gear','fbw-too-low-gear','777-too-low-gear',
+  ...['gear-check','gear-up','gear-down','radar-lock'].flatMap(k=>[k,k+'-male'])]
+ for(const name of selectable){names.push(name);ok(fx.sample(name),'flight cue '+name)}
+ // Glass feedback is not a selectable flight sample or a second spoken reply.
+ const modern=result.sections.inventory?.version==='0.5.2'||typeof fx.deskCue==='function'
+ if(modern){
+  for(const [phase,name] of [['wake','glass-wake'],['return','glass-wake'],['timeout','glass-timeout']]){
+   const embedded=fx.deskCue(phase)
+   if(phase!=='return')names.push(name)
+   if(ok(embedded?.clip===name&&embedded.effect==='ui'&&embedded.cues.length===0,'missing '+phase+' UI sound')){
+    ok(Buffer.from(embedded.pcm,'base64').equals(read(join(home,'voices',name+'.wav')).subarray(44)),phase+' UI audio')
+   }
+  }
+  ok(fx.deskCue('confirmed')===null,'unexpected confirmation cue')
+  const variants=json(join(home,'fighter-zh-pcm.json')), labels=json(join(home,'fighter-zh.json'))
+  const expected=['radarAlarm','missile','sink','terrain','pull','gearCheck','shieldAlarm','engineAlarm','coolAlarm','powerAlarm','ejectVoice']
+  only(Object.keys(variants),expected,'Chinese alert clips')
+  only(Object.keys(labels),expected,'Chinese alert names')
+  const hashes=new Set()
+  for(const k of expected){
+   const names=labels[k],value=variants[k],data=Buffer.from(value,'base64')
+   ok(Array.isArray(names)&&names.length===2&&/[\u3400-\u9fff]/.test(names[0])&&/[a-z]/i.test(names[1]),'Chinese alert labeling '+k)
+   ok(data.toString('base64')===value&&data.length>1280&&data.length<=320000&&pcm(data,k)>0,'Chinese alert sample '+k)
+   hashes.add(sha(data))
+  }
+  ok(hashes.size===11,'duplicate Chinese alert samples')
+ }
  const folder=join(home,'voices')
  only(files(folder,/\.wav$/),names.map(x=>x+'.wav'),'voices')
  const manifest=[]
@@ -282,7 +309,7 @@ function voice(){
   manifest.push({name,seconds:pcm(b.subarray(44),name),sha256:sha(b)})
  }
  ok(new Set(manifest.map(o=>o.sha256)).size===names.length,'speech duplicate or missing recordings')
- return {files:manifest.length,directlyResolved:clips.size,checks:{welcome:60,evacuation:24,cabin:1,alarms:7,ack:6,ackModeChecks:12},manifest}
+ return {files:manifest.length,directlyResolved:clips.size,checks:{welcome:60,evacuation:24,cabin:1,alarms:7,flightChoices:selectable.length,ui:modern?2:0,zh:modern?11:0,ack:6,ackModeChecks:12},manifest}
 }
 function embedded(){
  const specs=[['flight-audio',v5,'traffic sink pull coupled vtol doorOpen doorShut lock unlock gearUp gearDown atcCall-short atcCall-double atcCall-triple fire qtDisconnect-civil qtDisconnect qtTicks'],

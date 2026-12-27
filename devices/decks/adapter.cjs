@@ -28,6 +28,15 @@ class Controller {
   register(raw, info={}) {
     if (this.stopped || !validId(raw)) return;
     let ctx = this.devices.get(raw);
+    if (ctx?.detached) {
+      // Require a matching physical registration. Do not restore authorization
+      // merely from another key/slot number, a similar model, or a new process.
+      const reg=identify(this.family,raw,info,ctx.choice);
+      if (!reg || !ctx.client?.paired || JSON.stringify(reg)!==JSON.stringify(ctx.reg)) {
+        this.detach(raw);
+        ctx=null;
+      } else ctx.detached=false;
+    }
     if (!ctx) {
       if (this.devices.size>=24) return;
       ctx={raw,info,choice:{},reg:null,client:null,slots:new Set()};
@@ -54,6 +63,10 @@ class Controller {
       ctx.client.on('display',()=>{
         clearTimeout(ctx.expire);
         ctx.stale=false;
+        if (ctx.detached) {
+          if (!ctx.client.paired) this.detach(ctx.raw);
+          return;
+        }
         if(!ctx.client.paired)ctx.iconsOnly=false;
         if (ctx.client.state?.strip) {
           // Do not retain a last-known warning or health reading if a local
@@ -65,6 +78,14 @@ class Controller {
       });
     }
     this.render(ctx);
+  }
+  unplug(raw) {
+    const ctx=this.devices.get(raw);
+    if (this.family!=='streamdock'||!ctx?.client?.paired||!ctx.client.suspend) return this.detach(raw);
+    clearTimeout(ctx.expire);
+    for (const slot of ctx.slots) this.remove(slot);
+    ctx.detached=true;
+    ctx.client.suspend();
   }
   detach(raw) {
     const ctx=this.devices.get(raw);
@@ -175,9 +196,23 @@ class Controller {
     }
     if (slot.stripDraw||slot.timer) this.clearStrip(slot);
     const color=resolve(data?.maker);
-    const key=JSON.stringify([title,icon,color,active,enabled,page,lang]);
+    const status=kind==='key'&&!ctx.stale?binding?.status:'unknown';
+    if (ctx.stale&&binding){active=false;enabled=false;title=lang==='zh'?'离线':'OFFLINE';}
+    // Meter-only updates do not invalidate unrelated keys or stale/offline tiles.
+    let style;
+    if (!ctx.stale && kind==='key') {
+      if (icon==='gear.toggle'||icon==='tool.gear'){
+        // One line in the reserved lower third even when the key is disabled.
+        title=lang==='en'?'GEAR':'起落架';
+        if(!['on','off','pending'].includes(status))active=false;
+        style={gearKind:data?.gearKind,lang};
+      }
+      else if (icon==='tool.shield') style={shieldHealth:data?.shieldHealth};
+    }
+    if(ctx.stale&&kind==='key'&&(icon==='gear.toggle'||icon==='tool.gear'))style={lang};
+    const key=JSON.stringify([title,icon,color,active,enabled,page,lang,status,style]);
     if (slot.draw===key) return;
-    const image=this.artwork(icon,color,active,enabled);
+    const image=this.artwork(icon,color,active,enabled,status,style);
     if (kind==='dial' && this.family==='streamdeck') {
       send('setFeedback',{title,icon:image,value:binding?.turn==='page.turn'?page:''});
     } else {
@@ -226,7 +261,7 @@ class Controller {
     const kind=action===this.prefix+'.key'?'key':action===this.prefix+'.dial'?'dial':'';
     if (!kind || !payload.coordinates || ['SecondaryScreen','Information','Card'].includes(payload.controller)) return;
     const ctx=this.devices.get(device)||this.register(device);
-    if (!ctx) return;
+    if (!ctx || ctx.detached) return;
     const previous=this.slots.get(context);
     if (previous) this.remove(previous);
     const slot={
@@ -272,7 +307,7 @@ class Controller {
       case 'deviceDidChange':
         this.register(device,packet.deviceInfo);
         return;
-      case 'deviceDidDisconnect': this.detach(device); return;
+      case 'deviceDidDisconnect': this.unplug(device); return;
       case 'willAppear': this.add(packet); return;
     }
     const slot=this.slots.get(context);

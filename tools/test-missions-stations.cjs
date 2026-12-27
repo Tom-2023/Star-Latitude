@@ -67,7 +67,8 @@ const shot=(page,id)=>page.screenshot({path:path.join(base,name+'-'+id+'.png')})
   await locate('hex','Grim HEX','Crusader','stanton')
   await page.locator(area).click()
   await page.locator(map).waitFor();await wait(1280)
-  assert.match(await page.locator(map).getAttribute('data-orbitals'),/Grim HEX/)
+  assert.doesNotMatch(await page.locator(map).getAttribute('data-orbitals'),/Grim HEX/)
+  assert.match(await page.locator(map).getAttribute('data-orbitals'),/Seraphim Station/)
   await pick('十字军')
   await page.locator(map+'[data-scope="Crusader"]').waitFor()
   await wait(1450);await picture('crusader');await via('hex')
@@ -98,7 +99,7 @@ const shot=(page,id)=>page.screenshot({path:path.join(base,name+'-'+id+'.png')})
    monitor.stationQuotes=window.fixtureMarket
    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage
    window.icons={}
-   const keys=new Map(['hex','levski'].flatMap(id=>[true,false].map(m=>[LandmarkRelief.marker(id,m),id])))
+   const keys=new Map(['hex','seraphim','levski'].flatMap(id=>[true,false].map(m=>[LandmarkRelief.marker(id,m),id])))
    proto.drawImage=function(img,...a){
     const key=keys.get(img)
     if(key&&this.globalAlpha>.68&&this.canvas.matches('.atlas .nav-large .sl-space-camera')){

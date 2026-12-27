@@ -72,9 +72,13 @@ test('host and isolated editor agree on every device and binding',()=>{
     assert.equal(JSON.stringify(frontend.defaultProfile(d)),JSON.stringify(profile));
     assert.ok(profile.pages[0].keys.includes('voice.wake'));
     const assigned=new Set(profile.pages.flatMap(p=>p.keys).filter(a=>a!=='none'&&!a.startsWith('page.')));
-    const core=m.actions.filter(a=>a!=='none'&&!a.startsWith('page.')&&!m.extras.includes(a));
+    const core=m.actions.filter(a=>a!=='none'&&!a.startsWith('page.')&&!m.extras.includes(a)&&!m.desktop.includes(a)&&!a.startsWith('panel.'));
     for(const key of core)assert.ok(assigned.has(key),d.id+' '+key);
-    if(d.id!=='xl')assert.deepEqual(assigned,new Set(core));
+    for(const key of [...Object.keys(m.panels),'cargo.open','mineral.list','app.reports'])assert.ok(assigned.has(key),d.id+' '+key);
+    for(const row of profile.pages){
+      assert.ok(!row.keys.includes('none'),d.id+' has empty slots');
+      assert.equal(new Set(row.keys).size,row.keys.length,d.id+' has duplicate keys')
+    }
     for (let i=0;i<profile.pages.length;i++) {
       const page=m.deckState(d,profile,i,live());
       assert.equal(page.keys.length,d.rows*d.cols);
@@ -247,7 +251,7 @@ test('pairing expiry, no action retry, old poll cannot revert a newer page',asyn
 test('32-key XL has the approved 4x8 page and reserved corners, older saved layouts remain user-owned',()=>{
  const xl=m.models.find(x=>x.id==='xl')
  const profile=m.defaultProfile(xl)
- assert.equal(profile.pages.length,2)
+ assert.equal(profile.pages.length,3)
  assert.deepEqual(profile.pages[0].keys,[
   'voice.wake','gear.toggle','atc.request','coupled.toggle','vtol.toggle','lights.toggle','wings.open','wings.close',
   'door.open','door.close','lock.toggle','map.show','qt.toggle','ship.open','cargo.open','medical.open',

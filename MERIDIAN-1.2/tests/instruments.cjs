@@ -34,9 +34,10 @@ test('catalogue lookup is exact and ambiguous labels or unknown weapons do not r
 })
 test('warning recordings stay bounded, finite, distinct and silent at their ends',()=>{
  const lengths=new Set(),originals=new Set(),legacy=['terrain','eject','missile','system','proximity']
- // Narration and custom clips arrive in the authenticated sound packet.
+ // Narration, the selectable GPWS call and imports arrive in the authenticated sound packet.
+ // test-flight-alert-phone.cjs also checks the actual decoded mobile samples.
  // The renderer has no standalone (and potentially fabricated) fallback.
- const external=new Set(['mamba','ejectVoice','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'])
+ const external=new Set(['gearCheck','mamba','ejectVoice','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'])
  const embedded=alerts.keys.filter(k=>!external.has(k))
  for(const k of alerts.keys.filter(k=>external.has(k))){
   assert.equal(alerts.audio(k),null,k);assert.equal(alerts.audio(k,'civil'),null,k)

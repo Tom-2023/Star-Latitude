@@ -22,6 +22,8 @@ allowed.set('/v5/mission-film.css','v5/mission-film.css');
 allowed.set('/fire-control.css','fire-control.css');
 for(const key of ['area18','orison'])allowed.set('/landmarks/'+key+'.png','landmarks/'+key+'.png');
 allowed.set('/workbench.css','workbench.css');
+allowed.set('/haul.css','haul.css');
+allowed.set('/ground-cabin.css','ground-cabin.css');
 allowed.set('/idle.css','idle.css');
 allowed.set('/voice-hud.css','voice-hud.css');
 allowed.set('/v5/voice-views.js','v5/voice-views.js');
@@ -42,11 +44,7 @@ allowed.set('/v5/replay-probe.js','v5/replay-probe.js');
 for(const f of fs.readdirSync(path.join(dir,'fonts')))if(/^[\w-]+\.ttf$/.test(f))allowed.set('/fonts/'+f,'fonts/'+f);
 const logoDir=path.join(dir,'logos');if(fs.existsSync(logoDir))for(const f of fs.readdirSync(logoDir))if(/^logo-[\w-]+\.svg$/.test(f))allowed.set('/logos/'+f,'logos/'+f);
 // Exact paths only. Unlike the shell, these tracks are available only to the paired peer.
-const media=new Set(['/v5/strike-voice.mp3','/v5/nyx-mira.mp3','/v5/orison-voice.mp3','/v5/hathor-voice.mp3']);
-for(let i=1;i<=20;i++)media.add('/v5/onyx-'+String(i).padStart(2,'0')+'.mp3');
-for(const id of '400i 600iexplorer 600itouring 890jump a2hercules asgard c2hercules carrack carrackexpedition constellationmkvcentaurus galaxy hammerhead hullc idrism idrisp ironclad ironcladassault liberator m2hercules perseus polaris reclaimer starfarer starfarergemini starlancermax starlancertac tiburon'.split(' ')){
- for(const role of ['','-pilot'])media.add('/v5/command-tour-'+id+role+'.mp3')
-}
+const {media}=require('./narration.cjs');
 const mime={'.webp':'image/webp','.png':'image/png','.css':'text/css','.html':'text/html','.js':'text/javascript','.ttf':'font/ttf','.svg':'image/svg+xml'};
 const private4=a=>net.isIPv4(a)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
 const num=a=>a.split('.').reduce((s,v)=>(s<<8)|Number(v),0);
@@ -68,9 +66,9 @@ function match(a,b){
 }
 const PAIR_MS=120000,IDLE_MS=12*60*60*1000;
 class MobileHost{
- constructor({phoneMic=null,press=null,pinView=null,silenceAlarm=null,voiceWake=null,voiceViewReceipt=null,replayState=null,mineLog=null,walletHistory=null,siteCatalog=null,armsCatalog=null,stationQuotes=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
-  this.phoneMic=phoneMic;
-  this.silenceAlarm=silenceAlarm;this.voiceWake=voiceWake;this.voiceViewReceipt=voiceViewReceipt;this.replayState=replayState;this.pinView=pinView;this.siteCatalog=siteCatalog;this.armsCatalog=armsCatalog;this.stationQuotes=stationQuotes;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
+ constructor({receiverTrust=null,phoneMic=null,press=null,pinView=null,silenceAlarm=null,voiceWake=null,voiceViewReceipt=null,narrate=null,replayState=null,mineLog=null,walletHistory=null,siteCatalog=null,armsCatalog=null,stationQuotes=null,permitted=()=>false,change=()=>{},state=()=>({}),clock=Date.now}={}){
+  this.receiverTrust=receiverTrust;this.phoneMic=phoneMic;
+  this.silenceAlarm=silenceAlarm;this.narrate=narrate;this.voiceWake=voiceWake;this.voiceViewReceipt=voiceViewReceipt;this.replayState=replayState;this.pinView=pinView;this.siteCatalog=siteCatalog;this.armsCatalog=armsCatalog;this.stationQuotes=stationQuotes;this.mineLog=mineLog;this.walletHistory=walletHistory;this.press=press;this.permitted=permitted;this.change=change;this.state=state;this.clock=clock;this.session=null;this.peer=null;this.port=0;this.idle=true;
   this.gauges=gauges();this.pending=new Set();this.clients=new Set();this.generation=0
  }
  get active(){return !!this.peer&&this.peer.readyState===WebSocket.OPEN}
@@ -101,9 +99,9 @@ class MobileHost{
   }
   clearTimeout(p.timer);this.approval=null;p.allow();return true
  }
- revoke(){
+ revoke(code=4003){
   this.dismissRequest();this.pin=null;this.session=null;
-  this.kick(4003);
+  this.kick(code);
  }
  kick(code){
   this.cancelDevice();
@@ -111,7 +109,7 @@ class MobileHost{
   this.peer=null;this.idle=true;clearInterval(this.pulse);
   if(peer){peer.close(code);const task=setTimeout(()=>peer.terminate(),300);task.unref();peer.once('close',()=>clearTimeout(task))}
  }
- async open(row,port=42880){
+ async open(row,port=42880,exact=false){
   this.stop();
   if(!row||!(private4(row.address)||row.address==='127.0.0.1')||!net.isIPv4(row.netmask)||!num(row.netmask))throw Error('NO_LAN');
   this.net=row;
@@ -139,7 +137,7 @@ class MobileHost{
   });
   try{
    try{await bind(port)}catch(err){
-    if(seq!==this.generation||!port||!['EADDRINUSE','EACCES'].includes(err.code))throw err;
+    if(exact||seq!==this.generation||!port||!['EADDRINUSE','EACCES'].includes(err.code))throw err;
     if(port!==42880&&port!==42883)await bind(0)
     else{
      for(let i=1;i<=5;i++){
@@ -253,12 +251,33 @@ class MobileHost{
     const code=String(randomInt(100000,1000000)),until=Math.min(ticket.until,now+45000);
     const timer=setTimeout(()=>{if(this.approval?.ws===ws){this.dismissRequest();this.change('dismissed')}},until-now);
     timer.unref();
-    this.approval={ws,ticket,code,timer,until,allow:()=>login({nativeTouch:auth.nativeTouch===true,webTouch:auth.webTouch===true,standalone:auth.standalone===true,appleInstall:auth.appleInstall===true},true)};
+    this.approval={ws,ticket,code,timer,until,allow:()=>login({canRemember:auth.canRemember===true,nativeTouch:auth.nativeTouch===true,webTouch:auth.webTouch===true,standalone:auth.standalone===true,appleInstall:auth.appleInstall===true},true)};
     ws.send(JSON.stringify(['compare',code]));this.change('compare');return
+   }
+   // Reopening a saved display never creates an invitation. The PC has to
+   // recognize this freshly signed challenge before sending a single frame.
+   if(auth?.rejoin===true&&!auth.pair&&auth.canRemember===true){
+    const trust=this.receiverTrust,unit=this.state().unit==='desktop'?'desktop':'phone';
+    if(this.state().demo||!trust?.available(this.origin)||auth.expectedUnit!==unit||
+       !(auth.nativeTouch===true||auth.webTouch===true)){ws.close(4003);return}
+    const proof=challenge(this.origin,this.clock,auth.nativeTouch!==true);
+    const wait=setTimeout(()=>ws.terminate(),12000);wait.unref();
+    this.pending.add(ws);ws.once('close',()=>clearTimeout(wait));
+    ws.once('message',(msg,isBin)=>{
+     clearTimeout(wait);this.pending.delete(ws);
+     const value=!isBin&&msg.length<=512?msg.toString():'';
+     const id=value.startsWith('proof:')&&proof.consume(value.slice(6));
+     if(g!==this.generation||ws.readyState!==WebSocket.OPEN||this.state().demo||
+        unit!==(this.state().unit==='desktop'?'desktop':'phone')||!trust.matches(this.origin,id)){
+      ws.close(4003);return
+     }
+     login(auth,false,id)
+    });
+    ws.send(JSON.stringify(['rejoin-proof',proof.nonce]));return
    }
    login(auth)
   });
-  const login=(auth,approved=false)=>{
+  const login=(auth,approved=false,returning='')=>{
    if(this.generation!==g||ws.readyState!==WebSocket.OPEN)return;
    const install=this.session?.install;
    const crumb=String(cookie).split(';').map(s=>s.trim()).find(s=>s.startsWith('sl_home_'+this.port+'='))?.split('=')[1];
@@ -266,25 +285,44 @@ class MobileHost{
    const scanned=this.ticket()?.key;
    const secure=native&&auth?.nativeTouch===true&&this.state().unit!=='desktop'&&
       nativeInvite(auth?.pair,scanned);
-   const fresh=approved||migrated||match(auth?.pair,scanned)||secure;
+   const fresh=!returning&&(approved||migrated||match(auth?.pair,scanned)||secure);
    if(fresh){
+    if(this.receiverTrust&&!this.receiverTrust.forget()){
+     ws.close(4003);this.change('trust-error');return
+    }
     this.revoke();this.session={key:token(),until:Infinity};
     if(secure&&!this.state().demo)rememberMicPair(this.session,scanned,native)
    }else if(this.session&&this.session.until>this.clock()&&match(auth?.resume,this.session.key)){
     if(!this.ticket()?.replacement){this.dismissRequest();this.pin=null}
     this.kick(4001);this.session.until=Infinity
+   }else if(returning){
+    this.kick(4001);this.session={key:token(),until:Infinity}
    }else{ws.close(4003);return}
    this.peer=ws;this.peerIp=ip;this.idle=true;this.clipSession=null;
-   this.session.verified='';this.session.nativeProof=false;
+   this.session.verified=returning;this.session.nativeProof=false;
+   this.session.canRemember=auth?.canRemember===true;
    const hasNative=auth?.nativeTouch===true,web=!hasNative&&auth?.webTouch===true;
-   let proof=!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
-   let lastVoice=-Infinity,lastReplay=-Infinity,pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity,lastArms=-Infinity,lastQuoteRead=-Infinity,lastQuoteSync=-Infinity,lastPin=-Infinity;
+   if(returning)this.session.nativeProof=hasNative&&(androidCode>=29||!!native);
+   let proof=!returning&&!this.state().demo&&(hasNative||web)?challenge(this.origin,this.clock,web):null;
+   let lastNarration=-Infinity,lastVoice=-Infinity,lastReplay=-Infinity,pong=true,stamp=0,lastNote=-Infinity,lastRead=-Infinity,lastHistory=-Infinity,lastSites=-Infinity,lastArms=-Infinity,lastQuoteRead=-Infinity,lastQuoteSync=-Infinity,lastPin=-Infinity;
    ws.on('pong',()=>{pong=true});
    ws.on('message',(msg,isBin)=>{
     if(isBin||this.peer!==ws)return;
     const value=msg.toString();
     if(msg.length>512&&!value.startsWith('mine:')){ws.close(1009);return}
-    if(value.startsWith('replay:')){
+    if(value.startsWith('narrate:')){
+    const t=this.clock()
+    if(!this.narrate||!this.active||this.state().demo||msg.length>256)return
+    try{
+     const cue=JSON.parse(value.slice(8))
+     if(cue?.op==='stop'||(!this.idle&&t-lastNarration>=45)){
+      if(cue?.op!=='stop')lastNarration=t
+      this.narrate(cue)
+     }
+    }catch{}
+    return
+   }
+   if(value.startsWith('replay:')){
      const t=this.clock()
      if(this.replayState&&t-lastReplay>=16){lastReplay=t;try{this.replayState(JSON.parse(value.slice(7)))}catch{}}
      return
@@ -311,6 +349,7 @@ class MobileHost{
      return;
     }
     if(value==='leave'){
+     if(this.receiverTrust&&!this.receiverTrust.forget())this.change('trust-error');
      this.session=null;this.kick(4003);this.change('leave');return
     }
     // The server selects the display role. A paired client can set only its own layout.
@@ -409,9 +448,10 @@ class MobileHost{
    const grant=auth?.appleInstall===true&&!auth?.standalone?
      (saved?.ip===ip&&saved.until>this.clock()?saved.key:token()):undefined;
    this.session.install=grant?(saved?.key===grant?saved:{key:grant,ip,until:this.clock()+600000}):null;
-   this.send('hello',{unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs,news,voice,evacuation:this.permitted()&&!demo?evacuation||0:0});
+   this.send('hello',{rememberView:!!returning,unit:unit==='desktop'?'desktop':'phone',key:this.session.key,deviceChallenge:proof?.nonce,install:grant,demo,steady,highlights,tour,kind,code,displayPrefs,news,voice,evacuation:this.permitted()&&!demo?evacuation||0:0});
    this.session.androidCode=androidCode;
-   this.change(fresh?'paired':'resumed')
+   this.change(fresh?'paired':'resumed');
+   if(returning)this.change('verified')
   }
  }
  requestDevice(){
@@ -472,8 +512,9 @@ class MobileHost{
  sample(s){if(this.active&&this.idle)this.send('hardware',hardware(s))}
  stop(){
   this.generation++;
-  if(this.active)this.send('disabled',true);
-  this.revoke();this.port=0;
+  const sleeping=this.receiverTrust?.available(this.origin);
+  if(this.active)this.send(sleeping?'sleep':'disabled',true);
+  this.revoke(sleeping?4010:4003);this.port=0;
   const server=this.server,hub=this.hub;this.server=null;this.hub=null;
   if(server){server.close();server.closeAllConnections?.()}
   if(hub){for(const ws of hub.clients)if(ws.readyState!==WebSocket.CLOSING)ws.terminate();hub.close()}

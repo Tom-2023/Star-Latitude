@@ -3,6 +3,11 @@ const {kind}=require('./site-rules.cjs')
 const TRAVELING = 'QUANTUM_TRAVEL_STATE_TRAVELING'
 
 class QuantumZoom {
+  // Very old preference records omitted the style; their default was A.
+  static enabled(prefs) {
+    return (prefs.titleStyle ?? 'original') === 'original' && prefs.quantumZoom === true
+  }
+
   constructor(overlay) {
     this.overlay = overlay
   }
@@ -19,7 +24,7 @@ class QuantumZoom {
     // A gap in the telemetry or disabling future zooms cannot undo that display.
     if (!detector.current || detector.jump || frame.quantum === TRAVELING) this.expected = null
     if (this.expected) return this.consumeArrival(arrival,detector,now)
-    if (prefs.titleStyle==='engineering' || !prefs.quantumZoom || frame.menu || !detector.current || detector.jump ||
+    if (!QuantumZoom.enabled(prefs) || frame.menu || !detector.current || detector.jump ||
         !frame.hierarchy?.length || frame.hierarchy.some(p => !p.id)) {
       this.cancel()
       return false

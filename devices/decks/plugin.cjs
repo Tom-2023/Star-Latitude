@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const {Controller} = require('./adapter.cjs');
 const {validId} = require('./devices.cjs');
 const {icons} = require('./actions.cjs');
+const live = require('./state-keys.cjs');
 
 function argumentsFor(args) {
   if (!Array.isArray(args) || args.length<8 || args.length%2) throw new Error('Plugin registration');
@@ -20,12 +21,61 @@ function argumentsFor(args) {
 }
 const {ids}=require('./brand-list.cjs');
 function artReader(base) {
-  const cache=new Map();
-  return (icon,skin,active,enabled=true)=>{
+  const cache=new Map(),groups=new Map();
+  const compact=fs.existsSync(path.join(base,ids[0]+'.bin'));
+  function read(group,icon) {
+    if(!compact)return fs.readFileSync(path.join(base,group,icon+'.png'));
+    if(!groups.has(group)){
+      // Only the active maker's neutral, lit and dim rows stay hot.
+      if(groups.size>=3)groups.delete(groups.keys().next().value);
+      groups.set(group,fs.readFileSync(path.join(base,group+'.bin')));
+    }
+    const b=groups.get(group),i=icons.indexOf(icon)*4;
+    const start=b.readUInt32LE(i),end=b.readUInt32LE(i+4);
+    if(start<4*(icons.length+1)||end>b.length||start+24>end||b.readUInt32BE(start)!==0x89504e47)
+      throw new Error('Invalid key graphic');
+    return b.subarray(start,end);
+  }
+  let lastSkin='',atlas;
+  return (icon,skin,active,enabled=true,status,style)=>{
+
     if (!icons.includes(icon) || !ids.includes(skin)) throw new Error('Unrecognized icon');
-    const file=skin+(!enabled?'-dim':active?'-on':'')+'/'+icon+'.png';
-    if (!cache.has(file) && cache.size>=96) cache.delete(cache.keys().next().value);
-    if (!cache.has(file)) cache.set(file,'data:image/png;base64,'+fs.readFileSync(path.join(base,file)).toString('base64'));
+    const health=icon==='tool.shield'?style?.shieldHealth:null;
+    const suffix=health?'/h/'+JSON.stringify([health.total,health.faces]):'';
+    function picture(key,png) {
+      if(cache.size>=96)cache.delete(cache.keys().next().value);
+      if(health)png=require('./shield-paint.cjs').paint(png,skin,health);
+      cache.set(key,'data:image/png;base64,'+png.toString('base64'));
+    }
+    let slot=live.index(icon,enabled,status,style);
+    if(slot>=0){
+      if(lastSkin!==skin){
+        const filename=path.join(base,skin+'-live.bin');
+        atlas=fs.existsSync(filename)?fs.readFileSync(filename):null;lastSkin=skin;
+      }
+      if(atlas){
+        const count=atlas.readUInt32LE(0)/4-1;
+        if(count!==live.rows.length&&count!==live.baseSize&&count!==live.nativeSize)throw new Error('Invalid status atlas');
+        if(slot>=count){
+          slot=live.index(icon,enabled,status);
+          if(slot<0){
+            const group=skin+(enabled?'':'-dim'),file=group+'/'+icon;
+            if(!cache.has(file))picture(file,read(group,icon));
+            return cache.get(file);
+          }
+        }
+        const key=skin+'/live/'+slot+suffix;
+        if(!cache.has(key)){
+          const a=atlas.readUInt32LE(slot*4),b=atlas.readUInt32LE(slot*4+4);
+          if(a<4*(1+count)||a+24>b||b>atlas.length||atlas.readUInt32BE(a)!==0x89504e47)
+            throw new Error('Invalid status graphic');
+          picture(key,atlas.subarray(a,b));
+        }
+        return cache.get(key);
+      }
+    }
+    const group=skin+(!enabled?'-dim':active?'-on':''),file=group+'/'+icon+suffix;
+    if (!cache.has(file)) picture(file,read(group,icon));
     return cache.get(file);
   };
 }

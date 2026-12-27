@@ -22,7 +22,8 @@
   'id.stern':['brig','range'],'id.console':['brief'],'id.battery':['upperRear'],
   'id.flight':['training'],'id.hangar':['bow','stern'],'id.plant':['plant'],'id.mguns':['nose'],
   'ic.collar':['shaft','collar'],'ic.cabin':['shaft'],'ic.living':['ops'],'ic.safe':['tow'],
-  'ic.engine':['power'],'ic.guns':['lower'],'ic.aguns':['lower'],
+  'cat.bridge':['link'],'cat.access':['entry'],'cat.crew':['access'],'cat.pods':['nose'],'cat.guns':['lowerGun'],
+  'ic.bays':['lowerWell','shaft'],'ic.driver':['ops'],'ic.racks':['inside'],'ic.engine':['power'],'ic.guns':['lower'],'ic.quad':['lower'],
   'oj.bridge':['gallery','stairs'],'oj.title':['guests'],'oj.dine':['bar'],'oj.dock':['hall'],
   'oj.pool':['spa'],'oj.crew':['bunks'],'oj.cmd':['escape'],'oj.hangar':['platform'],
   'oj.engine':['platform'],'oj.guns':['lower','remotes'],
@@ -58,7 +59,7 @@
    let targets=list.filter(p=>type(p,q.target))
    if(q.deck==='hull'&&q.target==='bridge')targets=targets.slice(0,1)
    if(q.id==='id.pguns')targets=list.filter(p=>p.kind==='turret')
-   const context=(linked[q.id]||[]).map(key=>list.filter(a=>type(a,key))).filter(g=>g.length>0)
+   const context=(q.context||linked[q.id]||[]).map(key=>list.filter(a=>type(a,key))).filter(g=>g.length>0)
    const focus=[...targets,...context.flat()]
    const center=key=>focus.length?focus.reduce((sum,p)=>sum+p[key],0)/focus.length:key==='x'?hull.length*.5:0
    return {...q,i,layer,startMs,endMs,targets,context,focus,x:center('x'),y:center('y')}
@@ -73,7 +74,10 @@
   const i=Math.max(0,list.findLastIndex(q=>ms>=q.startMs))
   const q=list[i],prev=list[Math.max(0,i-1)]
   const age=Math.max(0,ms-q.startMs),span=q.until-q.startMs
-  const blend=i?norm(age,0,Math.min(1150,span*.43)):1
+  const floor=q.layer>=0||prev.layer>=0||q.deck==='stack'||prev.deck==='stack'
+  // Keep both ends at rest, including transitions to a cutaway.
+  const change=floor&&q.deck!==prev.deck&&!['890jump','galaxy'].includes(scene.hull.id)
+  const blend=i?norm(age,0,Math.min(change?1540:1150,span*(change?.61:.43))):1
   return {q,prev,i,age,u:clamp(age/span),blend}
  }
 
@@ -161,21 +165,21 @@
  function camera(scene,stage,at,t){
   const h=scene.hull,{cx,cy,width:w,height:b,portrait:vertical}=stage
   const high=h.decks.at(-1).z
-  const galaxy=h.id==='galaxy',yacht=h.id==='890jump'||galaxy
+  const galaxy=h.id==='galaxy'
   function pose(q,u){
    const depth=q.layer>=0
    const intro=q.i===0,end=q.id.startsWith('common.end'),dim=q.id.endsWith('.dim')
    const stack=q.deck==='stack',guns=q.deck==='weapons'
-   const yaw=(vertical?90:0)+(stack?(galaxy?-6:-12):dim?0:depth&&galaxy?0:depth?-4.5+(yacht?0:2.5*sin(t*.26)):guns?6+3*sin(t*.22):
+   const yaw=(vertical?90:0)+(stack?(galaxy?-6:-12):dim?0:depth&&galaxy?0:depth?-4.5:guns?6+3*sin(t*.22):
     end?9+u*5:intro?-23+u*5:q.i===1?-14+u*4:-8+u*3)
    // Keep the exterior at real L:B. For the cabin close-up the pitch
    // projects the working aspect of the approved deck sheet exactly.
-   const pitch=stack?vertical?35:18:dim?90:depth&&galaxy?Math.asin(h.datum.sx/h.datum.sy)/rad:depth?(vertical?74:67)+(yacht?0:3*sin(t*.18)):
+   const pitch=stack?vertical?35:18:dim?90:depth&&galaxy?Math.asin(h.datum.sx/h.datum.sy)/rad:depth?(vertical?74:67):
     guns?galaxy?-29-8*ease(u):50+4*cos(t*.35):end?galaxy?22+7*u:41-8*u:intro?22+8*u:q.i===1?33+4*u:41+4*u
    const spread=stack?Math.min(h.length*.47/(h.decks.length-1),h.beam*.26):0
    const focus=h.decks[q.layer]
-   const weight=depth&&!yacht?(q.targets.length>5?.19:q.targets.length===1?.39:.27):0
-   const zoom=depth&&yacht?1.085:depth?(q.targets.length>5?1.03:q.targets.length===1?1.24:1.11):stack?.98:dim?.95:guns?1.05:intro?.87+.11*ease(u):end?1.02-.035*u:1.01
+   const weight=0
+   const zoom=depth?1.085:stack?.98:dim?.95:guns?1.05:intro?.87+.11*ease(u):end?1.02-.035*u:1.01
    return {yaw,pitch,spread,zoom,weight,X:mix(h.length*.5,q.x,weight),Y:mix(h.minY+h.beam*.5,q.y,weight*.58),
     Z:focus?focus.z:stack?.5*(h.decks[0].z+high):h.height*.47,deck:depth?1:0,stack:stack?1:0,
     hull:depth?0:stack?0:guns?.49:1,dim:dim?1:0,guns:guns?1:0}
@@ -198,7 +202,7 @@
    // Fit the physical silhouette in a protected aperture, not in a stretched box.
    // Identical framing once a yacht deck is in view. Floors differ in Z,
    // but moving the active floor must not change the lens or viewport.
-   const planes=yacht&&m.deck===1?[m.Z-3,m.Z+3]:[floor,roof]
+   const planes=m.deck===1?[m.Z-3,m.Z+3]:[floor,roof]
    for(const p of h.parts)for(const [x,y] of p){
     for(const z of planes){
      const [a,b]=raw(x,y,z)
@@ -206,9 +210,9 @@
     }
    }
    const aperture=vertical?.845:.872
-   const halfX=w*(yacht?mix(.473,.469,m.dim):m.dim>.01?.469:.473),halfY=b*(.436+.035*m.stack)
+   const halfX=w*(mix(.473,.469,m.dim)),halfY=b*(.436+.035*m.stack)
    // Reserve room for the lowest floor during an ultrawide descent.
-   const clearance=yacht&&!vertical?1-(.11*m.deck+.13*m.stack)*norm(w/b,2.08,2.37):1
+   const clearance=!vertical?1-(.11*m.deck+.13*m.stack)*norm(w/b,2.08,2.37):1
    const desired=clearance*Math.min(w*aperture/(x1-x0),b*(.79+.12*m.stack)/(y1-y0))*m.zoom
    const s=Math.min(desired,2*halfX/(x1-x0),2*halfY/(y1-y0))
    const px=clamp(cx-(x0+x1)*.5*s*(1-m.weight*2.15),cx-halfX-s*x0,cx+halfX-s*x1)
@@ -219,7 +223,7 @@
   // limit mid-flight, reverse the pan and then coast sideways. Fit only the
   // endpoints, dolly once, and carry a fixed physical point (the middle of the
   // entering deck) along the same interpolation as the camera's 3D rotation.
-  const moving=yacht&&at.blend>0&&at.blend<1&&(galaxy||a.stack||last.stack||a.deck||last.deck)
+  const moving=at.blend>0&&at.blend<1&&(galaxy||a.stack||last.stack||a.deck||last.deck)
   const lens=projection(m,!moving)
   const {raw,depth,zstep}=lens
   let {s,px,py}=lens
@@ -568,11 +572,10 @@
   if(scene.galaxy)return drawGalaxyDecks(c,scene,C,at,t)
   // The yacht's superimposed decks used to flip draw order as soon as
   // their opacities crossed. Keep the physical order through the whole shot.
-  const yacht=h.id==='890jump'
   const ordered=h.decks.map((d,i)=>({
    d,i,weight:(prev.layer===i?1-blend:0)+(q.layer===i?blend:0)
   }))
-  if(!yacht)ordered.sort((a,b)=>a.weight-b.weight||a.i-b.i)
+  // Keep physical draw order even when two deck weights cross.
   if(C.stack>.002){
    for(const f of [.2,.5,.82]){
     const x=f*h.length
@@ -583,7 +586,7 @@
    const layer=weight+.78*C.stack
    if(layer<.003)continue
    c.save()
-   const z=C.zstep(i),guide=yacht?weight*norm(weight,0,.34):weight,glow=yacht?guide>.002:weight>.2
+   const z=C.zstep(i),guide=weight*norm(weight,0,.34),glow=guide>.002
    const deckPoint=p=>P(p[0],p[1],z)
    const wayfinding=h.style==='idris',strip=wayfinding?'#9bbcce':tone(d.id,ink,soft)
    const ix=sin(i*.76+t*1.45)
@@ -668,16 +671,16 @@
     const active=(q.layer===i&&q.targets.includes(a)?blend:0)+(prev.layer===i&&prev.targets.includes(a)?1-blend:0)
     const related=(q.layer===i&&q.focus.includes(a)?blend:0)+(prev.layer===i&&prev.focus.includes(a)?1-blend:0)
     return {a,active,related}
-   }).sort((a,b)=>(yacht?0:a.active-b.active||a.related-b.related)||+!!a.a.pin-+!!b.a.pin)
+   }).sort((a,b)=>+!!a.a.pin-+!!b.a.pin)
    for(const {a,active,related} of order){
     const depth=.36+active*1.65+related*.64
     const polyline=spec.compartment(a)
     const face=polyline.map(([x,y])=>P(x,y,z+depth))
     const base=polyline.map(deckPoint)
     const neutral=wayfinding?strip:a.kind==='med'?'#77f6c2':a.kind==='pod'||a.kind==='dock'?'#8fe1d5':strip
-    const hue=yacht?tint(tint(neutral,white,norm(related,.02,.68)),flag,norm(active,.04,.83)):active>.3?flag:related>.31?white:neutral
+    const hue=tint(tint(neutral,white,norm(related,.02,.68)),flag,norm(active,.04,.83))
     const a0=(.29*weight+.14*C.stack)
-    const extrusion=a.rank>83?1:yacht?norm(Math.max(active,related),0,.31):+(active>.01||related>.01)
+    const extrusion=a.rank>83?1:norm(Math.max(active,related),0,.31)
     if(extrusion>.002){
      for(let j=0;j<base.length;j++){
       const k=(j+1)%face.length
@@ -687,8 +690,8 @@
     poly(c,face,dark,.74*layer)
     poly(c,face,hue,layer*((wayfinding?.078:.16)+(wayfinding?.045:.07)*sin(a.x*.21)+.12*C.stack)+active*.26+related*.093,
      hue,layer*(.61+.22*C.stack)+active*.39,1+active*.9)
-    if(weight<(yacht?.002:.15))continue
-    if(yacht){c.save();c.globalAlpha*=norm(weight,0,.34)}
+    if(weight<.002)continue
+    c.save();c.globalAlpha*=norm(weight,0,.34)
     const k=weight*((wayfinding?.21:.32)+.39*related),pt=(x,y)=>P(x,y,z+depth+.03)
     const segment=(x,b,v,w,strength=.8)=>line(c,[pt(x,b),pt(v,w)],hue,strength*k,.92)
     const x=a.x,y=a.y,l=a.l,b=a.w
@@ -718,7 +721,13 @@
      }
      const sign=Math.min(l*.1,b*.23);segment(x-sign,y,x+sign,y,1);segment(x,y-sign,x,y+sign,1)
     }
-    if(a.kind==='bay'||a.kind==='garage'||a.kind==='tender'){
+    if(a.group==='sideBays'){
+     for(const d of [-1,1]){
+      segment(x-l*.42,y+b*.32*d,x+l*.36,y+b*.32*d,1)
+      segment(x+l*.36,y+b*.32*d,x+l*.36,y+b*.19*d,1)
+     }
+     for(const u of [-.32,-.10,.12])segment(x+l*u,y-b*.16,x+l*(u+.09),y),segment(x+l*u,y+b*.16,x+l*(u+.09),y)
+    }else if(a.kind==='bay'||a.kind==='garage'||a.kind==='tender'){
      const r=Math.min(l,b)*.32
      line(c,oval(x,y,r,r,40).concat([[x+r,y]]).map(p=>pt(...p)),hue,k,.96)
      segment(x-l*.45,y,x+l*.45,y,.9)
@@ -766,7 +775,7 @@
       line(c,path.concat([path[0]]).map(p=>pt(...p)),hue,.65*(1-ripple)*active,1.3)
      }
     }
-    if(yacht)c.restore()
+    c.restore()
    }
    if(wayfinding&&glow){
     const color='#ffd695'
@@ -821,25 +830,32 @@
    const x=a.x,y=a.y,z=spec.mountZ(h,a),pdc=a.group==='pdc'
    const w=(q.deck==='weapons'&&q.targets.includes(a)?blend:0)+(prev.deck==='weapons'&&prev.targets.includes(a)?1-blend:0)
    const rel=(q.deck==='weapons'&&q.focus.includes(a)?blend:0)+(prev.deck==='weapons'&&prev.focus.includes(a)?1-blend:0)
-   const tone=h.id==='galaxy'?tint(tint(ink,white,rel),flag,w):w>.31?flag:rel>.3?white:ink
+   const tone=tint(tint(ink,white,rel),flag,w)
    const base=gun?clamp(.43*gun+.28*C.hull+.37*rel+.24*w):C.hull*.56
-   const intensity=h.id==='galaxy'?mix(C.hull*.56,base,norm(gun,0,.45)):base
+   const intensity=mix(C.hull*.56,base,norm(gun,0,.45))
    const under=(h.id==='galaxy'&&a.id==='R1'&&C.pitch>=0)||z<h.height*.38
    if((under||a.id==='inside')&&gun<.004)continue
    const [u,v]=P(x,y,z),scale=clamp(C.s*a.w*.4,4,28)
    const pad=(px,py)=>P(px,py,z+.22)
    c.save()
-   c.globalAlpha*=intensity*norm(t-x/h.length*.97,.16,.55)*(h.id==='galaxy'&&under?norm(gun,0,.32):1)
+   c.globalAlpha*=intensity*norm(t-x/h.length*.97,.16,.55)*(under||a.id==='inside'?norm(gun,0,.32):1)
    if(gun&&!pdc){
     line(c,[P(x,y,h.height*.5),[u,v]],tone,gun*.68,1,[3,4])
    }
-   if(a.id==='rail'){
+   if(a.kind==='launcher'){
+    const outline=plate(x,y,a.l,a.w).map(pt=>pad(...pt))
+    poly(c,outline,dark,.82,tone,.9,1)
+    for(let k=0;k<a.cells;k++){
+     const dx=((k+.5)/a.cells-.5)*a.l
+     poly(c,oval(x+dx,y,a.l/a.cells*.345,a.w*.28,8).map(pt=>pad(...pt)),tone,.28,tone,.87,.91)
+    }
+   }else if(a.id==='rail'){
     poly(c,plane(plate(x-a.l*.4,y,a.l*1.52,a.w*.52),z).map(C.point),tone,.34,tone,.9,1.2)
    }else if(!pdc){
     const edge=oval(x,y,a.l*.45,a.w*.43,12).map(pt=>pad(...pt))
     poly(c,edge,dark,.94,tone,.97,1.26)
     const dx=x>h.length*.61?1:-1
-    for(const s of [-1,1]){
+    for(const s of a.size?.startsWith('4 ×')?[-1.75,-.56,.56,1.75]:[-1,1]){
      const j=s*a.w*.137
      line(c,[pad(x+dx*a.l*.1,y+j),pad(x+dx*a.l*1.05,y+j)],tone,.92,1.34)
     }
@@ -925,8 +941,12 @@
      zh+=' · 楼梯通机库';eng=(a.y>0?'PORT':'STBD')+' COLLAR  /  STAIRS UP'
     }
     if(q.id==='pol.tubes')eng='4 × S10  /  TUBES'
+    if(q.id==='a2.release'&&a.id==='bridge'){zh='驾驶舱 · 主驾驶席投弹';eng='COCKPIT  /  PILOT RELEASE'}
+    if(q.id==='a2.bombs'&&a.group==='bombs'){zh+=' · S10 巨像 × 2';eng=(a.y>0?'PORT':'STBD')+'  /  2 × S10 COLOSSUS'}
     if(q.id==='id.med')eng='1 × T2   •   4 × T3'
     if(q.id==='pol.med'&&i===0)eng='4 × T2   /   MEDICAL'
+    if(a.group==='sideBays'){zh='左舷小车库 × 2';eng='PORT BAYS  /  02'}
+    if(a.group==='rack'){zh='两组五联装发射井';eng='2 × 5   /   S5'}
     if(q.id==='ic.collar'&&a.id==='command'){zh='左舷指挥舱';eng='PORT COMMAND POD'}
     if(a.size&&q.deck==='weapons'&&!eng.includes('×')&&!eng.includes(a.size))eng=a.size+'   /   '+eng
     points.push({a,x,y,zh,eng,primary:i===0,i:points.length})
@@ -1020,14 +1040,14 @@
   const {left,top,foot,rail,width,W,H,portrait}=s
   const x=left+width+19,x1=W-left,n=h.decks.length,{q}=at
   const active=q.layer
-  const yacht=h.id==='890jump'||h.id==='galaxy',prior=at.prev,blend=yacht?at.blend:1
+  const prior=at.prev,blend=at.blend
   const level=j=>mix(+(prior.layer===j),+(active===j),blend)
   const fill=j=>mix(+(prior.deck==='stack'||prior.layer===j),active===j?1:q.deck==='stack'?norm(at.u*n*1.57-j,0,.45):0,blend)
   if(portrait){
    const y=foot+102,step=width/n
    for(let i=0;i<n;i++){
-    const k=x1-width+i*step,count=at.q.deck==='stack'&&at.u*.99*n>i
-    const tone=tint(ink,flag,level(i)),opacity=yacht?fill(i):+(i===active||count)
+    const k=x1-width+i*step
+    const tone=tint(ink,flag,level(i)),opacity=fill(i)
     line(c,[[k,y],[k+step-6,y]],tone,mix(.25,1,opacity),3.2)
     label(c,two(i+1),k+step*.5-3,y+18,17,tone,700,'center',mix(.62,1,opacity),step-8,true)
    }
@@ -1493,7 +1513,7 @@
   let holdUntil=0,skip=false,failed=false,muted=false,track=null,serial=0,disposed=false
   let waiting=0,prior=0,gainAt=0,started=false,enabled=false
   const volume=()=>clamp((finite(opts.volume)?opts.volume:finite(prefs().tourVolume)?prefs().tourVolume:55)/100)
-  const allowed=()=>supported&&opts.voice!==false&&prefs().audioEnabled!==false&&prefs().tourVoice!==false&&volume()>0
+  const allowed=()=>supported&&opts.voice!==false&&prefs().audioEnabled!==false&&prefs().tourVoice!==false&&prefs()[role+'Output']!=='off'&&volume()>0
   function external(ms){
    cabinAt=performance.now()
    cabinEnd=ms>0?cabinAt+ms:0
@@ -1531,7 +1551,7 @@
   function load(){
    if(track||disposed||failed||!allowed()||muted)return
    try{
-    track=new root.Audio()
+    track=root.SLNarration?.track(role)||new root.Audio()
     track.preload='auto'
     track.onerror=unavailable
     track.src=new URL(file,document.baseURI).href
@@ -1564,7 +1584,7 @@
      if(track.muted){
       if(Math.abs(track.currentTime*1000-ms)>250)track.currentTime=ms/1000
       if(Math.abs(track.currentTime*1000-ms)>250){unavailable();return}
-      track.muted=false
+      track.muted=false;track.emit?.()
      }
      started=true
      s.label?.()
@@ -1572,7 +1592,8 @@
    }catch{unavailable()}
   }
   function clock(now){
-   if(enabled!==allowed()){
+   if(enabled!==allowed()||track&&root.SLNarration&&track.slOutput!==root.SLNarration.route(role)){
+    if(track)drop()
     enabled=allowed()
     if(!enabled)drop()
     sync();s.label?.()

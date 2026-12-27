@@ -6,7 +6,7 @@ const FlightPages=(()=>{
  const secondary={qdrv:['量子','QDRV'],cooling:['散热','COOL'],life:['生命','LIFE'],gravity:['重力','GRAV'],sensors:['传感','SNS'],shieldGen:['发生器','GEN'],emitters:['发射器','EMIT']};
  const num=v=>Number.isFinite(v)?String(Math.round(v)):'—';
  const status=v=>v===true?'ON':v===false?'OFF':'—';
- function mount(host,n,desktop,render){
+ function mount(host,n,desktop,render,launchPlan){
   const tabs=document.createElement('nav');tabs.className='flight-pages';tabs.hidden=true;
   const pages=['home','flight','combat','cargo'];
   tabs.innerHTML=['总览 <small>HOME</small>','飞行 <small>FLIGHT</small>','战斗 <small>COMBAT</small>','货运 <small>CARGO</small>'].map((x,i)=>'<button data-page="'+pages[i]+'">'+x+'</button>').join('');
@@ -66,6 +66,25 @@ const FlightPages=(()=>{
   const loader=document.createElement('button');loader.className='cargo-request';loader.dataset.key='cargo';loader.textContent='申请装卸区 / LOADING AREA';
   loader.onclick=()=>FlightDeck.press('cargo');
   const end=document.createElement('div');end.className='cargo-end';cargo.append(end);end.append(cargo.querySelector('.cargo-stop'),loader);
+  // Local navigation, deliberately outside FlightDeck's [data-key] dispatch.
+  function routeKey(where){
+   const b=document.createElement('button');
+   b.type='button';b.className='sl-route-key';b.dataset.planFrom=where;
+   b.setAttribute('aria-haspopup','dialog');
+   b.title=isEn()?'Route planner':'航线规划 / Route planner';
+   b.setAttribute('aria-label',b.title);
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="17" r="2.6"/><circle cx="19" cy="7" r="2.6"/><path d="M7.6 17h7.2a2.5 2.5 0 0 0 0-5H9.2a2.5 2.5 0 0 1 0-5h7.2"/></svg>'+
+    (isEn()?'Route':'航线 <small>PLAN</small>');
+   b.onclick=()=>{
+    if(!b.hidden&&!b.disabled&&lastModel?.flags?.hasVehicle){
+     showTabs(false);launchPlan(b);
+    }
+   };
+   return b;
+  }
+  const cruisePlan=routeKey('cruise'),cargoPlan=routeKey('cargo');
+  bar.insertBefore(cruisePlan,bar.querySelector('[data-view]'));
+  end.insertBefore(cargoPlan,loader);
   const job=cargo.querySelector('.cargo-job'),detail=Utility.popup(host,'job-detail','跟踪任务','CONTRACT');
   job.setAttribute('role','button');job.tabIndex=0;job.title='展开完整任务 / DETAILS';
   let spokenContract=false;
@@ -150,15 +169,45 @@ const FlightPages=(()=>{
    side=b.dataset.view;render()
   };
   if(!desktop){
+   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+   const glides=new WeakMap();
+   function settle(dx,speed){
+    if(reduce.matches||document.hidden||host.inert||!lastModel?.flags?.hasVehicle||FlightStatus.threat(lastModel))return;
+    // Only the reading surfaces coast. The header, controls, star map and
+    // action targets stay fixed, so an immediate second tap remains accurate.
+    const distance=Math.sign(-dx)*Math.min(host.clientWidth*.038,10+speed*18,28);
+    const duration=285+Math.min(145,speed*120);
+    const panel=page==='combat'?combat:page==='cargo'?cargo:n.flight;
+    if(panel.hidden)return;
+    for(const item of panel.querySelectorAll('.spd-block,#phone-altitude-panel,.flight-tape,.fuel-pair,.battle-top,.battle-ammo,.battle-low,.cargo-stats,.cargo-job b,.cargo-job span')){
+     if(!item.animate||item.hidden)continue;
+     glides.get(item)?.cancel();
+     glides.set(item,item.animate([{translate:distance+'px 0',opacity:.78},{translate:'0px 0',opacity:1}],
+       {id:'sl-phone-glide',duration,easing:'cubic-bezier(.16,.68,.31,1)'}));
+    }
+   }
    host.addEventListener('touchstart',e=>{
-    if(page==='work'||e.touches.length!==1||e.target.closest('button,[data-key],select,input,.util-popup,.flight-pages')){drag=null;return}
-    drag={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()};
+    if(page==='work'||e.touches.length!==1||e.target.closest('button,[data-key],select,input,.util-popup,.flight-pages,.sl-space-camera,.sl-field,.sl-atlas,.sl-fire,.nav-choices,.sl-port-scene,.news-copy')){drag=null;return}
+    const x=e.touches[0].clientX,t=performance.now();
+    drag={x,y:e.touches[0].clientY,t,lastX:x,lastTime:t,speed:0};
+   },{passive:true});
+   host.addEventListener('touchmove',e=>{
+    if(!drag||e.touches.length!==1){drag=null;return}
+    const x=e.touches[0].clientX,t=performance.now(),dt=t-drag.lastTime;
+    if(dt<4)return;
+    drag.speed=drag.speed*.35+.65*(x-drag.lastX)/dt;
+    drag.lastX=x;drag.lastTime=t;
    },{passive:true});
    host.addEventListener('touchend',e=>{
-    if(!drag||!e.changedTouches.length)return;
-    const touch=e.changedTouches[0],x=touch.clientX-drag.x,y=touch.clientY-drag.y;
-    if(Math.abs(x)>Math.max(42,host.clientWidth*.09)&&Math.abs(x)>Math.abs(y)*1.8&&performance.now()-drag.t<820)view(pages[(pages.indexOf(page)+(x<0?1:3))%4]);
-    drag=null;
+    const start=drag;drag=null;
+    if(!start||!e.changedTouches.length||page==='work'||host.inert)return;
+    const touch=e.changedTouches[0],x=touch.clientX-start.x,y=touch.clientY-start.y,t=performance.now();
+    const speed=t-start.lastTime>90||x*start.speed<=0?0:Math.min(2.5,Math.abs(start.speed));
+    if(Math.abs(x)>Math.abs(y)*1.8&&t-start.t<820&&
+       (Math.abs(x)>Math.max(42,host.clientWidth*.09)||Math.abs(x)>34&&speed>.66)){
+     view(pages[(pages.indexOf(page)+(x<0?1:3))%4]);
+     settle(x,speed);
+    }
    },{passive:true});
    host.addEventListener('touchcancel',()=>{drag=null});
   }
@@ -275,6 +324,10 @@ const FlightPages=(()=>{
    }
    const inQ=(fixed==='quantum'||fixed==='auto'&&travel)&&page==='home';
    rail.hidden=onDuty||inQ&&!desktop&&!spread&&w>h;
+   const planAvailable=!!launchPlan&&typeof SLHaulUI!=='undefined'&&m?.flags?.hasVehicle;
+   cruisePlan.hidden=!planAvailable||page!=='home'||inQ;
+   cargoPlan.hidden=!planAvailable||page!=='cargo';
+   cruisePlan.disabled=cargoPlan.disabled=urgent||!!m?.context?.menuOpen;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
    n.map.hidden=side!=='nav';power.hidden=side==='nav'&&(page!=='combat'||circuits.panel.hidden);combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
    const visible=onDuty?native:inQ?'qt':page;

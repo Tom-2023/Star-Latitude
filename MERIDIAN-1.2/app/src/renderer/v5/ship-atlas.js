@@ -2,7 +2,7 @@
 'use strict';
 const ShipAtlas=(()=>{
  const D=DeckIndex,R=RecoveryRange;
- let arms,anchor='',edited=false;
+ let arms,anchor='',edited=false,launchPlan=null;
  let host,view,current,settings,deckId=0,focus='',mode='plan',origin=null,scope='local',tier=0,zone='all',last=null,liveMap=null,restore,activeKit={},reported={};
  const escape=x=>String(x??'').replace(/[&<>"']/g,n=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[n]));
  const en=()=>window.StarDisplay?.en||document.documentElement.lang==='en';
@@ -55,6 +55,7 @@ const ShipAtlas=(()=>{
    if(op==='engineering'&&host.dataset.fromSeat==='true'){
     document.querySelector('.ground-nav:not([hidden]) .sl-walk-eng')?.click();return
    }
+   if(op==='plan-route'&&mode==='cargo'&&host.dataset.fromHelm==='true'){launchPlan?.(b);return}
    if(op==='cargo'&&view&&SLFreightPanel.get(view)){mode='cargo';draw();return}
    if(op==='arms'&&view&&(SLArms.resolve(view)||SLArms.armor?.(view))){anchor=arg||'';mode='arms';draw();return}
    if(op==='close'&&mode==='arms'&&arms?.back())return;
@@ -196,6 +197,7 @@ const ShipAtlas=(()=>{
   return '<header class="sl-head"><div class="sl-emblem">'+icon('helm')+'<div><small>STAR LATITUDE</small><b>'+(mode==='cargo'?local('货运配载','FREIGHT'):mode==='arms'?(SLArms.resolve(view)?local('武备配置','LOADOUT'):local('装甲参考','ARMOUR')):current?.kind==='surface'?local('载具导览','VEHICLE'):local('舰内导览','DECK GUIDE'))+'</b></div></div>'+
    act('pick','<span>'+escape(word)+(en()||!current?'':'<i>'+escape(current.name)+'</i>')+'</span><b>⌕</b>','sl-picker')+
    (host.dataset.fromSeat==='true'&&mode==='plan'?act('engineering',local('工程','ENG'),'sl-deck-eng'):'')+
+   (mode==='cargo'&&launchPlan&&host.dataset.fromHelm==='true'?act('plan-route',local('航线 <small>PLAN</small>','Route'),'fr-go sl-freight-route','aria-haspopup="dialog" aria-label="'+local('航线规划 / Route planner','Route planner')+'"'):'')+
    (freight?act('cargo',icon('cargo')+local('配载','Cargo'),'fr-go'):'')+
    (arm?act('arms','<span aria-hidden="true">⌾</span> '+local('武备','Guns')+' <small>'+local('ARMORY','')+'</small>','sl-arm-go'):hull?act('arms',local('装甲','Armour'),'sl-arm-go'):mode==='arms'||mode==='cargo'||freight?'':'<div class="sl-seatmark">'+escape(makerLabel(current?.code||'SC'))+'　/　'+(view?.medical?'MED':'NAV')+'</div>')+
    (showBack&&current?act('close',local('‹ 返回','‹ Back'),'sl-back'):host.dataset.persistent==='true'?'':act('close',host.dataset.fromSeat==='true'?local('步行导航','On foot'):local('返回 ×','Back ×'),'sl-back'))+'</header>'
@@ -443,7 +445,7 @@ const ShipAtlas=(()=>{
   if(next===deckId)return 'unchanged';
   deckId=next;zone='all';focus='';draw();return 'opened'
  }
- return {open,close,observe,voice,
+ return {open,close,observe,voice,setRoutePlanner(fn){launchPlan=fn},
   hasInterior(ship){const s=D.identify(ship);return !!(s&&s.kind==='ship'&&D.plans[s.base||s.id]&&!D.plans[s.base||s.id].cockpit)},
   get fromHelm(){return !!host&&!host.hidden&&host.dataset.fromHelm==='true'},
   get fromSeat(){return !!host&&!host.hidden&&host.dataset.fromSeat==='true'},

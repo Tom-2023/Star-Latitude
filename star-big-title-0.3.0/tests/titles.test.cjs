@@ -361,3 +361,18 @@ test('no late gateway when the hierarchy fills in after exit, or false jump afte
   feed(2000,planet)
   assert.equal(feed(2500,planet),'Stanton2')
 })
+
+test('quantum exit zoom belongs to A only even with a previously saved enabled flag',()=>{
+  for(const style of ['original','cinematic','military','engineering']){
+    const {feed,overlay,prefs}=approach()
+    prefs.titleStyle=style
+    feed(50,3);feed(100,2.9);feed(2633,.367);feed(2634,.366)
+    assert.equal(overlay.starts.length,style==='original'?1:0,style)
+    if(style==='original'){
+      prefs.titleStyle='cinematic'
+      feed(2700,.3)
+      assert.equal(overlay.stops,1)
+    }
+    assert.equal(prefs.quantumZoom,true)
+  }
+})

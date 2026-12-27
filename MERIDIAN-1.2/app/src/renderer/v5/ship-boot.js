@@ -870,6 +870,10 @@ const ShipBoot=(()=>{
   if(!m||stale){stop();candidate='';return}
   const ship=m.flags?.hasVehicle?m.ship:null;
   if(!ship?.name){current=candidate='';stop();return}
+  if(typeof GroundRoster!=='undefined'&&GroundRoster.lookup(ship,m.context?.kind)){
+   if(current||candidate||!overlay.hidden)stop()
+   current=candidate='';return
+  }
   const job=typeof CrewStation==='undefined'?'':CrewStation.role(m);
   const maker=Cockpit.code(ship);
   // A role-only turret packet is not a new manufacturer's boot sequence.
@@ -901,5 +905,5 @@ const ShipBoot=(()=>{
  // time are kept free for the real seat header, even on a short custom intro.
  return {update,launch,stop,get covered(){
   return !overlay.hidden&&!handedOff&&!fastForwarded&&until-performance.now()>Math.max(tailMs+600,sequence*.275+600)
- },get presenting(){return !!(candidate&&candidate!==current)||!overlay.hidden}};
+ },get presenting(){return (typeof GroundCabin!=='undefined'&&GroundCabin.presenting)||!!(candidate&&candidate!==current)||!overlay.hidden}};
 })();

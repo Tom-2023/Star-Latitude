@@ -109,6 +109,10 @@ packages. Build tools and any materials they supply retain their own terms.
 | 用途 | 作者和音源 | 处理与许可 |
 |---|---|---|
 | 下降率、拉起、接近、旅游船退出前奏、客舱、舱门、门锁和起落架提示 | [FlyByWire Simulations · A32NX Wwise](https://github.com/flybywiresim/a32nx-wwise/tree/b4c58ff3875ef00b61a680ccbb35acc4bcebc2ef/sound/Originals/SFX) 的 sinkrate、pullup、TrafficTraffic、apdisengage、cabincrewbell、cabincrewbell1、cabincrewbell3、2chimes | 节选、淡入淡出、调平及重采样。前奏重复一次，分别用作单音与双音广播、锁、耦合、垂直起降。原片段及改编音频均按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。 |
+| 近地未放起落架 | [FlightGear 737-800 / too-low-gear.wav](https://github.com/soitanen/737-800/blob/5faef486500aba227804b59b014faf9619e3a18d/Sounds/gpws/too-low-gear.wav) | 完整 GPWS 语句转为 16 kHz 单声道，消除直流、调整电平和首尾淡化。修改后音频沿用 [GPL v2](https://github.com/soitanen/737-800/blob/5faef486500aba227804b59b014faf9619e3a18d/LICENSE)。 |
+| 近地未放起落架 · A32NX | [FlyByWire Simulations / A32NX Wwise](https://github.com/flybywiresim/a32nx-wwise/blob/b4c58ff3875ef00b61a680ccbb35acc4bcebc2ef/sound/Originals/SFX/too-low-gear.wav) | 合并双声道、转为 16 kHz、去直流、调平及首尾淡化。音频及改编沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。 |
+| 近地未放起落架 · 777 | [Boeing-777-Flightgear / too-low-gear.wav](https://github.com/franck-vmd/Boeing-777-Flightgear/blob/cfa61378d1210a33e0520d4459d0baf1cf1511f5/777-VMD/Sounds/GPWS/too-low-gear.wav) | 转为 16 kHz 单声道、去直流、调平及首尾淡化。音频及改编沿用 [GPL v2](https://github.com/franck-vmd/Boeing-777-Flightgear/blob/cfa61378d1210a33e0520d4459d0baf1cf1511f5/LICENSE)。 |
+| 起落架状态、本机英文提醒与疑似雷达锁定 | 离线生成的 Microsoft Zira Desktop 和 [Piper Joe 美式英语](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium) | 固定短句，安装包只含处理后的波形。 |
 | 运输机退出前奏 | [FlightGear 737-800 / Apdisco.wav](https://github.com/soitanen/737-800/blob/HEAD/Sounds/Apdisco.wav) | 取 0.02 至 3.62 秒，调整电平、淡入淡出和采样率。[GPL v2](https://github.com/soitanen/737-800) |
 | 火警铃 | [Boeing-777-Flightgear / 777 fire test.wav](https://github.com/franck-vmd/Boeing-777-Flightgear/blob/HEAD/777-VMD/Sounds/777%20fire%20test.wav) | 取首 1.39 秒，去噪、淡入淡出、调平和重采样。[GPL v2](https://github.com/franck-vmd/Boeing-777-Flightgear) |
 | 大型旗舰的三音广播 | [nachosose · Freesound 244583](https://freesound.org/people/nachosose/sounds/244583/) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。实录分段取音、软化起音、余音去杂和淡出。 |
@@ -496,3 +500,25 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+gifenc 1.0.3 — https://github.com/mattdesl/gifenc
+The MIT License (MIT)
+Copyright (c) 2017 Matt DesLauriers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.

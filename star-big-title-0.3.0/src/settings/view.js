@@ -1,4 +1,5 @@
 import {present} from './console.js'
+import {installWheel} from './wheel.js'
 import '@material/web/button/filled-button.js'
 import '@material/web/button/text-button.js'
 import '@material/web/textfield/outlined-text-field.js'
@@ -12,6 +13,7 @@ import titleOptions from '../title-options.cjs'
 import styleOptions from '../style-options.cjs'
 import { mdiGamepadVariantOutline, mdiKeyOutline, mdiEyeOutline, mdiEyeOffOutline, mdiFormatTitle, mdiRestore, mdiTranslate, mdiVolumeHigh, mdiPlayCircleOutline } from '@mdi/js'
 
+installWheel()
 const icons = {
   game:mdiGamepadVariantOutline, key:mdiKeyOutline, show:mdiEyeOutline,
   hide:mdiEyeOffOutline, title:mdiFormatTitle, language:mdiTranslate,
@@ -28,7 +30,7 @@ for (const svg of document.querySelectorAll('svg[data-icon]')) {
 const strings = {
   en:{
     settings:'Settings', connection:'Game connection', titleLang:'Location titles', uiLang:'App language',
-    modes:['English','Chinese','English + Chinese'], preview:'Title preview',
+    modes:['English','Chinese','Bilingual'], preview:'Title preview',
     titleStyle:'Title style', styles:['A Original','B Cinematic','C Briefing','D Countdown'], replayPreview:'Shuffle & play',
     detailScale:'Secondary text size', titleX:'Horizontal position', titleY:'Vertical position',
     titleWidth:'Max title width', cooldownSeconds:'Same-location cooldown', seconds:' s', reset:'Reset',
@@ -36,7 +38,7 @@ const strings = {
     sound:'Title sound', volume:'Volume', previewSound:'Preview sound',
     tray:'Closing this window keeps the app in the system tray.', about:'About',
     idle:'Disconnected', connecting:'Connecting', waiting:'Waiting for game', connected:'Connected',
-    label:'Game Telemetry Passphrase', saved:'Saved passphrase', reuse:'Leave blank to reuse',
+    label:'Game Telemetry Passphrase', shortLabel:'Passphrase', saved:'Saved passphrase', reuse:'Use saved',
     connect:'Connect', disconnect:'Disconnect', cancel:'Cancel', forget:'Forget passphrase',
     reveal:'Show passphrase', mask:'Hide passphrase',
     hint:'Trusted LAN only. Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Click the passphrase to copy.',
@@ -67,7 +69,7 @@ const strings = {
     sound:'标题音效', volume:'音量', previewSound:'试听音效',
     tray:'关闭窗口后，应用将在系统托盘中继续运行。', about:'关于',
     idle:'未连接', connecting:'连接中', waiting:'等待游戏', connected:'已连接',
-    label:'游戏遥测访问口令', saved:'已保存口令', reuse:'留空使用已保存的口令',
+    label:'游戏遥测访问口令', shortLabel:'遥测访问口令', saved:'已保存口令', reuse:'留空沿用',
     connect:'连接', disconnect:'断开连接', cancel:'取消', forget:'清除口令',
     reveal:'显示口令', mask:'隐藏口令',
     hint:'仅限可信局域网。游戏本地服务选「外部」，游戏遥测和游戏遥测操作都选「是」，再点击访问口令复制。',
@@ -92,6 +94,22 @@ const strings = {
 const $ = id => document.getElementById(id)
 const api = window.settings
 let current
+// The two icons and their gutters take 104px. Reserve 224px for the full
+// label. Watch the field itself so the sidebar and action button can resize.
+const passphraseField = $('secret')
+let compactPassphrase = true
+function updatePassphraseLabel() {
+  const t = strings[current.ui]
+  passphraseField.label = compactPassphrase ? t.shortLabel : current.saved ? t.saved : t.label
+  passphraseField.title = t.label
+  passphraseField.ariaLabel = current.saved ? t.label + ' · ' + t.saved : t.label
+}
+new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width
+  if (!width || compactPassphrase === (width < 328)) return
+  compactPassphrase = width < 328
+  if (current) updatePassphraseLabel()
+}).observe(passphraseField)
 function defaultValue(key) {
   return styleOptions[current.titleStyle][key] ?? titleOptions[key].default
 }
@@ -145,7 +163,7 @@ function render(state) {
   $('status').textContent = t[phase]
   $('version').textContent = 'v'+state.version
   const idle = phase === 'idle'
-  $('secret').label = saved ? t.saved : t.label
+  updatePassphraseLabel()
   $('secret').placeholder = idle && saved ? t.reuse : ''
   $('secret').disabled = !idle
   $('eye').hidden = !idle
@@ -177,6 +195,10 @@ function render(state) {
     $(key).ariaLabel = t[key]
     $(key).selected = state[key]
   }
+  const allowZoom=state.titleStyle==='original'
+  $('quantumZoom').parentElement.hidden=!allowZoom
+  $('quantumZoom').disabled=!allowZoom
+  $('quantumZoom').selected=allowZoom&&!!state.quantumZoom
   $('volume').ariaLabel = t.volume
   $('volume').disabled = !state.sound
   if (previous?.volume !== state.volume || error === 'settings') $('volume').value = state.volume

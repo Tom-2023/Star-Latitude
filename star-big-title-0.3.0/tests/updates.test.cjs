@@ -194,22 +194,25 @@ test('unread markers survive an upgrade until the specific topic changes',t=>{
  const dir=temp(t),f=path.join(dir,'updates.json')
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.11':['guide','updates','armory','foot','chart','geodb','unknown','clocks','title']}}))
  const a=stateStore(dir)
- // 0.5.0 refreshed charts and armory. 0.5.1 also corrected arrival titles.
- assert.deepEqual([...a.read],['foot','clocks']);assert.ok(!a.read.has('chart'))
+ // 0.5.2 also changes the foot/ground, armory and chart topics. Clock was not touched.
+ assert.deepEqual([...a.read],['clocks']);assert.ok(!a.read.has('foot'));assert.ok(!a.read.has('chart'))
  assert.ok(!a.read.has('title'))
  assert.ok(!a.read.has('armory'));assert.ok(!a.read.has('geodb'))
  assert.equal(a.seen('fly'),true)
  const again=stateStore(dir)
- assert.ok(again.read.has('fly'));assert.ok(!again.read.has('geodb'));assert.ok(!again.read.has('chart'));assert.ok(again.read.has('foot'));assert.ok(!again.read.has('armory'))
+ assert.ok(again.read.has('fly'));assert.ok(!again.read.has('geodb'));assert.ok(!again.read.has('chart'));assert.ok(!again.read.has('foot'));assert.ok(!again.read.has('armory'))
  assert.ok(!again.read.has('updates'));assert.ok(again.seen('updates'))
  assert.ok(stateStore(dir).read.has('updates'))
- // Upgrading one version keeps topics already read in 0.5.0, except those updated by the hotfix.
+ // From 0.5.0 account for the hotfix AND the new feature release.
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.5.0':['updates','title','interiors','feedback','geodb','audio','chart','armory','foot','clocks']}}))
  const hotfix=stateStore(dir)
- assert.deepEqual([...hotfix.read],['chart','armory','foot','clocks'])
+ assert.deepEqual([...hotfix.read],['clocks'])
  assert.ok(hotfix.seen('title'))
  assert.ok(stateStore(dir).read.has('title'))
- // Crossing intervening releases resets foot, last changed in 0.4.6.
+ // From 0.5.1, a previously acknowledged arrival title stays read. Changed topics reopen.
+ fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.5.1':['foot','title','armory','chart','clocks','updates','decks','interiors','fly']}}))
+ assert.deepEqual([...stateStore(dir).read].sort(),['clocks','title'])
+ // Crossing intervening releases resets foot, even if a later release doesn't cover it.
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['foot','geodb','chart']}}))
  assert.deepEqual([...stateStore(dir).read],[])
 })

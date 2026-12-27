@@ -203,6 +203,22 @@ const FlightDeck=(()=>{
   for(const [key,b] of Object.entries(shortcuts))if(key!=='ctrl'){b.setAttribute('aria-disabled',String(!ok(key)));const phase=color(b,key);if(key==='atc')b.lastElementChild.textContent=phase==='sent'?'已发送 SENT':phase==='pending'?'发送中 …':'ATC  ↗'}
   if(!open)return;
   ground.hidden=tab!==0||!document.querySelector('.cockpit:not([hidden]) .service-guide:not([hidden])');
+  // Keep the same six cells and handlers. Moving the real buttons keeps
+  // keyboard focus order and accessible names in sync with the printed row.
+  const separate=window.latitudePrefs?.pilotControls==='independent';
+  if(pad.dataset.separate!==String(separate)){
+   pad.dataset.separate=String(separate);
+   keys.mode.parentElement.insertBefore(keys.mode,separate?keys.scm:keys.nav);
+  }
+  const middle=separate&&tab===2;
+  pad.classList.toggle('sl-mode-row',middle);
+  if(tab===1){
+   const b=keys.engine,known=typeof p.engine==='boolean';
+   const name=separate&&known?(p.engine?['关引擎','ENG OFF']:['开引擎','ENG ON']):label.engine;
+   const title=english?name[1]:name[0];
+   if(b.firstElementChild.textContent!==title)b.firstElementChild.textContent=title;
+   if(b.children[1].textContent!==name[1])b.children[1].textContent=name[1];
+  }
   pad.dataset.bay=String(tab===4);readout.hidden=tab!==4;
   if(!readout.hidden){
    const receipt=gatePending()?[...expected.values()].some(w=>w.accepted&&w.observe==='door'||w.accepted&&w.observe==='lock')?'received':'pending':gateStatus;
@@ -221,7 +237,7 @@ const FlightDeck=(()=>{
    if(k==='doortoggle'&&(demoTap||a?.keys?.some(v=>v==='doorclose'||v==='dooropen'))){b.hidden=true;continue}
    const active=ok(k);
    b.disabled=waiting||(!active&&!['coupled','lock'].includes(k));b.setAttribute('aria-disabled',String(!active||waiting));const phase=color(b,k);
-   const text=typeof v==='boolean'?(v?'开启 ON':'关闭 OFF'):v||'';
+   const text=k==='engine'&&separate&&typeof v==='boolean'?(v?(english?'Running':'当前已开'):(english?'Stopped':'当前已关')):typeof v==='boolean'?(v?'开启 ON':'关闭 OFF'):v||'';
    b.lastElementChild.textContent=phase==='pending'?(window.StarDisplay?.en?'Awaiting state …':expected.get(k)?.accepted?'已接收 · 待回传':'等待回传 …'):phase==='sent'?'已发送 / SENT':text||(!active?'不可用 / N/A':'点按 / TAP');
   }
   window.SLVoice?.attach(pad)

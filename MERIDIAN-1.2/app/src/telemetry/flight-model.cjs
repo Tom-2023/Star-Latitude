@@ -293,10 +293,10 @@ function buildLiveModel(raw, nowMs = Date.now()) {
     } : { title: '', giver: '', objective: '', completed: undefined, total: undefined, uec: finite(as?.uecBalance) ? Number(as.uecBalance) : undefined, crime: finite(as?.crimeStat) ? Number(as.crimeStat) : undefined, player: as?.playerName || '' };
     const isLanded = !!flight?.state?.isLanded;
     let speed = finite(inst?.speed) ? Number(inst.speed) : undefined;
-    // The telemetry service can report a small residual velocity while the
-    // vehicle is resting on a surface. A landed craft is stationary by
-    // definition, so display a true zero; in flight, snap sub-0.5 m/s noise to 0.
-    if (speed !== undefined && (isLanded || Math.abs(speed) < 0.5)) speed = 0;
+    // Ground contact is normal motion on wheels or gravlev. Only a landed
+    // spacecraft should be clamped to a standstill regardless of speed.
+    const surfaceVehicle = type === 'GROUND' || type === 'GRAVLEV';
+    if (speed !== undefined && ((isLanded && !surfaceVehicle) || Math.abs(speed) < 0.5)) speed = 0;
     const onFoot = String(as?.locomotion || '').toUpperCase().includes('ON_FOOT');
     const hitHot = hasEnum(v?.annunciators?.hit, 'MINOR') || hasEnum(v?.annunciators?.hit, 'MAJOR');
     const weaponHot = hasEnum(v?.annunciators?.wpn, 'MINOR') || hasEnum(v?.annunciators?.wpn, 'MAJOR');
@@ -331,7 +331,7 @@ function buildLiveModel(raw, nowMs = Date.now()) {
             speedText: compactNum(speed),
             speedUnit: 'm/s',
             speedLabel: qstate === 'TRAVELING' ? 'QUANTUM VELOCITY' : qstate === 'ALIGNING' ? 'INERTIAL VELOCITY' : 'VECTOR VELOCITY',
-            heading: finite(inst?.heading) ? Number(inst.heading) : 0,
+            heading: finite(inst?.heading) ? Number(inst.heading) : surfaceVehicle ? undefined : 0,
             altitude: finite(inst?.altitude) ? Number(inst.altitude) : undefined,
             radarAltitude: finite(inst?.radarAltitude) ? Number(inst.radarAltitude) : undefined,
             vsi: finite(inst?.verticalSpeedIndicator) ? Number(inst.verticalSpeedIndicator) : undefined,

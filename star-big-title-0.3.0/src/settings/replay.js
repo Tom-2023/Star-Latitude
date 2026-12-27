@@ -125,6 +125,10 @@ export function replayControls({api,z,flash}){
  })
  select.onchange=()=>{one('[data-confirm]').hidden=true;void update('route',select.value)}
  draw();void update()
+ // The recorder also lives on hidden pages. Update its labels immediately
+ // when the app language changes, without submitting a new recording action.
+ new MutationObserver(()=>{if(lang!==z('zh','en'))draw()})
+  .observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
  setInterval(()=>{if(!document.hidden&&(!root.closest('[hidden]')||state?.recording?.active))void update()},1200)
  window.addEventListener('focus',()=>{void update()})
 }

@@ -1,0 +1,521 @@
+{
+  "version": "0.5.2",
+  "base": "0.5.1",
+  "hulls": 34,
+  "cues": 1022,
+  "nonTour": 24,
+  "routes": {
+    "400i.captain": {
+      "name": "command-tour-400i.mp3",
+      "voice": "Nourish",
+      "action": "keep",
+      "cues": 12,
+      "linesSha256": "dc6262f8fc9cf8f237771c94fef7547c994c370d925b5f72ea93ad14ea193598",
+      "timesSha256": "1dcc5708a292e039c9e576ec760e6d5fcf512da47412759eff0c867d5c35c58b"
+    },
+    "400i.pilot": {
+      "name": "command-tour-400i-pilot.mp3",
+      "voice": "Nourish",
+      "action": "keep",
+      "cues": 12,
+      "linesSha256": "20f1baf79bed3c269117586362d6cbcc51d8f7c9960bb5a944a1ebf8e8fc9688",
+      "timesSha256": "904fb12b5741e32b13f454dafd73fa177772a955ceb171de449518673e4c370b"
+    },
+    "600iexplorer.captain": {
+      "name": "command-tour-600iexplorer.mp3",
+      "voice": "Nourish",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "42b6ba859cf2575f23ae38c2eb29c9607e0c35319b9d5d0bd0f6c33f8d3b3368",
+      "timesSha256": "2622c182aa014dd21caa220016e431f2718304ce49c35e1673d461e5f7759557"
+    },
+    "600iexplorer.pilot": {
+      "name": "command-tour-600iexplorer-pilot.mp3",
+      "voice": "Nourish",
+      "action": "recut",
+      "cues": 12,
+      "linesSha256": "9887032a17942a67b8355e138d61dcc5a332688ea7d6a80cdeb6fdafe1eba4ea"
+    },
+    "600itouring.captain": {
+      "name": "command-tour-600itouring.mp3",
+      "voice": "Nourish",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "46530e739278d63292b8459d1bf7c9e6115d34f711915e508a216906b37afafd",
+      "timesSha256": "2f9e11ebc2d0399f9b915f07c21fd6f372ad9a1850192de63aaccc13492a3e54"
+    },
+    "600itouring.pilot": {
+      "name": "command-tour-600itouring-pilot.mp3",
+      "voice": "Nourish",
+      "action": "recut",
+      "cues": 12,
+      "linesSha256": "48c8cc446f1db1f0e7a21fe3f66d68ff8ebbef71d11ca6913692b0cd7e1f6a2a"
+    },
+    "890jump.captain": {
+      "name": "command-tour-890jump.mp3",
+      "voice": "Nourish",
+      "action": "replace",
+      "cues": 18,
+      "linesSha256": "48061de17ecd0d7f2ba997b39f5085ff35224f1e64b59b1bea1f4a4578bbd690"
+    },
+    "890jump.pilot": {
+      "name": "command-tour-890jump-pilot.mp3",
+      "voice": "Nourish",
+      "action": "replace",
+      "cues": 17,
+      "linesSha256": "4be593fa5c2e327bb66c58cc880aa1241b688b8e401490e0d448537bee75df50"
+    },
+    "a2hercules.captain": {
+      "name": "command-tour-a2hercules.mp3",
+      "voice": "Anchor",
+      "action": "replace",
+      "cues": 15,
+      "linesSha256": "45f1a1064288c56dcc923685657fc41276892e587fc4507e882f4b4a42e4e91e"
+    },
+    "a2hercules.pilot": {
+      "name": "command-tour-a2hercules-pilot.mp3",
+      "voice": "Anchor",
+      "action": "replace",
+      "cues": 15,
+      "linesSha256": "818baa41e3516852870c1ef71b293183ff34c6d4a932da29335058236aeabc03"
+    },
+    "asgard.captain": {
+      "name": "command-tour-asgard.mp3",
+      "voice": "Precision",
+      "action": "keep",
+      "cues": 11,
+      "linesSha256": "f337a7e0b800366516a602f359553073d62881ee04b7a1d25195021240a5b20c",
+      "timesSha256": "43d776e65fcf3af7de1870b8e4d77430fe43bd5807c54a520008c6bc47c30b66"
+    },
+    "asgard.pilot": {
+      "name": "command-tour-asgard-pilot.mp3",
+      "voice": "Precision",
+      "action": "keep",
+      "cues": 11,
+      "linesSha256": "e8cf3c663a722d4a1130192cdf5807a16c775bd86fb626452dc2cf24a003cc76",
+      "timesSha256": "7139783dc5e6c75637955430b78ed2c73a3eef63d9992bbb58d77f9be631c1a2"
+    },
+    "c2hercules.captain": {
+      "name": "command-tour-c2hercules.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "a35f92c209cfa51b596ece1f0d1756a0d5945b1f3d136a8edbc0035a9e646c7a",
+      "timesSha256": "63d4898995f240ab0f580487cb5622b792f98c21413e22a539ba8451f08e5bc3"
+    },
+    "c2hercules.pilot": {
+      "name": "command-tour-c2hercules-pilot.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "410c4295ba798f8ad7c9cff8abde55795b388d3293e89efd8554a14fa947f7e7",
+      "timesSha256": "d037f921e36982c312eb0412bebc93cb428b1558b2b0082fa2f9d24e8379b13f"
+    },
+    "carrack.captain": {
+      "name": "command-tour-carrack.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 15,
+      "linesSha256": "feedebc55ddfd42a8dd352c993c40d838f861035cfa5364b83777469011bcf4d",
+      "timesSha256": "23f589d8d2d41e4c3c39f127e682f33a93b629c0154c91118f8974deed1aaf0d"
+    },
+    "carrack.pilot": {
+      "name": "command-tour-carrack-pilot.mp3",
+      "voice": "Horizon",
+      "action": "replace",
+      "cues": 15,
+      "linesSha256": "fa69a6ad568b442180f3e8200b372e00fa227e314eb95b2a7a2d42d465d16ba3"
+    },
+    "carrackexpedition.captain": {
+      "name": "command-tour-carrackexpedition.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 15,
+      "linesSha256": "bb9c7cf28eec82fbb68e51f94cd5a77a4b7047cd614f9d0ee67dcd72d22dc649",
+      "timesSha256": "2c7e5a4f65596d65be1a474e19b7862f41aa6a8c3b550a958e5dc86d53e64e59"
+    },
+    "carrackexpedition.pilot": {
+      "name": "command-tour-carrackexpedition-pilot.mp3",
+      "voice": "Horizon",
+      "action": "replace",
+      "cues": 15,
+      "linesSha256": "d06f26e8fd6a12dcd9b30b6794034957c18d37bfce8caa1455a8746775111de6"
+    },
+    "caterpillar.captain": {
+      "name": "command-tour-caterpillar.mp3",
+      "voice": "Professor",
+      "action": "add",
+      "cues": 14,
+      "linesSha256": "0dee2b38f0bf36c6b0b298fd6d2dda40e183a5432d64f2e503948aa8742ba057"
+    },
+    "caterpillar.pilot": {
+      "name": "command-tour-caterpillar-pilot.mp3",
+      "voice": "Professor",
+      "action": "add",
+      "cues": 14,
+      "linesSha256": "446141f4047bf8676cded5afa7c899db50ed9906080e757a967a14d315e0a85c"
+    },
+    "constellationmkivandromeda.captain": {
+      "name": "command-tour-constellationmkivandromeda.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "ba8e30a2b1a02ee72efc67c6114941059a9e1501facb639b6adaadc3d0fb40c3"
+    },
+    "constellationmkivandromeda.pilot": {
+      "name": "command-tour-constellationmkivandromeda-pilot.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "d2c680619ea1a172e40908ed2f2417dccb0e639ddf3fa1ca41b035d6965d0eb5"
+    },
+    "constellationmkivaquila.captain": {
+      "name": "command-tour-constellationmkivaquila.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "7890aaa4ca805d92bba79223c45ea688206289d8d9f24aed76d6c4e48972553b"
+    },
+    "constellationmkivaquila.pilot": {
+      "name": "command-tour-constellationmkivaquila-pilot.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "85e435d8efff6985527781aeeea4581f3a689e95309575cb2748f5df76932f76"
+    },
+    "constellationmkivphoenix.captain": {
+      "name": "command-tour-constellationmkivphoenix.mp3",
+      "voice": "Nourish",
+      "action": "add",
+      "cues": 20,
+      "linesSha256": "34eb584198f425dda1d13fcf05a84ef62276e113bb9e37f65516e296bc09ae6f"
+    },
+    "constellationmkivphoenix.pilot": {
+      "name": "command-tour-constellationmkivphoenix-pilot.mp3",
+      "voice": "Nourish",
+      "action": "add",
+      "cues": 20,
+      "linesSha256": "06c4811c54fffcec03261cc2101a96eec608150559b3787f97511382c80a492b"
+    },
+    "constellationmkivphoenixemerald.captain": {
+      "name": "command-tour-constellationmkivphoenixemerald.mp3",
+      "voice": "Nourish",
+      "action": "add",
+      "cues": 20,
+      "linesSha256": "f4f4648c4e4a2b5ccd71610729212f41108692abdf745608056e9f2e071ff8fd"
+    },
+    "constellationmkivphoenixemerald.pilot": {
+      "name": "command-tour-constellationmkivphoenixemerald-pilot.mp3",
+      "voice": "Nourish",
+      "action": "add",
+      "cues": 20,
+      "linesSha256": "580066aea418c1686e0306a161587695cdc3697583be888e66fc941151e6447d"
+    },
+    "constellationmkivtaurus.captain": {
+      "name": "command-tour-constellationmkivtaurus.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "6553bda1d2815a2d06cd17119ece8c0924a2bfe5644501fb6eb3248a724ba229"
+    },
+    "constellationmkivtaurus.pilot": {
+      "name": "command-tour-constellationmkivtaurus-pilot.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "ac61af1a8b85409ebf6fc2fee82c9c4122703b74f02e6e188d9c34bbc27c0dd0"
+    },
+    "constellationmkivtauruswikelowarspecial.captain": {
+      "name": "command-tour-constellationmkivtauruswikelowarspecial.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "0eaa8d0240b29fd77456133991632f06c266c7dc39ae08a4243c267122c5f347"
+    },
+    "constellationmkivtauruswikelowarspecial.pilot": {
+      "name": "command-tour-constellationmkivtauruswikelowarspecial-pilot.mp3",
+      "voice": "Horizon",
+      "action": "add",
+      "cues": 13,
+      "linesSha256": "6ac46243eaeea99b158ade11ff861dabda243258d8108a4e31f3ca26f2e8dcdd"
+    },
+    "constellationmkvcentaurus.captain": {
+      "name": "command-tour-constellationmkvcentaurus.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "c3a2b6b182654e5c5c85e9dec4ec532736af5dabad6e7a0df5d9af8703e56666",
+      "timesSha256": "fe04028034c9e7d738d9c3e0da10dcb245aa87c808d8a1d39ec5baa93c2ee670"
+    },
+    "constellationmkvcentaurus.pilot": {
+      "name": "command-tour-constellationmkvcentaurus-pilot.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "b60e8ee524dc4d328ec413dc8ee6fec8f30490bc83840304e8e333d43ea77c8f",
+      "timesSha256": "81d6dc9c8057af1c5af1faf554c786e40e0bae0c394d3f42ba99f354f9439ae3"
+    },
+    "galaxy.captain": {
+      "name": "command-tour-galaxy.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "bd2e1e2328a08937b5101b2af50f5811573a28c08a2ba759eb37a245ab2f0f33",
+      "timesSha256": "4393b90818b9f50c1975590887fafb79976c98d670a9abfb1947abda959523a9"
+    },
+    "galaxy.pilot": {
+      "name": "command-tour-galaxy-pilot.mp3",
+      "voice": "Horizon",
+      "action": "recut",
+      "cues": 12,
+      "linesSha256": "479f9ac3b0755c5430d97f11ded5d568647a4f3fe7fec8edc87ba2127a2043da"
+    },
+    "hammerhead.captain": {
+      "name": "command-tour-hammerhead.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "8cbc0141de1d21bdadce4ca46b1a0ba35733db037c97a4b0bb4f068909a78ad0",
+      "timesSha256": "c821a2cd6a62928c2474536065a8cd1080b5e4a0fba3091f2e3db5d945ed6251"
+    },
+    "hammerhead.pilot": {
+      "name": "command-tour-hammerhead-pilot.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "2270abd7dd57e3f45c63de753b8386da710ff9217347136cdcf43d74c46d6d39",
+      "timesSha256": "ec18a768a28aa9d4d7c678b1c7146387e96f86c75e7d29846e530a30714390f8"
+    },
+    "hullc.captain": {
+      "name": "command-tour-hullc.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 11,
+      "linesSha256": "ef94094154715f4656600568e9211bb406c1616fac2386fe0cc0e38ac698e85f",
+      "timesSha256": "5cdafd310d8d8cf932de8e0df64978f1040ffa98b2045d07321589686719757b"
+    },
+    "hullc.pilot": {
+      "name": "command-tour-hullc-pilot.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 11,
+      "linesSha256": "2177c3d07b6bac6732a660d9bbaaf4a3b49da57f20d2bc20b78a18202b61d7be",
+      "timesSha256": "77389c69c16d193e37ca3e9fbe03b44bc196ba1e966bf1fdffa767b9d87d0b5e"
+    },
+    "idrism.captain": {
+      "name": "command-tour-idrism.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 25,
+      "linesSha256": "227e223c48a1020f3e29f3ad2f09f9146a3fa5b5c1c9ea45c4f761841a654c93",
+      "timesSha256": "cf7c652dbc1d1b2b0c3309864801a63e6b2f4eac66fcfab73c154bc0ff18f292"
+    },
+    "idrism.pilot": {
+      "name": "command-tour-idrism-pilot.mp3",
+      "voice": "Anchor",
+      "action": "recut",
+      "cues": 24,
+      "linesSha256": "b9ae329f9a7cb08c0c432df4d205a14b4a56a2ad43c5c93d1c477f6e219423be"
+    },
+    "idrisp.captain": {
+      "name": "command-tour-idrisp.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 25,
+      "linesSha256": "47380acb7afd851aa3df023f2da679189fc11e58438609c705d8b98f18b0e972",
+      "timesSha256": "12759afeeeaf0ebc70d8c83dc3d0b23331e6ae3740ff855c7fda360786ed71f1"
+    },
+    "idrisp.pilot": {
+      "name": "command-tour-idrisp-pilot.mp3",
+      "voice": "Anchor",
+      "action": "recut",
+      "cues": 24,
+      "linesSha256": "3a15112ac45ffc57821368192493b6090c605246cc194f6018c141126f48dc03"
+    },
+    "ironclad.captain": {
+      "name": "command-tour-ironclad.mp3",
+      "voice": "Professor",
+      "action": "replace",
+      "cues": 20,
+      "linesSha256": "013863cc2b596cb6ccf20d44031e202cfba4808a5be45a19cabd9bc2b0a91676"
+    },
+    "ironclad.pilot": {
+      "name": "command-tour-ironclad-pilot.mp3",
+      "voice": "Professor",
+      "action": "replace",
+      "cues": 19,
+      "linesSha256": "2cdd98e64d2b4f05f5849a78c3c23e99b3f783a8b3f17a83e46621c1c86ffafa"
+    },
+    "ironcladassault.captain": {
+      "name": "command-tour-ironcladassault.mp3",
+      "voice": "Professor",
+      "action": "replace",
+      "cues": 21,
+      "linesSha256": "f211c07f9799942afb5f54fa478e5004325a1f95773390329c32ce0967aacf33"
+    },
+    "ironcladassault.pilot": {
+      "name": "command-tour-ironcladassault-pilot.mp3",
+      "voice": "Professor",
+      "action": "replace",
+      "cues": 20,
+      "linesSha256": "ab18407325a57ac0a19eb28163c86d296be2b0018549ab44fe4ecd21ca0201d7"
+    },
+    "liberator.captain": {
+      "name": "command-tour-liberator.mp3",
+      "voice": "Precision",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "534ca7b7d83871b0a9ac41a4696d659154b4be6e909cf971668192719afe335a",
+      "timesSha256": "d8ddf83b42c5c8af523ae80ef2c176634de5994bfa7747179265ed20f37ba371"
+    },
+    "liberator.pilot": {
+      "name": "command-tour-liberator-pilot.mp3",
+      "voice": "Precision",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "ac4611000c6611349e0ac1f6a8ef6acd90f40276284921ea4e6f4924210e3c41",
+      "timesSha256": "4c932310682f5b6b6a040efcc01d492432d5e609384456ef13e05c8d8be736d6"
+    },
+    "m2hercules.captain": {
+      "name": "command-tour-m2hercules.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "5cb9c79ec3bf3f9f52932e1eef0f45f3f2b111aad1b6b5051839f8e1eb8675f7",
+      "timesSha256": "24100612d7c829542873a3707a36099f76bb05332d94123c336abedfa32ba856"
+    },
+    "m2hercules.pilot": {
+      "name": "command-tour-m2hercules-pilot.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "5b81574a2af7cbd26b27ce7bfb5ec72c07eb3ea724383983b7d1babd17c6a1b8",
+      "timesSha256": "240b85f16a6ef05d15f3ec62c4f1cd671d07defdd38ed9154801d1803b3b084e"
+    },
+    "perseus.captain": {
+      "name": "command-tour-perseus.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "5094869bfd5b92389351084357a1ade559d9223c639394e809da0a3ed82ea987",
+      "timesSha256": "00ddbbf0632d7c4e6f855f67614f3e2461e1a3b8435fff4548879c9163d0372c"
+    },
+    "perseus.pilot": {
+      "name": "command-tour-perseus-pilot.mp3",
+      "voice": "Anchor",
+      "action": "recut",
+      "cues": 13,
+      "linesSha256": "d194297e3a3ea7fcccdf62caa827634443cc06031ef6e30a2c6cff70a21509b2"
+    },
+    "polaris.captain": {
+      "name": "command-tour-polaris.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 20,
+      "linesSha256": "0f4f0ec854b82ace689cb266e0bbcbc3311fdacb2d8a3d488c68e2c8becea417",
+      "timesSha256": "49a525397ed0d2162fd7517388bc8d4e5016257cf56de97070f1bd123e93fad5"
+    },
+    "polaris.pilot": {
+      "name": "command-tour-polaris-pilot.mp3",
+      "voice": "Anchor",
+      "action": "recut",
+      "cues": 19,
+      "linesSha256": "51d4553cae1d297dcd02ea5f307718bf28a4a508593f5234400d5c156a9d617c"
+    },
+    "reclaimer.captain": {
+      "name": "command-tour-reclaimer.mp3",
+      "voice": "Robot",
+      "action": "keep",
+      "cues": 16,
+      "linesSha256": "ad2f75ffceacb395bbfa8c61b726294efed8dd028dabb7632f5f158590241cbe",
+      "timesSha256": "b4403ef3cff8a8b804f63002879e77b7f2ab6a76b38fd7d3fa9404c8cbf243bb"
+    },
+    "reclaimer.pilot": {
+      "name": "command-tour-reclaimer-pilot.mp3",
+      "voice": "Robot",
+      "action": "replace",
+      "cues": 16,
+      "linesSha256": "5a424f35274418d84c5f904614d2c4d1b3fed5da53a80efbf62252d8f031715c"
+    },
+    "starfarer.captain": {
+      "name": "command-tour-starfarer.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "b474c3e98d62ef31e4eeea57091ded827ae903e275500aa94b799e37170c7eec",
+      "timesSha256": "0bd9290b02fce3c93340e8f920383579de517f7419e29dee09924032e43b0471"
+    },
+    "starfarer.pilot": {
+      "name": "command-tour-starfarer-pilot.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "43f9078908cd314075bb2651a3d1ea93933956b34453e15b9b17508b599ef6b4",
+      "timesSha256": "c3481935b603abf46579ee656409b0432d6ec6b0233a6b2b29bef6e270c1c5a2"
+    },
+    "starfarergemini.captain": {
+      "name": "command-tour-starfarergemini.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "20dd26857e18f95935b878d10494a51030812f93c44f03a9c5e28146a7abda59",
+      "timesSha256": "aca609a43cf0b44a239b6a51ee745f48fc2ca099a291cf18da2f409e82c4d6ee"
+    },
+    "starfarergemini.pilot": {
+      "name": "command-tour-starfarergemini-pilot.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "9ff607b6604335c6bed8287cc65372d5bae1b24667bd15739777e7127b4bf353",
+      "timesSha256": "db09eb6d4898926465a361f8a0b5645a6f18845e7c4fbbc6832ea323ae7a0e03"
+    },
+    "starlancermax.captain": {
+      "name": "command-tour-starlancermax.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "c0dcd23817bc5c68f8e7215463645c4605590fae015197252600ad273c2d7216",
+      "timesSha256": "0f564ef9ae564a7ba2f49a01a989fca1c258d08a6a33b72e2a45cf3a0e12ebf9"
+    },
+    "starlancermax.pilot": {
+      "name": "command-tour-starlancermax-pilot.mp3",
+      "voice": "Horizon",
+      "action": "keep",
+      "cues": 13,
+      "linesSha256": "d2527e18761b4fdadd6036113416c32767c9d726eb5cb8048ec8c3bfd6896cbb",
+      "timesSha256": "1ce1b9ab6ef2a23a25e4b20815d0a86730714a195e725b03c41bfe6579e1b336"
+    },
+    "starlancertac.captain": {
+      "name": "command-tour-starlancertac.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "b874da910216d46c3a4e9d224ca6f09a8e552fce5d47c343cfc72da75232e9ff",
+      "timesSha256": "27402bbd987b0c07593a7774c437ab8ab6b5546ccbced605a233f230271f5029"
+    },
+    "starlancertac.pilot": {
+      "name": "command-tour-starlancertac-pilot.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "c1a1b0cfb7d1bb03b47bc777afebdf1cc759f1ae7c7f430bfe36a75a7326c537",
+      "timesSha256": "3a308ba0eb8415aa234dbeb18d5cef33117546664bf7e352ddcca5b43ac79305"
+    },
+    "tiburon.captain": {
+      "name": "command-tour-tiburon.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "96ebb6f4fcc01f0e7a229226366f266c80cb7456ad3615b0adb19047ecb07c21",
+      "timesSha256": "5ffcf84820ad8d1093bb586c2e2e68db19bad8b1ba03c8f0be32eac622b797d3"
+    },
+    "tiburon.pilot": {
+      "name": "command-tour-tiburon-pilot.mp3",
+      "voice": "Anchor",
+      "action": "keep",
+      "cues": 14,
+      "linesSha256": "a891ce2b37b023cf94dc9ac6a7228176312dbeabe5e8e4c6814d0911efbed660",
+      "timesSha256": "5cbc31e28d604b0bce35b76e6a0aac8b862cad71238961eeb03720eb7b4602cd"
+    }
+  }
+}

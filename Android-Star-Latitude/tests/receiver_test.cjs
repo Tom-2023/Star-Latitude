@@ -14,7 +14,7 @@ async function task(b,unit,build){
   state:()=>({unit,kind:'waiting_game',demo:false,tour:false,displayPrefs:{language:'zh',boot:-1,theme:'orbit',pixelShift:false}})})
  const tabs=[]
  const newTab=async()=>{
-  const page=await b.newPage({locale:'zh-CN',hasTouch:true,userAgent:ua.replace(/Build\/28$/,"Build/"+build+(build>=30?" StarLatitudeMic/2":"")),viewport:{width:390,height:844}})
+  const page=await b.newPage({locale:'zh-CN',hasTouch:true,userAgent:ua.replace(/Build\/28$/,"Build/"+build+(build>=30?" StarLatitudeMic/2":"")+(build>=33?" StarLatitudeResume/1 StarLatitudeRemember/1":"")),viewport:{width:390,height:844}})
   tabs.push(page)
   page.setDefaultTimeout(4800)
   page.on('request',r=>{if(!r.url().startsWith(host.origin+'/'))external++})
@@ -77,7 +77,7 @@ async function task(b,unit,build){
 }
 ;(async()=>{
  const b=await launch()
- try{for(const build of [28,29,30,31,32])for(const role of ['phone','desktop'])await task(b,role,build)}
+ try{for(const build of [28,29,30,31,32,33])for(const role of ['phone','desktop'])await task(b,role,build)}
  finally{await b.close()}
  console.log('PASS',checks,'Android protocol assertions (loopback, simulated WebView)')
 })().catch(()=>{console.error('FAIL',stage);process.exitCode=1})

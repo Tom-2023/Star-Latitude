@@ -1,5 +1,8 @@
+import zhFighter from '../fighter-zh.json'
 import tones from '../../../MERIDIAN-1.2/app/src/renderer/v5/alert-tone.js'
+import { ruleEditor } from './warning-rules.js'
 export function warnings(root,prefs,z,flash){
+ const triggers=ruleEditor(root,z,saveSound)
  const groups=[
   ['飞行预警','Flight',[
    ['missile','导弹来袭','Missile','跟随来袭警示，解除即停。试听只播一遍。','Follows the missile indicator. Preview plays once.'],
@@ -9,6 +12,7 @@ export function warnings(root,prefs,z,flash){
    ['terrain','低高度','Low terrain','离地 ≤ 120 米，下降 ≥ 12 米/秒。','At most 120 m AGL, descending at 12 m/s or faster.'],
    ['sink','下降过快','Sink rate','离地 ≤ 500 米，下降 ≥ 20 米/秒。','At most 500 m AGL, descending at 20 m/s or faster.'],
    ['pull','拉起','Pull up','下降 ≥ 12 米/秒时按离地高度推算，预计触地前约 11～20 秒提醒。急降或晚收到数据时可能更晚。','Estimated 11–20 s to ground when descending at least 12 m/s. Sudden dives or late data shorten the warning.'],
+   ['gearCheck','近地未放起落架','Gear up near ground','仅近地下降时提醒。','Only while descending near the ground.'],
    ['traffic','接近警示 · 语音','Traffic','跟随游戏接近灯，无法判断前方障碍物距离或方向。语音优先于铃声。','Proximity voice cue only, without object identification or directions. Supersedes the chime.'],
    ['proximity','接近提示铃','Proximity chime','可自选铃声。未选音频时只保留接近语音。','Optional audio file. Traffic voice has priority.']
   ]],
@@ -22,8 +26,8 @@ export function warnings(root,prefs,z,flash){
    ['fire','火警 · 仅试听','Fire · preview','777 急铃。当前没有独立火警回传，系统离线不会触发。','777 bell. No dedicated fire signal. Never triggered by an offline system.']
   ]],
   ['机载开关','Controls',[
-   ['gearUp','起落架收起','Gear up','确认收完后高音一声。','A higher bell after retraction.'],
-   ['gearDown','起落架放下','Gear down','确认放完后低音一声。','A lower bell after deployment.'],
+   ['gearUp','起落架收起','Gear up','回传确认收起到位时播报一次。','One call when fully retracted.'],
+   ['gearDown','起落架放下','Gear down','回传确认放下到位时播报一次。','One call when fully deployed.'],
    ['doorOpen','舱门开启','Doors open','收到开启状态后，双音上行。','Rising pair after confirmation.'],
    ['doorShut','舱门关闭','Doors closed','收到关闭状态后，双音下行。','Falling pair after confirmation.'],
    ['lock','舱门上锁','Lock','回传已锁后短铃一声。','A short bell on confirmed lock.'],
@@ -33,7 +37,7 @@ export function warnings(root,prefs,z,flash){
   ]],
   ['系统故障','Systems',[
    ['system','全部故障','All systems','默认按系统分声。可统一改成航空双响，也可逐项换音。同一时间只响一声，正常关机不响。','Distinct cues by system or one sound for all. Individual overrides take priority. Normal shutdown is silent.'],
-   ...[['powerAlarm','主电源','Power'],['weaponAlarm','武器','Weapons'],['engineAlarm','推进','Propulsion'],['shieldAlarm','护盾','Shields'],['coolAlarm','冷却','Cooling'],['driveAlarm','量子驱动','Quantum drive'],['radarAlarm','雷达','Radar']].map(([key,cn,en])=>[key,cn,en,'仅在该系统的严重告警灯亮起时提示。','Only on a major warning for this system.'])
+   ...[['powerAlarm','主电源','Power'],['weaponAlarm','武器','Weapons'],['engineAlarm','推进','Propulsion'],['shieldAlarm','护盾','Shields'],['coolAlarm','冷却','Cooling'],['driveAlarm','量子驱动','Quantum drive'],['radarAlarm','雷达 · 疑似被锁定','Radar · possible lock']].map(([key,cn,en])=>[key,cn,en,'仅在该系统的严重告警灯亮起时提示。','Only on a major warning for this system.'])
   ]],
   ['地点标题','Titles',[
    ['original','A · 原版','A · Original','经典抵达提示','Original arrival cue'],
@@ -56,27 +60,34 @@ export function warnings(root,prefs,z,flash){
   try{await desk.hear(packet,true)}catch{}
  }
  prefs.onAlert?.(play)
- const pct=()=>{root.querySelector('output').textContent=volume+'%'}
+ const pct=()=>{root.querySelector('.aw-desc output').textContent=volume+'%'}
  // Decode inside the sandboxed renderer. Only bounded, uncompressed samples
  // cross IPC. A picker cancellation, write failure or bad file keeps the old cue.
  let soundBank={},revision=0
  const editing=new Set()
  const customOnly=k=>k==='mamba'||k==='proximity'
  const faultPresets=[['warning','航空双响','Aviation chime'],['navy-a','低音总警铃','Low pulse'],['navy-c','动力双音','Two tones'],['navy-d','甲板缓扫','Deck sweep'],['navy-e','电子短波','Electronic pulse']]
- const presetNames={...Object.fromEntries(faultPresets.map(([k,a,b])=>[k,[a,b]])),'navy-b':['舰内脉冲','Ship pulse'],'evac-cabin':['客舱双铃','Cabin chime'],'evac-general':['连续起伏','Rising siren'],factory:['跟随舰型','By ship'],modules:['按系统分声','By system']}
+ const englishPresets=(id)=>[[id,'本机英文 · 女声','English · female'],[id+'-male','本机英文 · 男声','English · male']]
+ const gearSounds=[['too-low-gear','737 · 近地警告','737 · GPWS'],['fbw-too-low-gear','A32NX · 近地警告','A32NX · GPWS'],['777-too-low-gear','777 · 近地警告','777 · GPWS'],...englishPresets('gear-check'),faultPresets[0]]
+ const gearSwitch=id=>[...englishPresets(id),['original','原版提示铃','Original bell']]
+ const presets=[...gearSounds,...gearSwitch('gear-up'),...gearSwitch('gear-down'),...englishPresets('radar-lock')].filter(([k])=>k!=='original')
+ const presetNames={...Object.fromEntries(presets.map(([k,a,b])=>[k,[a,b]])),...Object.fromEntries(faultPresets.map(([k,a,b])=>[k,[a,b]])),'navy-b':['舰内脉冲','Ship pulse'],'evac-cabin':['客舱双铃','Cabin chime'],'evac-general':['连续起伏','Rising siren'],factory:['跟随舰型','By ship'],modules:['按系统分声','By system']}
  const describe=k=>{
   const slot=soundBank[k]
+  if(slot?.voice==='fighter-zh')return k==='ejectVoice'?z('小型战机 · 中文','Small fighter · ZH'):z('战机中文','Fighter · ZH')
   const id=slot?.voice==='group'?slot.resolved:slot?.voice
   if(id&&Object.hasOwn(presetNames,id))return z(...presetNames[id])
   if(slot?.voice==='group'&&id==='custom')return z('随故障组','Group sound')
   if(slot?.voice==='evac')return z('航空撤离','Evacuation')
+  if(slot?.voice==='original'&&(k==='gearUp'||k==='gearDown'))return z('原版提示铃','Original bell')
   if(slot?.voice==='original')return z('原声','Original')
   return slot?.custom?z('自定义','Imported'):slot?.group?z('随故障组','Group'):customOnly(k)?z('待选音频','Choose audio'):z('原声','Original')
  }
  function clipRow(k){
-  const choices=k.endsWith('Alarm')?[['group','跟随故障组','Group setting'],...faultPresets]:{eject:[['factory','跟随舰型','By ship'],['evac-cabin','客舱双铃 · 旅游和客船','Passenger cabin'],['evac-general','连续起伏 · 通用','Rising siren'],['navy-b','B · 舰内脉冲','B · Ship pulse'],['original','旧版原声','Legacy alarm'],['evac','航空撤离铃','Evacuation horn']],system:[['modules','按系统分声','By system'],...faultPresets],traffic:[['original','Traffic · 语音','Traffic voice'],['warning','接近 · 双响','Proximity beeps']]}[k]
+  let choices=k.endsWith('Alarm')?[['group','跟随故障组','Group setting'],...(k==='radarAlarm'?englishPresets('radar-lock'):[]),...faultPresets]:{gearCheck:gearSounds,gearUp:gearSwitch('gear-up'),gearDown:gearSwitch('gear-down'),eject:[['factory','跟随舰型','By ship'],['evac-cabin','客舱双铃 · 旅游和客船','Passenger cabin'],['evac-general','连续起伏 · 通用','Rising siren'],['navy-b','B · 舰内脉冲','B · Ship pulse'],['original','旧版原声','Legacy alarm'],['evac','航空撤离铃','Evacuation horn']],system:[['modules','按系统分声','By system'],...faultPresets],traffic:[['original','Traffic · 语音','Traffic voice'],['warning','接近 · 双响','Proximity beeps']]}[k]
+  if(Object.hasOwn(zhFighter,k))choices=[...(choices||[['original','原有设置','Original']]),['fighter-zh','中文战机报警声音','Chinese fighter alerts']]
   const preset=choices?'<label class="aw-choice">'+z('提示音','Sound')+'<select data-voice="'+k+'">'+choices.concat([['custom','自选音频','Imported']]).map(([id,cn,en])=>'<option value="'+id+'">'+z(cn,en)+'</option>').join('')+'</select></label>':''
-  return '<div class="aw-clip" hidden>'+preset+'<label>'+z('单项音量','Level')+'<input type="range" min="0" max="100" step="1" data-level="'+k+'"><output></output></label>'+
+  return '<div class="aw-clip" hidden>'+preset+(Object.hasOwn(zhFighter,k)?'<small data-zh-clip hidden></small>':'')+'<label>'+z('单项音量','Level')+'<input type="range" min="0" max="100" step="1" data-level="'+k+'"><output></output></label>'+
    '<input type="file" hidden accept="audio/*,.wav,.ogg,.mp3,.opus,.m4a,.flac,.aac" data-file="'+k+'">'+
    '<button type="button" data-import>'+z('选择音频','Choose audio')+'</button><button type="button" data-reset>'+z('恢复默认音源','Reset sound')+'</button>'+
    '<small>'+z('支持本机可解码的 WAV、MP3 等。','Use a decodable WAV, MP3 or similar file. ')+
@@ -150,6 +161,10 @@ export function warnings(root,prefs,z,flash){
   }catch{if(id===mixToken){stopMix();flash(z('混音试听未能启动','Could not play the mix'))}}
  }
  window.addEventListener('pagehide',stopMix)
+ function fighterCredit(){
+  return '<div class="aw-airbank"><span>'+z('点单项旁的 ＋，可单独选用「中文战机报警声音」。','Use + on each alert to select Chinese fighter alerts.')+'</span>'+
+   '<span>'+z('感谢 ','Sounds by ')+'<button class="ref" type="button" data-open="fighterCredit">PinkNekoPunch ↗</button>'+z(' 提供音效','')+'</span></div>'
+ }
  function refreshAudio(){
   const config=soundBank.welcomeCaptain?.presentation||defaultVoice
   for(const field of root.querySelectorAll('[data-speech]')){
@@ -166,12 +181,18 @@ export function warnings(root,prefs,z,flash){
     button.disabled=editing.has(k)
     button.querySelector('span').textContent=info?.enabled===false?z('关闭','Off'):z('开启','On')
    }
+   triggers.refresh(s,k,info,editing.has(k))
    e.title=z('调节音量或替换音频','Set level or replace file')
    const current=info?.level??100
    e.textContent=describe(k)+' · '+current+'% '+(e.getAttribute('aria-expanded')==='true'?'−':'+')
    if(document.activeElement!==range){range.value=current;range.nextElementSibling.textContent=current+'%'}
    s.querySelector('[data-reset]').disabled=!info?.custom||editing.has(k)
    const picker=s.querySelector('[data-voice]')
+   const tip=s.querySelector('[data-zh-clip]')
+   if(tip){
+    tip.hidden=info?.voice!=='fighter-zh'
+    tip.textContent=z('录音　','Recording　')+z(...zhFighter[k])+(k==='ejectVoice'?z('　仅小型战机，其他舰船仍播放撤离广播。','　Small fighters only. Other ships keep the evacuation call.'):['coolAlarm','engineAlarm','powerAlarm'].includes(k)?z('　由本项故障灯触发，具体故障原因以游戏为准。','　Based on the warning lamp. Check the game for the cause.'):'')
+   }
    if(picker){
     picker.disabled=editing.has(k)
     picker.querySelector('option[value=custom]').disabled=!info?.custom
@@ -187,7 +208,7 @@ export function warnings(root,prefs,z,flash){
  async function saveSound(k,field,make){
   const row=root.querySelector('[data-cue="'+k+'"]')
   if(editing.has(k)||!row)return
-  const feedback=row.querySelector('.aw-result')
+  const feedback=row.querySelector(field==='rule'?'.aw-rule-note':'.aw-result')
   editing.add(k);refreshAudio()
   feedback.textContent=z('保存中…','Saving…')
   try{
@@ -197,6 +218,7 @@ export function warnings(root,prefs,z,flash){
    revision++
    soundBank=current
    feedback.textContent=z('已保存','Saved')
+   return true
   }catch(e){
    feedback.textContent=e.message==='duration'?z('时长不符，请选 0.04 秒至 '+(k==='qtTicks'?'0.9':'10')+' 秒的音频。','Choose a clip from 0.04 to '+(k==='qtTicks'?'0.9':'10')+' seconds.'):
     e.message==='size'?z('请使用不超过 30 MB 的文件。','Use a file up to 30 MB.'):
@@ -257,6 +279,7 @@ export function warnings(root,prefs,z,flash){
   section=i
   for(const b of root.querySelectorAll('[data-section]'))b.setAttribute('aria-pressed',String(+b.dataset.section===section))
   for(const r of root.querySelectorAll('[data-cue]'))r.hidden=!groups[i][2].some(c=>c[0]===r.dataset.cue)
+  root.querySelector('.aw-airbank').hidden=i===4||!groups[i][2].some(([key])=>Object.hasOwn(zhFighter,key))
   root.querySelector('.aw-size').hidden=section!==1
   root.querySelector('.aw-bridge').hidden=section>1
   root.querySelector('.aw-incident').hidden=section!==0
@@ -289,30 +312,30 @@ export function warnings(root,prefs,z,flash){
   }
   const results=new Set(groups[3][2].slice(1).map(r=>states[r[0]]))
   for(const b of root.querySelectorAll('[data-cue=system] [data-route]'))b.setAttribute('aria-pressed',String(results.size===1&&results.has(b.dataset.route)))
-  root.querySelector('input').value=volume;pct()
+  root.querySelector('.aw-desc input').value=volume;pct()
   const all=root.querySelector('[data-title-master]'),fader=root.querySelector('[data-title-level]')
   all.setAttribute('aria-checked',String(titleOn));all.querySelector('span').textContent=titleOn?z('开启','On'):z('关闭','Off')
   if(document.activeElement!==fader)fader.value=titleLevel
   fader.nextElementSibling.textContent=fader.value+'%'
  }
  function render(){
-  root.innerHTML=globalControls()+'<div class="aw-desc"><div><strong>'+z('声音输出','Sound output')+'</strong><p>'+z('逐项选择电脑或手机，声音跟随所选设备的系统输出。','Choose each output separately. PC follows the system audio device. Phone uses the paired phone layout.')+'</p></div>'+
+  root.innerHTML=globalControls()+'<section id="aw-routing" hidden></section><div class="aw-desc"><div><strong>'+z('声音输出','Sound output')+'</strong><p>'+z('iPad 也选「手机」。用「手机仪表盘」连接后，点顶部「启用告警声音」，或点仪表上的「•••」查看声音状态。','For iPad choose Phone. Connect as Phone dashboard. Tap Enable alert sounds at the top or check audio in the ••• menu.')+'</p></div>'+
    '<label>'+z('告警音量','Level')+'<input type="range" min="0" max="100" step="1"/><output></output></label></div>'+
-   '<div class="aw-sample"><label for="aw-profile">'+z('试听音色','Audition bank')+'</label><select id="aw-profile"><option value="combat">'+z('战术','Tactical')+'</option><option value="civil">'+z('民航','Airliner')+'</option></select><small>'+z('实飞随船型切换。起源 300i、315p、400i、600i 等用民航提示。来袭声通用。','Automatic in flight. Origin tourers use airliner cues. Missile tone is shared.')+'</small></div>'+
+   fighterCredit()+'<div class="aw-sample"><label for="aw-profile">'+z('试听音色','Audition bank')+'</label><select id="aw-profile"><option value="combat">'+z('战术','Tactical')+'</option><option value="civil">'+z('民航','Airliner')+'</option></select><small>'+z('实飞随船型切换。起源 300i、315p、400i、600i 等用民航提示。来袭声通用。','Automatic in flight. Origin tourers use airliner cues. Missile tone is shared.')+'</small></div>'+
    '<div class="aw-tabs">'+groups.map(([cn,en],i)=>'<button type="button" data-section="'+i+'">'+z(cn,en)+'</button>').join('')+'</div>'+
-   '<button type="button" class="aw-help" data-topic="audio">'+z('点百分比旁的 ＋ 换音或调音量　·　查看教程 ↗','Use + beside a level to change a sound　·　View guide ↗')+'</button>'+
+   '<button type="button" class="aw-help" data-topic="audio">'+z('点 ＋ 换音调音量　点触发条件设阈值　·　查看教程 ↗','Use + for sound or Triggers for limits　·　View guide ↗')+'</button>'+
    speechMenu()+'<div class="aw-title-master"><div><b>'+z('标题音效总开关','All title sounds')+'</b><small>'+z('和「地点大字」页同步。关掉声音仍显示标题，四款可分别设置。','Shared with the Titles page. Muting sound keeps each animation visible.')+'</small></div>'+
    '<label>'+z('总音量','Master')+'<input type="range" min="0" max="100" data-title-level><output></output></label>'+
    '<button type="button" role="switch" data-title-master aria-label="'+z('标题音效','Title sounds')+'"><span></span><i></i></button></div>'+
    '<div class="aw-size"><label for="aw-size">'+z('广播试听','ATC preview')+'</label><select id="aw-size">'+[['auto','当前船型','Current ship'],['short','单音 · 中小型','One · small/medium'],['double','双音 · 600i','Two · 600i'],['triple','三音 · 890 Jump','Three · 890 Jump']].map(([v,a,b])=>'<option value="'+v+'">'+z(a,b)+'</option>').join('')+'</select></div>'+
-   '<div class="aw-list">'+rows.map(([key,cn,en,description,detail])=>'<section data-cue="'+key+'"><div><b>'+z(cn,en)+'</b><button type="button" aria-expanded="false" data-edit-sound="'+key+'"></button><small>'+z(description,detail)+'</small></div>'+(titleKeys.has(key)?'<button type="button" role="switch" aria-checked="true" data-title-on="'+key+'" aria-label="'+z(cn,en)+'"><span></span><i></i></button>':'<div role="group" aria-label="'+z(cn,en)+'">'+options.map(([id,c,a])=>'<button type="button" data-route="'+id+'">'+z(c,a)+'</button>').join('')+
-     '</div>')+'<button type="button" data-audition="'+key+'">▷　'+z('试听','Test')+'</button>'+clipRow(key)+'</section>').join('')+'</div>'+
+   '<div class="aw-list">'+rows.map(([key,cn,en,description,detail])=>'<section data-cue="'+key+'"><div><b>'+z(cn,en)+'</b><button type="button" aria-expanded="false" data-edit-sound="'+key+'"></button>'+triggers.button(key)+'<small class="aw-summary">'+z(description,detail)+'</small></div>'+(titleKeys.has(key)?'<button type="button" role="switch" aria-checked="true" data-title-on="'+key+'" aria-label="'+z(cn,en)+'"><span></span><i></i></button>':'<div role="group" aria-label="'+z(cn,en)+'">'+options.map(([id,c,a])=>'<button type="button" data-route="'+id+'">'+z(c,a)+'</button>').join('')+
+     '</div>')+'<button type="button" data-audition="'+key+'">▷　'+z('试听','Test')+'</button>'+triggers.panel(key)+clipRow(key)+'</section>').join('')+'</div>'+
    '<p class="aw-footer">'+z('手机首次播放需在仪表内点「启用告警声音」并保持前台。项目关闭时仍可在电脑试听。民航音源来自 FlyByWire A32NX（CC BY-NC-SA 4.0），录音出处见来源说明。','Enable phone audio and keep it visible. Off cues can be tested on PC. Civil cues adapted from FlyByWire A32NX (CC BY-NC-SA 4.0). See Sources.')+'</p>'
   selectGroup(section)
   refreshAudio()
   const token=++revision
   prefs.alertClips?.().then(map=>{if(token===revision&&map){soundBank=map;refreshAudio()}}).catch(()=>{})
-  const range=root.querySelector('input')
+  const range=root.querySelector('.aw-desc input')
   range.oninput=()=>{volume=Number(range.value);pct()}
   range.onchange=()=>{prefs.change('alertVolume',Number(range.value))}
   const titles=root.querySelector('[data-title-level]')
@@ -331,6 +354,7 @@ export function warnings(root,prefs,z,flash){
   if(b.dataset.section!==undefined){stopMix();selectGroup(+b.dataset.section);return}
   if(b.hasAttribute('data-title-master')){await prefs.change('sound',!titleOn);return}
   const key=b.closest('[data-cue]')?.dataset.cue;if(!key)return
+  if(b.hasAttribute('data-edit-rule')||b.closest('.aw-rule')){await triggers.click(b,key,soundBank[key],editing.has(key));return}
   const panel=b.closest('[data-cue]').querySelector('.aw-clip')
   if(b.hasAttribute('data-edit-sound')){
    panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));refreshAudio();return
@@ -368,7 +392,7 @@ export function warnings(root,prefs,z,flash){
   const sent=await prefs.tryAlert?.(key,root.querySelector(key==='atcCall'?'#aw-size':key.startsWith('welcome')||key==='easonAck'||key==='ejectVoice'||key==='eject'?'#aw-hull':'#aw-profile').value)
   if(!sent)flash(z('当前输出未连接。请先配对手机，再在手机仪表上点一下。','Output unavailable. Pair the phone and tap the dashboard first.'))
   else if(key==='atcCall'&&!soundBank[key]?.custom)flash(({unknown:z('未读到船型，按单音试听','Unknown hull. Single chime preview.'),short:z('单音 · 中小型','One chime'),double:z('双音 · 大型','Two chimes'),triple:z('三音 · 旗舰级','Three chimes')})[sent]||z('仅试听','Preview only'))
-  else if(states[key]==='phone')flash(z('试听已发到手机。没听到请点手机上的启用声音。','Test sent. Tap Enable sound on the phone if muted.'))
+  else if(states[key]==='phone')flash(z('已发至仪表盘。没听到时点仪表上的「•••」检查声音状态。','Sent. Check audio in the dashboard ••• menu if silent.'))
  })
  return view=>{
   const cn=view.ui==='zh'
@@ -377,7 +401,7 @@ export function warnings(root,prefs,z,flash){
   if(zh!==cn){zh=cn;render()}
   titleOn=view.sound!==false;titleLevel=view.volume??35
   states=Object.fromEntries(tones.keys.map(k=>[k,view.alerts?.[k]||'off']))
-  if(document.activeElement!==root.querySelector('input'))volume=view.alertVolume??55
+  if(document.activeElement!==root.querySelector('.aw-desc input'))volume=view.alertVolume??55
   fill()
  }
 }

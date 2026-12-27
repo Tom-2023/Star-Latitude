@@ -23,7 +23,11 @@ internal static class UpdateRunner {
  static readonly Regex digest=new Regex("^[0-9a-f]{64}$");
  static void Require(bool b){if(!b) throw new InvalidDataException();}
  static bool Below(string folder,string fullPath){
-  return fullPath.StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+  // Drive roots already end in a separator. Canonicalize both operands while
+  // preserving the component boundary (D:\Apps must not match D:\Apps-old).
+  string prefix=Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+  string child=Path.GetFullPath(fullPath);
+  return child.Length>prefix.Length && child.StartsWith(prefix,StringComparison.OrdinalIgnoreCase);
  }
  static string In(string dir,string name){
   Require(!String.IsNullOrEmpty(name)&&!Path.IsPathRooted(name)&&name.IndexOf('\\')<0);
@@ -130,13 +134,18 @@ internal static class UpdateRunner {
    Plain(path);
    work=path;nonce=Path.GetFileName(work).Substring(Prefix.Length);outer=Path.GetDirectoryName(work);
    Require(args.Length==5&&version.IsMatch(args[1])&&version.IsMatch(args[2])&&new Version(args[2])>new Version(args[1])&&digest.IsMatch(args[3])&&Regex.IsMatch(args[4],"^[a-f0-9]{40}$"));
+   error="install-parent";
    parent=Process.GetProcessById(Int32.Parse(args[0]));
    string exe=Path.GetFullPath(parent.MainModule.FileName);
-   Require(CI.Equals(Path.GetFileName(exe),Brand)&&!parent.HasExited);
+   Require(!parent.HasExited);
+   error="install-name";Require(CI.Equals(Path.GetFileName(exe),Brand));
+   error="install-path";
    current=Path.GetDirectoryName(exe);
    Require(!CI.Equals(current,work)&&CI.Equals(Path.GetDirectoryName(current),outer));
+   error="install-worker";
    string own=System.Reflection.Assembly.GetExecutingAssembly().Location;
    Require(Hash(own)==Hash(In(current,"resources/StarLatitude.Update.exe")));
+   error="install-backup";
    stage=In(work,"next");
    backup=In(outer,"Star-Latitude-backup-"+args[1]+"-"+nonce.Substring(0,8));
    Require(!Directory.Exists(backup));

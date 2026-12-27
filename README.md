@@ -4,9 +4,33 @@
 
 **[▶ 星纬 0.5.0 宣传片 · 3 分 23 秒](https://www.bilibili.com/video/BV1AjS7zFEst/)**　·　[41 个分 P 目录](docs/pilot-05-video.md)　·　[尼克斯一](https://www.bilibili.com/video/BV1AjS7zFEst/?p=2)　·　[围攻奥里森](https://www.bilibili.com/video/BV1AjS7zFEst/?p=3)
 
-**Pilot 05 · 0.5.1 文字紧急热修 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
+**Pilot 05 · 0.5.2 公开测试版 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
 
-> **0.5.1 文字紧急热修**　修正「戴玛尔」等地名和简报错字，伊森唤醒要带名字，新增[可搜索的口令表](docs/VOICE-CONTROL.md)。侧栏群号可点击复制。已装安卓 0.2.1-beta.12 的朋友只需更新电脑端。 [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.1)　·　[国内镜像](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.1)　·　[热修说明](docs/0.5.1-hotfix.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)
+> **0.5.2 · 这回炮手自己就能看还有多久出量子了。** 下船开车，手机看车况，副屏看风景和合约。跑完货还能把今晚的航线做成动图发给朋友。妙联宝和 Stream Deck 可以分型号存好几套布局，换工作时按状态翻页。错过的任务简报能从合约里重看。量子航行时也能播自己电脑里的歌。
+>
+> [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.5.2)　·　[国内下载](https://cnb.cool/star-latitude/app/-/releases/tag/v0.5.2)　·　[这回改了什么](docs/0.5.2-beta.zh-CN.md)　·　[安装、校验与回退](docs/UPDATES.md)　·　[为星纬充电](#为星纬充电)
+
+## 设备建议与实测占用
+
+**Windows x64**　建议先留出 **4 GiB 可用磁盘**，够下载、解压和保留一份旧版。长期保存航程、录像或连续保留多个版本，要另留空间。开游戏后建议仍有 **6 GiB 可用内存**，紧张时先只开手机仪表，停用常驻语音唤醒。
+
+| 本机开发版测量 | 占全机 CPU 均值 | 测试进程工作集均值 |
+| --- | ---: | ---: |
+| 只开主菜单 | 1.78% | 730 MiB |
+| 主菜单、电脑副屏、模拟手机同时待机 | 4.46% | 1,718 MiB |
+| 三屏同时巡航、战斗或量子航行 | 5.58%～6.55% | 2,583～3,123 MiB |
+
+测试机有 32 个逻辑处理器。电脑用 Electron 离屏绘制主菜单、1920 × 1080 副屏和 926 × 428 手机页面，每个场景预热后采样 16 秒。以上数字包含模拟手机和回传画面的额外开销，未运行游戏，实际占用随设备、分辨率和功能变化。
+
+| 设备 | 建议与验证范围 |
+| --- | --- |
+| 安卓手机、平板 | 建议 Android 12 及以上、6 GB 内存，更新系统 WebView。最低 API 26。可直接传输电脑完整包里的安卓 APK，也可在「使用教程 → 安卓」扫码下载。旧版在真机上测过配对和收音，beta.13 通过签名、协议与模拟重连检查，待实机覆盖验证。 |
+| iPhone、iPad | 建议 iPhone 12、iPad mini 6 同级或更新设备，iOS 或 iPadOS 17 以上，用 Safari 扫码。iPhone 有真机配对记录，iPad mini 7 的 1133 × 744 横屏和竖屏做过模拟布局检查。听告警先在仪表上点「启用告警声音」，喊伊森用电脑麦。 |
+| 鸿蒙 | 鸿蒙 6 / 7 请用系统相机扫网页配对码，在系统浏览器打开，语音用电脑麦克风。原生 0.1.6 仅有指定设备的签名调试版，最低 6.0（API 20）。鸿蒙 5 及以上通过卓易通运行安卓 APK 取决于兼容环境，星纬尚未验证。 |
+| 另一台电脑 | 闲置 Windows 或 Mac 可用浏览器打开「副屏布局」的配对地址。电脑和接收设备须在同一可信局域网。 |
+
+已用模拟窗口核过 16∶9、约 19.5∶9 的手机、4∶3 和 16∶10 平板、接近方形的折叠屏以及 2560 × 1080 宽屏。机型举例用于选设备，模拟布局仅检查显示，不能保证每台真机都达到相同帧率。
+
 
 > **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
@@ -36,25 +60,60 @@
 
 **[Windows x64 完整包和校验文件](https://github.com/Tom-2023/Star-Latitude/releases/latest)** · [国内镜像](https://cnb.cool/star-latitude/app/-/releases/latest) · [扫码黑屏和防火墙排查](docs/LAN.md) · [返回 0.4.11](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11)
 
-**0.5.0 改了哪些地方**　安卓可选手机仪表盘或副屏。炮手和舰长增加全船航向，站点与商店补了中英文。改了主动关机时的故障灯、撤离口令与警铃混音，以及折叠屏和竖屏布局。想了解我上回拿铁甲和银河跑货的情况，见 [0.4.11 热修](docs/0.4.11-hotfix.zh-CN.md)。
+**初次连接**　电脑和手机用同一可信局域网。游戏里「本地服务访问」选「外部」，「游戏遥测」和「游戏遥测操作」都选「是」。仅允许星纬通过专用网络的防火墙，不需要关掉整个防火墙。
+
+**安卓请更新到 0.2.1-beta.13**　电脑「使用教程 → 安卓」提供下载码。已有旧版选「更新」。再用应用扫一次仪表配对码，在电脑勾选「记住这台设备」并点「完成」。下次先开电脑端，用同一台设备和地址恢复显示。应用彻底退出后要再用手机麦克风，需重新扫码。
+
+**电脑有点吃紧？**　先只开一块手机仪表，有需要再连副屏。只在按键时说话，可以把「伊森助手」调成按键唤醒。不用语音就关掉语音控制，照样能从桌面输入文字问伊森。
+
+在主程序里唤醒伊森后，直接说「详细记录」「声音设置」或「连接手机」。也可以告诉它是苹果、安卓还是鸿蒙。游戏里试试「奥里森卖什么船」「炽天使空间站卖什么配件」「北极星多少钱」。报价来自离线资料，请以游戏内商店为准。
 
 | 想试的功能 | 从哪儿进 | 先了解一下 |
 | --- | --- | --- |
 | 手机或闲置电脑接收仪表 | [使用教程和设备选择](docs/USAGE.md#第一次连接) | Windows 游戏电脑运行主程序。其他设备只负责接收画面或发送经授权的控制请求 |
-| 舰内导览、米拉的尼克斯一介绍、任务简报 | 副屏与动画 | 27 个船型分别配有驾驶员、舰长导览，只在副屏播。驾驶员默认开，舰长默认关。手机播放任务简报需单独开启 |
+| 舰内导览、米拉的尼克斯一介绍、任务简报 | 副屏与动画 | 已收录船型分别提供驾驶员、舰长导览，只在副屏播。驾驶员默认开，舰长默认关。手机播放任务简报需单独开启 |
+| 错过任务简报 | 当前跟踪合约 → 播放简报 / 重播简报 | 舰长、炮手等席位和步行时都能打开。只放当前任务匹配的片子。手机上先到电脑「设置 → 副屏与动画」开启「允许手机播放任务和地点简报」 |
 | 仪表记录、分段回放、OBS 字幕 | [连接与启动 → 仪表录屏](docs/REPLAY.md) | 实验功能。`.slrec` 重画仪表，游戏画面另用 OBS 捕获 |
 | 语音指令、资料查询、实体键 | [语音控制](docs/VOICE-CONTROL.md) · [实体控制台](docs/DECK-RECEIVERS.md) | 默认不监听。可用电脑或已授权的原生手机麦克风，查船价、标配武器、量子引擎和矿点。按键和 N4 Pro 条屏仍需实机核对 |
+| 显示校准 | 设置 → 显示校准 | 主程序、手机仪表和副屏可分开调文字对比度、背景明暗与冷暖，支持单独恢复 |
+| 量子音乐 | 设置 → 音频设置 → 量子音乐 → 选择本机音乐 | 这版不附歌。支持 MP3、WAV、OGG、FLAC、M4A、AAC，本机需能解码，单个文件不超过 256 MiB |
 | 更换音效或单独调音量 | 音频设置 → 百分比旁的「＋」 | 支持本机可解码的音频。导入、试听与还原详见[教程](docs/USAGE.md#音频设置) |
+| 地面载具 | 上车后看手机仪表和副屏 | 有数据才显示车况、地名和合约，副屏风景是场景示意 |
+| 炮手看护盾和航程 | 炮手 → 护盾分区 / 量子航线 | 有四面数据才画四面，只有前后或总量就按实际数据展示。进量子时自动展开本次航线 |
+| 伊德里斯炮位没认出武器 | 手动模板 / 切换模板 | 「M7A 预设」用两门 S5 M7A 做对照。识别出型号后自动示例退下，也能点「恢复自动」。模拟数据不改游戏配装 |
+| 航线规划 | 手机或副屏 → 巡航、货运或舱图里的货运配载 | 三个入口共用一份计划。距离为估算，游戏内需自己设航线 |
+| 航程动图和今日航签 | 飞行报告 → 航程回顾 / 今日航签 | 分享前请检查昵称、路线和金额 |
+| 换一套按键 | 实体控制台 → 设备与型号 → 本机预设 | 按型号最多 24 套。先「载入」预览，点「保存布局」才更新已配对设备。见[两页按键对应表](docs/DECK-20.md) |
 
-**已在用 0.4.5 至 0.4.11**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
+**想让按键自动翻页**　给页面选「本页跟随」，比如飞行、量子、战斗或采矿。手动切走后，要到下一个已绑定的状态才会再自动翻页。妙联宝 N4 / N4 Pro 的「N4 Pro 常用」示例把翻页留给最右旋钮。实体导台需要厂商软件和配套插件。布局与状态用模拟设备做过检查，实物上的按键、旋钮和触摸条还请大家帮我试试。
 
-**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。0.5.1 建议搭配安卓 0.2.1-beta.12。
+**起落架到底放没放？**　看键上的「收起」「收放中」「放下」就行。没回传时标「未知」。有分区数据时，护盾键会按对应方向画出余量。N4 Pro 在「旋钮模式」把「星纬旋钮」拖到触摸条第三格。旋转和按下都留空，默认看加力余量，也可在「本页第三格」改回「护盾和船体」。已有旋钮功能继续保留，告警优先。
+
+**量子路上想听歌**　选好本机文件就启用。歌只在游戏电脑上放，不上传。音乐音量单独调，淡入、淡出可以分别关闭或选 1、2、3 秒。临近抵达时音乐会给退出提示让路。就算告警发到手机上，电脑也会在导弹、近地等提醒时把音乐压低，量子退出提示和紧急撤离警报响起时停播。点「移除」只取消关联。用法留到后续预告里再细讲。
+
+**想换中文报警声**　感谢 [PinkNekoPunch](https://space.bilibili.com/28030578) 提供 11 条中文战机报警声音。在「音频设置」点对应音效旁的「＋」逐项选择，原音也保留。
+
+**iPhone、iPad 首次听告警**　用 Safari 配对「手机仪表盘」。电脑端「音频设置」把对应告警选为「手机」，再点仪表顶部「启用告警声音」。按钮没了，点「•••」看状态。保持仪表在前台，在电脑点「试听」。要喊伊森，请选电脑麦。
+
+**已在用 0.4.5 至 0.5.1**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
+
+**从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。安卓版本以电脑端「使用教程 → 安卓」提供的配套安装包为准。
 
 首次使用请校验文件并完整解压，在新目录双击 `Star Latitude.exe`。04b 需要一次手动安装，请先从托盘退出旧版，保留原目录。
 
 [查看来源与署名](SOURCES.md) · [许可范围](LICENSE) · [使用与诊断](docs/USAGE.md) · [反馈问题](https://github.com/Tom-2023/Star-Latitude/issues) · [English](#english)
 
 感谢 [GrakePCH 的 Star Big Title](https://github.com/GrakePch/star-big-title) 和 [喵5厨的 MERIDIAN](https://github.com/NoctiluxM5/MERIDIAN)。星纬在两者基础上整合了桌面控制台、地点标题和移动仪表。提交改动前请先阅读[组件许可](LICENSE)。
+
+## 为星纬充电
+
+星纬的所有功能都免费。如果它让你飞得更顺手，欢迎[去 B 站充电](https://space.bilibili.com/395248170)，也可以选择微信或支付宝。谢谢你支持星纬继续更新。
+
+| 微信支付 | 支付宝 |
+| :---: | :---: |
+| [<img src="star-big-title-0.3.0/src/settings/backers-wechat.jpg" alt="微信支付收款码" width="180">](star-big-title-0.3.0/src/settings/backers-wechat.jpg) | [<img src="star-big-title-0.3.0/src/settings/backers-alipay.jpg" alt="支付宝收款码" width="166">](star-big-title-0.3.0/src/settings/backers-alipay.jpg) |
+
+点击图片可看原图。请在支付应用内核对收款方与金额。电脑端首页右上角也可以打开「为星纬充电」。
 
 ## 0.5.0 动态预览
 
@@ -74,7 +133,7 @@
 | **尼克斯一 · 米拉带你看海** | **银河 · 舰长与驾驶员全舰导览** |
 | [![尼克斯一](docs/showcase/pilot-05/nyx.webp)](docs/showcase/pilot-05/nyx.webp) | [![银河](docs/showcase/pilot-05/galaxy.webp)](docs/showcase/pilot-05/galaxy.webp) |
 
-任务简报默认在副屏播放。首次读到匹配的跟踪合约后，约第 45 至 60 秒寻找播放时机。没赶上就跳过，可以手动重播。尼克斯一由抵达触发。舰船导览只在副屏播放，主电源开启至少三秒且入场动画结束后才开始。任务简报、船内布局和部分武器参数是示意，不能当成实时情报。部分英文语音采用 AI 合成。
+任务简报默认在副屏播放。首次读到匹配的跟踪合约后，约第 45 至 60 秒寻找播放时机。没赶上就跳过。打开当前合约就能手动播，有玛瑙支线时按合约选片。同一块屏在这段计时里提前点过，就不会再自动播一遍。尼克斯一由抵达触发。舰船导览只在副屏播放，主电源开启至少三秒且入场动画结束后才开始。任务简报、船内布局和部分武器参数是示意，不能当成实时情报。部分英文语音采用 AI 合成。
 
 ### 飞行中　要看的放到手边
 
@@ -185,6 +244,8 @@ Windows 版附带厂标、地点索引、星图示意和提示音。商店价格
 
 ## 桌面构建
 
+**自建前请核对媒体资源。** 正式运行包包含 PinkNekoPunch 提供的中文战机报警声音和 iOS 操作演示。公开源码不附这两份媒体。构建完整桌面版前，请把获准使用的报警数据放到 `star-big-title-0.3.0/src/fighter-zh-pcm.json`，把操作录屏放到 `star-big-title-0.3.0/src/settings/ios-steps.webm`。前者供中文预设读取，后者用于 iPhone 和 iPad 教程。缺少文件时，请使用正式运行包体验这两项功能。
+
 使用 Windows x64、系统自带的 .NET Framework 4.x C# 编译器、Node.js 24、npm 和 Python 3.11 以上版本。在仓库根目录的 PowerShell 执行以下命令。首次安装依赖和获取 Electron 需要联网。
 
 ```powershell
@@ -209,7 +270,7 @@ python tools/assemble.py
 
 ## 安卓与 iOS
 
-iPhone 和 iPad 用 Safari。安卓建议用 0.2.1-beta.12。系统相机扫「使用教程 → 安卓」的下载码，装过旧版选「更新」。打开应用后可跳过麦克风授权。要用手机收音，请选「手机仪表盘」，用应用扫一次电脑的普通配对码，在电脑允许触控，再到「语音控制」选择输入并确认。试麦只传电平。iPhone、iPad、浏览器和「作为副屏」布局使用电脑麦克风。仪表连接只用于可信私人网络，请勿向公网转发端口。
+iPhone 和 iPad 用 Safari。安卓建议使用 0.2.1-beta.13。系统相机扫「使用教程 → 安卓」的下载码，装过旧版选「更新」。打开应用后可跳过麦克风授权。要用手机收音，请选「手机仪表盘」，用应用扫一次电脑的普通配对码，在电脑允许触控，再到「语音控制」选择输入并确认。试麦只传电平。iPhone、iPad、浏览器和「作为副屏」布局使用电脑麦克风。仪表连接只用于可信私人网络，请勿向公网转发端口。
 
 [闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。鸿蒙 0.1.6 已在一台指定设备上实测扫码配对和语音开关星图。调试包不能在其他设备通用。
 
@@ -250,15 +311,21 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.5.1 fixes Chinese labels for Daymar and other locations, briefing subtitles and tour playback during replays. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.5.0, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.12 with 0.5.1 or a browser on Android and iOS. The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.5.2 adds ground vehicle views, a gunner dashboard and local keypad presets. Open Route planner from Cruise, Cargo or the cargo grid on your phone or second display. Wake Eason on the desktop and say “Flight details” or “Audio settings”. In game, try “What ships are sold at Orison?” for offline listings. You can select Chinese alerts by PinkNekoPunch individually. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.5.1, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.13 with 0.5.2 or open the dashboard in a browser. On iPhone and iPad, use Safari. See the [Android pairing guide](docs/RECEIVERS.md#pairing-and-optional-audio) and [local build instructions](docs/UPDATES.md#local-build-and-startup-check). The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
-The 27 supported ships have separate pilot and captain tours on the secondary display. Pilot tours are on by default and captain tours are opt-in. Siege of Orison, Onyx (17 contract and 3 overview tracks), Hathor and QV include English narration and bilingual captions. By default a briefing can start on foot or in flight 45 to 60 seconds after the app first sees the matching tracked contract. If a warning, quantum travel or another conflict lasts through that window, open the briefing manually. Mission playback on phones is opt-in.
+Supported ships have separate pilot and captain tours on the secondary display. Pilot tours are on by default and captain tours are opt-in. Siege of Orison, Onyx (17 contract and 3 overview tracks), Hathor and QV include English narration and bilingual captions. By default a briefing can start on foot or in flight 45 to 60 seconds after the app first sees the matching tracked contract. If a conflict lasts through that window, open the tracked contract and choose Play briefing or Replay briefing once clear. A manual start on the same screen takes the place of that timed start. Mission playback on phones is opt-in under Settings → Displays → Allow briefings on phones.
 
-Built-in audio is on by default. Voice control and wake-word listening are off. On Android beta.12 you can skip mic access. To use it later, scan the regular phone dashboard pairing code in the app, allow touch on the PC and grant mic access on the phone. Choose the phone in Voice Control and confirm before listening. Tests send levels only. The HarmonyOS 0.1.6 debug client passed QR pairing and voice commands to open and close the star map on one designated device. Browsers, iPhone, iPad and display-only clients use the PC microphone.
+The gunner panel shows only reported shield faces or a total. On an Idris, the twin S5 M7A preset is a comparison while weapon data is missing. Manual fits do not change the game loadout. On supported keypads, the gear key shows UP, MOVING, DOWN or UNKNOWN. N4 Pro strip slot 3 defaults to boost reserve when both dial actions are blank. To switch back, select Hull and shields.
+
+Quantum music is optional. In Settings → Audio settings → Quantum music, choose a local audio file. No music is bundled or uploaded. Fade in and fade out can each be disabled or set to 1, 2 or 3 seconds. Even when alerts play on a phone, the PC lowers music for warnings such as incoming missiles and stops it for quantum exit or evacuation cues. A future preview will cover this feature.
+
+Transfer the Android APK from the full PC package or scan the Android setup QR. On HarmonyOS, open the pairing link in the system browser and use the PC mic. The native 0.1.6 debug app is signed only for designated devices. Android APK support via Zhuoyitong on HarmonyOS 5 or later is unverified.
+
+Built-in audio is on by default. Voice control and wake-word listening are off. On Android beta.13 you can skip mic access. Select Remember this device on the PC for display reconnection. Scan again to use the phone microphone after an app restart. To use it later, scan the regular phone dashboard pairing code in the app, allow touch on the PC and grant mic access on the phone. Choose the phone in **Eason** and confirm before listening. Tests send levels only. The HarmonyOS 0.1.6 debug client passed QR pairing and voice commands to open and close the star map on one designated device. Browsers, iPhone, iPad and display-only clients use the PC microphone.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Dashboard traffic uses an unencrypted LAN connection. Authorized native phone audio uses a separate encrypted link to the paired Windows PC for local recognition. Keep pairing links, OBS source URLs and recording files private. Release checks, optional reference sync and idle news use external services that can see request metadata such as your IP address. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 
-Select the tutorial in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. After standing up, you can switch between the deck and pedestrian views. A multicrew vessel defaults to the onboard view. Local diagrams, medical coverage and time calculations are references, not live positions.
+Select **Help → Tutorial** in the desktop sidebar. Pair each device separately on a trusted LAN. A phone can display data before control is granted. Game actions require separate approval on the PC. The official seat event cannot establish whether the player crossed a ship exit. After standing up, you can switch between the deck and pedestrian views. A multicrew vessel defaults to the onboard view. Local diagrams, medical coverage and time calculations are references, not live positions.
 
 This is a source-available project. [Licensing](LICENSE) varies by component. [Credits and original projects](SOURCES.md) include their upstream licenses. The public package includes text badges, original diagrams, licensed cues and a limited location index. It excludes game artwork, raw logs, private keys, personal settings and commercial market snapshots.
 

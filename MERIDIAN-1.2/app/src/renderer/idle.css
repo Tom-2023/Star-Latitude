@@ -1,7 +1,7 @@
 /* Instrument idle surface. The existing workbench grid still defines the
    safe area, visibility and UI micro-shift behaviour for all device types. */
 body .departure[data-idle] {
- --idle-bg:#06141f;--idle-ink:#edf8fb;--idle-muted:#adc5d1;--idle-accent:#83e0db;
+ --idle-bg:#06141f;--sl-native-idle-ink:#edf8fb;--sl-native-idle-muted:#adc5d1;--idle-accent:#83e0db;
  --idle-wire:#95ccdb45;--idle-gold:#ffb87c;--idle-on:#78dfc5;
  color:var(--idle-ink);background:var(--idle-bg)!important;
  pointer-events:none;
@@ -56,12 +56,12 @@ body[data-device=mobile]:has(.departure[data-idle]:not([hidden])) #tip{bottom:au
 .departure[data-idle=orbit] article:before{content:"";position:absolute;left:-5.94cqw;top:3%;width:2.75cqw;border-top:.17em solid var(--idle-accent);opacity:.72}
 .departure[data-idle=orbit] .depart-time{text-shadow:0 .06em .28em color-mix(in srgb,var(--idle-accent) 12%,transparent)}
 /* The last confirmed manufacturer colours the readout without implying an active seat. */
-.departure[data-idle]:is([data-idle-maker=drak],[data-idle-maker=argo]){--idle-accent:#ffbe59;--idle-muted:#d6c8ab;--idle-bg:#18170f;--idle-wire:#d3a95d54}
-.departure[data-idle]:is([data-idle-maker=misc],[data-idle-maker=anvl],[data-idle-maker=tmbl],[data-idle-maker=cnou]){--idle-accent:#c2e29e;--idle-ink:#f2f9e8;--idle-muted:#b9ccbd;--idle-bg:#10221b}
+.departure[data-idle]:is([data-idle-maker=drak],[data-idle-maker=argo]){--idle-accent:#ffbe59;--sl-native-idle-muted:#d6c8ab;--idle-bg:#18170f;--idle-wire:#d3a95d54}
+.departure[data-idle]:is([data-idle-maker=misc],[data-idle-maker=anvl],[data-idle-maker=tmbl],[data-idle-maker=cnou]){--idle-accent:#c2e29e;--sl-native-idle-ink:#f2f9e8;--sl-native-idle-muted:#b9ccbd;--idle-bg:#10221b}
 .departure[data-idle][data-idle-maker=orig]{--idle-accent:#a9e7f7;--idle-bg:#0d1f30;--idle-gold:#f3d2ab}
 .departure[data-idle][data-idle-maker=rsi]{--idle-accent:#88deef}
-.departure[data-idle][data-idle-maker=aegs]{--idle-accent:#b9d6ff;--idle-muted:#becbda}
-.departure[data-idle][data-idle-maker=crus]{--idle-accent:#c2dfff;--idle-muted:#b2d0df}
+.departure[data-idle][data-idle-maker=aegs]{--idle-accent:#b9d6ff;--sl-native-idle-muted:#becbda}
+.departure[data-idle][data-idle-maker=crus]{--idle-accent:#c2dfff;--sl-native-idle-muted:#b2d0df}
 .departure[data-idle]:is([data-idle-maker=drak],[data-idle-maker=argo]) .idle-bed::before{
  background:radial-gradient(ellipse 54% 72% at 76% 42%,#a16b232d,transparent 84%),linear-gradient(125deg,#32240f,transparent 72%)
 }
@@ -73,12 +73,12 @@ body[data-device=mobile]:has(.departure[data-idle]:not([hidden])) #tip{bottom:au
 .departure[data-idle=orbit]:is([data-idle-maker=anvl],[data-idle-maker=misc]) .idle-orb{filter:hue-rotate(-59deg)}
 /* Clear and graphite glass use the same warm/cool balance as the console. */
 body .departure[data-idle=glass][data-glass] {
- --idle-ink:#f3f7fa;--idle-accent:#e1edf5;--idle-muted:#c5d0de;--idle-wire:#cedae32b;
+ --sl-native-idle-ink:#f3f7fa;--idle-accent:#e1edf5;--sl-native-idle-muted:#c5d0de;--idle-wire:#cedae32b;
  --idle-bg:#11141b;--idle-gold:#efb27f;--idle-on:#89dec3;
  --glass-face:#c8d7e213;--glass-bend:#dce8f20f;--glass-dim:#0809121f
 }
 body .departure[data-idle=glass][data-glass=mist]{
- --idle-bg:#c5dbec;--idle-ink:#112d49;--idle-muted:#324e66;--idle-accent:#105a6b;
+ --idle-bg:#c5dbec;--sl-native-idle-ink:#112d49;--sl-native-idle-muted:#324e66;--idle-accent:#105a6b;
  --idle-wire:#344e652e;--idle-gold:#a86120;--idle-on:#117567;
  --glass-face:#ffffff3b;--glass-bend:#ffffff6b;--glass-dim:#42648315
 }
@@ -101,7 +101,7 @@ body .departure[data-idle=glass][data-glass=planet] .idle-bed::after{
  inset:0;width:100%;height:100%;border-radius:0;
  background:linear-gradient(0deg,#07162690,transparent 38%,transparent 69%,#0d213488);
 }
-body .departure[data-idle=glass][data-glass=planet]{--idle-muted:#e9eef5;--idle-ink:#fff;--idle-accent:#e5f5ff;--glass-face:#142c4570;--glass-dim:#13223544}
+body .departure[data-idle=glass][data-glass=planet]{--sl-native-idle-muted:#e9eef5;--sl-native-idle-ink:#fff;--idle-accent:#e5f5ff;--glass-face:#142c4570;--glass-dim:#13223544}
 body .departure[data-idle=glass][data-glass=planet] article{text-shadow:0 2px 12px #06132298}
 .departure[data-idle=glass] :is(header,footer){border:0}
 .departure[data-idle=glass] header span{
@@ -128,7 +128,7 @@ body .departure[data-idle=glass][data-glass=planet] article{text-shadow:0 2px 12
 .departure[data-idle=glass] .sl-launch-icon>path{fill:var(--idle-ink)}
 /* The briefing uses contour lines and a bearing sweep, not a claim of live contacts. */
 body .departure[data-idle=briefing]{
- --idle-accent:#ffcb7a;--idle-bg:#071219;--idle-muted:#abc5d2;--idle-ink:#f7f5ea;
+ --idle-accent:#ffcb7a;--idle-bg:#071219;--sl-native-idle-muted:#abc5d2;--sl-native-idle-ink:#f7f5ea;
  --idle-wire:#7296a357;--idle-on:#8bdbc8
 }
 .departure[data-idle=briefing] .idle-bed::before{
@@ -306,7 +306,7 @@ body[data-mode=live]:has(#loading:not([hidden])){background:radial-gradient(elli
 .departure.has-news #idle-press button[data-news=close]{margin-left:auto}
 .departure.has-news #idle-press button[data-news=copy]{font:600 clamp(11px,2.2cqmin,37px)/1.2 B,'Microsoft YaHei UI',sans-serif;padding:0 2cqmin;margin-left:auto}
 .departure.has-news .news-copy{
- min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;touch-action:pan-y;
+ min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;touch-action:pan-y;-webkit-overflow-scrolling:touch;
  scrollbar-width:thin;scrollbar-color:var(--idle-wire) transparent;
  font:500 clamp(12px,2.55cqmin,42px)/1.55 B,'Microsoft YaHei UI','PingFang SC',sans-serif;
  overflow-wrap:anywhere;color:var(--idle-muted)
@@ -389,4 +389,148 @@ body[data-device=mobile] .departure .idle-entry-anchored .idle-entry-symbol{marg
 @media(max-width:335px){
  body[data-device=mobile] .departure[data-idle] header{letter-spacing:.06em;font-size:clamp(7px,2.55cqw,9px);gap:1.8cqw}
  body[data-device=mobile] .departure[data-idle] header b{gap:.45em}
+}
+
+body .departure[data-idle=glass][data-glass=violet]:not([data-idle-flow]){
+ --idle-bg:#181327;--sl-native-idle-ink:#faf6ff;--sl-native-idle-muted:#d8ceed;--idle-accent:#d7caff;--idle-wire:#dfd2ff35;--glass-face:#e1d3ff18;--glass-bend:#e2d7ff14
+}
+body .departure[data-idle=glass][data-glass=violet]:not([data-idle-flow]) .idle-bed::before{
+ background:radial-gradient(ellipse at 78% 26%,#584b82ce,transparent 54%),radial-gradient(ellipse at 13% 89%,#52335eaa,transparent 63%),linear-gradient(147deg,#231c38,#100e1c)
+}
+
+/* Only the stationary artwork below the idle interface gets the two washes. */
+body .departure[data-idle]{
+ --idle-ink:var(--sl-native-idle-ink);--idle-muted:var(--sl-native-idle-muted)
+}
+html[data-sl-text] .departure[data-idle]{
+ --idle-ink:color-mix(in srgb,var(--sl-native-idle-ink),var(--sl-tune-edge) var(--sl-tune-ink));
+ --idle-muted:color-mix(in srgb,var(--sl-native-idle-muted),var(--sl-tune-edge) var(--sl-tune-copy))
+}
+html[data-sl-back] .departure[data-idle] .idle-bed::before{
+ box-shadow:inset 0 0 0 60vmax color-mix(in srgb,var(--sl-tune-tone) var(--sl-tune-chroma),transparent),
+            inset 0 0 0 60vmax color-mix(in srgb,var(--sl-tune-lift) var(--sl-tune-wash),transparent)
+}
+
+/* Standby glass, isolated optical field. No dashboard or layout geometry. */
+.departure[data-idle=glass][data-idle-flow]{
+ --sl-sky-day:calc(100% * var(--sl-sky-amount));
+ --sl-sky-dusk:calc(4 * var(--sl-sky-amount) * (1 - var(--sl-sky-amount)) * var(--sl-sky-auto));
+ --sl-iris:calc(100% * var(--sl-sky-iris));
+ --sl-halo:color-mix(in srgb,#c9d8e0,#fff var(--sl-sky-day));
+ --sl-star:color-mix(in srgb,#f4ffff,#fff var(--sl-sky-day));
+ --sl-sky-side:color-mix(in srgb,color-mix(in srgb,#0613268a,#547d99b5 var(--sl-sky-day)),#160e2b81 var(--sl-iris))
+}
+.departure .sl-idle-flow{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;user-select:none}
+body .departure[data-idle=glass][data-glass][data-idle-flow=on] .idle-bed::before{
+ background:radial-gradient(ellipse 49% 58% at 12% 41%,rgb(43 85 120 / calc(.48 * var(--sl-sky-amount) + .34 * var(--sl-sky-dusk))),transparent 99%),
+ radial-gradient(ellipse 26% 17% at 10% 3%,rgb(53 94 129 / calc(.44 * var(--sl-sky-amount) + .22 * var(--sl-sky-dusk))),transparent),
+ linear-gradient(92deg,var(--sl-sky-side),transparent 62%)
+}
+body .departure[data-idle=glass][data-glass][data-idle-flow] .idle-bed::after{
+ background:radial-gradient(ellipse 52% 46% at 65% 63%,#9dbfde16,#9bbadb0c 46%,transparent 95%)
+}
+/* Disabled acceleration and data saver use a static gradient. Time of day and
+   the original orbital face still work. A canvas is never put above the text. */
+body .departure[data-idle=glass][data-glass][data-idle-flow=fallback] .idle-bed::before{
+ background:radial-gradient(ellipse at 72% 110%,rgb(219 126 73 / calc(.51 * var(--sl-sky-dusk))),transparent 54%),
+  radial-gradient(ellipse at 13% 89%,rgb(82 51 94 / calc(.67 * var(--sl-sky-iris))),transparent 63%),
+  radial-gradient(ellipse at 87% 18%,color-mix(in srgb,color-mix(in srgb,#59637382,#a3dedbce var(--sl-sky-day)),#584b82ce var(--sl-iris)),transparent 67%),
+  linear-gradient(126deg,color-mix(in srgb,color-mix(in srgb,#202733,#d2e5f4 var(--sl-sky-day)),#231c38 var(--sl-iris)),color-mix(in srgb,color-mix(in srgb,#0b0f18,#b1c4dc var(--sl-sky-day)),#100e1c var(--sl-iris)))
+}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(1){stop-color:color-mix(in srgb,#f5ffff,#fff var(--sl-sky-day))}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(2){stop-color:color-mix(in srgb,#cfe6eb,#f3fcff var(--sl-sky-day));stop-opacity:calc(.47 + .13 * var(--sl-sky-amount))}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(3){stop-color:color-mix(in srgb,#557182,#c7dce0 var(--sl-sky-day))}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(4){stop-color:color-mix(in srgb,#04101b,#7089a7 var(--sl-sky-day))}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(5){stop-color:color-mix(in srgb,#5e7888,#98bacd var(--sl-sky-day));stop-opacity:calc(.25 + .22 * var(--sl-sky-amount))}
+.departure[data-idle=glass][data-idle-flow] #idle-world stop:nth-child(6){stop-color:color-mix(in srgb,#dceaf2,#eafaff var(--sl-sky-day))}
+
+/* White face and white glyphs on softly tinted ice, retaining telemetry dots.
+   Equal text paint at noon, midnight and in between avoids an ink reversal. */
+body .departure[data-idle=glass][data-glass][data-idle-flow]{
+ --sl-native-idle-ink:#fff;--sl-native-idle-muted:#fff;--idle-accent:#fff;
+ --idle-ink:#fff;--idle-muted:#fff;
+ --glass-face:color-mix(in srgb,color-mix(in srgb,#6a91b117,#81adcd42 var(--sl-sky-day)),#e1d3ff18 var(--sl-iris));
+ --glass-bend:color-mix(in srgb,color-mix(in srgb,#deeeff10,#ecfaff53 var(--sl-sky-day)),#e2d7ff14 var(--sl-iris));
+ --glass-dim:color-mix(in srgb,color-mix(in srgb,#1525362c,#435f8033 var(--sl-sky-day)),#100b262f var(--sl-iris));
+ --idle-on:#99fdd7;--idle-gold:#ffca91;
+ text-shadow:0 1px 3px #1e486f82,0 2px 9px #28517e62
+}
+body .departure[data-idle=glass][data-idle-flow] :is(.idle-mark,.idle-entry-logo)>circle{fill:#fff}
+body .departure[data-idle=glass][data-idle-flow] .idle-mark{filter:drop-shadow(0 1px 4px #31547775)}
+body .departure[data-idle=glass][data-idle-flow] .idle-maker img{filter:brightness(0) invert(1)}
+body .departure[data-idle=glass][data-idle-flow] .depart-time{text-shadow:0 .023em .12em rgb(42 74 111 / calc(.04 + .20 * var(--sl-sky-amount)))}
+body .departure[data-idle=glass][data-glass][data-idle-flow] :is(footer>div,.idle-news .news-cover){
+ background:linear-gradient(146deg,var(--glass-bend),transparent 14%,transparent 76%,#f2faff17),
+  radial-gradient(ellipse 87% 197% at 7% 66%,rgb(49 91 124 / calc(.13 + .52 * var(--sl-sky-amount) + .35 * var(--sl-sky-dusk))),transparent 98%),var(--glass-face)
+}
+body .departure[data-idle=glass][data-idle-flow] header span{
+ background:linear-gradient(147deg,var(--glass-bend),transparent 56%),rgb(62 109 142 / calc(.15 + .47 * var(--sl-sky-amount) + .21 * var(--sl-sky-dusk)))
+}
+body .departure.has-news[data-idle=glass][data-idle-flow] :is(.idle-news,#idle-press){
+ --news-shade:color-mix(in srgb,color-mix(in srgb,#203446dd,#42688de0 var(--sl-sky-day)),#291f40e0 var(--sl-iris));--news-color:#c1e4ff2e;--news-hover:#edf9ff35
+}
+body .departure[data-idle=glass][data-glass][data-idle-flow=fallback]{
+ text-shadow:0 1px 3px color-mix(in srgb,#1e486f82,#245178cc var(--sl-sky-day)),
+             0 4px 13px color-mix(in srgb,#28517e62,#164976a6 var(--sl-sky-day))
+}
+body .departure[data-idle=glass][data-glass][data-idle-flow=fallback] .idle-bed::after{
+ inset:0;width:100%;height:100%;border-radius:0;
+ background:radial-gradient(ellipse 57% 87% at 10% 37%,rgb(51 88 122 / calc(.7 * var(--sl-sky-amount) + .26 * var(--sl-sky-dusk))),transparent)
+}
+
+/* Calibration keeps white text white. Deepen its immediate blue penumbra
+   instead of turning white glyphs dark when the host enters day mode. */
+html[data-sl-text] body .departure[data-idle=glass][data-glass][data-idle-flow]{
+ text-shadow:0 1px 3px color-mix(in srgb,#1e486f82,#193d62 var(--sl-tune-copy)),
+             0 2px 9px color-mix(in srgb,#28517e62,#244d72 var(--sl-tune-label))
+}
+html[data-sl-text] body .departure[data-idle=glass][data-idle-flow] .depart-time{
+ text-shadow:0 .023em .12em color-mix(in srgb,rgb(42 74 111 / calc(.04 + .20 * var(--sl-sky-amount))),#173b5caa var(--sl-tune-ink))
+}
+
+body .departure.has-news[data-idle=glass][data-idle-flow] #idle-press{
+ background:linear-gradient(140deg,var(--glass-bend),transparent 11%,transparent 75%,#eef9ff1c),
+  linear-gradient(118deg,var(--news-shade),color-mix(in srgb,var(--news-shade),transparent 44%))
+}
+
+/* A single shared sample also drives the fallback bed and calibrated wash.
+   At 07:00 and 19:00 the compatibility label may change, never the paint. */
+body .departure[data-idle=glass][data-glass][data-idle-flow]{
+ --idle-bg:color-mix(in srgb,color-mix(in srgb,#11141b,#c5dbec var(--sl-sky-day)),#181327 var(--sl-iris));
+ --idle-wire:color-mix(in srgb,color-mix(in srgb,#cedae32b,#344e652e var(--sl-sky-day)),#dfd2ff35 var(--sl-iris))
+}
+html[data-sl-back] body .departure[data-idle=glass][data-glass][data-idle-flow]{
+ --sl-tune-tone:color-mix(in srgb,var(--sl-tune-tint-dark),var(--sl-tune-tint-light) var(--sl-sky-day));
+ --sl-tune-wash:calc(var(--sl-tune-dark) + (var(--sl-tune-light) - var(--sl-tune-dark)) * var(--sl-sky-amount))
+}
+
+
+/* The glint is behind the copy. A soft 1.5 px lip takes the orbital
+   highlight, while the face transmits only a small fraction of it. */
+@property --sl-glint-x{syntax:"<length>";inherits:true;initial-value:0px}
+@property --sl-glint-y{syntax:"<length>";inherits:true;initial-value:0px}
+@property --sl-glint-alpha{syntax:"<number>";inherits:false;initial-value:0}
+.departure[data-idle-optics] :is(header span,#idle-press button){position:relative}
+.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button){isolation:isolate}
+.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button)::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ border-radius:inherit;padding:clamp(1px,.18cqmin,2.5px);box-sizing:border-box;
+ --sl-hot:var(--sl-glint-x) var(--sl-glint-y);
+ --sl-ice:var(--sl-orb-energy,0);
+ --sl-glint-alpha:0;
+ background:
+  radial-gradient(ellipse clamp(54px,11cqmin,116px) clamp(37px,7cqmin,82px) at var(--sl-hot),
+    rgb(255 255 255 / calc(.94 * var(--sl-glint-alpha))),rgb(178 237 255 / calc(.43 * var(--sl-glint-alpha))) 51%,transparent),
+  radial-gradient(ellipse 16cqmin 10cqmin at var(--sl-orbit-a,100% 0%),rgb(232 254 255 / var(--sl-ice)),transparent 71%),
+  radial-gradient(ellipse 9cqmin 9cqmin at var(--sl-orbit-b,0% 0%),rgb(255 239 215 / var(--sl-ice)),transparent 78%),
+  radial-gradient(ellipse 24cqmin 14cqmin at var(--sl-orb-ray,100% 0%),rgb(189 226 255 / calc(.69 * var(--sl-ice))),transparent),
+  radial-gradient(ellipse 15cqmin 10cqmin at var(--sl-sky-ray,100% 0%),#cdeaff66,transparent),
+  radial-gradient(ellipse 17cqmin 9cqmin at var(--sl-low-ray,0% 100%),#ffdbbc4a,transparent);
+ -webkit-mask:linear-gradient(#000 0 0) border-box,linear-gradient(#000d 0 0) content-box;
+ -webkit-mask-composite:xor;mask-composite:exclude;
+ transition:--sl-glint-x 120ms ease-out,--sl-glint-y 120ms ease-out,--sl-glint-alpha 340ms ease-out
+}
+.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button)[data-idle-shine]::after{
+ --sl-glint-alpha:1;
+ transition-duration:105ms,105ms,150ms
 }

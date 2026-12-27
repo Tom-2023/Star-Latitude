@@ -39,16 +39,21 @@ export function updates({api,z,flash,ready=()=>true}){
   'download':['开始下载','Download started'],handover:['准备重启','Preparing restart'],booted:['新版启动成功','New build started'],
   'game':['请先退出游戏，再更新','Exit the game before installing'],
   'folder':['需使用独立、完整且可写的解压目录。请将自建文件移到其他目录后重试。','Extract to a separate writable folder. Keep personal files outside that directory.'],
-  'helper':['换版程序不可用。请重新下载官方项目的完整压缩包。','Updater missing or invalid. Download the complete project release.'],
+  'helper':['更新工具缺失或校验未通过。请从官方项目页重新下载完整压缩包。','Updater missing or invalid. Download the complete project release.'],
   'failed':['下载或写入未完成，原版本已保留。','Download or write failed. Your current version is intact.'],
   'package':['安装包检查失败，原版本已保留。','Package validation failed. Current installation retained.'],
   'restored':['新版未正常启动，已回退','Startup failed · previous build restored'],
-  'install':['更新程序未能启动','Unable to start the installer'],
+  'install':['更新准备未完成，仍在使用原版','Update preparation failed. Previous version retained.'],
+  'install-name':['主程序文件名已改变','Unexpected application filename'],
+  'install-parent':['无法核对正在运行的星纬','Could not verify the running app'],
+  'install-path':['更新目录与当前程序位置不一致','Update and app locations do not match'],
+  'install-worker':['更新工具校验未通过','Update tool verification failed'],
+  'install-backup':['无法准备旧版备份目录','Could not prepare the backup folder'],
   'downloading':['正在下载','Downloading'],verifying:['校验与解压','Validating files'],installing:['即将重启','Restarting']
  }
  const label=k=>z(...(messages[k]||['记录','Event']))
  function marks(){
-  for(const b of document.querySelectorAll('#pages [data-page=guide],#topics [data-topic]')){
+  for(const b of document.querySelectorAll('#pages [data-page=help],#section-tabs [data-page=guide],#topics [data-topic]')){
    const topic=b.dataset.topic||'guide',unread=knows.has(topic)&&!seen.has(topic)
    b.classList.toggle('feature-unread',unread)
    if(unread)b.title=z('有更新，点击查看','View changes')
@@ -76,6 +81,8 @@ export function updates({api,z,flash,ready=()=>true}){
   const sign=[data.version,latest?.version,z('中','en')].join('-')
   if(snapshot===sign)return
   snapshot=sign;host.replaceChildren();$('up-highlights').replaceChildren()
+  const device=add(latest?$('up-highlights'):host,'p',z('iPhone / iPad　伊森收音请选电脑麦克风。告警可以在「手机仪表盘」播放，点「•••」查看启用状态。','iPhone / iPad　Use the PC microphone for Eason. Phone dashboard can play alerts. Check the ••• menu for audio status.'))
+  device.className='sl-device-note'
   for(const entry of [...(latest?[latest]:[]),...data.history]){
    const sec=add(entry===latest?$('up-highlights'):host,'section',''),header=add(sec,'header','')
    add(header,'b','v'+entry.version+'   '+(latest===entry?z('可更新','Available'):entry===data.history[0]?z('本机版本','Installed'):z('历史记录','Earlier')))
@@ -143,6 +150,19 @@ export function updates({api,z,flash,ready=()=>true}){
    note=z('当前发布版本号较低，已保留本机版本。','The published version is older. Your current version has been kept.')
   }else if(data.state==='stale'){
    note=z('备用站返回的版本早于已核验版本，已阻止安装。','The fallback returned an older release. Installation blocked.')
+  }
+  if(!progress && data.problem){
+   const reason=data.problem
+   const tip=({
+    'install-name':z('从托盘退出。请从完整解压目录启动原名 Star Latitude.exe，别给主程序改名。','Quit from the tray and launch the original Star Latitude.exe from a complete extraction.'),
+    'install-parent':z('请从托盘退出所有星纬窗口，再以普通用户启动一个实例。','Exit all instances from the tray, then start one instance as a standard user.'),
+    'install-path':z('从托盘退出，直接从本机独立目录运行主程序。','Quit from the tray and run the app from its own local folder.'),
+    'install-backup':z('核对安装目录的上一级可写且有足够空间。请保留已有备份。','Check the parent folder for write access and available space. Keep existing backups.'),
+    'install-worker':label('helper'),
+    'install':z('请从托盘退出，把整个程序文件夹移至本机可写的二级目录再试。','Quit from the tray and retry from a writable folder one level below a local drive root.'),
+    'helper':label('helper'),'folder':label('folder'),'package':label('package')
+   })[reason]
+   if(typeof tip==='string')note=tip+z(' 请勿合并临时目录或单独运行 runner.exe。',' Do not merge staging folders or launch runner.exe manually.')
   }
   $('up-msg').textContent=note
   $('up-relay').checked=data.allowMirror!==false

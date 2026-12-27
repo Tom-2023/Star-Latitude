@@ -57,6 +57,8 @@ local-inputs/
 !MERIDIAN-1.2/app/src/renderer/idle-nyx.webp
 *.svg
 *.jpg
+!star-big-title-0.3.0/src/settings/backers-wechat.jpg
+!star-big-title-0.3.0/src/settings/backers-alipay.jpg
 *.jpeg
 *.mp4
 *.otf

@@ -63,3 +63,15 @@ footer button{font-size:15px;padding-inline:13px}
 #lan-url code{font:600 16px/1.4 Consolas,monospace;color:var(--a);user-select:text}
 body:is([data-state=scan],[data-state=replace]) #sub{min-height:0;font-size:15px;line-height:1.5}
 body[data-state=scan] h1{margin-block:6px 11px}
+
+/* Connectivity and touch are two independent decisions. */
+#save-view{display:flex;align-items:center;gap:10px;min-height:37px;margin:7px 0 0;padding:4px 10px;
+ color:var(--soft);border:1px solid var(--line);border-radius:6px;cursor:pointer;line-height:1.32;font-size:15px}
+#save-view:is(:hover,:focus-within,:has(:checked)){border-color:color-mix(in srgb,var(--a) 45%,transparent);color:var(--a);
+ background:color-mix(in srgb,var(--a) 7%,transparent)}
+#auto-connect{margin:0;width:17px;height:17px;flex:none;accent-color:var(--a);cursor:pointer}
+body[data-state=online]:has(#save-view:not([hidden])) #trust{margin-top:6px}
+body[data-state=online]:has(#save-view:not([hidden])) #picker{padding-top:7px;margin-top:8px}
+body[data-state=online]:has(#save-view:not([hidden])) #detail{margin-top:6px}
+body[data-state=online]:has(#save-view:not([hidden])) #sub{font-size:14px;line-height:1.46}
+body[data-state=online]:has(#save-view:not([hidden])) h1{font-size:30px;margin-block:5px}

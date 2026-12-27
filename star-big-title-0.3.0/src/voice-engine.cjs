@@ -17,7 +17,7 @@ const validInput=v=>v==='default'||v==='phone'||typeof v==='string'&&/^[0-9a-f]{
 function winRTWords(lang,continuous,library){
  // WinRT accepts only a bounded flat list. Keep all direct commands for
  // the active window, then add named one-shots without displacing them.
- const rows=phrases(lang,continuous),norm=require('./voice-library.cjs').norm
+ const rows=library.desktop?[]:phrases(lang,false),norm=require('./voice-library.cjs').norm
  const seen=new Set(rows.map(x=>norm(x.text)))
  const add=row=>{
   if(rows.length>=16384||row.text.length>88)return
@@ -31,7 +31,80 @@ function winRTWords(lang,continuous,library){
   const calls=library.items.filter(x=>x.id==='wake').map(x=>x.text)
   const common=zh?['伊森','依森','你好伊森','在吗伊森','嘿伊森','Eason','Eson','hey Eason','hey Eson']:calls
   const prompt=(prefix,row)=>add({...row,text:prefix+join+row.text,prompt:true})
+  // Reserve one addressed form for every destination before extra greetings.
+  // Otherwise a large synonym table can push ship, mineral and site lookups
+  // out of the fixed WinRT list. The PCM grammar already composes these.
+  const primary=zh?'伊森':'Eason'
+  const unique=new Set()
+  for(const row of commands){
+   const id=row.id+'/'+row.value
+   if(!unique.has(id)){unique.add(id);prompt(primary,row)}
+  }
+  if(library.desktop){
+   // Keep the everyday report, settings and pairing questions ahead of
+   // numeric time/percentage permutations. A second utterance always gets
+   // the full dictionary, including those numeric variants.
+   const shortcuts=new Set(['reports','jump-summary','jump-detail','jump-atlas','jump-draw','jump-storage','alerts','nyxBriefing','ios','android','choose'])
+   for(const row of commands)if(shortcuts.has(row.value)&&
+     (!zh||row.text.length<=6||/^(?:打开|进入|如何连接|连接)|怎么开$/u.test(row.text)))prompt(primary,row)
+   const types=new Set()
+   for(const row of commands){
+    if(row.id==='desk.seek'||row.id==='desk.number'||types.has(row.id+'/'+row.value))continue
+    types.add(row.id+'/'+row.value)
+    for(const name of common)prompt(name,row)
+   }
+   for(const row of commands)prompt(primary,row)
+   if(!zh)for(const row of commands){
+    if(row.id==='desk.seek'||row.id==='desk.number')continue
+    prompt('hey Eason',row)
+   }
+   return rows
+  }
+  // The vocabulary can outgrow the space for greetings. Give each call its
+  // short flight, map and cargo commands before optional one-shot variants.
+  const direct=commands.filter(row=>row.value==null)
+  const essentials=zh?/^(放下起落架|收起起落架|打开地图|打开星图|关闭星图|查看货物网格|查看货物)$/:
+    /^(gear down|gear up|open map|open quantum map|open the star map|close map|show cargo)$/i
+  for(const row of direct)if(essentials.test(row.text))for(const name of common){
+   prompt(name,row)
+   prompt(name+join+(zh?'请':'please'),row)
+  }
+  const media=commands.filter(row=>row.id==='film.play'||row.id==='tour.play')
+  const commonMedia=zh?/^(?:打开|播放|重播)(?:(?:驾驶员|舰长)(?:的)?(?:导览|欢迎语)|(?:当前)?任务|任务PV|地点|地点介绍|尼克斯一介绍|导览|简报|PV)$/i:
+    /^(?:open|play|replay) (?:the )?(?:(?:pilot|captain)s? (?:tour|welcome)|(?:current )?mission|mission (?:briefing|pv)|location|location introduction|briefing|tour)$/i
+  const commonReplay=zh?/^(?:打开|播放|重播)(?:(?:驾驶员|舰长|飞行员|船长)的?(?:导演|引导|导引|导览|欢迎语)|当前任务简报|当前地点介绍|.+的PV|.+导览|欢迎语)$/i:
+    /^(?:open|play|replay) the (?:captains? tour|pilots? welcome|ship tour|.+ introduction|current location briefing)$/i
+  for(const row of media)if(commonReplay.test(row.text)||commonMedia.test(row.text))prompt(primary,row)
+  const quickShop=zh?/卖什么(?:船|配件)$/:/^(?:ships|parts) at /i
+  const services=zh?/^查[^一]|(?:有什么服务|怎么走|在哪儿)$/:/^(?:services at|what services|how do I get to|where is) /i
+  for(const row of commands){
+   if(row.id==='map.place'&&String(row.value).endsWith('|@system')||
+      row.id==='map.place'&&[17,267,269].includes(row.value)&&services.test(row.text)||
+      row.id==='ship.price'&&['polaris','perseus'].includes(row.value)||
+      (row.id==='site.ships'||row.id==='site.parts')&&quickShop.test(row.text))prompt(primary,row)
+  }
+  for(const row of media)if(commonMedia.test(row.text))for(const name of (zh?common:['hey Eason','hey Eson']))prompt(name,row)
+  // Optional variants of base commands must never displace direct commands
+  // or the single named form reserved for every location and product.
+  for(const row of phrases(lang,true))if(row.prompt)add(row)
+  if(!zh){
+   const first=new Map()
+   for(const row of direct)if(!first.has(row.id))first.set(row.id,row)
+   for(const name of common){
+    for(const row of first.values()){
+     prompt(name,row);prompt(name+' please',row)
+    }
+    for(const row of direct)if(row.id==='map.open'||row.id==='cargo.open')prompt(name,row)
+   }
+   for(const row of commands)prompt(primary,row)
+   for(const name of ['hey Eason','hey Eson','Eson',...common]){
+    for(const row of direct)prompt(name,row)
+    if(rows.length>=16384)break
+   }
+   return rows
+  }
   const covered=new Set()
+  for(const row of media)prompt(primary,row)
   for(const row of commands){
    if(row.value!=null)continue
    const first=!covered.has(row.id)
@@ -74,9 +147,9 @@ function windowsEngine(packaged){
    })
   })
  }
- function listen({lang,locale,continuous,input='default',emit}){
+ function listen({lang,locale,continuous,input='default',emit,desktop=false}){
   const use=selected(input,lang)
-  const library=require('./voice-library.cjs').build(lang)
+  const library=require('./voice-library.cjs').build(lang,desktop)
   const words=use?library.items:winRTWords(lang,continuous,library)
   if(!use&&input!=='default')throw new Error('language')
   const proc=spawn(binary(),use?['--input',pcm[lang],input]:['--listen',locale],{stdio:['pipe','pipe','ignore'],windowsHide:true})
@@ -104,7 +177,7 @@ function windowsEngine(packaged){
     if(match[2]&&(!use||!continuous||w.id==='wake'||w.id==='cancel')){emit('reject');return}
     if(!use&&w.prompt){
      // View lookups require the original command text, not its wake prefix.
-     const row=require('./voice-library.cjs').resolve(w.text,lang)
+     const row=require('./voice-library.cjs').resolve(w.text,lang,desktop)
      if(!continuous||!row?.prompt||row.id!==w.id||row.value!==w.value){emit('reject');return}
      emit('match',row);return
     }

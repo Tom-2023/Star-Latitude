@@ -1,9 +1,11 @@
 // Exercises the actual release worker with throwaway simulated installations.
 const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),child=require('node:child_process'),os=require('node:os')
 const assert=require('node:assert/strict')
-const here=path.resolve(__dirname,'../star-big-title-0.3.0/build/generated')
-const worker=path.join(here,'StarLatitude.Update.exe')
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'star-latitude-更新 '))
+// Test the current source, even if the last public package predates a fix.
+const worker=process.env.SL_TEST_UPDATE_RUNNER||path.join(base,'StarLatitude.Update.exe')
+const compiler=path.join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
+if(!process.env.SL_TEST_UPDATE_RUNNER)child.execFileSync(compiler,['/nologo','/target:winexe','/platform:x64','/optimize+','/r:System.IO.Compression.dll','/out:'+worker,path.resolve(__dirname,'../star-big-title-0.3.0/build/UpdateRunner.cs')],{windowsHide:true})
 const check=path.join(base,'fixture.cs'),app=path.join(base,'stub.exe')
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex')
 function write(f,x){fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,x)}
@@ -25,6 +27,19 @@ public class Fixture{
     return 0;
    }
    var work=args[0];
+   // Probe the compiled worker without requiring access to a drive root.
+   var runner=System.Reflection.Assembly.Load(File.ReadAllBytes(Path.Combine(work,"runner.exe"))).GetType("UpdateRunner");
+   var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
+   var resolve=runner.GetMethod("In",flags);
+   var below=runner.GetMethod("Below",flags);
+   foreach(string root in new string[]{@"D:\\",@"D:\\Games",@"D:\\Games\\",@"D:\\游戏 目录"}){
+    string n="Star-Latitude-backup-0.4.11-23456789";
+    if((string)resolve.Invoke(null,new object[]{root,n})!=Path.Combine(root,n))return 7;
+    if(!(bool)below.Invoke(null,new object[]{root,Path.Combine(root,"星纬")}))return 7;
+   }
+   foreach(string outside in new string[]{@"D:\\GamesX\\app",@"D:\\Games\\..\\app",@"E:\\Games\\app",@"D:\\Games"}){
+    if((bool)below.Invoke(null,new object[]{@"D:\\Games",outside}))return 8;
+   }
    var info=new ProcessStartInfo(Path.Combine(work,"runner.exe"),Process.GetCurrentProcess().Id+" 0.4.3 0.4.4 "+args[1]+" "+args[2]);
    info.UseShellExecute=false;info.WorkingDirectory=work;
    var child=Process.Start(info);
@@ -40,7 +55,7 @@ public class Fixture{
   }catch(Exception e){File.WriteAllText("error.txt",e.Message);return 2;}
  }
 }`)
-child.execFileSync(path.join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe'),['/nologo','/target:winexe','/platform:x64','/optimize+','/out:'+app,check],{windowsHide:true})
+child.execFileSync(compiler,['/nologo','/target:winexe','/platform:x64','/optimize+','/out:'+app,check],{windowsHide:true})
 function tree(root,ver,flag,rev){
  const values={'Star Latitude.exe':fs.readFileSync(app),'StarLatitude.release':'Tom-2023/Star-Latitude\n'+ver+'\n'+rev+'\n','test.cfg':flag,'resources/StarLatitude.Update.exe':fs.readFileSync(worker),'resources/app.asar':'foo','Instruments/runtime/resources/app/src/panel-session.cjs':'// probe','说明 & Readme.txt':ver}
  for(const [k,v] of Object.entries(values))write(path.join(root,k),v)
@@ -59,7 +74,9 @@ async function fake(name,want){
  child.execFileSync('python',['-c',code,src,zip,name],{windowsHide:true})
  write(path.join(work,'runner.exe'),fs.readFileSync(worker))
  const digest=name==='digest'?'2'.repeat(64):hash(fs.readFileSync(zip))
- const started=child.spawnSync(path.join(old,'Star Latitude.exe'),[work,digest,r],{cwd:old,stdio:'ignore',timeout:33000,windowsHide:true})
+ const exe=path.join(old,name==='renamed'?'Custom.exe':'Star Latitude.exe')
+ if(name==='renamed')fs.copyFileSync(path.join(old,'Star Latitude.exe'),exe)
+ const started=child.spawnSync(exe,[work,digest,r],{cwd:old,stdio:'ignore',timeout:33000,windowsHide:true})
  const read=p=>{try{return fs.readFileSync(p,'utf8')}catch{return ''}}
  const status=()=>read(path.join(work,'status'))
  for(let i=0;i<350;i++){
@@ -78,6 +95,6 @@ async function fake(name,want){
  assert.equal(fs.existsSync(path.join(work,'escape.txt')),false)
 }
 ;(async()=>{
- for(const [name,want] of [['digest','package'],['foreign','folder'],['unlisted','package'],['unsafe','package'],['corrupt','package'],['break','restored'],['success','installed']])await fake(name,want)
- console.log('7 release scenarios passed')
+ for(const [name,want] of [['renamed','install-name'],['digest','package'],['foreign','folder'],['unlisted','package'],['unsafe','package'],['corrupt','package'],['break','restored'],['success','installed']])await fake(name,want)
+ console.log('8 release scenarios plus root directory checks passed')
 })().catch(e=>{console.error(e.message,base);process.exitCode=1})

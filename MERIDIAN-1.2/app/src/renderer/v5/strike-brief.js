@@ -189,8 +189,9 @@ function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0
  const paint=t=>{draw(t);progress?.update(t)};
  let now=beats[start]||0,base=performance.now()-now,frame=0,closed=false,held=false,last=-100;
   const sound=root.querySelector('[data-cmd=voice]')
-  const voice=new Audio()
-  const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false
+  const makeVoice=()=>window.SLNarration?.track('briefing')||new Audio()
+ let voice=makeVoice()
+  const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false&&window.latitudePrefs?.briefingOutput!=='off'
   let enabled=true,failed=false,playId=0,running=false
   try{const choice=localStorage.getItem('sl.brief.voice.1');if(choice==='on'||choice==='off')enabled=choice==='on'}catch{}
   const voiceState=()=>{
@@ -211,7 +212,15 @@ function mount(host,{small=false,en=!!window.StarDisplay?.en,back=()=>{},start=0
     voiceState()
    })
   }
-  function changed(){if(!closed){voiceState();syncVoice()}}
+  function changed(){
+  if(closed)return
+  if(window.SLNarration&&voice.slOutput!==window.SLNarration.route('briefing')){
+   ++playId;voice.pause();voice.removeAttribute('src');voice.load()
+   voice=makeVoice();failed=false;voice.preload=admitted()&&enabled?'auto':'none'
+   voice.src=new URL('v5/strike-voice.mp3',document.baseURI).href
+  }
+  voiceState();syncVoice()
+ }
   window.addEventListener?.('sl-audio-prefs',changed)
   function stopVoice(){window.removeEventListener?.('sl-audio-prefs',changed);playId++;voice.pause();voice.removeAttribute('src');voice.load()}
   function changeVoice(){

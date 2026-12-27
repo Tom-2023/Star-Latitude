@@ -155,3 +155,15 @@
  #pages button{gap:8px;font-size:13px;padding-inline:8px}
 }
 @media(max-height:705px){#rail .brand img{max-width:38px}#rail .brand{grid-template-columns:38px auto}}
+/* One moving lens owns the selection fill, rim and highlight together. */
+@media(forced-colors:none) {
+ html[data-skin=glass] #console #rail .sl-nav-lens + #pages>button[data-page][aria-current=true],
+ html[data-skin=glass] #console #rail .sl-nav-lens + #pages.sl-moving>button[data-page]:not(.feature-unread){
+  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+  transition-property:color;
+ }
+ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) #console #rail .sl-plate.sl-nav-lens {
+  background:var(--wr-active);
+  box-shadow:inset 0 0 0 1px #ddfaffc7,inset 0 2px 8px #d7ffff2e,0 4px 11px -5px #28475d54;
+ }
+}

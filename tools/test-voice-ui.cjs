@@ -47,7 +47,7 @@ async function settings(browser){
   await page.goto(pathToFileURL(path.join(app,'index.html')).href)
   await page.evaluate(()=>document.fonts.ready)
   await page.keyboard.press('Escape')
-  await tap('#pages [data-page=voice]')
+  await tap('#pages > [data-page=voice]')
   await page.waitForSelector('#vc-live:not(:empty)')
   await wait(480)
   await page.waitForSelector('#vc-rows .vc-line',{state:'attached'})

@@ -19,6 +19,8 @@
   'mode.salvage':['打捞模式','Salvage mode'],'mode.scan':['扫描模式','Scan mode'],'wings.open':['展开机翼','Deploy wings'],'wings.close':['收起机翼','Fold wings'],
   'lag.on':['后置瞄准','Lag pip'],'lag.off':['前置瞄准','Lead pip'],'map.place':['星图定位','Locate in map'],'walk.place':['站内导航','Station map'],
   'deck.name':['查看甲板','Deck plan'],'deck.level':['切换楼层','Switch level'],'film.play':['播放简报','Play briefing'],
+  'tour.play':['登舰导览','Ship tour'],
+  'site.ships':['本地售船','Ships for sale'],'site.parts':['配件商店','Parts shops'],
   'ship.price':['舰船售价与售点','Ship prices'],'ship.weapons':['出厂武器','Stock weapons'],'mineral.find':['矿物分布','Ore locations'],
   'mineral.list':['矿表','Ore list'],'drive.shop':['量子引擎售点','Drive shops']
  }
@@ -56,6 +58,10 @@
  }
  function message(state,en){
   const index=en?1:0
+  if(state?.status==='unavailable'){
+   if(state.action==='film.play')return en?'No matching briefing available':'当前没有可播放的对应简报'
+   if(state.action==='tour.play')return en?'Check your seat and desktop tour settings':'请核对座席和副屏导览设置'
+  }
   const pick=(group,key)=>Object.hasOwn(group,key)?group[key][index]:''
   const label=pick(actions,state?.action)
   const status=pick(results,state?.status)||pick(errors,state?.reason)||pick(phases,state?.phase)||phases.off[index]
@@ -97,7 +103,7 @@
    '<g class="ear-sign" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+
    '<path class="ear-ok" d="M16 24L22 30L32 18"/><path class="ear-no" d="M24 17V25M24 31V31.1"/><path class="ear-send" d="M15 24H31M24 17L31 24L24 31"/></g></svg>'
  }
- if(typeof module==='object'&&module.exports){module.exports={message,actions,mark};return}
+ if(typeof module==='object'&&module.exports){module.exports={message,actions,mark,shapes};return}
  if(!root.monitor?.onVoice)return
  const target=document.createElement('aside')
  target.id='sl-voice-receipt';target.className='brand-surface';target.hidden=true

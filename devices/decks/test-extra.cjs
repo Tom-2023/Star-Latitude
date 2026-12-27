@@ -31,7 +31,7 @@ const bind=(frame,allow=true)=>{
 function model(id){
  const action=event(id)||'',t=table[id]?.target
  const turret=action.startsWith('fc'),isFoot=Object.hasOwn(gestures,action)
- const op=turret?'TURRET':action.startsWith('sal')&&action!=='salvmode'?'SALVAGE':action==='minetype'?'MINING':id==='mode.flight'?'SCANNING':'FLIGHT'
+ const op=turret?'TURRET':action.startsWith('sal')&&action!=='salvmode'?'SALVAGE':action==='minetype'?'MINING':id==='mode.flight'?'SCANNING':id==='mode.exitqt'?'QUANTUM_NAVIGATION':'FLIGHT'
  const power={main:action==='power'?!t:action!=='ready',engine:action==='engine'?!t:action!=='ready',weapon:!t,shield:!t}
  const x={game:'IN_GAME',menuOpen:false,role:turret?'GUNNER':'PILOT',motion:'SEATED',op,turret,
   seatName:turret?'turret_1':'pilot',kind:'SHIP',power,hud:!t,landedKnown:true,lights:true,

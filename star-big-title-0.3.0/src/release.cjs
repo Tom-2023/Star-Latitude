@@ -11,6 +11,7 @@ const { watchReplayKey } = require('./replay-key.cjs')
 const alertPolicy=require('./alert-policy.cjs')
 let alarmLease
 const flightWarnings=alertPolicy.driver(soundEvent,{
+ rules:()=>alertBank?.triggerRules(),
  mode:()=>alertBank?.presentation().evacMode,
  voiceOnline:output=>output==='phone'?!!instruments?.read()?.units?.includes('phone'):!!win&&!win.isDestroyed()&&!win.webContents.isDestroyed(),
  duration:hull=>{const pcm=alertBank?.playback('ejectVoice',hull);return pcm?Buffer.byteLength(pcm,'base64')/32:0},
@@ -20,7 +21,7 @@ const flightWarnings=alertPolicy.driver(soundEvent,{
   if(!id){clearTimeout(alarmLease);alarmLease=null}
  }
 })
-let alarmSettings,alertBank,activeRoutes,desktopClip,captionKey,lastBoarding
+let quantumMusic,alarmSettings,alertBank,activeRoutes,desktopClip,captionKey,lastBoarding
 // Preserve configured output routes, mix and per-file levels while muted.
 // Continue observing telemetry with empty routes so old greetings and ticks
 // are not queued up for the moment the user restores audio.
@@ -64,24 +65,36 @@ function soundEvent(packet){
  const volume=packet.live==='stop'?0:alertBank.adjust(packet.key,alarmSettings.alertVolume)
  if(packet.live!=='stop'&&volume<=0)return false
  const hull=packet.preview?packet.preview:observedHull
- const spoken=volume>0&&alertBank.announcement(packet.key,hull)
+ const ui=packet.key==='easonAck'&&packet.glassCue&&alertBank.deskCue(packet.glassCue)
+ if(packet.glassCue==='timeout'&&!ui)return false
+ const spoken=volume>0&&(ui||alertBank.announcement(packet.key,hull))
  const pcm=volume>0&&(spoken?.pcm||alertBank.playback(packet.key,hull))
  const cue={key:packet.key,volume,variant:packet.variant,...(pcm?{pcm}:{}),...(packet.step!=null?{step:packet.step}:{}),...(packet.live?{live:packet.live,id:packet.id}:{})}
+ if(cue.key==='missile'&&pcm&&alertBank.fighter?.('missile'))cue.variant='fighter-zh'
  if(cue.key==='eject'){
   cue.evacBalance=alertBank.presentation().evacBalance
   if(cue.live==='keep'&&packet.remoteVoiceMs>0)cue.remoteVoiceMs=packet.remoteVoiceMs
  }
- if(packet.output==='phone'){const sent=!!instruments?.alertPhone?.(cue);if(sent)displaySpeech(packet,spoken,pcm);return sent}
+ if(packet.output==='phone'){
+  const sent=!!instruments?.alertPhone?.(cue)
+  if(sent){
+   if(cue.live!=='stop'&&!packet.preview)quantumMusic?.onWarning(cue.key)
+   displaySpeech(packet,spoken,pcm)
+  }
+  return sent
+ }
  if(packet.output!=='computer'||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
  if(pcm&&cue.live==='keep'){
   if(desktopClip?.id===cue.id&&desktopClip.pcm===pcm)cue.pcm=true
   else desktopClip={id:cue.id,pcm}
  }else if(cue.key!=='ejectVoice')desktopClip=null
+ if(cue.live!=='stop'&&!packet.preview)quantumMusic?.onWarning(cue.key)
  win.webContents.send('flight-alert',cue)
  displaySpeech(packet,spoken,pcm)
  return true
 }
 function watchWarnings(raw){
+ try{quantumMusic?.observe(raw)}catch{quantumMusic?.reset()}
  try{deckDesk?.observe?.(raw)}catch{} // Optional strip must never interrupt the alert path.
  observedHull=raw?.vehicle?.state
  const seated=raw?.actor?.state
@@ -117,13 +130,13 @@ async function controlFeed(source,on){
 }
 let suite,approved=false,downloads,siteLibrary,clocks,referenceSync,contractReference
 const flight=require('./flight-session.cjs').flightSession()
-let instruments,opening,cashBook,lastTravel=-Infinity,replayDesk,shipCaption,observedHull
+let instruments,opening,cashBook,flightReports,fuelData,lastTravel=-Infinity,replayDesk,shipCaption,observedHull
 function openConnection(){
  show()
  win.webContents.send('show-connect')
 }
-async function display(mode,deckOnly=false){
- const args=deckOnly?['--deck-only']:latitude.panelArgs(mode)
+async function display(mode,deckOnly=false,resumeOnly=false){
+ const args=resumeOnly?['--resume-phones']:deckOnly?['--deck-only']:latitude.panelArgs(mode)
  if(!args)return false
  if(mode==='configure'){openConnection();return true}
  try{
@@ -131,11 +144,20 @@ async function display(mode,deckOnly=false){
    if(!deckOnly&&mode.startsWith('stop')&&!opening)return true
    if(!opening){
     const mod=latitude.panelModule(app.isPackaged)
-    opening=mod.start({args,cashBook,replay:replayDesk?.tracks,pinView:(unit,key)=>{
+    opening=mod.start({args,cashBook,control:event=>flightReports?.control(event),replay:replayDesk?.tracks,pinView:(unit,key)=>{
      if(!approved||!['phone','desktop'].includes(unit)||!suite?.change(unit==='desktop'?'desktopPage':'phonePage',key))return false
+     flightReports?.control({id:'pin',value:key,source:unit==='desktop'?'display':'phone'})
      refresh()
      return true
-    },voice:()=>voiceDesk,evacuation:()=>flightWarnings.snapshot(),muteEvacuation:id=>flightWarnings.mute(id),siteCatalog:stamp=>siteLibrary?.snapshot(stamp),contractReference,syncReferences:true,attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
+    },narration:packet=>{
+        if(!approved||quitting||!win||win.isDestroyed()||win.webContents.isDestroyed())return false
+        if(packet.op==='stop'){win.webContents.send('sl-narration',packet);return true}
+        if(alarmSettings?.audioEnabled===false||!/^[-a-z0-9]+\.mp3$/.test(packet.name))return false
+        const folder=path.join(path.dirname(latitude.panelEntry(app.isPackaged)),'renderer','v5')
+        const src=require('node:url').pathToFileURL(path.join(folder,packet.name)).href
+        quantumMusic?.onWarning('briefing')
+        win.webContents.send('sl-narration',{...packet,src});return true
+      },voice:()=>voiceDesk,evacuation:()=>flightWarnings.snapshot(),muteEvacuation:id=>flightWarnings.mute(id),siteCatalog:stamp=>siteLibrary?.snapshot(stamp),contractReference,syncReferences:true,attach:flight.attach,configure:openConnection,gameFront:()=>!!require('./game-window.cjs').gameRect(),clipPanel:w=>require('./game-window.cjs').clipPanel(w),coverPanel:w=>require('./game-window.cjs').coverPanel(w)})
     try{instruments=await opening}finally{opening=null}
     voiceDesk?.attachPhone?.()
     return !!instruments
@@ -162,7 +184,7 @@ if (selfCheck) {
 const icon = path.join(__dirname,'settings','app.ico')
 let win, tray, overlay, prefs, cache, quitting = false
 let unsubscribe, stopKey, detector, zoom, lastPlace, generation = 0
-let phase = 'idle', error = '', trayLabel
+let phase = 'idle', error = '', trayLabel, routeLocation
 
 function show() {
   if (selfCheck || !win || win.isDestroyed()) return
@@ -181,7 +203,9 @@ function state() {
 
 function windowPalette(){
   const {theme,glassTone}=suite.read()
-  if(theme==='glass')return (glassTone==='graphite'||glassTone==='planet'||(glassTone==='auto'&&(new Date().getHours()<7||new Date().getHours()>=19)))?{color:'#242526',symbolColor:'#f4f4f4',height:44}:{color:'#e2f0f2',symbolColor:'#203949',height:44}
+  if(theme==='glass'&&glassTone==='violet')return {color:'#241c39',symbolColor:'#f6f1ff',height:44}
+  if(theme==='glass'&&glassTone==='planet')return {color:'#14202d',symbolColor:'#f4f5ef',height:44}
+  if(theme==='glass')return (glassTone==='graphite'||(glassTone==='auto'&&(new Date().getHours()<7||new Date().getHours()>=19)))?{color:'#242526',symbolColor:'#f4f4f4',height:44}:{color:'#50728c',symbolColor:'#ffffff',height:44}
   return {color:theme==='briefing'?'#0c1419':'#09151f',symbolColor:'#dce4ed',height:44}
 }
 function refresh() {
@@ -210,7 +234,10 @@ function refresh() {
 }
 
 function clearFlight() {
+  quantumMusic?.reset()
+  routeLocation=null
   cashBook?.reset()
+  flightReports?.gap()
   try{deckDesk?.observe?.(null)}catch{}
   flightWarnings.clear();clearBoarding();shipCaption?.close();observedHull=null
   queued=null
@@ -220,6 +247,7 @@ function clearFlight() {
 }
 
 function disconnect(reason = '') {
+  if(!reason||reason==='auth')flightReports?.close()
   ++generation
   unsubscribe?.()
   unsubscribe = null
@@ -258,7 +286,7 @@ async function connect(input) {
   const near=places.proximity((...args)=>trace(...args))
   let authenticated = false
   unsubscribe = subscribe(secret, {
-    instrumentFrame:(raw,transport)=>{cashBook?.observe(raw,Date.now());flight.publish(raw,transport);watchWarnings(raw)},
+    instrumentFrame:(raw,transport)=>{flightReports?.observe(raw,Date.now());cashBook?.observe(raw,Date.now());flight.publish(raw,transport);watchWarnings(raw)},
     onWaiting() {
       flight.status('waiting_game')
       clearFlight()
@@ -286,11 +314,16 @@ async function connect(input) {
         refresh()
       }
       sample.contract=flight.tracked()
+      if(sample.game==='GAME_STATE_IN_GAME'&&sample.availability!=='NO_ACTOR'){
+        const names=(sample.hierarchy||[]).slice(0,14).map(p=>String(p?.display_name||'').slice(0,150)).filter(Boolean)
+        const key=['stanton','pyro','nyx'].find(k=>names[0]?.toLowerCase().includes(k))
+        routeLocation={at:Date.now(),key,names:names.reverse()}
+      }else routeLocation=null
       const now = performance.now()
       if(sample.game!=='GAME_STATE_IN_GAME'||sample.availability==='NO_ACTOR')lastTravel=-Infinity
       else if(sample.quantum==='QUANTUM_TRAVEL_STATE_TRAVELING')lastTravel=now
       overlay.setContext(sample)
-      const ordinary=group(sample,detector.next(sample,now,!prefs.value.quantumZoom||prefs.value.titleStyle==='engineering'),now)
+      const ordinary=group(sample,detector.next(sample,now,!QuantumZoom.enabled(prefs.value)),now)
       const place=near.read(sample,ordinary,now)
       const playable=near.replay(detector.replayPlace(sample.hierarchy),sample.hierarchy,now)
       if(sample.game!=='GAME_STATE_IN_GAME'||sample.availability==='NO_ACTOR'||sample.game_events?.some(k=>/_ACTOR_(DEAD|RESPAWN|SPAWN)$/.test(k))){lastPlace=null;queued=null}
@@ -349,7 +382,7 @@ function create() {
   win = new BrowserWindow({
     width:Math.min(1300,area.width),height:Math.min(830,area.height),minWidth:Math.min(860,area.width),minHeight:Math.min(575,area.height),show:false,icon,
     title:product, backgroundColor:windowPalette().color, titleBarStyle:'hidden',
-    titleBarOverlay:windowPalette(),
+    titleBarOverlay:require('./chrome-watch.cjs').overlay(windowPalette()),
     webPreferences:{ preload:path.join(__dirname,'release-preload.cjs'), sandbox:true,
       nodeIntegration:false, contextIsolation:true, devTools:false, partition:'settings' },
   })
@@ -375,28 +408,57 @@ function create() {
   trace=require('./arrival-journal.cjs').journal(path.join(app.getPath('appData'),'Star Latitude Instruments'),support)
   replayDesk=require('./replay-desk.cjs').create({dir,win,app,enabled:()=>approved&&!selfCheck&&!quitting,panels:()=>instruments,zh:()=>prefs.value.ui==='zh'})
   handle('replay-desk',(action,value)=>replayDesk.run(action,value))
+  const gameFront=()=>!!require('./game-window.cjs').gameRect()
+  const deskReady=()=>{
+   if(!approved||selfCheck||quitting||!win||win.isDestroyed())return false
+   try{return !gameFront()}catch{return false}
+  }
+  const bringDesk=()=>{
+   if(!deskReady())return false
+   if(!win.isFocused())show()
+   return win.isFocused()&&deskReady()
+  }
   deckDesk=require('./deck-desk.cjs').create({
+    desktopReady:deskReady,usage:event=>flightReports?.control(event),
+    openPage:key=>{
+     if(!bringDesk()||win.webContents.isDestroyed())return false
+     win.webContents.send('desk-result',{id:'desk.page',value:key,source:'deck',ok:true})
+     return true
+    },
     dir,win,enabled:()=>approved&&!selfCheck&&!quitting,panels:()=>instruments,
     read:()=>({...suite.read(),ui:prefs.value.ui}),change:changePreference,
     folder:app.isPackaged?path.join(process.resourcesPath,'decks'):path.resolve(__dirname,'../../devices/decks/dist'),
-    openFolder:dir=>shell.openPath(dir),
+    openFolder:dir=>shell.openPath(dir),revealFile:file=>shell.showItemInFolder(file),openURL:url=>shell.openExternal(url),
     receive:on=>controlFeed('deck',on)
   })
   handle('deck-desk',(action,value)=>deckDesk.run(action,value))
+  const assistant=require('./voice-assistant.cjs').create({
+    enabled:()=>approved&&!selfCheck&&!quitting&&!win.isDestroyed()&&!win.webContents.isDestroyed(),
+    front:()=>win.isFocused()||replayDesk.focused(),
+    read:state,change:changePreference,replay:replayDesk,
+    send:result=>{
+     if(result.ok&&!result.same&&result.source==='click')flightReports?.control({source:'ask',id:result.id,value:result.value})
+     win.webContents.send('desk-result',result)
+    }
+  })
   voiceDesk=require('./voice-service.cjs').create({
+    assistant,usage:event=>flightReports?.control(event),
+    gameFront,bringDesk,
     watchKey:require('./voice-shortcut.cjs').watchVoiceKey,
     dir,win,packaged:app.isPackaged,enabled:()=>approved&&!selfCheck&&!quitting,
     panels:()=>instruments,receive:on=>controlFeed('voice',on),
-    announce:()=>{
+    announce:(cue,desktop)=>{
+      const glassCue=desktop&&suite.read().theme==='glass'?cue:null
+      if(cue==='timeout'&&!glassCue)return
       const output=activeRoutes?.easonAck
       if((output==='computer'||output==='phone')&&!flightWarnings.snapshot())
-        soundEvent({key:'easonAck',output,preview:observedHull||instruments?.announcementHull?.()||{}})
+        soundEvent({key:'easonAck',output,glassCue,preview:observedHull||instruments?.announcementHull?.()||{}})
     },
     settings:which=>shell.openExternal(({privacy:'ms-settings:privacy-microphone',language:'ms-settings:speech',sound:'ms-settings:sound'})[which])
   })
   handle('voice-input',(action,value)=>voiceDesk.run(action,value))
   if(!selfCheck){
-    const pause=()=>voiceDesk.suspend(),power=require('electron').powerMonitor
+    const pause=()=>{quantumMusic?.stopAudio();voiceDesk.suspend()},power=require('electron').powerMonitor
     power.on('suspend',pause);power.on('lock-screen',pause)
     app.once('before-quit',()=>{power.off('suspend',pause);power.off('lock-screen',pause)})
   }
@@ -424,7 +486,52 @@ function create() {
       return fn(...args)
     })
   }
-  win.webContents.on('render-process-gone',(_,d)=>support.mark('render-crash',d.reason))
+  let gainTimer=null,gainUntil=0,gainID=0
+  function stopGainClock(){
+   clearInterval(gainTimer);gainTimer=null;gainUntil=0;gainID=0
+  }
+  handle('sl-music-clock',(id,ms)=>{
+   if(!Number.isSafeInteger(id)||id!==gainID||!id||!Number.isInteger(ms)||ms<=0||ms>3600||!approved||quitting)return false
+   gainUntil=Math.max(gainUntil,performance.now()+ms)
+   if(!gainTimer){
+    gainTimer=setInterval(()=>{
+     if(!musicEvent('sl-cruise-pulse',gainID)||performance.now()>=gainUntil){
+      clearInterval(gainTimer);gainTimer=null
+     }
+    },28)
+    gainTimer.unref()
+   }
+   return true
+  })
+  function musicEvent(channel,value){
+   if(!win||win.isDestroyed()||win.webContents.isDestroyed()||quitting)return false
+   win.webContents.send(channel,value);return true
+  }
+  quantumMusic=require('./quantum-music.cjs').music({
+   dir,allow:()=>approved&&!selfCheck&&!quitting,
+   settings:()=>alarmSettings,danger:()=>!!flightWarnings.snapshot(),
+   pick:async extensions=>{
+    const zh=prefs.value.ui==='zh'
+    const reply=await require('electron').dialog.showOpenDialog(win,{
+     title:zh?'选择量子航行音乐':'Choose a track for quantum travel',
+     properties:['openFile','dontAddToRecent'],filters:[{name:zh?'本机音频':'Local audio',extensions}]})
+    return reply.canceled?null:reply.filePaths?.[0]
+   },
+   send:value=>{
+    if(value.op==='start'||value.op==='stop')stopGainClock()
+    if(value.op==='start')gainID=value.id
+    return musicEvent('sl-cruise-audio',value)
+   },
+   status:value=>musicEvent('sl-cruise-status',value)
+  })
+  win.on('hide',()=>quantumMusic.stopPreview())
+  win.on('minimize',()=>quantumMusic.stopPreview())
+  handle('sl-quantum-music',(op,value)=>quantumMusic.action(op,value))
+  handle('sl-music-ended',(id,error)=>quantumMusic.finished(id,error))
+  win.webContents.on('render-process-gone',(_,d)=>{
+   quantumMusic?.stopAudio();stopGainClock()
+   support.mark('render-crash',d.reason)
+  })
   app.on('child-process-gone',(_,d)=>support.mark('process-error',d.reason))
   const updates=require('./update-manager.cjs').manager({
     app,window:win,net:require('electron').net,session:require('electron').session,dialog:require('electron').dialog,
@@ -452,7 +559,7 @@ function create() {
   })
   contractReference=require('./contract-reference.cjs').create({appData:app.getPath('appData')})
   referenceSync=require('./reference-sync.cjs').create({
-   dir,appData:app.getPath('appData'),clocks,sites:siteLibrary,contracts:contractReference,
+   dir,appData:app.getPath('appData'),clocks,sites:siteLibrary,contracts:contractReference,fuel:fuelData,
    panel:()=>latitude.panelModule(app.isPackaged).referenceData(),
    enabled:()=>approved&&!quitting&&!selfCheck,
    visible:()=>{const view=instruments?.read();return !!(view?.right||view?.paired)},
@@ -508,6 +615,11 @@ function create() {
     if(approved)return true
     if(!suite.confirm(answer))return false
     approved=true
+    // Start only the explicitly remembered LAN slots. Do not show a QR or a
+    // display window, and never run during an offline installation check.
+    try{
+     if(!quitting&&latitude.panelModule(app.isPackaged).hasSavedReceivers?.())void display('',false,true)
+    }catch{support.mark('panel-start-error')}
     voiceDesk.start()
     referenceSync.start()
     if(updates.read().state==='idle')void updates.check()
@@ -533,6 +645,19 @@ function create() {
       downloads??=latitude.panelModule(app.isPackaged).download(bundleRoot)
       return await downloads.open(ip)
     }catch{return {error:'missing'}}
+  })
+  handle('flight-reports',(action,value)=>{
+   if(!approved||selfCheck)return {ok:false}
+   if(action==='route'){
+    const active=phase==='connected'&&!!routeLocation&&Date.now()-routeLocation.at<5000
+    return {ok:true,contract:active?flight.tracked():null,location:active?routeLocation:null}
+   }
+   if(!flightReports)return {ok:false}
+   if(action==='export'){
+    const {dialog,shell}=require('electron')
+    return require('./flight-reports-store.cjs').writeExport({app,win,dialog,shell},value)
+   }
+   return flightReports.run(action,value)
   })
   handle('account-history',()=>approved&&cashBook?cashBook.history(true):{state:'unavailable',sessions:[]})
   handle('clear-account-history',()=>approved&&cashBook?.clear()===true)
@@ -592,17 +717,19 @@ function create() {
     if (Number.isInteger(volume) && volume >= 0 && volume <= 100) applySound(volume)
   })
   function changePreference(key,value){
+    if(key==='quantumZoom' && prefs.value.titleStyle!=='original')return false
     const saved=suite.change(key,value)
     if (!saved){error = 'settings';support.mark('save-error')}
     else if (error === 'settings') error = ''
     if((key==='theme'||key==='glassTone')&&win&&!win.isDestroyed()){
       const palette=windowPalette()
       win.setBackgroundColor(palette.color)
-      if(process.platform==='win32')win.setTitleBarOverlay?.(palette)
+      if(process.platform==='win32')win.setTitleBarOverlay?.(require('./chrome-watch.cjs').overlay(palette))
     }
     if(key==='alerts'||key==='alertVolume'||key==='audioEnabled'){
       const previous=alarmSettings
       alarmSettings=suite.read()
+      quantumMusic?.sync()
       activeRoutes=cueRoutes()
       if(alarmSettings.audioEnabled===false){
         clearBoarding()
@@ -618,15 +745,16 @@ function create() {
     }
     if(!alarmSettings.alertVolume&&flightWarnings.snapshot())flightWarnings.clear()
     if (key === 'sound' || key === 'volume' || key === 'audioEnabled') applySound()
-    if(saved&&['audioEnabled','briefingVoice','tourVoice','alerts','alertVolume'].includes(key))instruments?.refreshAudio?.()
+    if(saved&&key==='displayTune')instruments?.refreshDisplay?.()
+    if(saved&&['briefingOutput','captainOutput','pilotOutput','audioEnabled','briefingVoice','tourVoice','alerts','alertVolume'].includes(key))instruments?.refreshAudio?.()
     if (appearanceKeys.includes(key)||['layout','automatic','titleSide','language','ui','entranceChoice'].includes(key)) applyAppearance()
     if(key==='titlesEnabled'&&!suite.titlesEnabled()){queued=null;zoom?.cancel();overlay.hide()}
-    if (key === 'quantumZoom' && !prefs.value.quantumZoom) zoom?.cancel()
+    if (['titleStyle','quantumZoom'].includes(key) && !QuantumZoom.enabled(prefs.value)) zoom?.cancel()
     if (key === 'cooldownSeconds' && detector) detector.cooldownSeconds = prefs.value.cooldownSeconds
     refresh()
     return saved
   }
-  handle('preference',(key,value)=>{changePreference(key,value)})
+  handle('preference',(key,value)=>changePreference(key,value))
   handle('connect',connect)
   handle('disconnect',() => disconnect())
   handle('forget',() => {
@@ -642,11 +770,13 @@ else {
   app.on('second-instance',show)
   app.on('activate',show)
   app.on('before-quit',() => {
+    quantumMusic?.close()
     shipCaption?.destroy();shipCaption=null
     voiceDesk?.close()
     deckDesk?.close()
     replayDesk?.close()
     referenceSync?.close();clocks?.close()
+    flightReports?.close()
     cashBook?.close()
     downloads?.stop();quitting = true
     disconnect()
@@ -655,6 +785,8 @@ else {
   })
   app.whenReady().then(() => {
     app.setAppUserModelId('StarLatitude.Console')
+    if(!selfCheck)fuelData=require('./flight-report-fuel.cjs').create({dir:app.getPath('userData')})
+    if(!selfCheck)try{flightReports=require('./flight-reports-store.cjs').store({tankFor:fuelData.lookup,dir:app.getPath('userData'),os:safeStorage,packaged:app.isPackaged,before:(who,t)=>cashBook?.before?.(who,t)})}catch{support.mark('history-unavailable')}
     try{cashBook=latitude.panelModule(app.isPackaged).account()}catch{support.mark('history-unavailable')}
     create()
   })

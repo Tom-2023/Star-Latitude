@@ -16,8 +16,7 @@ const {manifest}=require('./manifest.cjs');
 const WebSocket=require(require.resolve('ws',{paths:[path.resolve(__dirname,'../../MERIDIAN-1.2/app')]}));
 const {argumentsFor}=require('./plugin.cjs');
 const dest=path.join(__dirname,'dist');
-const packages=path.join(dest,'styled');
-const folder=family=>path.join(packages,hardware(family)+'.sdPlugin');
+const folder=family=>path.join(dest,family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
 const forbidden=/private-|user-name|supersecret|token|Authorization/i;
 const raw='private-vendor-id-only';
 const enabled=Object.fromEntries(press.map(a=>[a,true]));
@@ -81,6 +80,24 @@ test('manufacturer models, coherent coordinates and anonymous stable IDs',()=>{
   assert.throws(()=>argumentsFor(['-port','127.0.0.1:1234','-pluginUUID','abc','-registerEvent','registerPlugin','-info','{}']));
 });
 
+test('0.5.2 plugin upgrade keeps the installed action UUIDs, title region and platform version format',()=>{
+  for (const [family,oldVersion,nextVersion] of [['streamdock','1.0.2','1.0.3'],['streamdeck','1.0.1.0','1.0.2.0']]){
+    const meta=manifest(family);
+    const uuid='com.starlatitude.'+family;
+    assert.equal(meta.UUID,uuid);
+    assert.deepEqual(meta.Actions.map(a=>a.UUID),[uuid+'.key',uuid+'.dial']);
+    assert.equal(meta.Version,nextVersion);
+    assert.match(meta.Version,family==='streamdock'?/^\d+\.\d+\.\d+$/:/^\d+\.\d+\.\d+\.\d+$/);
+    assert.equal(+meta.Version.split('.')[2],+oldVersion.split('.')[2]+1);
+    assert.match(meta.Description,/起落架/);
+    assert.match(meta.Description,/shield/);
+    for (const a of meta.Actions) {
+      assert.equal(a.States[0].TitleAlignment,'bottom');
+      assert.equal(a.States[0].ShowTitle,true);
+    }
+  }
+});
+
 for (const family of ['streamdeck','streamdock']) {
   test(family+' package, local images, DPI variants and archive contents',()=>{
     const root=folder(family);
@@ -88,6 +105,7 @@ for (const family of ['streamdeck','streamdock']) {
     assert.deepEqual(meta,manifest(family));
     const packaged=require(path.join(root,'plugin/plugin.cjs'));
     const art=packaged.artReader(path.join(root,'keys'));
+    const unpacked=family==='streamdock'?require('./plugin.cjs').artReader(path.join(folder('streamdeck'),'keys')):null;
     for (const id of icons) {
       const local=fs.readFileSync(path.join(__dirname,'icons',id+'.png'));
       for (const offset of [16,20]) assert.equal(local.readUInt32BE(offset),144);
@@ -97,6 +115,7 @@ for (const family of ['streamdeck','streamdock']) {
       for(const color of require('./brand-list.cjs').ids) {
         for (const [active,enabled] of [[false,false],[false,true],[true,true]]) {
           const pic=art(id,color,active,enabled);
+          if(unpacked)assert.equal(pic,unpacked(id,color,active,enabled));
           variants.add(pic);
           assert.match(pic,/^data:image\/png;base64,iVBOR/);
           const bytes=Buffer.from(pic.split(',')[1],'base64');
@@ -122,6 +141,7 @@ for (const family of ['streamdeck','streamdock']) {
       'root=Path(sys.argv[1])',
       'with ZipFile(sys.argv[2]) as z:',
       '    assert z.testzip() is None',
+      '    if str(sys.argv[2]).endswith(".sdPlugin"): assert len(z.infolist()) < 150',
       '    names={p.relative_to(root.parent).as_posix() for p in root.rglob("*") if p.is_file()}',
       '    assert names == {p for p in z.namelist() if not p.endswith("/")}, len(names)',
       '    for name in names:',
@@ -174,7 +194,7 @@ for (const family of ['streamdeck','streamdock']) {
     send({...inspector,payload:{type:'pair',code,profile:'auto'}});
     await until(()=>display.some(x=>x.payload?.status==='connected'),'pair');
     assert.doesNotMatch(JSON.stringify(rawFeed),forbidden);
-    assert.ok(display.some(x=>x.context==='key-0' && x.payload?.title==='语音'));
+    assert.ok(display.some(x=>x.context==='key-0' && x.payload?.title==='伊森'));
     assert.ok(display.some(x=>x.context==='key-1' && x.payload?.image?.startsWith('data:image/png')));
     const press=event(family,'key',0,'keyDown');
     const up=event(family,'key',0,'keyUp');
@@ -217,6 +237,18 @@ for (const family of ['streamdeck','streamdock']) {
     send(press);
     await wait(90);
     assert.equal(log.length,2);
+    if(family==='streamdock'&&typeof controller.unplug==='function') {
+      // Same-process Dock hotplug deliberately keeps the in-memory grant,
+      // but discards all titles, actions and stale key state until refresh.
+      const held=controller.devices.get(raw);
+      assert.equal(controller.devices.size,1);
+      assert.equal(held.detached,true);
+      assert.equal(held.slots.size,0);
+      assert.equal(held.client.state,null);
+      assert.equal(held.client.status,'offline');
+      assert.equal(held.client.ready,false);
+      controller.close();
+    }
     assert.equal(controller.devices.size,0);
     assert.equal(display.some(x=>x.event==='setSettings'||x.event==='setGlobalSettings'),false);
     assert.equal(display.some(x=>x.context==='dial-3' && x.event===(family==='streamdeck'?'setFeedback':'setImage')),true);

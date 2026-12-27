@@ -218,7 +218,9 @@ const DeckIndex=(()=>{
  }
  function profile(v,settings={}){
   settings={...configuration(v),...settings};
-  const ship=typeof v==='object'&&v?.id&&byId.get(v.id)||identify(v);
+  const selected=typeof v==='object'&&v?.id&&byId.get(v.id)||identify(v);
+  const ship=selected?.base?.startsWith('constellationmkiv')&&selected.capacity==null?
+   {...selected,capacity:byId.get(selected.base)?.capacity}:selected;
   if(!ship)return null;
   const base=ship.base||ship.id,p=plans[base];
   if(!p)return null;

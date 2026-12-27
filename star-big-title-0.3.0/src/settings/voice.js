@@ -11,19 +11,40 @@ export function voiceControls({api,z,flash}){
  const option=(key,title,description)=>`<button type="button" class="vc-toggle" data-toggle="${key}" role="switch" aria-checked="false">
   <span><b data-copy="${title}"></b><small data-copy="${description}"></small></span><i aria-hidden="true"></i>
  </button>`
- root.innerHTML=`<section class="vc-section vc-console">
+ root.innerHTML=`<section class="vc-section" id="vc-ask">
+  <form role="search" autocomplete="off">
+   <input type="search" id="vc-ask-text" maxlength="100" required autocomplete="off" spellcheck="false">
+   <button type="submit" class="hot" data-copy="问伊森|Ask Eason"></button>
+  </form>
+  <div id="vc-suggest">
+    <button type="button" class="quiet" data-copy="妙联宝怎么连|How do I connect Stream Dock?"></button>
+    <button type="button" class="quiet" data-copy="找不到星纬按键|Where is the Star Latitude key?"></button>
+   <button type="button" class="quiet" data-copy="苹果手机怎么配对|How do I pair my iPhone?"></button>
+   <button type="button" class="quiet" data-copy="打开音频设置|Open audio settings"></button>
+   <button type="button" class="quiet" data-copy="打开飞行报告|Open flight report"></button>
+  </div>
+  <p id="vc-response" role="status" hidden></p>
+ </section>
+ <section class="vc-section vc-console">
   <div class="vc-primary">
-   <div><small class="vc-label" data-copy="本机语音　·　唤醒后 6 秒|LOCAL VOICE　/　6 S AFTER WAKE"></small>
+   <div><small class="vc-label" data-copy="本机语音　·　唤醒后 6 秒|ON-DEVICE SPEECH　/　6-SECOND WINDOW"></small>
     <h2 data-copy="伊森语音控制|Eason voice controls"></h2>
-    <p data-copy="默认关闭。先选输入，试麦不启用语音控制，确认后才接受指令。关闭立即生效。|Off by default. Testing does not enable commands. Choose an input and confirm to enable them. Turning off is immediate."></p>
+    <p data-copy="默认关闭。先选输入，试麦不启用语音控制，确认后才接受指令。关闭立即生效。|Voice control is off by default. Select a microphone, test it, then confirm to enable commands. You can turn voice control off at any time."></p>
    </div><div class="vc-chip" role="status" aria-live="polite"><i aria-hidden="true"></i><b id="vc-live"></b></div>
+  </div>
+  <div class="vc-docks"><b data-copy="首页波形位置|Assistant position"></b>
+   <button class="secondary" type="button" data-ea-place="hero" data-copy="控制台中央|Center"></button>
+   <button class="secondary" type="button" data-ea-place="header" data-copy="标题旁|By the page title"></button>
+   <button class="secondary" type="button" data-ea-place="sill" data-copy="控制台下沿|Below the console"></button>
+   <button class="quiet" type="button" data-page="connect" data-copy="回首页查看　↗|Preview　↗"></button>
   </div>
   <section class="vc-input" aria-labelledby="vc-device-label">
    <div class="vc-source">
     <label id="vc-device-label" for="vc-device" data-copy="麦克风|Microphone"></label>
-    <select id="vc-device" aria-describedby="vc-source-note"></select>
+    <select id="vc-device" aria-describedby="vc-source-note vc-platform"></select>
     <button type="button" class="secondary" data-vc="devices" data-copy="刷新|Refresh"></button>
    </div>
+   <p id="vc-platform" data-copy="iPhone 和 iPad 请选电脑麦克风。手机收音仅支持安卓和鸿蒙原生应用的手机仪表盘。告警可在 iPad 播放。|Using an iPhone or iPad? Select your PC microphone. You can still play alerts on your iPad. Only the Android and HarmonyOS apps support using your phone as a microphone in dashboard mode."></p>
    <div class="vc-check">
     <button type="button" class="secondary" data-vc="testMic"></button>
     <div class="vc-monitor">
@@ -38,7 +59,7 @@ export function voiceControls({api,z,flash}){
     <div class="vc-pair">
      <div class="vc-pair-line"><strong id="vc-phone-title"></strong><span id="vc-phone-status" role="status"></span></div>
      <p id="vc-phone-help"></p>
-     <p data-copy="手机保持前台。试麦只传电平，正式传音时通过加密连接发送到这台电脑识别。|Keep the phone app in front. A test sends levels only. When enabled, encrypted speech is recognized on this PC."></p>
+     <p data-copy="手机保持前台。试麦只传电平，正式传音时通过加密连接发送到这台电脑识别。|Keep the app open on your phone. A mic test sends only volume levels. Once enabled, the app sends encrypted audio to this PC for local speech recognition."></p>
      <div class="vc-pair-line">
       <button type="button" class="secondary" data-vc="phoneLink" data-copy="旧版专用码|Legacy pairing code"></button>
       <button type="button" class="secondary" data-vc="phoneClose" data-copy="断开|Disconnect"></button>
@@ -52,13 +73,13 @@ export function voiceControls({api,z,flash}){
   </section>
   <div class="vc-body">
    <div class="vc-methods">
-    ${option('manual','按键唤醒|Wake with a key','用键盘或桌面控制台唤醒一次，只接收一条指令。|Wake from a keyboard or hardware deck for one command.')}
+    ${option('manual','按键唤醒|Wake with a key','用键盘或桌面控制台唤醒一次，只接收一条指令。|Press a key on your keyboard or control deck to give one command.')}
     <div id="vc-hotkeys" hidden>
-     <label for="vc-shortcut" data-copy="游戏前台快捷键|Shortcut when the game is in front"></label>
+     <label for="vc-shortcut" data-copy="前台唤醒快捷键|Wake shortcut"></label>
      <select id="vc-shortcut">
       <option value="both" data-copy="小键盘 + 和上排 +（默认）|Both + keys (default)"></option>
       <option value="numadd" data-copy="小键盘 +|Numpad +"></option>
-      <option value="Shift+=" data-copy="上排 +　Shift 与 =|Top row +　Shift and ="></option>
+      <option value="Shift+=" data-copy="上排 +　Shift 与 =|Top row + (Shift + =)"></option>
       <option value="custom" data-copy="自定义组合键|Custom shortcut"></option>
      </select>
      <div id="vc-custom" hidden>
@@ -67,14 +88,14 @@ export function voiceControls({api,z,flash}){
      </div>
      <small id="vc-key-status" role="status" aria-live="polite"></small>
     </div>
-    ${option('continuous','常驻唤醒|Listen for a wake word','步行或入座时持续监听唤醒词，使用麦克风和处理器。|Listens for the wake word on foot or while seated. Uses microphone and CPU.')}
+    ${option('continuous','常驻唤醒|Listen for a wake word','步行或入座时持续监听唤醒词，使用麦克风和处理器。|Listen for Eason in the desktop app, during replay or in the game. This keeps the microphone active and uses CPU time.')}
    </div>
    <div class="vc-local">
     <label for="vc-locale" data-copy="识别语言|Speech language"></label>
     <select id="vc-locale"><option value="zh">中文普通话</option><option value="en">English</option></select>
     <p id="vc-installed"></p>
-    <button type="button" data-vc="probe" class="secondary" data-copy="检查语音包|Check speech languages"></button>
-    <div class="vc-links"><button type="button" data-vc="language" data-copy="语言包 ↗|Languages ↗"></button>
+    <button type="button" data-vc="probe" class="secondary" data-copy="检查语音包|Check speech packs"></button>
+    <div class="vc-links"><button type="button" data-vc="language" data-copy="语言包 ↗|Language settings ↗"></button>
      <button type="button" data-vc="privacy" data-copy="麦克风权限 ↗|Mic access ↗"></button>
      <button type="button" data-vc="sound" data-copy="输入设备 ↗|Input device ↗"></button></div>
    </div>
@@ -94,23 +115,45 @@ export function voiceControls({api,z,flash}){
   </div>
   <p id="vc-diag" aria-live="polite"></p>
  </section>
+ <section class="vc-section" id="vc-routing" hidden></section>
  <section class="vc-section vc-examples">
   <small class="vc-label" data-copy="伊森口令 / EASON|EASON　/　PHRASES"></small>
   <h2 data-copy="怎么说|What to say"></h2>
   <p id="vc-phrases"></p>
   <p data-copy="一次说一条。楼层与航电按本舰可用功能显示。查价、矿表和出厂配置只读，资料可能滞后。|Say one command at a time. Deck and avionics support varies by ship. Price, ore and stock weapon queries are read-only and may lag the game."></p>
+  <p data-copy="支持口语和常用别名。可以说「帮我收一下起落架」「我想看一下货舱」。舰名、站点和具体时间的不同组合也算一种说法。切换设备前，可在下方输入一句试试。|Everyday phrases and aliases work. Ship and location names and precise times also count as variants. Try a sentence below."></p>
+  <div id="vc-categories" aria-label="Eason" role="group"></div>
   <div class="vc-search">
    <input type="search" id="vc-search" autocomplete="off" spellcheck="false" maxlength="64">
+   <button type="button" id="vc-dry" class="secondary" data-copy="试匹配　不执行|Test match"></button>
    <small id="vc-count" role="status"></small>
   </div>
+  <p id="vc-match" aria-live="polite" hidden></p>
   <div id="vc-rows"></div>
   <details><summary data-copy="设备切换和指令排查|Input device and command help"></summary>
-   <p data-copy="游戏内将本地服务访问设为外部，游戏遥测和游戏遥测操作都选是。步行可查资料。操作需在对应席位并获游戏许可。手机还需触控授权。|Set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Read-only queries work on foot. Actions require an authorized seat. Using a phone mic requires touch approval."></p>
+   <p data-copy="主程序或回放在前台时，可直接问教程、找设置、定位录像，不必进入游戏。点伊森的波形开始说话，也可以展开箭头输入文字。游戏内将本地服务访问设为外部，游戏遥测和游戏遥测操作都选是。步行可查资料。操作需在对应席位并获游戏许可。手机还需触控授权。|With Star Latitude or its replay window in front, ask for help, find a setting or jump to a recorded event. The game can be closed. Click Eason to speak or the arrow to type. In game, set Local Services Access to External and both Game Telemetry and Game Telemetry Actions to Yes. Read-only queries work on foot. Actions require an authorized seat. To use your phone as a microphone, allow touch controls first."></p>
    <p data-copy="在 Windows 安装识别语言的语音功能，勾选允许桌面应用使用麦克风。在本页选择输入并确认更换。锁屏、休眠或检测到设备变化后要重新确认。|Install the Windows speech feature for your language and allow desktop microphone access. Choose a microphone above and confirm the change. Confirm again after sleep, lock or an input change."></p>
    <p data-copy="只接受明确的单条口令，避免否定句或连说两条。状态未知、已经到位、遥测过期或没有权限时不执行。已发送仅代表游戏受理，请看仪表回传。|Use one direct command at a time. Avoid negatives or combined commands. Unknown, already-set, stale or unauthorized actions do not run. Sent means the game accepted the request. Check the instrument for completion."></p>
   </details>
  </section>`
  let state,draft,lang,started=false,edited=false,working=false,error='',lastCommand='',lastResult=''
+ const ask=$('ask-text'),answer=$('response')
+ let asking=false
+ async function askEason(value){
+  const text=value.trim()
+  if(asking||!text)return
+  asking=true;answer.hidden=true
+  try{
+   const result=await api.voiceInput('assist',{text:text.slice(0,100),lang:z('zh','en')})
+   if(result?.ok){ask.value='';return}
+   const suggestion=result?.alternatives?.[0]
+   answer.textContent=suggestion?z('你可能在找　','Try   ')+suggestion:z('换个说法试试，或者在口令查询里试匹配','Try a different phrase or browse commands below.')
+   if(suggestion)ask.value=suggestion
+   answer.hidden=false;ask.focus()
+  }catch{answer.hidden=false;answer.textContent=z('暂时无法查询','Search unavailable')}finally{asking=false}
+ }
+ $('ask').querySelector('form').onsubmit=e=>{e.preventDefault();void askEason(ask.value)}
+ $('suggest').onclick=e=>{const b=e.target.closest('button');if(b)void askEason(b.textContent)}
  const methods=['manual','continuous']
  for(const value of hotkeys.modifiers)$('modifier').add(new Option(value,value))
  for(const value of hotkeys.keys)$('key').add(new Option(value,value))
@@ -134,7 +177,7 @@ export function voiceControls({api,z,flash}){
    conflict?z('当前快捷键被占用。请更换组合键，桌面控制台仍可使用。','Shortcut unavailable. Choose another. The hardware deck still works.'):
    review?z('最多三个按键，确认后生效。','Up to three keys. Confirm to save.'):
    state.keyState==='active'?z('快捷键可用','Shortcut active'):
-   z('游戏在前台时生效，切出即释放。','Only active while the game is in front.')
+   z('星纬前台唤醒桌面助手，游戏前台控制座舱。切到其他应用后释放快捷键。','Star Latitude for the desktop, game for the cockpit. Released in other apps.')
  }
  for(const id of ['shortcut','modifier','key'])$(id).addEventListener('change',()=>{
   if(!draft||!draft.manual)return
@@ -150,7 +193,7 @@ export function voiceControls({api,z,flash}){
  const put=(node,value)=>{if(node.textContent!==value)node.textContent=value}
  function deviceName(id){
   if(id==='default')return z('电脑 · 系统默认','PC · System default')
-  if(id==='phone')return z('手机麦克风 · 原生应用','Phone microphone · Native app')
+  if(id==='phone')return z('手机麦克风 · 安卓 / 鸿蒙','Phone mic · Android / HarmonyOS')
   return inputs.find(d=>d.id===id)?.name||z('上次选择的设备不可用','Previously selected device unavailable')
  }
  function inputError(reason){
@@ -321,7 +364,7 @@ export function voiceControls({api,z,flash}){
   put($('phone-title'),[title,legacy?z('旧版连接','Legacy link'):z('手机仪表 · 加密连接','Phone display · Encrypted link')].filter(Boolean).join(' · '))
   put($('phone-help'),legacy?
     z('旧版安卓需额外扫码。配对并授权触控后，按系统返回键，打开「手机麦克风」扫专用码。','Legacy Android needs a second scan. Pair and allow touch, press Back, then scan the dedicated code in Phone microphone.'):
-    ph?.auto?z('旋转或退到后台会停麦。安卓 beta.12 回到前台只恢复待命，按返回键管理手机麦克风。','Rotation or backgrounding stops capture. Android beta.12 resumes standby only. Use Back to manage the mic.'):
+    ph?.auto?z('旋转或退到后台会停麦。安卓 beta.13 回到前台只恢复待命，按返回键管理手机麦克风。','Rotation or backgrounding stops capture. Android beta.13 resumes standby only. Use Back to manage the mic.'):
     z('用原生应用扫码连接「手机仪表盘」，在电脑允许触控。可选仅本次使用、始终允许或取消授权。仅在仪表前台使用，系统权限过期需再次确认。','Scan the phone dashboard code in the native app and allow touch on the PC. Select Once, Always while using the dashboard, or Cancel. Expired OS permission requires approval again.'))
   drawCode()
   const code=phoneError||ph?.reason
@@ -359,7 +402,7 @@ export function voiceControls({api,z,flash}){
  }
  const books=new Map()
  const needle=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/s([1-4])(?=量子|$)/g,(_,n)=>'s'+'零一二三四'[Number(n)])
- let index=[]
+ let index=[],category=-1,trial=0
  function drawGuide(){
   const term=needle($('search').value)
   const fragment=document.createDocumentFragment()
@@ -369,31 +412,36 @@ export function voiceControls({api,z,flash}){
    if(css)n.className=css
    return n
   }
-  let count=0
-  for(const {cn,en,tip,hint,cards} of index){
+  let count=0,phrases=0
+  for(const [i,sectionInfo] of index.entries()){
+   if(category!==-1&&category!==i)continue
+   const {cn,en,tip,hint,cards}=sectionInfo
    const section=el('section',null,'vc-topic')
    const same=needle(cn+' '+en).includes(term)
    section.append(el('h3',z(cn,en)),el('p',z(tip,hint)))
    const list=el('div',null,'vc-list')
    for(const card of cards){
     const match=same||needle(card.cn+' '+card.en).includes(term)
-    const hits=match?card.main:card.all.filter(w=>needle(w).includes(term))
+    const hits=match?[...new Set([...card.main,...card.all])]:card.all.filter(w=>needle(w).includes(term))
+    phrases+=hits.length
     if(!hits.length)continue
     const row=el('div',null,'vc-line')
     row.append(el('b',z(card.cn,card.en)))
     const words=el('div',null,'vc-words')
-    const total=match?hits.length:Math.min(8,hits.length)
+    const total=match?card.main.length:Math.min(8,hits.length)
     const append=(from,until)=>{for(let i=from;i<until;i++)words.append(el('span',hits[i]))}
     append(0,total)
     row.append(words)
     if(total<hits.length){
      let at=total
-     const more=el('button',z('更多匹配','More matches'),'secondary')
+     const more=el('button','','secondary')
+     const relabel=()=>{more.textContent=at===hits.length?z('收起','Show less'):z('还有 '+(hits.length-at)+' 种说法　⌄',(hits.length-at)+' more phrases　⌄')}
+     relabel()
      more.type='button'
      more.onclick=()=>{
-      const end=Math.min(hits.length,at+24)
-      append(at,end);at=end
-      if(at===hits.length)more.remove()
+      if(at===hits.length){words.replaceChildren();append(0,total);at=total}
+      else{const end=Math.min(hits.length,at+24);append(at,end);at=end}
+      relabel()
      }
      row.append(more)
     }
@@ -403,9 +451,25 @@ export function voiceControls({api,z,flash}){
    if(list.childElementCount){section.append(list);fragment.append(section)}
   }
   $('rows').replaceChildren(fragment)
-  $('count').textContent=count?z(count+' 组口令',count+' command groups'):z('没找到，试试更短的词','No matches. Try fewer words.')
+  $('count').textContent=count?z(count+' 组功能  ·  '+phrases.toLocaleString('zh-CN')+' 种说法',count+' groups  ·  '+phrases.toLocaleString('en-US')+' phrases'):z('试试更短的词','Try a keyword')
+  $('dry').disabled=!term
+  $('match').hidden=true;trial++
+  for(const btn of $('categories').children)btn.setAttribute('aria-pressed',String(Number(btn.dataset.tab)===category))
  }
- $('search').oninput=drawGuide
+ $('search').oninput=()=>{category=-1;drawGuide()}
+ $('dry').onclick=async()=>{
+  const t=++trial,box=$('match')
+  const r=await api.voiceInput('checkPhrase',{lang:draft.lang,text:$('search').value}).catch(()=>null)
+  if(t!==trial)return
+  const lines=(r?.results||[]).map(({id,text,place})=>{
+   const card=index.flatMap(k=>k.cards).find(k=>k.ids.includes(id))
+   const name=card?z(card.cn,card.en):id==='wake'?z('唤醒伊森','Wake Eason'):id
+   return (id==='wake'?'':place==='desk'?z('主程序　','Console　'):z('游戏　','Game　'))+name+'  ·  '+text
+  })
+  box.textContent=lines.length?lines.join('　/　')+z('　仅试匹配　没有执行','　Preview only'):r?.closest?z('你想找的是 ','Did you mean ')+r.closest+z('？','?'):z('没匹配到　换一种说法试试','No match. Try another phrase.')
+  box.hidden=false
+ }
+ $('search').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('dry').click()}}
  async function showGuide(tag,locale){
   const rows=$('rows')
   rows.dataset.tag=tag
@@ -419,13 +483,19 @@ export function voiceControls({api,z,flash}){
    if(!books.has(locale)){
     const result=await api.voiceInput('phrases',locale)
     if(!result?.ok||!result.groups)throw Error('vocabulary')
-    books.set(locale,guide.rows(result.groups,locale))
+    books.set(locale,guide.rows({...result.groups,...result.desktop},locale))
    }
    if(rows.dataset.tag!==tag)return
-   index=books.get(locale)
+   index=books.get(locale);category=-1
+   $('categories').replaceChildren(...[z('全部','All'),...index.map(v=>z(v.cn,v.en))].map((text,n)=>{
+    const b=document.createElement('button')
+    b.type='button';b.className='secondary';b.textContent=text;b.dataset.tab=String(n-1)
+    b.onclick=()=>{category=n-1;$('search').value='';drawGuide()}
+    return b
+   }))
    drawGuide()
   }catch{
-   if(rows.dataset.tag===tag)$('count').textContent=z('口令读取失败，请检查仪表组件','Could not read the instrument vocabulary.')
+   if(rows.dataset.tag===tag)$('count').textContent=z('口令读取失败，请检查仪表组件','Could not load commands. Check that the dashboard component is installed.')
   }
  }
  function paint(){
@@ -433,6 +503,7 @@ export function voiceControls({api,z,flash}){
   const use=z('zh','en')
   if(lang!==use){
    lang=use
+   ask.placeholder=ask.ariaLabel=z('查找教程、功能或设置　无需打开麦克风','Find help or open a setting without a microphone')
    for(const node of root.querySelectorAll('[data-copy]'))node.textContent=z(...node.dataset.copy.split('|'))
   }
   const en=lang==='en'
@@ -455,9 +526,9 @@ export function voiceControls({api,z,flash}){
   $('locale').disabled=lock
   const installed=state.languages?.[draft.lang]
   const known=state.probed&&!state.probeError
-  $('installed').textContent=!known?z('仅核对本机语音包，不开启麦克风。','Checks languages only. No mic access.'):
+  $('installed').textContent=!known?z('仅核对本机语音包，不开启麦克风。','Checks installed speech packs without turning on your microphone.'):
    installed?z('已安装 · ','Installed · ')+installed:
-    z('未找到语音包。请先安装对应的 Windows 语音功能。','Missing language. Install its Windows speech feature first.')
+    z('未找到语音包。点「语言包」，进入所选语言的语言选项并安装语音识别，再点「检查语音包」。','Speech pack missing. Open Language settings, select the language, then install Speech recognition under Language options. Select Check speech packs to try again.')
   button('review').disabled=lock||blocked||!any||!hotkeys.valid(shortcut(draft))||on&&!edited&&!bad||!$('review').hidden
   button('probe').disabled=lock
   button('apply').disabled=lock||blocked||!hotkeys.valid(shortcut(draft))
@@ -466,31 +537,32 @@ export function voiceControls({api,z,flash}){
   button('cancel').hidden=!live
   button('off').hidden=!on&&!testing&&(!phonePhases.includes(state.phone?.phase)||state.phone?.auto&&!state.phone?.bound)
   $('hint').textContent=edited?z('更改尚未生效','Changes pending'):bad?z('请检查设置后重新确认','Check settings and confirm again'):
-   state.prefs.continuous?z('6 秒无指令则继续等待唤醒词','After 6 s, listens for a wake word again'):on?z('6 秒无指令则停止本次监听','Stops the mic after 6 idle seconds'):z('请先选择唤醒方式','Choose how to wake')
+   state.prefs.continuous?z('6 秒无指令则继续等待唤醒词','After 6 seconds, Eason waits for the wake word again'):on?z('6 秒无指令则停止本次监听','The mic stops after 6 seconds of silence'):z('请先选择唤醒方式','Choose a wake method')
   const heading=state.action?captions.message(state,en):''
   if(heading&&state.phase==='result'){lastCommand=state.action;lastResult=state.status}
   const diagnostic=lastCommand?captions.message({action:lastCommand,status:lastResult},en)+'　':''
-  $('diag').textContent=error||diagnostic+z('游戏受理 ','Accepted ')+state.acknowledged+z(' 次　未执行 ','　Not sent ')+state.rejected+z(' 次 · 仅本次运行',' · This session')
+  $('diag').textContent=error||diagnostic+z('已受理 ','Accepted ')+(state.acknowledged??0)+z(' 次　未执行 ','　Not sent ')+(state.rejected??0)+z(' 次 · 仅本次运行',' · This session')
   $('diag').dataset.warning=String(!!error||bad)
   const zh=draft.lang==='zh'
-  const calls=zh?'「伊森」「你好 Eason」「在吗 Eson」「Hey Eson」':'“Eason”, “Hey Eason”, “Hello Eson”'
+  const calls=zh?'「伊森」「你好 Eason」「在吗 Eson」「Hey Eson」':'“Eason”, “Hey Eason” or “Hello Eason”'
   $('phrases').textContent=z(
    '常驻时先叫名字，比如'+calls+'。听到回应后，6 秒内说一条指令。单说「你好」「在吗」或「Hey」不会唤醒。按键唤醒后可直接说。',
-   'Address Eason by name, for example '+calls+'. After the reply, say one command within 6 seconds. A greeting alone will not wake Eason. With a key, say the command directly.')
+   'Say '+calls+'. After Eason responds, give one command within six seconds. A greeting alone won’t wake Eason. If you use a shortcut, give the command directly.')
   const tag=lang+'/'+draft.lang
   if($('rows').dataset.tag!==tag)void showGuide(tag,draft.lang)
   $('consent').textContent=z('输入设备为 ','Input device — ')+deviceName(draft.input)+z('。','.')+' '+
     (draft.input==='phone'?z('手机保持前台时，麦克风声音加密传至这台电脑识别。','Phone audio is sent over an encrypted link to this PC for recognition while the app is in front.')+' ':'')+
     (draft.continuous?
-   z('常驻模式在游戏中步行或入座时持续使用麦克风和处理器，会增加耗电。唤醒后 6 秒没收到指令就回到唤醒词监听。','Wake-word mode uses the microphone, CPU and battery on foot and while seated in game. After six idle seconds it waits for a wake word again.')+
+   z('常驻模式在主程序和回放前台、游戏步行或入座时持续使用麦克风，会增加耗电。唤醒后 6 秒没收到指令就回到唤醒词监听。','Wake-word mode uses the microphone and CPU when the console or replay is in front, or on foot or seated in game. After six idle seconds it waits for a wake word again.')+
    (draft.input==='phone'?z('手机断开后需重新确认。',' Confirm again after disconnecting the phone.'):z('下次启动仍按此设置启用。',' This setting persists across restarts.')):
    z('按键后才使用所选麦克风。每次 6 秒，收到一条指令后提前结束。','The selected microphone starts only after a press. It stops after six seconds or the first command.'))+
-    (draft.manual?' '+z('游戏前台快捷键为 ','In-game shortcut ')+displayKey(shortcut(draft),en):'')
+    (draft.manual?' '+z('前台唤醒快捷键为 ','Wake shortcut ')+displayKey(shortcut(draft),en):'')
  }
  function update(next,reset=false){
   if(!next?.prefs)return
   const last=state
   state=next
+  document.dispatchEvent(new CustomEvent('sl-voice-state',{detail:state}))
   if(last?.phase==='testing'&&next.phase==='testing'&&last.meter?.running&&next.meter?.running&&
      last.phone?.phase===next.phone?.phase&&last.phone?.reason===next.phone?.reason&&draft&&
      !reset&&lang===z('zh','en')&&['lang','manual','shortcut','continuous','input'].every(k=>last.prefs[k]===next.prefs[k])){
@@ -555,6 +627,12 @@ export function voiceControls({api,z,flash}){
    return
   }
   if(cmd)void request(cmd)
+ })
+ window.addEventListener('keydown',e=>{
+  if(!state?.manual||document.querySelector('dialog[open]')||e.target?.closest?.('input,select,textarea,[contenteditable],md-slider,md-filled-text-field,md-outlined-text-field'))return
+  if(!hotkeys.matches(e,shortcut(state.prefs)))return
+  e.preventDefault()
+  void api.voiceInput('wakeDesk').catch(()=>{})
  })
  api.onVoiceInput?.(data=>update(data))
  return ready=>{

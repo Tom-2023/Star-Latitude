@@ -42,7 +42,16 @@
 .sl-ct-host .sl-ct-meter {height:.27em;overflow:hidden;border-radius:var(--ct-r);background:var(--ct-line)}
 .sl-ct-host .sl-ct-fill {display:block;height:100%;background:var(--ct-accent);transition:width .44s cubic-bezier(.2,.68,.3,1)}
 .sl-ct-host .sl-ct-controls,.sl-ct-host .sl-ct-actions {display:flex;flex-wrap:wrap;gap:.5em}
-.sl-ct-host .sl-ct-controls:empty,.sl-ct-host .sl-ct-actions:empty {display:none}
+.sl-ct-host .sl-ct-controls:empty,.sl-ct-host .sl-ct-actions:empty,.sl-ct-host .sl-ct-film-note:empty {display:none}
+.sl-crew-console>footer:has(.sl-crew-contract:not([hidden])) {flex-wrap:wrap;gap:.38em .68em}
+.sl-crew-console>footer:has(.sl-crew-contract:not([hidden]))>span {flex:1 1 8em;min-width:0}
+.sl-crew-console>footer .sl-crew-contract {margin-inline-start:auto}
+.sl-crew-console .sl-crew-task>section>footer {display:none}
+.sl-ct-host .sl-ct-film-note {flex:1 0 100%;font-size:.92em;color:var(--ct-soft)}
+.util-popup.sl-ct-host .sl-ct-card button.sl-ct-act[data-tracked-film] {
+ flex:1.6 1 14em;border-color:var(--ct-accent);background:color-mix(in srgb,var(--ct-accent) 12%,var(--ct-panel))}
+.util-popup.sl-ct-host .sl-ct-card button.sl-ct-act[data-tracked-film]::before {content:'▶ ';font-size:.88em}
+.util-popup.sl-ct-host .sl-ct-card button.sl-ct-act[data-replay="yes"]::before {content:'↻ ';font-size:1.1em}
 .util-popup.sl-ct-host .sl-ct-card button.sl-ct-act,
 .util-popup.sl-ct-host .sl-ct-card input.sl-ct-filter,.util-popup.sl-ct-host .sl-ct-card select.sl-ct-variants {
  min-height:2.6em;flex:1 1 10em;border:1px solid var(--ct-line);background:var(--ct-panel);color:var(--ct-ink);

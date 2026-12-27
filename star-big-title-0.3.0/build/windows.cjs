@@ -4,7 +4,7 @@ module.exports = {
   appId:'StarLatitude.Console',
   productName:'Star Latitude',
   extraMetadata:{
-    name:'star-latitude',version:'0.5.1', productName:'Star Latitude', main:'src/release.cjs',
+    name:'star-latitude',version:'0.5.2', productName:'Star Latitude', main:'src/release.cjs',
     description:'Flight displays and arrivals for Star Citizen', scripts:undefined,
   },
   // Electron may defer the runtime download until first use after npm ci.
@@ -14,14 +14,14 @@ module.exports = {
   extraFiles:[{from:'build/generated/StarLatitude.Display.exe',to:'StarLatitude.Display.exe'}],
   extraResources:[...require('../src/deck-desk.cjs').packages.map(name=>({from:'../devices/decks/dist/'+name,to:'decks/'+name})),{from:'build/generated/StarLatitude.Update.exe',to:'StarLatitude.Update.exe'},{from:'build/generated/StarLatitude.Voice.exe',to:'StarLatitude.Voice.exe'},{from:'build/generated/StarLatitude.Lan.exe',to:'StarLatitude.Lan.exe'}],
   files:[
-    'src/chrome-watch.cjs','src/deck-bridge.cjs','src/deck-model.js','src/deck-desk.cjs','src/voice-*.cjs',
+    'src/quantum-music.cjs','src/chrome-watch.cjs','src/deck-bridge.cjs','src/deck-model.js','src/deck-desk.cjs','src/deck-check.cjs','src/deck-profile.cjs','src/voice-*.cjs','src/flight-report*.cjs','src/flight-report-tanks.json',
     'src/replay-*.{cjs,html,js,css}','src/obs-*.{cjs,html,js,css}',
-    'src/voices/*.wav','src/boarding-voices.cjs','src/ship-caption*.{cjs,js,html,css}',
+    'src/fighter-zh.json','src/fighter-zh-pcm.json','src/voices/*.wav','src/boarding-voices.cjs','src/ship-caption*.{cjs,js,html,css}',
     'build/generated/runner.json','src/update-feed.cjs','src/update-manager.cjs','src/update-notes.json','src/update-public.pem',
     'LICENSE','THIRD_PARTY_NOTICES.txt','src/links.json',
-    'src/{lan-assistant,rollback-settings,release,release-preload,alert-policy,flight-chimes,alert-clips,latitude,flight-session,gate-arrival,support,report-data,device-profile,title-preview,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,clock-library,reference-sync,contract-reference,companion-update,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
+    'src/{lan-assistant,rollback-settings,release,release-preload,alert-policy,alert-rules,flight-chimes,alert-clips,latitude,flight-session,gate-arrival,support,report-data,device-profile,title-preview,preferences,title-options,style-options,passphrase,stream,telemetry,titles,quantum-zoom,game-window,replay-key,overlay,overlay-preload,location-context,solar-time,clock-library,reference-sync,contract-reference,companion-update,arrival-group,arrival-journal,mission-cards,site-rules,site-library,site-names}.cjs',
     'src/{overlay.html,overlay.css,overlay.js,layout.js,title-motion.js,title-face.js,title-themes.css,arrival.wav,cinematic-hit-04.wav,cinematic-04-short.wav,cinematic-04-long.wav,cinematic-classic-04-short.wav,cinematic-classic-04-long.wav,tactical-04-short.wav,tactical-04-long.wav,title-grains.js,data/*.json,data/*.svg,data/VERSE-TIME-LICENSE.txt}',
-    'src/settings/{app.ico,mark.svg,index.html,style.css,latitude.css,skins.css,signature.css,chrome-theme.css,decks.css,voice.css,references.css,nyx-1.webp,bundle.js,LICENSES.txt}',
+    'src/settings/{app.ico,mark.svg,index.html,style.css,latitude.css,skins.css,signature.css,chrome-theme.css,decks.css,voice.css,assistant.css,flight-reports.css,haul.css,mist-glass.css,controls.css,health.css,apple-guide.css,ios-steps.webm,backers-wechat.jpg,backers-alipay.jpg,references.css,nyx-1.webp,bundle.js,LICENSES.txt}',
     'sdk/{LICENSE,NOTICE,sc/**/*.proto}',
     '!node_modules/koffi/{src/core,src/cnoke,doc,vendor}/**/*',
   ],

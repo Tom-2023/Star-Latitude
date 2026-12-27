@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {create,intervals,validPolicy}=require('../star-big-title-0.3.0/src/reference-sync.cjs')
 const base=path.resolve('out/isolated-test')
 fs.mkdirSync(base,{recursive:true})
-function provider({dir=fs.mkdtempSync(path.join(base,'ref-')),onChange}={}){
+function provider({dir=fs.mkdtempSync(path.join(base,'ref-')),onChange,fuel}={}){
  const system={dir,time:1788000000000,access:true,visible:true,log:[],bad:new Set(),cache:{},steps:{},build:13486822}
  const track=async k=>{
   system.log.push(k)
@@ -12,7 +12,7 @@ function provider({dir=fs.mkdtempSync(path.join(base,'ref-')),onChange}={}){
   system.cache[k]=system.time
  }
  const at=k=>system.cache[k]||0
- const make=()=>create({
+ const make=()=>create({fuel,
   dir,now:()=>system.time,enabled:()=>system.access,visible:()=>system.visible,onChange,
   readBuild:async()=>13486822,
   clocks:{

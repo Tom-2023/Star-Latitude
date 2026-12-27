@@ -1,20 +1,26 @@
 # 星纬 Android 接收器开发与复验
 
-2026-12-26，Windows 主程序 0.5.0 的 beta.12 测试候选。配合 [麦克风技术说明](../docs/PHONE-MIC-050.md) 使用。本文中的覆盖升级结果只涉及包身份、签名、内容和电脑升级提示。手机厂商的安装界面、权限提示和真实采集另外记录。
+2026-12-27，Windows 主程序 0.5.2 配套的 beta.13 本机候选。配合 [麦克风技术说明](../docs/PHONE-MIC-050.md) 使用。本文中的覆盖升级结果只涉及包身份、签名、内容和电脑升级提示。手机厂商的安装界面、权限提示和真实采集另外记录。
 
 ## 交付对象
 
 | 检查项 | 值 |
 |---|---|
-| 相对工作树根的安装包 | `out/星纬-安卓测试版-0.2.1-12.apk` |
-| 校验 | 同名 `.apk.sha256`，603709 字节 |
-| SHA-256 | `df0f69ba81db95eeb64a89bd08f8f4e06886a87412948968ea3baf85c97bfd15` |
+| 相对工作树根的安装包 | `out/星纬-安卓测试版-0.2.1-13.apk` |
+| 校验 | 同名 `.apk.sha256`，607805 字节 |
+| SHA-256 | `b4e85d727c71aa33dfbfb9e543227db58cb9e090b598661d64651f88a5bf1ca1` |
 | 应用与入口 | `dev.starlatitude.companion`，`.MainActivity` |
-| 版本 | `0.2.1-beta.12`，versionCode 32。对照包 beta.8 至 beta.11，versionCode 28 至 31 |
+| 版本 | `0.2.1-beta.13`，versionCode 33。对照包 beta.8 至 beta.12，versionCode 28 至 32 |
 | 平台 | 最低 API 26，目标与编译 API 36，签名 v2 / v3 |
 | 清单权限 | 网络、相机、录音。相机、任意摄像头、自动对焦与麦克风都是可选硬件 |
 
-同签名和包名的原版 beta.8 至 beta.11 可以按系统提示覆盖安装。安装器选择「更新」，保留原数据。遇到签名冲突或待装版本过低先核对来源和版本，避免卸载或清数据导致保存的地址与设备密钥消失。模拟测试无法替特定系统确认升级保留行为。应用更新规则见 [Android Developers](https://developer.android.com/google/play/app-updates)。
+同签名和包名的原版 beta.8 至 beta.12 可以按系统提示覆盖安装。安装器选择「更新」，保留原数据。遇到签名冲突或待装版本过低先核对来源和版本，避免卸载或清数据导致保存的地址与设备密钥消失。模拟测试无法替特定系统确认升级保留行为。应用更新规则见 [Android Developers](https://developer.android.com/google/play/app-updates)。
+
+## beta.13 的仪表重连
+
+更新后先开电脑星纬，用应用扫一次配对码，在电脑端核实设备，勾选「记住这台设备」并点「完成」。仅在自己的可信设备和私人网络上使用。应用保存最近的电脑地址和显示用途，可在地址不变、身份验证通过时恢复原手机仪表或副屏。不长期保留扫码邀请、话音或麦克风票据。未勾选时，电脑程序持续运行且原会话有效，断开后最多可以续连 12 小时。改地址、撤销信任或忘记设备后重新扫码。
+
+显示重连和触控授权分别验证。手机程序完全退出后重启，如要用手机麦克风需重扫手机仪表配对码。原生麦克风只在当前授权的前台仪表工作。纯副屏不申请录音。
 
 ## 手机麦克风选择
 
@@ -47,7 +53,7 @@ Java 代码在本目录 `src/dev/starlatitude/companion/`。
 | `assets/`、`res/` | ZXing 与本项目声明、图标、资源和原生主题 |
 | `build_android.py` | 本地构建、签名、验证和输出。拒绝覆盖同名已有包 |
 
-电脑端下载模块在 `MERIDIAN-1.2/app/src/companion-download.cjs`。只提供本机短时、同网段的 APK 下载，不带游戏数据或配对凭据。中文文件名和兼容英文文件名 `Star-Latitude-12.apk` 指向同一字节内容。下载码仅用于安装。正式仪表码一次扫码，旧的专用收音码单独兼容。应用端升级提示由 `star-big-title-0.3.0/src/companion-update.cjs` 控制。只有已知旧版本升级才提示一次，首次建立基准不提示。`tools/assemble.py --android` 校验后复制到发行目录根。同步变更 `APK`、`fileName`、`versionName`、`versionCode`、`apkHash` 和兼容下载名后再打包。
+电脑端下载模块在 `MERIDIAN-1.2/app/src/companion-download.cjs`。只提供本机短时、同网段的 APK 下载，不带游戏数据或配对凭据。中文文件名和兼容英文文件名 `Star-Latitude-13.apk` 指向同一字节内容。下载码仅用于安装。正式仪表码一次扫码，旧的专用收音码单独兼容。应用端升级提示由 `star-big-title-0.3.0/src/companion-update.cjs` 控制。只有已知旧版本升级才提示一次，首次建立基准不提示。`tools/assemble.py --android` 校验后复制到发行目录根。同步变更 `APK`、`fileName`、`versionName`、`versionCode`、`apkHash` 和兼容下载名后再打包。
 
 ## 开发环境和常规核验
 
@@ -57,6 +63,9 @@ Java 代码在本目录 `src/dev/starlatitude/companion/`。
 python -X utf8 -B Android-Star-Latitude/tests/pair_test.py
 python -X utf8 -B Android-Star-Latitude/tests/consent_test.py
 node Android-Star-Latitude/tests/receiver_test.cjs
+python -X utf8 -B Android-Star-Latitude/tests/resume_test.py
+node tools/test-receiver-resume.cjs
+node tools/test-receiver-reboot.cjs Android
 node --test MERIDIAN-1.2/tests/mobile.cjs MERIDIAN-1.2/tests/phone-consent.cjs
 node --test tools/test-phone-mic.cjs tools/test-phone-mic-v2.cjs
 node tools/test-phone-mic-android.cjs
@@ -66,8 +75,16 @@ python -X utf8 -B tools/test-phone-mic-apk.py
 node tools/test-apk-rollout.cjs
 ```
 
-最后两项需用原签的 beta.8 至 beta.12 五个包复验，仅读公有签名信息，无需读取签名凭据或安装 APK。构建新版本时更新清单与编号，设置既有签名环境后执行 `python -X utf8 -B Android-Star-Latitude/build_android.py`。同步生成独立摘要基准，保留历史安装包与验证记录。
+最后两项需用原签的 beta.8 至 beta.13 六个包复验，仅读公有签名信息，无需读取签名凭据或安装 APK。构建新版本时更新清单与编号，设置既有签名环境后执行 `python -X utf8 -B Android-Star-Latitude/build_android.py`。同步生成独立摘要基准，保留历史安装包与验证记录。
 
-产品验证和原生模拟日志概况见 [技术记录](../docs/PHONE-MIC-050.md)。技术检查报告位于 `out/qa1226/continuation/phone-mic/apk-verification-12.json`。本次真机覆盖范围见下文。
+产品验证和原生模拟日志概况见 [技术记录](../docs/PHONE-MIC-050.md)。技术检查报告位于 `out/qa1226/continuation/phone-mic/apk-verification-13.json`。原 `apk-verification-12.json` 和 beta.12 APK 均保留。
+
+## beta.13 隔离复验
+
+本机核对 beta.12 的原散列，从已验证的唯一公开签名证书取指纹，用现有签名配置锁定构建。beta.8 至 beta.13 包名相同，同一签名，versionCode 28 → 33，全部通过 v2、v3、ZIP 完整性和 4 字节对齐检查。beta.13 的 DEX 核到两项重连能力、恢复路径、显示用途及上次连接记录，保留已有三选授权。授权材料不放进源码、日志或测试归档。
+
+`out/qa1226/continuation/android-13/` 存放离线测试摘要。升级提示与本机回环下载通过 32 组迁移和旧路径拒绝，WebView 模拟 216 个断言，扫码与界面 3,364 项，原生地址保存和清除 22 项，浏览器恢复 18 组。仪表和纯副屏都模拟了电脑及接收端进程重启、时钟推进 40 天后的已授权恢复和主动忘记。这是时间模拟，未做 40 天实机长测。另有触控和移动服务 12 项，收音协议 13 项，许可策略 25 项，许可回调 35 项，合成收音 12 组及 Java 回环 V1/V2。没有连接麦克风、安装应用、修改手机设置或在线发布。正式更新前仍需真实手机验证覆盖安装、权限和前后台流程。
+
+## beta.12 历史测试
 
 离线核验通过 25 条授权策略、35 项弹窗及许可回调模拟、12 种采集生命周期、180 个双角色浏览器协议断言、3,346 个扫码和布局断言、20 种版本迁移，以及 V1、V2 的 Java 和电脑回环。模拟采集只用合成数据。2026-12-26 安卓 beta.12 已在一台手机复核扫码、前台试麦、打开与关闭星图、唤醒和停止。起落架使用模拟回传，未连接实际游戏。取消后重选、系统授权拒绝、单次退出与后台返回、横竖屏旋转和系统授权撤销仍须真机核验。

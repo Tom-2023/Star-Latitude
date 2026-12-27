@@ -6,6 +6,15 @@
 
 原生入口接受 `10.x.x.x`、`172.16.x.x` 到 `172.31.x.x`、`192.168.x.x` 的 HTTP 根地址，只允许 42880 至 42885。省略端口默认为 42880。应用打不开时可用系统浏览器访问相同地址，尽量只在可信专用网络内使用。地址不通时参考[局域网排查](LAN.md)。
 
+## 手机重开与换设备（本地待合并）
+
+- 以下接续流程对应电脑端 0.5.2 与安卓 0.2.1-beta.13，实际可下载版本以[发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)为准。首次使用这项改动，安卓和鸿蒙需更新手机端与电脑端并成功配对一次。iPhone、iPad 用更新后的电脑端页面。用 Safari 添加到主屏幕后，请先从主屏幕打开一次完成接续。
+- 核对数字并通过设备验证后，在电脑勾「记住这台设备」并点「完成」。下次先开电脑端，再打开原应用、主屏幕图标或同一浏览器中的原地址，可恢复已记住的布局。即使两端都重启也可恢复。地址或端口改变、更换浏览器、清除存储或撤销配对后，请重新配对。没有勾选时属于临时连接，电脑端及对应输出需要保持运行，设备离线少于 12 小时。显示和触控分别授权，记住显示也可只读。手机麦克风在应用重启后要重新扫码。
+- 连接中可取消。安卓和鸿蒙按系统返回键回到连接页，选「继续上次连接」重试，选「忘记连接」取消下次自动连接。手动切换用途要重新配对。电脑端点「关闭此设备」会撤销对应会话。
+- 电脑重启后，若同一地址仍可打开，先在电脑显示对应配对码，手机点连接并核对两端六位数字，无需再次扫码。地址发生变化就扫新码。浏览器清除站点数据、使用隐私模式或限制存储都可能阻止恢复。
+- 恢复的是仪表显示。手机麦克风继续遵守独立授权，应用进程结束后要重新扫描手机仪表码才能使用手机收音。iPhone 和纯副屏使用电脑麦克风。
+- 同一台电脑上的多个浏览器标签共享同一来源的临时会话。请只在可信的私人设备和网络上使用。手机浏览器用仪表菜单的「断开连接」退出，电脑端撤销立即生效。
+
 | 设备 | 用法 | 本次验证边界 |
 |---|---|---|
 | Windows 闲置电脑 | 使用 `StarLatitude.Display.exe`，输入地址，点「连接星纬」。会在标准安装路径寻找 Edge 或 Chrome 并以应用窗口显示，之后点「连接并全屏」。浏览器也可按 [F11](https://support.microsoft.com/zh-cn/edge/keyboard-shortcuts-in-microsoft-edge)。 | 已在空构建目录重新生成查看器并核对清单和 7 档图标，未启动真实浏览器窗口。 |
@@ -15,17 +24,21 @@
 ## 手机与平板
 
 - 电脑上每次打开一个配对位置，设备用途和电脑上的布局要选成同一个。填地址时以电脑这一格的端口为准。两台连接后，可在电脑互换布局。触控授权跟着物理设备走。
-- **安卓 0.2.1-beta.12**　电脑端「使用教程 → 安卓」显示下载码时，用系统相机扫，等下载结束再装。旧版可选「更新」。首次打开可跳过麦克风授权，之后按系统返回键开启。使用应用内扫码连接「手机仪表盘」，一次普通配对即可建立可选的收音通道。粘贴链接、输地址核对六位数仍可单独连接仪表。
+- **安卓 0.2.1-beta.13**　电脑端「使用教程 → 安卓」显示下载码时，用系统相机扫，等下载结束再装。旧版可选「更新」。首次打开可跳过麦克风授权，之后按系统返回键开启。使用应用内扫码连接「手机仪表盘」，一次普通配对即可建立可选的收音通道。粘贴链接、输地址核对六位数仍可单独连接仪表。
 - **试麦与收音**　手机与电脑选择相同的手机布局。手机授予麦克风权限，电脑允许这台手机触控。连接后仅待命，不收音。在电脑「语音控制」选择手机输入，点「测试麦克风」只看 10 秒电平。点「确认设置 → 同意并开启」后，才会按所选模式监听，通过加密连接传给本机识别。按键模式还需按键。锁屏、离开前台、失联或撤权都会停麦。安卓旋转后自动恢复待命，不会自动复录。按系统返回键可管理或停麦。旧版 beta.9 若需收音，用系统返回键选「手机麦克风」再扫专用码。
 - **iPhone 和 iPad**　用 Safari 扫配对码，选用途后连接。添加到主屏幕后尽快打开以完成接续。没有接续时用新码重新配对。浏览器、iPhone、iPad 和所有「作为副屏」客户端请选电脑麦克风。手机和副屏只显示语音响应，按键唤醒使用电脑键盘或桌面控制台。
 - **鸿蒙 6 / 7**　0.1.6 调试版默认手机仪表盘，也可「作为副屏」。需要收音时，先在手机布局选「仅本次使用」或「始终允许」再点「扫码配对」。始终允许只记住选择，无法替代系统权限。点「取消授权」可清除记忆。旧版主机扫码和手输地址只连接仪表。已在一台指定设备核对同签升级、启动、首页三项选择、扫码配对和空港背景，其他机型仍待验证。仪表顶部不显示麦克风栏。使用系统返回管理收音，系统隐私指示保留。签名调试 HAP 不能给其他设备安装。
-- **播放范围**　只有手机时默认保留触控页面。手机播放地点和任务简报需单独开启。27 型舰船逐层导览的驾驶员版和舰长版只在副屏播放。
+- **播放范围**　只有手机时默认保留触控页面。手机播放地点和任务简报需单独开启。已适配舰船的驾驶员和舰长逐层导览只在副屏播放。
 
 ### Pairing and optional audio
 
-Use the system camera for the Android beta.12 download. In the native app choose **Phone dashboard** and scan the regular pairing code once. Grant touch on the PC. Mic access is optional and can be skipped at first launch. On the HarmonyOS 0.1.6 debug build, enable the mic before scanning if needed. One designated device passed QR pairing and voice commands to open and close the star map. Manual addresses and legacy pairing only connect the dashboard. Choose the PC microphone for iOS, iPadOS, browsers and all display-only clients.
+**Android 0.2.1-beta.13** supports Android 8.0 (API 26) and later. For smoother operation, we recommend Android 12 or later, 6 GB of RAM and an up-to-date Android System WebView. The beta.13 package retains the previous application ID and signing certificate. We verified the package and simulated reconnection. A device upgrade still needs testing.
 
-An idle mic connection captures nothing. Select the phone in Voice Control on the PC. A 10-second test sends levels only. Review settings and confirm to enable listening. Push-to-talk waits for a press. Audio is encrypted in transit to the paired PC for local recognition. Backgrounding, a disconnect or revoked permission stops capture. Android resumes standby only after rotation. Use Back to stop capture. Confirm wake-word mode again on the PC.
+Open **Help → Tutorial → Android** on the PC. Scan the download QR code with the phone’s system camera and choose **Update** if prompted. Open the app, select **Phone dashboard** and scan the regular pairing code. Check the device on the PC, select **Remember this device** and click **Done**. Start the PC app first next time. For microphone use after a phone app restart, scan the pairing code again.
+
+**Microphone access is optional.** Allow touch on the PC if you want to use the phone microphone. In the HarmonyOS 0.1.6 debug build, select microphone access before scanning. QR pairing and voice commands to open and close the star map were tested on one designated HarmonyOS device. Manual addresses and legacy pairing connect the dashboard only. Use the PC microphone on iPhone, iPad, in browsers and with display-only clients.
+
+Select the phone in **Eason** on the PC. A 10-second test sends levels only. Review the settings and confirm before listening. Standby captures no audio. During listening, the app encrypts audio in transit to the paired PC for local recognition. Moving the app to the background, disconnecting or revoking permission stops capture. After rotation Android returns to standby. Use Back to stop capture.
 
 ## 开发复核
 

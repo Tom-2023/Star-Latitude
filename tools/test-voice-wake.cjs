@@ -1,6 +1,6 @@
 'use strict'
-// Text-only tests. The fake child process has no audio device, and the Windows
-// fixture calls only the actual static matching functions with scripted text.
+// No devices or app launch. The Windows fixture also feeds locally synthesized
+// speech through the in-memory PCM path when both Mandarin packs are present.
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process')
@@ -15,7 +15,7 @@ const {device,active}=require('./test-voice-input.cjs')
 const cases={
  zh:{
   calls:['伊森','依森','Eason','Eson','你好伊森','在吗伊森','嘿伊森','伊森，在吗？','嘿依森','Hey Eason','Hey Eson'],
-  greetings:['你好','在吗','你在吗','嘿','hey','hello','are you there','嗨','哈喽'],
+  greetings:['你好','在吗','你在吗','嘿','hey','hello','are you there','嗨','哈喽','你叫什么名字','天气怎么样'],
   gear:'放下起落架',polite:'请',map:'打开地图',extra:'查看货物网格',cancel:'取消'
  },
  en:{
@@ -113,23 +113,38 @@ for(const [lang,c] of Object.entries(cases)){
   }finally{run.close()}
  })
 }
-test('Windows local matcher | compile source, no device access',t=>{
+test('Windows local matcher | compile source, no device access',async t=>{
  if(process.platform!=='win32')return t.skip('Windows build host only')
- const dir=path.resolve(__dirname,'../out/qa1226/continuation/hotfix051/wake')
- fs.mkdirSync(dir,{recursive:true})
  const compiler=path.join(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe')
  const speech=path.resolve(path.dirname(compiler),'../../assembly/GAC_MSIL/System.Speech/v4.0_4.0.0.0__31bf3856ad364e35/System.Speech.dll')
- const kits=path.join(process.env['ProgramFiles(x86)'],'Windows Kits/10/UnionMetadata')
+ const kits=path.join(process.env['ProgramFiles(x86)']||process.env.ProgramFiles,'Windows Kits/10/UnionMetadata')
  if(![compiler,speech,kits].every(f=>fs.existsSync(f)))return t.skip('Windows SDK required')
  const winmd=fs.readdirSync(kits).map(k=>path.join(kits,k,'Windows.winmd')).find(f=>fs.existsSync(f))
- assert.ok(winmd)
+ if(!winmd)return t.skip('Windows SDK metadata required')
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'sl-wake-'))
  const src=path.join(dir,'WakeCheck.cs'),exe=path.join(dir,'WakeCheck.exe')
+ t.after(()=>{for(const f of [src,exe])fs.rmSync(f,{force:true});fs.rmdirSync(dir)})
  fs.writeFileSync(src,[
  'using System; using System.Collections.Generic; using System.Text;',
+ 'using System.Linq; using System.IO; using System.Speech.AudioFormat; using System.Speech.Synthesis;',
  'class WakeCheck { static void Main(string[] args) {',
  ' Console.InputEncoding = new UTF8Encoding(false); Console.OutputEncoding = new UTF8Encoding(false);',
  ' var phrases=new List<string>(); var ids=new Dictionary<string,int>(); string s;',
+ ' if(args[0]=="samples"){',
+ '  if(!Inputs.Languages().Contains("zh-CN")){Console.WriteLine("SKIP zh-CN recognizer unavailable");return;}',
+ '  using(var tts=new SpeechSynthesizer()){',
+ '   var voice=tts.GetInstalledVoices().FirstOrDefault(v=>v.Enabled && v.VoiceInfo.Culture.Name=="zh-CN");',
+ '   if(voice==null){Console.WriteLine("SKIP zh-CN synthesis unavailable");return;}',
+ '   tts.SelectVoice(voice.VoiceInfo.Name);tts.Rate=0;tts.Volume=82;',
+ '   var fmt=new SpeechAudioFormatInfo(16000,AudioBitsPerSample.Sixteen,AudioChannel.Mono);',
+ '   while((s=Console.ReadLine())!=null)using(var pcm=new MemoryStream()){',
+ '    tts.SetOutputToAudioStream(pcm,fmt);tts.Speak(s);tts.SetOutputToNull();',
+ '    Console.WriteLine(Convert.ToBase64String(pcm.ToArray()));',
+ '   }',
+ '  }return;',
+ ' }',
  ' while((s=Console.ReadLine())!=null && s!=".") {ids.Add(VoiceInput.Canon(s),phrases.Count);phrases.Add(s);}',
+ ' if(args[0]=="pcm"){Environment.ExitCode=Inputs.Local("zh-CN","phone",phrases,ids,false);return;}',
  ' var wakes=Inputs.WakePhrases(phrases); var fillers=Inputs.Courtesy(args[0]=="zh");',
  ' Console.WriteLine(wakes.Length);',
  ' while((s=Console.ReadLine())!=null)Console.WriteLine(Inputs.MatchLocal(s,ids,wakes,fillers));',
@@ -156,4 +171,63 @@ test('Windows local matcher | compile source, no device access',t=>{
   })
   t.diagnostic(lang+' addressed calls '+n+', checks '+checks.length)
  }
+ await t.test('Mandarin PCM | standalone name, one-shot and plain command',async t=>{
+  const wake=['wake',undefined,false]
+  const samples=[
+   ['你好伊森',wake],['伊森',wake],['伊森在吗',wake],
+   ['伊森声音设置',['desk.page','alerts',true]],['安卓',['desk.learn','android',false]],
+   ['伊森',wake],['你好',null],['在吗',null],['嘿',null],
+   ['你叫什么名字',null],['天气怎么样',null]
+  ]
+  const synth=cp.spawnSync(exe,['samples'],{...opt,input:samples.map(x=>x[0]).join('\n')+'\n',maxBuffer:2*1024*1024})
+  assert.equal(synth.status,0,synth.stderr)
+  if(synth.stdout.startsWith('SKIP '))return t.skip(synth.stdout.trim().slice(5))
+  const audio=synth.stdout.trim().split(/\r?\n/).map(line=>Buffer.from(line,'base64'))
+  assert.equal(audio.length,samples.length)
+  const words=build('zh',true).items
+  const proc=cp.spawn(exe,['pcm'],{windowsHide:true,stdio:['pipe','pipe','inherit']})
+  const closed=new Promise(resolve=>proc.once('close',resolve))
+  const events=[]
+  proc.stdin.on('error',e=>events.push(e.message))
+  proc.on('error',e=>events.push(e.message))
+  require('node:readline').createInterface({input:proc.stdout}).on('line',line=>events.push(line))
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  try{
+   proc.stdin.write(grammar.encode(words))
+   for(let i=0;i<240&&!events.length&&proc.exitCode===null;i++)await pause(50)
+   assert.equal(events.shift(),'READY','PCM recognizer failed to start')
+   for(const [i,pcm] of audio.entries()){
+    assert.ok(pcm.length>4000)
+    // 40 ms per 16 kHz mono frame. Bound the decoder queue and allow the
+    // recognizer to finish each utterance before the next one starts.
+    const frame=Buffer.alloc(1280)
+    for(let at=-7*frame.length;at<pcm.length+43*frame.length;at+=frame.length){
+     frame.fill(0)
+     if(at>=0&&at<pcm.length)pcm.copy(frame,0,at,at+frame.length)
+     proc.stdin.write(frame.toString('base64')+'\n')
+     await pause(20)
+    }
+    const [say,wanted]=samples[i],received=events.splice(0)
+    const hits=received.filter(line=>line!=='REJECT').map(line=>{
+     const match=/^MATCH (\d+)( P)?$/.exec(line)
+     assert.ok(match&&words[+match[1]],say+' '+line)
+     const hit=words[+match[1]]
+     return [hit.id,hit.value,!!match[2]]
+    })
+    // On standby, an unaddressed command cannot act. Casual speech must
+    // neither wake the assistant nor count as an addressed request.
+    if(!wanted){
+     assert.ok(hits.every(([id,,prefix])=>id!=='wake'&&!prefix),say+' '+JSON.stringify(hits))
+     continue
+    }
+    // 伊森 and 依森 can trade places acoustically. Both must mean a standalone
+    // wake, never an addressed command or a shifted entry in the full list.
+    assert.deepEqual(hits,[wanted],say+' '+JSON.stringify(received))
+   }
+  }finally{
+   proc.stdin.end()
+   const timer=setTimeout(()=>proc.kill(),4000)
+   try{assert.equal(await closed,0)}finally{clearTimeout(timer)}
+  }
+ })
 })

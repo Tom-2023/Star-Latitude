@@ -132,7 +132,13 @@ function make(key,hull={},prefs=defaults){
  return {pcm:main.toString('base64'),cues:text,clip,voice:clip.split('-')[0],effect:style.effect}
 }
 function sample(name){
- if(!/^(?:navy-[abcde]|evac-(?:cabin|general))$/.test(name))return
+ if(!/^(?:navy-[abcde]|evac-(?:cabin|general)|(?:(?:fbw|777)-)?too-low-gear|(?:gear-(?:up|down|check)|radar-lock)(?:-male)?)$/.test(name))return
  return read(name)?.toString('base64')
 }
-module.exports={passengerHull,roles,voices,defaults,options,bank,make,sample}
+// The desktop glass sounds are UI cues. Neither cue is a ship announcement.
+function deskCue(phase){
+ const name=phase==='timeout'?'glass-timeout':phase==='wake'||phase==='return'?'glass-wake':''
+ const pcm=name&&read(name)
+ return pcm?{clip:name,pcm:pcm.toString('base64'),effect:'ui',cues:[]}:null
+}
+module.exports={deskCue,passengerHull,roles,voices,defaults,options,bank,make,sample}

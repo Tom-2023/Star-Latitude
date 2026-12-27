@@ -65,7 +65,19 @@ function create({dir,win,app,enabled,panels,zh}){
   }catch{return read('error')}
   finally{launching=false}
  }
- return {run,tracks,local:obs.local,publish:obs.publish,caption:obs.caption,
+ async function locate(id,value){
+  if(!enabled()||closing||launching)return {reason:'busy'}
+  if(!watcher?.isOpen()){
+   // An explicit seek can open the latest saved session. A missing viewer
+   // must not create markers, start a recording, or select an arbitrary file.
+   if(id==='desk.mark')return {reason:'closed'}
+   const report=await run('latest')
+   if(!report?.ok||!watcher?.isOpen())return {reason:'file'}
+  }
+  if(!enabled()||closing)return {reason:'closed'}
+  return watcher.voice(id,value)
+ }
+ return {run,tracks,locate,focused:()=>!!watcher?.focused(),local:obs.local,publish:obs.publish,caption:obs.caption,
   close(){closing=true;obs.stop();watcher?.close();return tracks.stop()}}
 }
 module.exports={create}

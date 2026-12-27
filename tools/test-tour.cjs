@@ -12,6 +12,7 @@ global.SLDeckPoints=get('deck-points')
 global.SLDeckPlans=get('deck-reference')
 global.SLArms=get('arms-core')
 const expected={
+ caterpillar:[111.5,39.5,576,2,2],
  polaris:[181,87,576,4,5],idrisp:[243,127,1374,9,8],idrism:[243,127,1326,9,7],
  ironclad:[117,50,2200,5,2],ironcladassault:[117,50,1440,5,3],
  '890jump':[210,80,388,6,2],reclaimer:[160,120,420,5,1]
@@ -34,6 +35,12 @@ const additional={
  "600iexplorer":[91.5,52.0,44,3,0],
  "600itouring":[91.5,52.0,20,3,0],
  "hullc":[91.2,36.1,4608,2,0],
+ "constellationmkivphoenix":[62,26.6,80,2,2],
+ "constellationmkivphoenixemerald":[62,26.6,80,2,2],
+ "constellationmkivandromeda":[62,26.6,96,2,2],
+ "constellationmkivaquila":[62,26.6,96,2,1],
+ "constellationmkivtaurus":[69,28.6,174,2,1],
+ "constellationmkivtauruswikelowarspecial":[69,28.6,174,2,1],
  "constellationmkvcentaurus":[82.5,47.5,240,3,0],
  "asgard":[48.0,38.0,180,2,1],
  "400i":[56.0,32.0,42,2,0]
@@ -83,7 +90,7 @@ function geometry(h){
   const pivot=spec.mountZ(h,m)
   assert.ok(pivot>=bottom&&pivot<=top,h.id+'/pivot/'+m.id)
  }
- const boxes=freights[h.id].rows
+ const boxes=(freights[h.id]||freights[DeckIndex.byId.get(h.id)?.base]).rows
  const dims=(a,b)=>[a,b].sort((x,y)=>x-y).join('×')
  const grids=h.decks.flatMap(d=>d.rooms).flatMap(spec.grids)
  const cargo=boxes.reduce((n,[,x,y,z])=>n+x*y*z,0)
@@ -168,7 +175,7 @@ function core(){
   report.ships[id]={...timeline(h),codes:plans(h)}
  }
  for(const [id,r] of DeckIndex.byId){
-  const h=spec.hulls[r.base||id]
+  const h=spec.hulls[id]||spec.hulls[r.base]
   if(!h)continue
   for(const value of [r,id,...r.aliases||[],...r.classes||[]]){
    assert.equal(spec.resolve(value)?.id,h.id,id+' alias '+value)
@@ -247,7 +254,18 @@ async function browserTests(){
    assert.equal(pilot[0].id,'welcome.pilot')
    assert.equal(pilot.at(-1).id,'common.end.pilot')
    assert.ok(![pilot[0],pilot.at(-1)].some(x=>/Captain|舰长/.test(x.zh+x.en)))
-   assert.deepEqual(captain.slice(1,-1),pilot.slice(1,-1))
+   const masterOnly=['pol.capt','id.capt','ic.cabin','oj.title','prs.capt','gal.capt','ox.owner']
+   const changed={'ic.look':'ic.driverLook','ic.living':'ic.driver','rc.capt':'rc.driver','ca.bunks':'ca.driver'}
+   const original=captain.slice(1,-1).filter(c=>!masterOnly.includes(c.id))
+   assert.deepEqual(pilot.slice(1,-1).map(c=>c.id),original.map(c=>changed[c.id]||c.id))
+   for(const [i,base] of original.entries()){
+    if (changed[base.id])continue
+    if (['sfr.crew','oi.crew','oj.crew','oi.rec'].includes(base.id)){
+     assert.equal(pilot[i+1].en,base.en)
+     assert(base.id==='oi.rec'?pilot[i+1].target==='mess':['bunks','crew'].includes(pilot[i+1].target))
+     assert(!pilot[i+1].context.includes('capt'))
+    }else assert.deepEqual(pilot[i+1],base)
+   }
    const proof=await page.evaluate(id=>{
     const t=CommandTour.timeline(id,{'welcome.pilot':{durationMs:3400}},'pilot')
     const start=CommandTour.play({ship:id,role:'pilot',device:'desktop'})

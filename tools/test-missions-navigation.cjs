@@ -68,8 +68,9 @@ const name='mission-navigation-'+(process.env.SL_SHAKE||'r1')
   await page.locator(local).click()
   await page.locator(full).waitFor()
   await wait(1250);await snap('system')
-  assert.match(await page.locator(full).getAttribute('data-orbitals'),/Grim HEX/)
-  assert.ok(await page.evaluate(()=>Boolean(window.drawnStations?.hex)))
+  assert.doesNotMatch(await page.locator(full).getAttribute('data-orbitals'),/Grim HEX/)
+  assert.match(await page.locator(full).getAttribute('data-orbitals'),/Seraphim Station/)
+  assert.ok(await page.evaluate(()=>Boolean(window.drawnStations?.seraphim&&!window.drawnStations?.hex)))
   await pick('十字军')
   await page.locator(full+'[data-scope="Crusader"]').waitFor()
   assert.match(await page.locator(full).getAttribute('data-orbitals'),/Grim HEX/)
@@ -120,7 +121,7 @@ const name='mission-navigation-'+(process.env.SL_SHAKE||'r1')
    monitor.stationQuotes=window.offlineSite
    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
    window.drawnStations={};
-   const ids=new Map(['hex','levski'].flatMap(key=>[false,true].map(mono=>[LandmarkRelief.marker(key,mono),key])))
+   const ids=new Map(['hex','seraphim','levski'].flatMap(key=>[false,true].map(mono=>[LandmarkRelief.marker(key,mono),key])))
    proto.drawImage=function(src,...args){
     const key=ids.get(src);
     if(key&&this.canvas.matches('.atlas .nav-large .sl-space-camera')&&this.globalAlpha>.75){

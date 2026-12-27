@@ -26,9 +26,119 @@ struct Index {
     }
   }
 
+  @State private lastOrigin: string = ''
+  private lastSeen: number = 0
+  private rememberedAs: string = ''
+  @State private openingTimer: number = -1
+
   aboutToAppear(): void {
     this.record('display_open')
-    this.restoreMicChoice()
+    if (this.url.length > 0) { return }
+    try {
+      const ctx = this.getUIContext().getHostContext()
+      if (ctx) {
+        const prefs = preferences.getPreferencesSync(ctx, { name: 'receiver_view_v1' })
+        this.asDisplay = prefs.getSync('display', false) === true
+        const origin = prefs.getSync('origin', '')
+        const time = prefs.getSync('seen', 0)
+        if (typeof origin === 'string' && typeof time === 'number') {
+          this.lastOrigin = origin
+          this.lastSeen = time
+          const saved = prefs.getSync('identity', '')
+          this.rememberedAs = saved === 'native' || saved === 'web' ? saved : ''
+        }
+      }
+    } catch { this.record('preference_read_failed') }
+    if (this.asDisplay) { this.hint = '在电脑选择「副屏布局」，扫屏幕上的配对码。副屏可播放舰船导览。' }
+    if (!this.reopen()) { this.restoreMicChoice() }
+  }
+
+  // Only remember the selected layout, its exact private origin and the last
+  // confirmed connection time. The WebView handles its own temporary session.
+  private saveView(origin: string, keep: boolean = false): void {
+    this.lastOrigin = origin.length > 0 && privateOrigin(origin) === origin ? origin : ''
+    this.lastSeen = this.lastOrigin ? Date.now() : 0
+    this.rememberedAs = this.lastOrigin && keep ? (this.device ? 'native' : 'web') : ''
+    try {
+      const ctx = this.getUIContext().getHostContext()
+      if (!ctx) { return }
+      const prefs = preferences.getPreferencesSync(ctx, { name: 'receiver_view_v1' })
+      prefs.putSync('display', this.asDisplay)
+      prefs.putSync('origin', this.lastOrigin)
+      prefs.putSync('seen', this.lastSeen)
+      if (this.rememberedAs || prefs.getSync('identity', '')) { prefs.putSync('identity', this.rememberedAs) }
+      prefs.flush().catch(() => { this.record('preference_write_failed') })
+    } catch { this.record('preference_write_failed') }
+  }
+
+  private cancelOpening(): void {
+    if (this.openingTimer !== -1) {
+      clearTimeout(this.openingTimer)
+      this.openingTimer = -1
+    }
+  }
+
+  private reopen(): boolean {
+    if (this.url.length > 0 || this.scanning || this.asking || !this.lastOrigin) { return false }
+    const elapsed = Date.now() - this.lastSeen
+    if (privateOrigin(this.lastOrigin) !== this.lastOrigin || !Number.isSafeInteger(this.lastSeen) ||
+      this.lastSeen <= 0 || elapsed < 0 || (!this.rememberedAs && elapsed >= 43200000)) {
+      this.saveView('')
+      return false
+    }
+    this.closeMic()
+    this.origin = this.lastOrigin
+    // Preserve the proof type even if the PC swapped the layouts. This
+    // never restores the microphone invitation or an audio connection.
+    if (this.rememberedAs === 'native' || (!this.rememberedAs && !this.asDisplay)) {
+      this.device = new DeviceKey(this.origin.slice(0, -1))
+    }
+    this.record('resume_start')
+    this.url = this.origin + (this.asDisplay ? '#sl-device=desktop' : '#sl-device=phone') + '&sl-resume=1' + (this.rememberedAs ? '&sl-saved=1' : '')
+    this.openingTimer = setTimeout(() => {
+      this.endSession()
+      this.restoreMicChoice()
+      this.hint = '暂时连不上上次的电脑。可以重试或重新扫码。'
+    }, 7000)
+    return true
+  }
+
+  private receiverState(req: WebResourceRequest): WebResourceResponse | null {
+    const prefix = this.origin + '.well-known/star-latitude-receiver/'
+    const url = req.getRequestUrl()
+    if (!this.origin || !url.startsWith(prefix)) { return null }
+    const action = url.slice(prefix.length)
+    const keep = action === 'keep-phone' || action === 'keep-desktop'
+    const marked = req.getRequestHeader().some((header: Header) =>
+      header.headerKey.toLowerCase() === 'x-star-latitude-receiver' && header.headerValue === '1')
+    if (!req.isMainFrame() && !req.isRedirect() && req.getRequestMethod() === 'GET' && marked &&
+      (action === 'phone' || action === 'desktop' || action === 'clear' || keep)) {
+      const epoch = this.scanEpoch
+      const restoring = this.openingTimer !== -1
+      this.cancelOpening()
+      setTimeout(() => {
+        if (this.scanEpoch !== epoch || !this.origin) { return }
+        if (action === 'clear') {
+          if (this.origin === this.lastOrigin) { this.saveView('') }
+          // The same host can still offer a user-initiated six-digit check.
+          if (restoring) { return }
+          this.endSession()
+          this.restoreMicChoice()
+          this.hint = '配对已结束，请重新扫码或在电脑确认连接。'
+        } else {
+          this.asDisplay = action === 'desktop' || action === 'keep-desktop'
+          if (this.asDisplay) { this.closeMic() }
+          this.saveView(this.origin, keep)
+        }
+      }, 0)
+    }
+    const response = new WebResourceResponse()
+    response.setResponseCode(200)
+    response.setReasonMessage('OK')
+    response.setResponseMimeType('text/plain')
+    response.setResponseHeader([{ headerKey: 'Cache-Control', headerValue: 'no-store' }])
+    response.setResponseData('')
+    return response
   }
 
   private async copyReport(): Promise<void> {
@@ -63,8 +173,7 @@ struct Index {
   private touchReady: boolean = false
   private permissionEpoch: number = 0
 
-  // One local preference, never an authority. No connection, QR secret, device
-  // identifier, audio or permission result is saved. Checking it cannot record.
+  // The separate mic preference stores no QR, recording, or permission result.
   private restoreMicChoice(): void {
     if (this.asDisplay || this.legacy || this.url.length || this.asking || this.scanning) { return }
     this.micAlways = false
@@ -200,6 +309,7 @@ struct Index {
   }
 
   private endSession(): void {
+    this.cancelOpening()
     this.closeMic()
     this.touchReady = false
     this.device?.close()
@@ -298,7 +408,7 @@ struct Index {
     }
     this.record('disconnect')
     this.endSession()
-    this.hint = '已断开。可以切换用途，再扫电脑的配对码。'
+    this.hint = this.lastOrigin ? '可继续上次连接。切换用途或忘记连接后，下次需重新配对。' : '可切换用途，再扫电脑的配对码。'
     this.restoreMicChoice()
     return true
   }
@@ -350,6 +460,7 @@ struct Index {
     this.closeMic()
     this.legacy = false
     this.asDisplay = value
+    this.saveView('')
     // Keep the host name, drop the old port. Both roles can use a fallback port.
     if (privateOrigin(this.address).length > 0) {
       this.address = this.address.trim().replace(/^http:\/\//i, '').split(':')[0].replace(/\/$/, '')
@@ -390,6 +501,21 @@ struct Index {
         this.roleButton(false, '手机仪表盘')
         this.roleButton(true, '作为副屏')
       }.width('100%').padding(3).backgroundColor('#0A1D2C').borderRadius(26)
+      if (this.lastOrigin.length > 0 && !this.legacy) {
+        Row({ space: 6 }) {
+          Button('继续上次连接').type(ButtonType.Capsule).layoutWeight(3).height(42)
+            .fontSize(14).fontColor('#C6FFF4').backgroundColor('#21575F')
+            .enabled(!this.scanning && !this.asking).onClick(() => {
+              if (!this.reopen()) { this.hint = '配对已过期，请重新扫码。' }
+            })
+          Button('忘记连接').type(ButtonType.Capsule).layoutWeight(2).height(42)
+            .fontSize(14).fontColor('#E1EBF1').backgroundColor('#0A1D2C')
+            .enabled(!this.scanning && !this.asking).onClick(() => {
+              this.saveView('')
+              this.hint = '已关闭自动重连。可以重新扫码配对。'
+            })
+        }.width('100%')
+      }
       if (!this.asDisplay && !this.legacy) {
         Text(this.asking ? '正在确认麦克风权限…' : '手机麦克风 · 仅限前台手机仪表')
           .fontSize(this.low ? 13 : 15).fontColor('#EAF6FC').width('100%')
@@ -435,7 +561,7 @@ struct Index {
           .fontSize(16).fontWeight(FontWeight.Medium).backgroundColor('#21575F').fontColor('#EAF6FC')
           .onClick(() => { this.openReceiver() })
       }
-      Text('按返回键可断开。手输地址时，请在电脑核对六位数。')
+      Text('电脑勾「记住这台设备」并点「完成」，下次先开电脑端可自动连接。未勾选时电脑端需保持运行，离线最多 12 小时。返回可切换用途，重开后需用手机麦克风请重新扫码。')
         .fontSize(this.low ? 12 : 13).lineHeight(this.low ? 17 : 20).fontColor('#ABC6D2')
     }.width('100%').padding(this.low ? 16 : 22)
     .alignItems(HorizontalAlign.Start).backgroundColor('#142C3C').borderRadius(this.low ? 18 : 24)
@@ -510,12 +636,19 @@ struct Index {
           Button('返回仪表').type(ButtonType.Capsule)
             .layoutWeight(1).height(38).fontSize(14).fontColor('#BCEEE7').backgroundColor('#193440')
             .onClick(() => { this.managingMic = false })
-          Button('断开配对').type(ButtonType.Capsule)
+          Button('返回连接页').type(ButtonType.Capsule)
             .layoutWeight(1).height(38).fontSize(14).fontColor('#E1EBF1').backgroundColor('#1A2A38')
             .onClick(() => { this.onBackPress() })
         }.width('100%')
       }.width('90%').constraintSize({ maxWidth: 410 }).padding(18).borderRadius(20).backgroundColor('#0C2331')
     }.width('100%').height('100%')
+  }
+
+  @Builder
+  reconnectNotice() {
+    Button('正在恢复上次连接  ·  取消').type(ButtonType.Capsule)
+      .fontSize(15).fontColor('#C6FFF4').backgroundColor('#21575F').height(48)
+      .onClick(() => { this.onBackPress() })
   }
 
   build() {
@@ -532,13 +665,15 @@ struct Index {
             .onControllerAttached(() => {
               try {
                 const base = webview.WebviewController.getDefaultUserAgent()
-                this.controller.setCustomUserAgent(base + (this.device ? ' StarLatitudeHarmony/1 StarLatitudeMic/2' : ''))
+                this.controller.setCustomUserAgent(base + ' StarLatitudeResume/1 StarLatitudeRemember/1' + (this.device ? ' StarLatitudeHarmony/1 StarLatitudeMic/2' : ''))
               } catch {
                 this.endSession()
                 this.hint = '系统浏览器未就绪。请更新后重试，或用地址连接。'
               }
             })
             .onInterceptRequest((event: OnInterceptRequestEvent) => {
+              const status = this.receiverState(event.request)
+              if (status) { return status }
               return this.device ? this.device.intercept(event.request) : null
             })
             .onRenderExited(() => {
@@ -551,6 +686,7 @@ struct Index {
               if (event.request.isMainFrame()) {
                 this.record('unreachable')
                 this.endSession()
+                this.restoreMicChoice()
                 this.hint = '无法连接主机。请检查同一局域网、主机配对页面和星纬专用网络权限。'
               } else {
                 this.record('asset_failed')
@@ -562,6 +698,7 @@ struct Index {
             })
             .layoutWeight(1).width('100%')
         }.height('100%').width('100%')
+        if (this.openingTimer !== -1) { this.reconnectNotice() }
         if (this.managingMic) { this.microphoneOptions() }
       }
     }.width('100%').height('100%').backgroundColor('#0B1A25')

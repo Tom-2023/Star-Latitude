@@ -1,3 +1,4 @@
+import {railNavigation} from './sections.js'
 import Statements from '../../../MERIDIAN-1.2/app/src/renderer/v5/statement.js'
 import {tutorial} from './tutorial.js'
 import {deviceFields} from './device-fields.js'
@@ -8,10 +9,18 @@ let walkthrough,up,apkTip
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {replayControls} from './replay.js'
 import {deckControls} from './decks.js'
+import {assistantBar} from './assistant.js'
+import {healthPages} from './health.js'
+let updateBar,health
+import {voicePlayback} from './voice-output.js'
+import {displayCalibration} from './display-tune.js'
+let calibration
+import {quantumMusic} from './quantum-music.js'
 import {voiceControls} from './voice.js'
 import {referenceControls} from './references.js'
-let renderVoice,renderReference
-let renderDecks
+let renderVoice,renderPlayback,renderReference,qtMusic
+import {flightHistory} from './flight-reports.js'
+let renderDecks,renderReports
 import {networkHelp,runNetwork} from './network.js'
 import {guide} from './guide.js'
 import {appearance} from './skins.js'
@@ -20,17 +29,30 @@ let skins
 import {link,contributors,scope,refs} from './credits.js'
 const $=id=>document.getElementById(id), api=window.latitude, prefs=window.settings
 const nav=[
+ ['reports','飞行报告','Flight report','FLIGHT LOG','M4 4H15L20 9V20H4ZM14 5V10H19M7 17V14M11 17V11M15 17V13'],
  ['connect','连接与启动','Connect','CONTROL','M3 12h5l3-8 3 16 3-8h4'],
  ['titles','地点大字','Location titles','ARRIVALS','M3 7V4h18v3M12 4v16m-4 0h8'],
  ['displays','副屏与动画','Displays','INSTRUMENTS','M3 5h18v12H3zM8 21h8m-4 0v-4M6 13h3l2-5 2 6 2-3h3'],
+ ['calibration','显示校准','Display calibration','CALIBRATION','M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 9v6'],
  ['alerts','音频设置','Audio settings','AUDIO','M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'],
- ['voice','语音控制','Voice control','VOICE','M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0V5ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8'],
+ ['voice','伊森助手','Eason','EASON','M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0V5ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8'],
  ['decks','实体控制台','Keypads','KEYPADS','M4 4H20V20H4ZM8 8H9M12 8H13M16 8H17M8 12H9M12 12H13M16 12H17M8 16H12M16 16H17'],
  ['guide','功能介绍','Field guide','FIELD GUIDE','M12 6c-3-2-6-2-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'],
  ['setup','使用教程','Tutorial','FIRST STEPS','M3 4h18v16H3zM7 9h3m-3 5h3m3-5h4m-4 5h4'],
+ ['diagnose','故障排查','Troubleshoot','DIAGNOSTICS','M3 12H7L10 5L14 19L17 12H21M4 5V3H20V5M4 19V21H20V19'],
+ ['compatibility','适配情况','Compatibility','DEVICES','M2 5H16V16H2ZM6 20H12M9 16V20M17 9H22V20H17Z'],
  ['credits','来源与署名','Credits','SOURCES','M5 8V4h14v16H5V8m4 0h6m-6 4h6m-6 4h3']
 ]
-let state,zh=true,page='connect',step=1,topic='start',showing=false,flashTimer
+// Six permanent destinations. Deep links and voice commands still address
+// a specific scene, independent of the last tab opened in that section.
+const sections=[
+ nav[0],nav[1],nav.find(r=>r[0]==='voice'),nav.find(r=>r[0]==='decks'),
+ ['preferences','设置','Settings','SETTINGS','M4 6H13M17 6H20M4 12H7M11 12H20M4 18H12M16 18H20M17 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M11 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0M16 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0'],
+ ['help','帮助','Help','HELP','M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17v.2']
+]
+let rails
+function selectSection(id){return rails.render(id)}
+let state,zh=true,page=api?.flightReports?'reports':'connect',step=1,topic='start',showing=false,flashTimer
 const z=(a,b)=>zh?a:b
 function flash(msg,qq=false){
  const target=$('feedback');target.classList.toggle('qq-confirm',qq===true);target.textContent=msg;target.hidden=false;clearTimeout(flashTimer)
@@ -68,11 +90,13 @@ function stageScene(next){
  bring($('edition'),0,-4)
  bring($('headline'),14,-7)
  const groups={
+  reports:'.fl-actions,.fl-hero,.fl-empty',diagnose:'section',compatibility:'section',
   connect:'#hero,.home-grid>*,.footnote',
   titles:'.title-edit> :not(.canvas-column)',
   displays:'.display-grid>section',
-  alerts:'.aw-global,.aw-desc,[data-cue],.aw-footer',
-  voice:'.vc-console,.vc-examples',
+  calibration:'.dt-devices,.dt-console',
+  alerts:'.aw-global,#quantum-music,.aw-desc,[data-cue],.aw-footer',
+  voice:'#vc-ask,.vc-console,.vc-examples',
   decks:'.dk-bind,.dk-face',
   setup:'.walk-track,.walk-stage',
   guide:'.guide-grid>*',
@@ -85,6 +109,7 @@ function stageScene(next){
  }
 }
 function navigate(next){
+ if(rails)next=rails.ask(next)
  if(next==='connect')requestAnimationFrame(offerEntranceReview)
  if(!nav.some(n=>n[0]===next))return
  if(page==='setup'&&next!=='setup'){
@@ -93,18 +118,23 @@ function navigate(next){
   requestAnimationFrame(()=>requestAnimationFrame(()=>up?.consider()))
  }
  if(page==='titles'&&next!=='titles')previewStop(false)
+ if(page==='calibration'&&next!=='calibration')calibration?.flush()
+ if(page==='alerts'&&next!=='alerts')qtMusic?.leave()
  if(next==='setup')page==='setup'?walkthrough?.render():walkthrough?.open()
  page=next
  document.querySelectorAll('.scene').forEach(d=>d.hidden=d.id!==page)
  const i=nav.findIndex(n=>n[0]===next)
- $('edition').textContent='0'+(i+1)+'    /    '+nav[i][3]
+ const sectionIndex=selectSection(page)
+ $('edition').textContent=String(sectionIndex+1).padStart(2,'0')+'    /    '+nav[i][3]
  $('headline').textContent=nav[i][zh?1:2]
- for(const b of $('pages').children)b.setAttribute('aria-current',String(b.dataset.page===page))
  $('top-guide').hidden=page==='guide'
  $('workspace').scrollTop=0
  if(page==='titles')showSample()
- skins?.move(page)
+ if(page==='alerts')qtMusic?.enter()
+ health?.show(page)
  stageScene(page)
+ renderReports?.(state?.accepted)
+ updateBar?.(state?.accepted,state?.easonPlace)
 }
 let clockInfo,clockBusy=false,paintClocks=()=>{}
 api.onClocks?.(s=>{clockInfo=s;paintClocks()})
@@ -226,7 +256,7 @@ function notice(){
  if(!showing)return
  const last=state.first?3:2, intro=$('intro')
  if(step===1){
-  intro.innerHTML='<button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>02:21　/　BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
+  intro.innerHTML='<p class="sl-device-note"><b>iPhone / iPad</b>　'+z('语音操控请用电脑麦克风。听告警请选「手机仪表盘」，在电脑「设置 → 音频设置」将该项改为「手机」。','Use a PC microphone for voice control. To hear alerts, choose Phone dashboard and select Phone in Settings → Audio settings on the PC.')+'</p><button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>02:21　/　BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
  }else if(step===2){
   intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。验证设备后预选「始终允许」，点「完成」后才能触控。可选只读或随时撤销。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Verified devices preselect Always. Confirm with Done, select read-only, or revoke at any time. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需先开启「游戏遥测操作」，再通过点击、按键或语音指令请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
   if(state.first){
@@ -309,6 +339,7 @@ function onNotice(){
 }
 let editionDraft='',lastEdition='',greetingDraft=false,greetingRead=''
 function instrumentSettings(){
+ for(const b of $('pilotControls').querySelectorAll('[data-pilot]'))b.setAttribute('aria-pressed',String((state.pilotControls||'classic')===b.dataset.pilot))
  const curr=state.instruments||'plus'
  if(lastEdition!==curr){editionDraft=curr;lastEdition=curr}
  for(const b of $('panelEdition').querySelectorAll('[data-set]'))b.setAttribute('aria-pressed',String(editionDraft===b.dataset.set))
@@ -341,6 +372,7 @@ function helloDraft(){
 }
 function setupEditions(){
  for(const b of $('panelEdition').querySelectorAll('[data-set]'))b.onclick=()=>{editionDraft=b.dataset.set;instrumentSettings()}
+ for(const b of $('pilotControls').querySelectorAll('[data-pilot]'))b.onclick=()=>prefs.change('pilotControls',b.dataset.pilot)
  $('editionUse').onclick=()=>prefs.change('instruments',editionDraft)
  $('editionTry').onclick=async()=>{if(!(await api.panels('demo')))flash(z('需要完整版的仪表模块','The full instruments module is required'))}
  for(const id of ['helloMode','helloName','helloLines'])$(id).oninput=()=>{greetingDraft=true;instrumentSettings()}
@@ -474,7 +506,7 @@ async function requestPreview(which,play=true){
   if(id!==previewId)return
   sizeEditor()
   const next=card.nextCard
-  const zoom=opts.quantumZoom&&opts.titleStyle!=='engineering'&&which!=='gate'
+  const zoom=opts.quantumZoom&&opts.titleStyle==='original'&&which!=='gate'
   const frame=cb=>{previewFrame=requestAnimationFrame(now=>{if(id===previewId)cb(now)})}
   const stage=value=>{sample.dataset.stage=value}
   const presentCard=second=>{
@@ -641,6 +673,7 @@ async function refreshOutputs(){
   const before=outputRevision,report=await api.outputs()
   if(!report||before!==outputRevision)return
   walkthrough?.status(report)
+  health?.status(report)
   showAndroidUpdate(report)
   const {right,phone,paired,link,live}=report
   for(const [key,open] of Object.entries({right,phone,dual:right&&phone})){
@@ -651,11 +684,12 @@ async function refreshOutputs(){
    if(panelTask?.row===row&&panelTask.open===!!open)finishPanelTask(panelTask)
    row.querySelector('.stop-device').disabled=key==='dual'?!(phone||right):!open
    const msg=row.querySelector('small')
-   const enabled=key==='phone'?(report.devices===2?z('2 台在线','2 online'):paired?z('已配对','Paired'):z('待扫码','Scan QR')):z('已开启','On')
+   const enabled=key==='phone'?(report.devices===2?z('2 台在线','2 online'):paired?z('已配对','Paired'):report.autoConnect?z('等待重连','Reconnecting'):z('待扫码','Scan QR')):z('已开启','On')
    const content=open?enabled:(key==='dual'&&(phone||right)?z('单屏','One on'):z('已关闭','Off'))
    if(msg.textContent!==content)msg.textContent=content
   }
   showOutputMode()
+  $('manage-pair').hidden=!phone
   const on=right||phone
   const needs=on&&(link==='waiting_auth'||link==='auth_error')
   const info=$('panel-link')
@@ -817,6 +851,10 @@ function init(){
  if(api?.replay)replayControls({api,z,flash})
  renderReference=referenceControls({api,z,flash})
  renderVoice=voiceControls({api,z,flash})
+ renderPlayback=voicePlayback(prefs,z,flash)
+ calibration=displayCalibration($('calibration'),prefs,z)
+ qtMusic=quantumMusic($('alerts'),prefs,z)
+ renderReports=flightHistory({api,z,flash})
  renderDecks=deckControls({api,z,flash})
  renderWarnings=warnings($('alerts'),prefs,z,flash)
  up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
@@ -827,6 +865,11 @@ function init(){
  $('apk-later').onclick=closeTip
  $('apk-scan').onclick=()=>{closeTip();navigate('setup');void walkthrough.updateAndroid()}
  walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false})
+ health=healthPages({api,z,go:navigate,read:()=>state,walk:key=>walkthrough.openFor(key),dock:key=>renderDecks?.support?.(key),flash})
+ updateBar=assistantBar({api,z,go:navigate,visit:key=>rails?.visit(key),dockSupport:key=>renderDecks?.support?.(key),here:()=>page,walk:key=>walkthrough.openFor(key),
+  guide:id=>{$('filter').value='';filter();navigate('guide');showTopic(id)},
+  locateHealth:key=>navigate(key)
+ })
  setInterval(refreshOutputs,1200);window.addEventListener("focus",refreshOutputs)
  orbit();onNotice();editor()
  api.showConnect?.(()=>{navigate('connect');requestAnimationFrame(()=>$(state.phase==='idle'?'secret':'action')?.focus())})
@@ -834,14 +877,15 @@ function init(){
   const b=e.target.closest('button');if(!b)return
   if(b.dataset.lan){await runNetwork(b,api,z);return}
   const {page:id,topic:t,open,launch,boot}=b.dataset
+  if(rails.pick(b)){if(id==='guide'||t)up?.read('guide');return}
   if(id==='setup'&&page==='setup')walkthrough.open();else if(id)navigate(id)
-  if(id==='guide'||t||b.id==='top-guide')up?.read('guide')
+  if(id==='guide'||id==='help'&&page==='guide'||t||b.id==='top-guide')up?.read('guide')
   if(t)up?.read(t)
   if(t){if(page!=='guide'||b.closest('#update-notes')){$('filter').value='';filter();navigate('guide')}showTopic(t)}
   if(open&&!(await api.external(open)))flash(z('链接不可用，请检查本机浏览器。','Unable to open link in browser.'))
   if(launch){
    if(document.documentElement.dataset.skin==='glass'&&b.matches('.outputs .device-row .device')){await performOutputSwitch(b);return}
-   if(launch==='configure'){navigate('connect');$(state.phase==='idle'?'secret':'action')?.focus();flash(z('首页连接一次，大字和两块仪表共用。','One connection for titles and both displays.'));return}
+   if(launch==='configure'){navigate('connect');$(state.phase==='idle'?'secret':'action')?.focus();flash(z('在「连接与启动」连接一次，大字和两块仪表共用。','One connection for titles and both displays.'));return}
    if(!(await api.panels(launch)))flash(z('请使用包含仪表模块的完整安装目录。','Use the complete distribution with the Instruments folder.'))
    else{
     const stop=launch.startsWith('stop')
@@ -853,6 +897,17 @@ function init(){
  })
  for(const id of ['lang','intro-lang'])$(id).onchange=e=>prefs.change('language',e.target.value)
  $('filter').oninput=filter
+ const tips=$('tip-sheet')
+ function resetTip(){for(const qr of tips.querySelectorAll('.tip-qr'))qr.setAttribute('aria-pressed','false')}
+ $('tip-open').onclick=()=>{resetTip();if(!tips.open)tips.showModal()}
+ $('tip-close').onclick=()=>tips.close()
+ tips.addEventListener('close',resetTip)
+ for(const qr of tips.querySelectorAll('.tip-qr')){
+  qr.onclick=()=>{
+   const zoom=qr.getAttribute('aria-pressed')!=='true';resetTip()
+   qr.setAttribute('aria-pressed',String(zoom))
+  }
+ }
  $('top-guide').onclick=()=>{$('filter').value='';topic=({connect:'start',titles:'title',displays:'boot',alerts:'audio',credits:'privacy'})[page]||'start';filter();navigate('guide')}
  setupEditions()
  wireReports()
@@ -886,11 +941,16 @@ export function present(next){
  if(state?.mode!==next.mode)selectedCard=null
  state=next;zh=state.ui==='zh'
  skins.apply(next)
+ calibration.render(next)
+ updateBar?.(next.accepted,next.easonPlace)
  renderVoice?.(next.accepted)
  renderReference?.(next.accepted)
+ renderReports?.(next.accepted)
  renderDecks?.(next.accepted)
  showOutputMode()
  renderWarnings?.(state)
+ renderPlayback?.(state)
+ qtMusic?.render(state)
  $('title-side').hidden=state.titleStyle==='original';
  for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))
  $('title-version').hidden=!key
@@ -904,7 +964,8 @@ export function present(next){
  if(first||translate)refreshOutputs()
  if(translate){
    document.title=z('星纬 · 飞行控制台','Star Latitude · Flight console')
-   $('pages').innerHTML=nav.map(([k,a,b,tag,path])=>'<button data-page="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+z(a,b)+'</button>').join('')
+   rails??=railNavigation({sections,nav,z,getScene:()=>page,go:navigate,move:id=>skins?.move(id)})
+   rails.translate()
    document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=z(el.dataset.zh,el.dataset.en))
    for(const button of document.querySelectorAll('[data-qq-copy]')){
     button.title=button.ariaLabel=z('点击复制 QQ 群号 ','Copy QQ group number ')+button.querySelector('b').textContent
@@ -912,7 +973,9 @@ export function present(next){
    $('intro-lang').ariaLabel=z('界面语言','Interface language')
    $('helloMode').ariaLabel=z('登舰欢迎语方式','Boarding greeting mode')
    $('qvTrigger').ariaLabel=z('QV 战术打击群播放条件','QV Tactical Strike Group playback trigger')
-   $('filter').placeholder=z('搜索功能或数据','Search features and data')
+   const guideSearch=$('filter')
+   guideSearch.placeholder=z('搜索功能或数据','Search the guide')
+   guideSearch.ariaLabel=guideSearch.title=z('在帮助中搜索功能或数据','Search the guide for features or data')
    $('credit-list').innerHTML=scope(zh)+contributors(zh)+refs(zh)
    navigate(page);filter();up?.draw()
  }

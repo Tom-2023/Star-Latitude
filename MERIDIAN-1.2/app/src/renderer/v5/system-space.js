@@ -5,6 +5,31 @@ const SystemSpace=(()=>{
  const smooth=t=>t*t*(3-2*t);
  const lang=(cn,en)=>window.StarDisplay?.en?en:cn;
  const dualName=(cn,en)=>window.StarDisplay?.en||!cn||cn===en?en||cn:en?cn+' / '+en:cn;
+ // The camera and vessel share one measured leg. Interpolate only the visual
+ // fraction between samples. No extrapolation, no change to telemetry or ETA.
+ function visualTrack(){
+  let id,point=null,goal=null,rate=0,at=-1,moving=false;
+  return {
+   get moving(){return moving},
+   read(leg,key,now,instant){
+    const raw=leg.progress,next=Number.isFinite(raw)?clamp(raw,0,1):null;
+    const identity=[key,leg.origin,leg.originName,leg.entryGate,leg.gate,leg.destination,leg.destName].join('|');
+    // Reset on a different trip, a seek/correction or a suspended tab.
+    if(instant||id!==identity||point===null||next===null||next<goal-.012||Math.abs(next-goal)>.21||at<0||now-at>720){
+     point=next;rate=0;
+    }else if(point!==next){
+     const h=clamp(now-at,0,90),omega=1/58;
+     const off=point-next,linear=rate+omega*off,decay=Math.exp(-omega*h);
+     const p=next+(off+linear*h)*decay;
+     point=clamp(p,Math.min(point,next),Math.max(point,next));
+     rate=(rate-omega*linear*h)*decay;
+     if(Math.abs(point-next)<.000025||point===next){point=next;rate=0}
+    }
+    id=identity;at=now;goal=next;moving=point!==goal;
+    return point
+   }
+  }
+ }
  function title(cn,en,gate,mini){
   let ch=(cn||'').replace(/^人民服务空间站 /,'人民站 ').replace(/^QV碎岩站 BRK-.+/,'碎岩站');
   let roman=(en||'').replace(/^People's Service Station /,'PSS ').replace(/^QV Breaker Station BRK-/,'BRK-');
@@ -173,6 +198,7 @@ const SystemSpace=(()=>{
    old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;
    old.getContext('2d').drawImage(canvas,0,0);started=performance.now()
   }
+  const flightMotion=visualTrack();
   let satellites=[],nearestPair=null,localStart=0
   const observed=s=>mini&&s.phoneQuantum? s.phoneQuantum.travelProgress??s.map.progress:s.map.progress;
   const flightLeg=()=>nearestPair?{...data.map,origin:nearestPair[0].name,destination:nearestPair[1].name,progress:observed(data)}:data.map;
@@ -225,16 +251,16 @@ const SystemSpace=(()=>{
    const orbitalKeys={'Levski':'levski','Everus Harbor':'everus','Baijini Point':'baijini','Port Tressler':'tressler','Seraphim Station':'seraphim','Grim HEX':'hex','Ruin Station':'ruin','Orbituary':'orbituary'};
    const hosts=new Set([...entries,group].filter(Boolean).map(p=>p.name));
    const icons=typeof LandmarkRelief!=='undefined'&&LandmarkRelief;
-   // At system zoom the moons are folded into their parent. Keep the
-   // station as a dotted callout via the moon rather than drawing it on
-   // the planet's orbit. Selection still uses the surveyed station record.
+   // The system view contains only stations of visible bodies. Grim HEX
+   // belongs to Yela, never a second station of Crusader in this view.
    const emblem=(id)=>icons&&(icons.marker||icons.icon)(id,mono);
-   satellites=nearestPair?[]:places.filter(p=>Object.hasOwn(orbitalKeys,p.name)).map(p=>{
-    const moon=!group&&!hosts.has(p.body)&&point(s.key,p.body);
-    const proxy=moon?.type==='Moon'&&hosts.has(moon.body)?moon:null;
-    if(!proxy&&!hosts.has(p.body))return null;
-    return {p,proxy,stamp:emblem(orbitalKeys[p.name])}
-   }).filter(o=>o?.stamp);
+   satellites=nearestPair?[]:places.flatMap(p=>{
+    if(!Object.hasOwn(orbitalKeys,p.name))return [];
+    const body=p.name==='Grim HEX'?'Yela':p.body;
+    if(!hosts.has(body))return [];
+    const stamp=emblem(orbitalKeys[p.name]);
+    return stamp?[{p,body,stamp}]:[]
+   });
    canvas.dataset.orbitals=satellites.map(a=>a.p.name).join('|');
    // Stations at Lagrange points and in asteroid belts have independent coordinates.
    if(!group&&!nearestPair)for(const p of places){
@@ -321,30 +347,52 @@ const SystemSpace=(()=>{
   function orbitalMarks(occupied,ordered,w,h,face,now){
    if(!satellites.length||w<65||h<42)return;
    const blocks=(rect,pad)=>occupied.some(b=>b[0]<rect[2]+pad&&b[1]<rect[3]+pad&&b[2]>rect[0]-pad&&b[3]>rect[1]-pad);
-   for(const {p,stamp,proxy} of satellites){
-    const host=ordered.find(body=>body.p.name===(proxy?.body||p.body));
+   for(const {p,stamp,body} of satellites){
+    const host=ordered.find(hit=>hit.p.name===body);
     if(!host)continue;
     const quarry=p.name==='Levski',wide=!!group&&!mini,
      size=mini?clamp(Math.min(w,h)*.165,14,35):wide?clamp(Math.min(w,h)*.164,34,100):clamp(Math.min(w,h)*.109,30,69),r=size/2;
-    const offset=host.rad+r+(proxy?(mini?8:21):mini?4:wide?14:7);
+    const seraph=p.name==='Seraphim Station'&&!group;
+    const offset=host.rad+r+(seraph?(mini?11:36):mini?4:wide?14:7);
     // Projected callouts preserve the body location. Do not draw a fictitious
     // satellite orbit around the surface mine on Delamar.
-    const prior=recentBearings.get(p.name),smoothMoves=rotating&&!reduce.matches;
-    const angles=[...new Set([prior?.a,quarry?-.81:proxy?-2.48:-1.24,-1.9,-.76,-2.38,-Math.PI/2,-.29,-2.85,0,Math.PI,.66,2.48,1.57])];
-    let found=false;
-    for(const a of angles){
-     if(a==null)continue;
-     const c=Math.cos(a),s=Math.sin(a),x=host.x+c*offset,y=host.y+s*offset;
-     const box=[x-r,y-r*.58,x+r,y+r*.58];
-     const holding=prior&&a===prior.a;
-     if(box[0]<2||box[1]<2||box[2]>w-2||box[3]>h-2||blocks(box,holding?0:2.8))continue;
-     const born=holding?prior.born:!smoothMoves||!prior?now-255:now+112;
-     recentBearings.set(p.name,{a,born});occupied.push(box);found=true;
-     const alpha=smoothMoves?smooth(clamp((now-born)/196,0,1)):1;
-     if(alpha<1)pendingLayout=true;
+    const prior=recentBearings.get(p.name);
+    // Keep a callout attached to its host. The ship pointer crosses a
+    // reserved rectangle for just a few frames as a route starts. Moving
+    // the station to the opposite side in that instant looks like a jump.
+    const preference=quarry?-.81:seraph?-.738:-1.24;
+    const rectAt=a=>{
+     const x=host.x+Math.cos(a)*offset,y=host.y+Math.sin(a)*offset;
+     return [x-r,y-r*.58,x+r,y+r*.58]
+    };
+    const clear=(a,pad)=>{
+     const b=rectAt(a);
+     return b[0]>=2&&b[1]>=2&&b[2]<=w-2&&b[3]<=h-2&&!blocks(b,pad)
+    };
+    const desired=prior?.aim??preference;
+    const ok=clear(desired,prior?0:2);
+    const since=ok?null:prior?.since??now;
+    let aim=desired;
+    if(!ok&&(!prior||reduce.matches||now-since>=180)){
+     const candidates=[preference,-1.9,-.76,-2.38,-Math.PI/2,-.29,-2.85,0,Math.PI,.66,2.48,1.57];
+     aim=candidates.filter(a=>clear(a,3)).sort((a,b)=>Math.abs(delta(desired,a))-Math.abs(delta(desired,b)))[0]??desired
+    }else if(!ok)pendingLayout=true;
+    const dt=prior?clamp(now-prior.time,0,48):0;
+    const moving=prior&&!reduce.matches;
+    const travel=moving?delta(prior.a,aim):0;
+    const step=Math.min(Math.abs(travel)*(1-Math.exp(-dt/132)),dt*.0022);
+    const a=Math.abs(travel)<.002?aim:prior.a+Math.sign(travel)*step;
+    const target=clear(a,0)?1:0;
+    const alpha=moving?prior.alpha+clamp(target-prior.alpha,-dt/165,dt/190):target;
+    if(alpha!==target||a!==aim)pendingLayout=true;
+    recentBearings.set(p.name,{a,aim,alpha,time:now,since:desired===aim?since:null});
+    if(alpha<=0)continue;
+    const box=rectAt(a),c=Math.cos(a),s=Math.sin(a),x=host.x+c*offset,y=host.y+s*offset;
+    if(alpha>.12)occupied.push(box);
+    {
      const radius=host.rad+4;
      g.save();g.globalAlpha*=alpha;
-     if(!quarry&&!proxy){
+     if(!quarry){
       g.save();g.globalAlpha*=.42;g.lineWidth=.9;g.strokeStyle=tint;
       g.beginPath();g.arc(host.x,host.y,radius,a-.82,a+.82);g.stroke();g.restore()
      }
@@ -363,20 +411,16 @@ const SystemSpace=(()=>{
        disc(dot.x,dot.y,4.9,tint,.28*(1-cover));disc(dot.x,dot.y,2.05,ink,1-cover)
       }
      }else{
-      if(proxy)g.setLineDash([2,2.5]);
       stroke({x:host.x+c*mount,y:host.y+s*mount},{x,y},tint,.68,1)
      }
-     if(proxy)disc(host.x+c*(radius+(mini?3:10)),host.y+s*(radius+(mini?3:10)),mini?1.5:2.6,ink,.93);
      g.drawImage(stamp,x-r,y-size*.272,size,size*.544);
      disc(x+size*.21,y-size*.073,1.12,mono?tint:ink,.9);g.restore();
-     if(alpha>.15){
+     if(alpha>.48){
       const mark={p,x,y,rad:r*.73,badge:stamp,label:box,orbital:true};
       hits.push(mark);
       if(wide&&w>270&&h>150&&alpha>.98)ordered.push(mark)
      }
-     break
     }
-    if(!found&&prior)prior.born=now+112
    }
   }
   // Seeded local scenery, never a source of waypoints or live traffic. Each
@@ -533,8 +577,13 @@ const SystemSpace=(()=>{
    frame=0;if(!alive||document.hidden||!data||canvas.inert||width<=2||height<=2||obstruction?.blocked())return;
    if(manualUntil&&mini&&!pointers.size&&now>manualUntil){manualUntil=0;resume()}
    pendingLayout=false;
-   // Set a stable first pose before the initial reveal. Limit idle work to 24 Hz.
-   if(rotating&&!old&&lastDraw&&now-lastDraw<(mini?48:belt?30:40)&&!pointers.size&&zoom===target){request();return}
+   // Hand rotation stops the idle camera. The route must still animate
+   // between telemetry packets, including when auto tracking is off.
+   const leg=flightLeg(),rawFraction=leg.progress;
+   const progress=flightMotion.read(leg,stamp,now,reduce.matches||still||!!selected);
+   const tracking=flightMotion.moving;
+   // The idle limit still applies whenever the vessel is at rest.
+   if(rotating&&!tracking&&!old&&lastDraw&&now-lastDraw<(mini?48:belt?30:40)&&!pointers.size&&zoom===target){request();return}
    lastDraw=now;
    const dt=clamp(now-time,0,65);time=now;
    const idle=!pointers.size;
@@ -546,7 +595,7 @@ const SystemSpace=(()=>{
    }
    if(firstPose||(!reduce.matches&&rotating&&idle)){
     if(!firstPose)autoPhase+=dt*.000182;
-    guide=course(entries,flightLeg(),source,group,autoPhase);
+    guide=course(entries,tracking?{...leg,progress}:leg,source,group,autoPhase);
     if(nearestPair){
      // One upward reveal, pivoted on the departure port. The two endpoints
      // remain their actual 3-D coordinates; solve yaw for an on-screen slope
@@ -614,7 +663,7 @@ const SystemSpace=(()=>{
    const cam={x:midX,y:midY,eye,scale:zoom*fitScale*(1+.16*settle),cos:Math.cos(az),sin:Math.sin(az),cp:Math.cos(el),sp:Math.sin(el)};
    // Ease in on the destination while following an observed continuous leg.
    // Unknown surface coordinates stay on the host body, never an invented fix.
-   const leg=flightLeg(),progress=Number.isFinite(leg.progress)?clamp(leg.progress,0,1):null;
+
    const dest=entries.find(a=>a.p.name===leg.destination);
    const closing=!nearestPair&&!selected&&dest&&progress!==null&&rotating?smooth(clamp((progress-.70)/.29,0,1)):0;
    if(closing){
@@ -719,7 +768,7 @@ const SystemSpace=(()=>{
    const routeName=to?(selected?.name||leg.destName||to.p.name):'';
    if(canvas.dataset.to!==routeName)canvas.dataset.to=routeName;
    if(pocket)canvas.dataset.inset=nearestPair.map(p=>p.name).join('|');else if(canvas.dataset.inset)delete canvas.dataset.inset;
-   if(vessel)canvas.dataset.fraction=progress.toFixed(4);
+   if(vessel)canvas.dataset.fraction=clamp(rawFraction,0,1).toFixed(4);
    else if(canvas.dataset.fraction)delete canvas.dataset.fraction;
    const visible=points.filter(o=>o.x>=-o.rad&&o.x<w+o.rad&&o.y>=-o.rad&&o.y<h+o.rad);
    hits=visible.sort((a,b)=>b.depth-a.depth);
@@ -879,7 +928,7 @@ const SystemSpace=(()=>{
     g.fillText(Number((length/cam.scale/unit).toPrecision(2))+unitName,13+length,y)
    }
    g.restore();
-   if(old||returnToBelt||manualUntil||pendingLayout||target!==zoom||(!reduce.matches&&idle&&(rotating||Math.abs(vx)+Math.abs(vy)>.00003))) request()
+   if((tracking&&vessel)||old||returnToBelt||manualUntil||pendingLayout||target!==zoom||(!reduce.matches&&idle&&(rotating||Math.abs(vx)+Math.abs(vy)>.00003))) request()
   }
   function xseed(n){const k=Math.sin(n*3.145)*5481;return k-Math.floor(k)}
   function close(){alive=false;cancelAnimationFrame(frame);observer.disconnect();obstruction?.close?.();cover.disconnect();lifetime.abort();pointers.clear();old=belt=null;canvas.remove();hud.remove();rail.remove()}

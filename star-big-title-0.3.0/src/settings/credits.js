@@ -9,6 +9,7 @@ const sources=[
   ["Jonrellim · Star Citizen Wiki","SPACEPORT ART","奥里森、十八区参考 Jonrellim 的实机截图，经漫创生成、去底、调色并分层合成。这两幅衍生插画沿用 CC BY-SA 4.0。其他地标为示意图。","Orison and Area18 illustrations adapt Jonrellim’s captures with AI-assisted drawing, transparency and colour work. Both remain CC BY-SA 4.0. Other landmarks are schematics.",[["airportDunlow","顿洛空港","Dunlow"],["airportRiker","莱克纪念太空港","Riker"],["imageShare","署名与相同方式共享","CC BY-SA 4.0"]]],
   ["Star Citizen Wiki · Bilibili","SYSTEM VIEW","三维视图对天体做了放大。色彩参照轨道图与公开演示。尼克斯二保留网格，待对照实机核实色彩。","Bodies are enlarged. Colours are interpreted from orbit references and footage. Nyx II remains a wireframe pending confirmation.",[["nyxIImage","尼克斯一实机","Nyx I footage"],["nyxIIInfo","尼克斯二","Nyx II"]]],
   ["SC Finder · SC Cargo · frosty024","CARGO GRIDS","只计算可核对的固定货格。分区排箱用于规划，不代表任务清单或搬运净空。","The packer covers documented secured grids only. Check cargo access separately. No mission manifest is inferred.",[["gridFinder","铁甲","Ironclad"],["gridAssault","铁甲突袭","Assault"],["scCargo","货格参考","SC Cargo"],["boxGuide","装箱参考","Grid Guide"]]],
+  ["PinkNekoPunch","中文战机报警声音 · 11","感谢 PinkNekoPunch 提供雷达、导弹、近地与起落架等 11 条中文战机报警声音。","Thanks to PinkNekoPunch for 11 Chinese fighter warning sounds, including radar, missile, terrain and landing gear callouts.",[["fighterCredit","PinkNekoPunch 的 B 站主页","PinkNekoPunch on Bilibili"]]],
   ["Mildly Useless · 星纬","TITLE CUES / WARNINGS","B、C 的新版长短音效由 CC0 素材分层制作。A、D 沿用原作提示音。五组告警由星纬合成。","Styles B and C mix CC0 samples. A and D retain the original title cue. All five alerts are synthesized by Star Latitude.",[["uiTick","打字短音 · CC0","Typing · CC0"],["uiPaper","翻页声 · CC0","Paper · CC0"]]],
   ["Anonimski · russiandoll · Qvantor","LEGACY TACTICAL CUE","早期 3C 提示音采用键盘实录和 Chisper 短音。旧版文件留作版本记录。","The earlier 3C mix used keyboard recordings and Chisper effects. It is kept in version history.",[["soundM","IBM M2 · CC0","IBM M2 · CC0"],["soundSoft","键盘 · 公有领域","Keyboard · Public domain"],["soundBits","故障声 · CC0","Glitch · CC0"]]],
   ["CCU Ladder · Star Citizen Wiki","WEAPONS CHECK","抽查空挂点、可用口径与出厂装件。请以游戏当前版本为准。","Secondary check of empty mounts, size ranges and stock guns. Check your live build.",[["ccuGuns","武备对照","Loadouts"],["wikiFit","型号资料","Ship pages"]]],
@@ -393,9 +394,17 @@ export function contributors(zh){
  const who=[['GrakePCH','Star Big Title','v0.3.0 · MIT','grake','gb','gp','gv',z('沿用遥测连接、地点识别、透明叠加窗口、设置、地名表及原创提示音。增加多套排版、当地时间和站点合并显示。','Telemetry connection, location detection, overlay, settings, location tables and the original chime. Extended with layouts, local clocks and grouped arrivals.')],[z('喵5厨 · NoctiluxM5','NoctiluxM5 · Bilibili 481932'),'MERIDIAN','v1.2 · Apache-2.0','meridian','mb','mp','mv',z('沿用飞行数据模型、桌面仪表、手机配对和局域网传输。整合双屏布局、厂商主题、作业与步行页。','Flight data model, desktop instruments, phone pairing and LAN transport. Extended with dual-screen views, manufacturer themes, work and on-foot pages.')]];
  return '<div class="authors">'+who.map(([a,n,ver,key,b,g,v])=>{const s=who.find(row=>row[3]===key);return '<div class="author"><small>'+ver+'</small><h3>'+n+'</h3><b>'+a+'</b><p>'+s[7]+'</p><div>'+link(b,z('B 站主页','Bilibili'))+link(g,'GitHub')+link(key,z('原仓库','Repository'))+link(v,z('视频','Video'))+'</div></div>'}).join('')+'</div>';
 }
+const sourceLabels={
+ '星纬 · 公开测试版':'Star Latitude · Public beta',
+ '中文战机报警声音 · 11':'Chinese fighter alerts · 11 clips',
+ 'Mildly Useless · 星纬':'Mildly Useless · Star Latitude',
+ 'RSI 银河 · 病床对照':'RSI Galaxy · Medical beds',
+ 'Star Citizen Wiki · 列夫斯基与银河':'Star Citizen Wiki · Levski and the Galaxy'
+}
 export function refs(zh){
+ const local=value=>zh?value:sourceLabels[value]||value
  const z=(a,b)=>zh?a:b;
- return '<div class="refs">'+sources.map(([name,tag,a,b,list])=>'<div><h3>'+name+'</h3><small>'+tag+'</small><p>'+z(a,b)+'</p>'+list.map(([key,n,e])=>link(key,z(n,e))).join('')+'</div>').join('')+'</div><h3>'+z('公开演示与社区称呼参考','Public demonstrations and community names')+'</h3><div class="video-refs">'+video.map(([k,n,uid,a,b])=>'<div>'+link(k+'By',zh?n:(/[\u4e00-\u9fff]/.test(n)?'Bilibili '+uid:n))+link(k,z(a,b))+'</div>').join('')+'</div>'
+ return '<div class="refs">'+sources.map(([name,tag,a,b,list])=>'<div><h3>'+local(name)+'</h3><small>'+local(tag)+'</small><p>'+z(a,b)+'</p>'+list.map(([key,n,e])=>link(key,z(n,e))).join('')+'</div>').join('')+'</div><h3>'+z('公开演示与社区称呼参考','Public demonstrations and community names')+'</h3><div class="video-refs">'+video.map(([k,n,uid,a,b])=>'<div>'+link(k+'By',zh?n:(/[\u4e00-\u9fff]/.test(n)?'Bilibili '+uid:n))+link(k,z(a,b))+'</div>').join('')+'</div>'
 }
 export function scope(zh){
  return '<div class="author-range"><h3>'+ (zh?'星纬 · 免费社区整合版':'Star Latitude · Free community integration')+'</h3><p>'+(zh?'感谢两位原作者开放代码。星纬的工作集中在功能整合、排版和交互优化。上游作品及第三方资料仍由各自作者享有相应权利。本项目独立维护，未经 CIG、RSI 或原作者背书。':'Thanks to both original authors for sharing their code. Star Latitude integrates the tools and revises their presentation and interaction. All rights remain with their respective holders. This is an independent project with no endorsement by CIG, RSI or upstream authors.')+'</p>'+link('repo','GitHub')+link('home',zh?'鸽up · 维护者':'Maintainer · Bilibili')+link('report',zh?'联系维护者 / 举报收费':'Support or report a fee')+'</div>'

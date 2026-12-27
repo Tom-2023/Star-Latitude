@@ -750,8 +750,9 @@ function resolve(id,route,contract){
 function narration(root,src,state,end,word,paintIcon){
  const btn=root.querySelector('[data-cmd=voice]')
  if(!src||!btn||typeof Audio!=='function')return null
- const track=new Audio(),pref='sl.brief.voice.1'
- const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false
+ const pref='sl.brief.voice.1',make=()=>window.SLNarration?.track('briefing')||new Audio()
+ let track=make()
+ const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false&&window.latitudePrefs?.briefingOutput!=='off'
  let on=true,failed=false,token=0,done=false,started=false
  try{const choice=localStorage.getItem(pref);if(choice==='on'||choice==='off')on=choice==='on'}catch{}
  function label(){
@@ -805,7 +806,15 @@ function narration(root,src,state,end,word,paintIcon){
   state.base=now-ms
   return ms
  }
- function changed(){if(!done){label();sync()}}
+ function changed(){
+  if(done)return
+  if(window.SLNarration&&track.slOutput!==window.SLNarration.route('briefing')){
+   ++token;track.removeEventListener('error',unavailable);track.pause();track.removeAttribute('src');track.load()
+   failed=false;track=make();track.preload=admitted()&&on?'auto':'none'
+   track.addEventListener('error',unavailable);track.src=new URL(src,document.baseURI).href
+  }
+  label();sync()
+ }
  window.addEventListener?.('sl-audio-prefs',changed)
  function dispose(){
   if(done)return

@@ -30,10 +30,10 @@ function manifest(family) {
     };
   });
   return {
-    ...(dock?{}:{$schema:'https://schemas.elgato.com/streamdeck/plugins/manifest.json',UUID:uuid}),
+    ...(dock?{UUID:uuid}:{$schema:'https://schemas.elgato.com/streamdeck/plugins/manifest.json',UUID:uuid}),
     Name:'星纬 · Star Latitude', Category:'星纬 · Star Latitude',
-    Author:'Star Latitude',Description:'Map keys and dials to Star Latitude on this computer. Requires local pairing.',
-    Version:dock?'1.0.2':'1.0.1.0',SDKVersion:dock?3:2,
+    Author:'Star Latitude',Description:'配对后可显示起落架、护盾分区，按需启用自动翻页。 Live gear and shield indicators, optional auto paging. Requires local pairing.',
+    Version:dock?'1.0.3':'1.0.2.0',SDKVersion:dock?3:2,
     Icon:icon('mark'), CategoryIcon:icon('category'),
     ...(dock?{CodePathWin:'plugin/index.js'}:{CodePath:'plugin/index.js'}),
     Nodejs:{Version:dock?'20':'24'},

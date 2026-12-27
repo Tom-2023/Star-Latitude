@@ -152,8 +152,14 @@ async function inspect(browser){
  await page.click('#topic .guide-audio')
  await page.click('#top-guide')
  assert.equal(await page.getAttribute('#topics [aria-current=true]','data-topic'),'audio')
- await page.click('#pages [data-page=setup]');await tap('5');await tap('home')
- await page.click('#pages [data-page=setup]');await tap('0');await tap('ios');await tap('pair')
+ const sidebar=async key=>{
+ const parent=key==='setup'?'help':'preferences'
+ const b=page.locator('#pages > [data-page='+parent+']')
+ if(await b.getAttribute('aria-expanded')!=='true')await b.click()
+ await page.click('#section-tabs [data-page='+key+']')
+}
+ await sidebar('setup');await tap('5');await tap('home')
+ await sidebar('setup');await tap('0');await tap('ios');await tap('pair')
  await tap('next');await tap('next');await tap('next')
  await page.waitForSelector('.statement-demo')
  for(const [choice,welcome,details] of [
@@ -209,7 +215,7 @@ async function inspect(browser){
  await page.evaluate(()=>settings.change('companion',true))
  await tap('0');await tap('pc');await tap('back');await page.waitForSelector('[data-walk=ios]')
  await tap('back');await page.waitForSelector('.game-options')
- await page.click('#pages [data-page=displays]')
+ await sidebar('displays')
  for(const [target,key,other] of [['screenPage','desktopPage','phonePage'],['phonePage','phonePage','desktopPage']]){
   const prior=await page.evaluate(async id=>(await settings.state())[id],other)
   for(const pin of ['auto','combat','quantum','map','cargo','mining','salvage','cruise','auto']){
@@ -259,6 +265,17 @@ async function inspect(browser){
  await page.keyboard.press('Escape');await page.waitForSelector('#update-sheet[open]')
  assert.equal(await text('#up-later'),'本次不更新')
  assert.match(await text('#up-msg'),/下次打开/)
+ for(const [problem,reason] of [
+  ['install',/二级目录/],['install-name',/Star Latitude\.exe/],['install-parent',/实例/],
+  ['install-path',/独立目录/],['install-backup',/旧|备份/],['install-worker',/校验|验证|安全|工具/]
+ ]){
+  await page.evaluate(p=>offer(undefined,'available',{problem:p}),problem)
+  const note=await text('#up-msg')
+  assert.match(note,reason)
+  assert.match(note,/请勿合并临时目录或单独运行 runner\.exe/)
+ }
+ await page.evaluate(()=>offer())
+ assert.match(await text('#up-msg'),/下次打开/)
  assert.equal(await page.locator('#update-sheet footer .ref:visible').count(),0)
  await versionLabels(version)
  assert.match(await text('#up-label'),new RegExp(offers[0].replace(/\./g,'\\.')))
@@ -281,7 +298,7 @@ async function inspect(browser){
  }
  await page.click('#up-close')
  await page.evaluate(tag=>offer(tag),offers[1]);await page.waitForSelector('#update-sheet[open]');await page.click('#up-later')
- await page.click('#pages [data-page=setup]')
+ await sidebar('setup')
  await page.evaluate(tag=>offer(tag),offers[2]);await wait(100)
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await tap('connect');await wait(175)
@@ -302,7 +319,7 @@ async function inspect(browser){
    assert.ok(!await page.locator('#up-install').isVisible())
    assert.equal(await page.locator('#update-sheet').evaluate(e=>e.scrollWidth>e.clientWidth+2),false)
    await page.click('#up-close')
-   await page.click('#pages [data-page=setup]')
+   await sidebar('setup')
    for(const key of ['-1','0','android','ios','laptop','harmony','2','3','4','5']){
     if(['ios','laptop','harmony'].includes(key))await tap('0')
     await tap(key);await wait(75)

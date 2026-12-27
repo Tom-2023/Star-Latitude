@@ -1,0 +1,123 @@
+/* Local delivery plans. Shared by Flight Log + the flight atlas. */
+dialog.hr-sheet {
+ --hc:var(--teal,#9fe7fb);--hi:var(--ink,#f0f9ff);--hf:var(--dim,#afc9dc);--hb:var(--bg,#0d2030);
+ --hr:var(--line,#a6c8e136);--hs:color-mix(in srgb,var(--hi) 5%,transparent);--round:13px;
+ margin:auto;padding:0!important;width:min(1040px,94vw);height:min(736px,91vh);height:min(736px,91dvh);
+ max-width:100vw;max-height:100dvh;border:1px solid var(--hr);border-radius:24px;
+ font:500 clamp(13px,1.15vw,16px)/1.4 var(--font,"Microsoft YaHei UI",sans-serif);text-align:left;
+ background:radial-gradient(ellipse at 90% 8%,color-mix(in srgb,var(--hc) 12%,transparent),transparent 60%),var(--hb);
+ color:var(--hi);box-shadow:0 20px 120px #0006;overflow:hidden;box-sizing:border-box;
+}
+dialog.hr-sheet[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+dialog.hr-sheet:not([open]){display:none!important}
+dialog.hr-sheet::backdrop{background:#020d1b94;backdrop-filter:blur(6px)}
+dialog.hr-sheet *{box-sizing:border-box;min-width:0;letter-spacing:normal;text-shadow:none}
+dialog.hr-sheet small{font-size:.86em;color:var(--hf);font-weight:500}
+dialog.hr-sheet strong,dialog.hr-sheet b{color:var(--hi);font-weight:650}
+[data-skin=briefing] .hr-sheet,.atlas dialog.hr-sheet{--round:3px;border-radius:5px}
+.atlas dialog.hr-sheet{--hc:var(--accent);--hb:var(--base);--hf:var(--soft);font:500 clamp(12px,min(1.56vw,2.26vh),21px)/1.25 B,"Microsoft YaHei UI",sans-serif;width:min(65em,98vw);height:96vh;height:96dvh;max-height:49em}
+.atlas .hr-launch{color:var(--accent);text-overflow:clip}
+[data-skin=glass] .hr-sheet{--round:17px;border-radius:28px;box-shadow:var(--rim),0 20px 115px #10223f4d;backdrop-filter:blur(32px) saturate(112%)}
+[data-skin=glass][data-tone=mist] .hr-sheet{--hb:#d3e9f6;--hc:#125370;--hi:#092742;--hf:#27506a;--hr:#0a436325;background:radial-gradient(ellipse at 0 90%,#e8d7cc75,transparent 48%),radial-gradient(ellipse at 85% 4%,#85c8e2a6,transparent 60%),#d6e9f7eb}
+dialog.hr-sheet button,dialog.hr-sheet input.hr-find{
+ all:unset;box-sizing:border-box;min-width:0;min-height:2.44em;display:flex;align-items:center;justify-content:center;
+ padding:.35em .85em;cursor:pointer;border:1px solid transparent;border-radius:var(--round);
+ background:var(--hs);color:var(--hi);font:inherit;font-weight:550;
+ line-height:1.28;text-align:center;white-space:nowrap;touch-action:manipulation;transition:background .18s,color .18s,box-shadow .2s
+}
+dialog.hr-sheet button::before,dialog.hr-sheet button::after {display:none!important}
+dialog.hr-sheet button:disabled {opacity:.48;cursor:default}
+dialog.hr-sheet button:enabled:is(:hover,:focus-visible){background:color-mix(in srgb,var(--hc) 17%,transparent);box-shadow:inset 0 0 0 1px var(--hr)}
+dialog.hr-sheet :is(button,input):focus-visible{outline:2px solid var(--hc);outline-offset:-2px}
+dialog.hr-sheet button:enabled:is([aria-pressed=true],.hr-arrive){background:var(--hc);color:var(--hb)}
+.hr-sheet :is(.hr-row,.hr-tabs,.hr-bar,.hr-filter,.hr-tools,.hr-info,.hr-edit,.hr-confirm,.hr-hero,.hr-loc){display:flex;align-items:center;gap:.58em}
+.hr-sheet .hr-bar{padding:1.1em 1.55em;border-bottom:1px solid var(--hr)}
+.hr-sheet .hr-bar strong{font-size:1.42em}
+.hr-sheet .hr-symbol{color:var(--hc);font-size:1.75em;font-weight:650}
+.hr-sheet .hr-bar small,.hr-sheet .hr-metric small{letter-spacing:.14em;margin-left:.3em}
+.hr-sheet button.hr-close{width:2.22em;min-height:2.22em;margin-left:auto;font-size:1.2em;border-radius:100%}
+.hr-sheet .hr-tabs{display:none}
+.hr-sheet .hr-body{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);min-height:0}
+.hr-sheet .hr-west,.hr-sheet .hr-east {display:grid;gap:.71em;min-height:0;padding:1.2em 1.46em;overflow:auto;overscroll-behavior:contain}
+.hr-sheet .hr-west{grid-template-rows:auto auto auto minmax(7em,1fr) auto auto;border-right:1px solid var(--hr)}
+.hr-sheet .hr-toggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:var(--round);padding:3px;gap:3px;background:var(--hs)}
+.hr-sheet .hr-toggle button,.hr-sheet .hr-filter button{background:none;padding:.36em}
+.hr-sheet input.hr-find{width:100%;text-align:left;border-color:var(--hr);color:var(--hi);padding:.65em .8em;font-weight:450;cursor:text;user-select:text;-webkit-user-select:text;font-size:max(1em,16px)}
+.hr-sheet .hr-find::placeholder{color:var(--hf)}
+.hr-sheet .hr-filter{gap:.2em}
+.hr-sheet .hr-filter button{flex:1;min-height:2.1em;font-size:.88em}
+.hr-sheet .hr-matches,.hr-sheet .hr-list{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--hr) transparent;min-height:0}
+.hr-sheet button.hr-match{display:flex;align-items:center;justify-content:space-between;gap:.3em;background:transparent;width:100%;text-align:left;min-height:3.72em;padding:.4em .65em}
+.hr-sheet button.hr-match+.hr-match{border-top-color:var(--hr);border-radius:0}
+.hr-sheet .hr-pair{display:flex;flex-direction:column;align-items:stretch;gap:.16em}
+.hr-sheet .hr-pair :is(small,strong){overflow-wrap:anywhere;white-space:normal;line-height:1.32}
+.hr-sheet .hr-plus{color:var(--hc);font-size:1.36em}
+.hr-sheet button.hr-location{color:var(--hc);background:color-mix(in srgb,var(--hc) 9%,transparent);white-space:normal;overflow-wrap:anywhere}
+.hr-sheet .hr-source{padding-top:.68em;border-top:1px solid var(--hr)}
+.hr-sheet .hr-row{justify-content:space-between}
+.hr-sheet .hr-row label{display:flex;align-items:center;gap:.5em;cursor:pointer}
+.hr-sheet .hr-row input[type=checkbox]{appearance:auto;width:1.1em;height:1.1em;accent-color:var(--hc);margin:0;flex-shrink:0}
+.hr-sheet button.hr-add{color:var(--hc);border:1px solid var(--hr);min-height:2em}
+.hr-sheet .hr-brief{margin:.5em 0 0;font-size:.93em;color:var(--hf);white-space:normal;max-height:3.5em;overflow:auto}
+.hr-sheet .hr-east{grid-template-rows:auto auto auto minmax(7em,1fr) auto}
+.hr-sheet .hr-hero,.hr-sheet .hr-info{justify-content:space-between}
+.hr-sheet .hr-hero{padding:.78em 1.2em;background:linear-gradient(115deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent);border-radius:var(--round)}
+.hr-sheet .hr-summary,.hr-sheet .hr-metric{display:grid;gap:.18em;line-height:1.25}
+.hr-sheet .hr-summary{text-align:right;color:var(--hf)}
+.hr-sheet .hr-summary b,.hr-sheet .hr-val{color:var(--hc);font-variant-numeric:tabular-nums}
+.hr-sheet .hr-val{font-size:1.96em;line-height:1.24}
+.hr-sheet .hr-caption{font-size:.88em;color:var(--hf);padding:0 .55em;line-height:1.4}
+.hr-sheet .hr-stop{display:grid;grid-template-columns:2.5em minmax(0,1fr) auto auto;gap:.54em;align-items:center;position:relative;min-height:4.25em;padding:.45em .32em}
+.hr-sheet .hr-stop:not(:last-of-type)::after{content:"";position:absolute;left:1.57em;top:calc(50% + 1.1em);width:1px;height:calc(100% - 2.2em);background:color-mix(in srgb,var(--hc) 55%,transparent)}
+.hr-sheet .hr-num{display:grid;place-items:center;justify-self:center;width:2.15em;height:2.15em;color:var(--hc);border:1px solid var(--hc);border-radius:50%;font-weight:620}
+.hr-sheet .hr-pin .hr-num{color:var(--hb);background:var(--hc);border-radius:var(--round)}
+.hr-sheet .hr-loc{gap:.52em;flex-wrap:wrap;row-gap:.1em}
+.hr-sheet .hr-loc small,.hr-sheet .hr-cross{color:var(--hc);font-weight:600}
+.hr-sheet button.hr-jump{color:var(--hi);font-weight:670;white-space:normal;text-align:left;background:transparent;min-height:0;padding:0;overflow-wrap:anywhere}
+.hr-sheet .hr-leg{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.94em}
+.hr-sheet .hr-edit{gap:.23em;justify-content:flex-end}
+.hr-sheet .hr-edit button{min-height:2.28em;min-width:2.28em;padding:.2em .45em}
+.hr-sheet .hr-tools{border-top:1px solid var(--hr);padding-top:.85em;position:relative;flex-wrap:wrap}
+.hr-sheet .hr-arrive{flex:1;white-space:normal;overflow-wrap:anywhere;min-width:6.4em}
+.hr-sheet .hr-confirm{position:absolute;inset:0;background:var(--hb);justify-content:center}
+.hr-sheet .hr-info{padding:.68em 1.6em;border-top:1px solid var(--hr)}
+.hr-sheet .hr-info span{color:var(--hc);font-size:.92em}
+@media (max-width:740px) and (orientation:portrait),(max-width:639px) {
+ dialog.hr-sheet,.atlas dialog.hr-sheet{width:96vw;height:96dvh;font-size:clamp(13px,3.45vw,17px)}
+ .hr-sheet .hr-bar{padding:.7em .84em;gap:.4em}
+ .hr-sheet .hr-bar strong{font-size:1.2em}
+ .hr-sheet .hr-bar small,.hr-sheet .hr-symbol{display:none}
+ .hr-sheet .hr-tabs{display:flex;margin-left:auto}
+ .hr-sheet button.hr-close{margin-left:0}
+ .hr-sheet .hr-body{grid-template-columns:minmax(0,1fr)}
+ .hr-sheet:is([data-tab=plan]) .hr-east,.hr-sheet:is([data-tab=go]) .hr-west{display:none}
+ .hr-sheet .hr-west,.hr-sheet .hr-east{padding:.76em}
+ .hr-sheet .hr-stop{gap:.2em}
+ .hr-sheet .hr-leg{font-size:.85em}
+ .hr-sheet button{padding:.5em .6em}
+ .hr-sheet .hr-info{display:grid;gap:.16em;padding:.5em 1em}
+ .hr-sheet .hr-info small{font-size:.8em}
+}
+@media (max-height:560px) and (orientation:landscape),(orientation:landscape) and (min-width:640px) and (max-width:850px) {
+ dialog.hr-sheet,.atlas dialog.hr-sheet{font-size:clamp(12px,2.84vh,15px);width:96vw;height:96dvh}
+ .hr-sheet .hr-west,.hr-sheet .hr-east{padding:.55em .92em;gap:.32em}
+ .hr-sheet .hr-hero{padding:.32em .8em}
+ .hr-sheet .hr-bar,.hr-sheet .hr-info{padding:.26em 1em}
+ .hr-sheet .hr-stop{min-height:3.6em}
+ .hr-sheet .hr-hero .hr-metric{display:flex;gap:.8em;align-items:center}
+ .hr-sheet .hr-val{font-size:1.55em}
+ .hr-sheet .hr-brief{margin-top:.36em;max-height:2.8em}
+ .hr-sheet .hr-tools,.hr-sheet .hr-source{padding-top:.25em}
+ .hr-sheet input.hr-find{font-size:14px;padding:.36em .66em;min-height:2.2em}
+}
+@media (prefers-reduced-motion:no-preference){
+ dialog.hr-sheet[open]{animation:haulEnter .33s cubic-bezier(.16,.75,.3,1) both}
+ @keyframes haulEnter{from{opacity:0;transform:translateY(.6em) scale(.985)}to{opacity:1;transform:none}}
+}
+
+html[data-skin][data-tone] body>dialog.hr-sheet[open] small{color:var(--hf)!important}
+html[data-skin][data-tone] body>dialog.hr-sheet[open] :is(.hr-loc small,.hr-cross){color:var(--hc)!important}
+.hr-sheet .hr-list .hr-stop{min-height:3.66em;padding-block:.23em}
+.hr-sheet .hr-list .hr-stop:has(+.hr-caption)::after{display:none}
+.hr-sheet .hr-info small{white-space:normal;line-height:1.2}
+@media(min-width:990px){.hr-sheet .hr-body .hr-east{gap:.5em}.hr-sheet .hr-hero{padding-block:.53em}}

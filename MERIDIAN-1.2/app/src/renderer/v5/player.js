@@ -12,7 +12,7 @@ function applyDisplay(prefs){
  if(!prefs)return;
  const oldAudio=window.latitudePrefs;
  window.latitudePrefs=prefs;
- if((oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
+ if(['briefingOutput','captainOutput','pilotOutput'].some(k=>prefs[k]!==oldAudio?.[k])||(oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
  if(!showcase||!window.slTryingEdition)document.documentElement.dataset.instruments=prefs.instruments==='simple'?'simple':'plus';
  if(showcase)return;
  const next=['cruise','combat','map','quantum','cargo','mining','salvage'].includes(prefs.desktopPage)?prefs.desktopPage:'auto';
@@ -110,7 +110,7 @@ if(mon){
  mon.onControl(e=>{
   if(!showcase&&e.boarding)window.SLStories?.speech?.(e.boarding)
   if(e.visible===false){window.SLVoiceCatalog?.close();window.SLStories?.leave()}
-  if('news' in e){window.slNewsSnapshot=e.news;window.SLIdleNews?.set(e.news)}if(!showcase&&e.brief)window.SLStories?.queue(e.brief);if(e.displayPrefs)applyDisplay(e.displayPrefs);if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
+  if('news' in e){window.slNewsSnapshot=e.news;window.SLIdleNews?.set(e.news)}if(!showcase&&e.brief)window.SLStories?.queue(e.brief);if(e.displayPrefs){applyDisplay(e.displayPrefs);window.StarDisplay?.apply(e.displayPrefs)}if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);
   mon.onTelemetry(modelEvent)

@@ -9,7 +9,7 @@
  function welcomeOnJoin(m){
   if(window.latitudeUnit!=='phone'||showcase||!m)return;
   const s=m.flags?.hasVehicle&&m.ship;
-  if(!s?.name){greeted='';notice?.remove();return}
+  if(!s?.name||typeof GroundRoster!=='undefined'&&GroundRoster.lookup(s,m.context?.kind)){greeted='';notice?.remove();return}
   const role=CrewStation.role(m),id=[Cockpit.code(s),s.className||s.name,role].join('/');
   const pref=window.latitudePrefs?.greeting;
   const unsafe=FlightStatus.threat(m)||m.quantum?.state==='TRAVELING'||(Number.isFinite(m.defense?.hull)&&m.defense.hull<15);

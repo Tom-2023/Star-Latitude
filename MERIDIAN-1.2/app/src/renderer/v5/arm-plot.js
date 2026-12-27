@@ -24,8 +24,9 @@ const SLArmPlot=(()=>{
  // The same hull, frame and physical station are shared by the map, gun plot
  // and captain's shield view. A small window must never squash the beam.
  function frameFor(model,side=false){
-  const h=(typeof CommandTourSpec==='undefined'?null:CommandTourSpec.resolve(model?.base||model?.ship||model))||
-   (typeof SLDeckPlans==='undefined'?null:SLDeckPlans.chartFor?.(model));
+  const surveyed=typeof CommandTourSpec==='undefined'?null:CommandTourSpec.resolve(model?.base||model?.ship||model);
+  const chart=typeof SLDeckPlans==='undefined'?null:SLDeckPlans.chartFor?.(model);
+  const h=surveyed?.style==='caterpillar'?(chart||surveyed):(surveyed||chart);
   if(!h)return null;
   const extent=side?h.height:h.beam,box=side?240:480;
   const scale=Math.min(1000/h.length,box/extent);
@@ -34,7 +35,7 @@ const SLArmPlot=(()=>{
   return {h,scale,left,top,width,height,X,Y}
  }
  const placements={
-  polaris:['chin','dorsalP','dorsalS','flankP','flankS'],
+  caterpillar:['upperGun','lowerGun'],polaris:['chin','dorsalP','dorsalS','flankP','flankS'],
   idris:['nose','bottomP','bottomS','sidesP','sidesS','aftP','aftS','tail'],
   ironclad:['noseS','lower'],ironcladassault:['noseP','noseS','lower'],
   yacht:['upper','lower'],reclaimer:['top']

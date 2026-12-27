@@ -457,3 +457,23 @@ body[data-maker=drak] .sf-viewport>.sl-port-scene{--accent:#ffcf70}
 }
 
 .sl-crew-console[data-seat=engineer] .sl-condition .sl-command-plot.sl-clean-600{background-image:none;background-color:transparent}
+
+/* Crusader uses a pale flight deck. Keep live states legible against both ends
+   of the gradient and give its white crest the same cut-corner plate as boot. */
+:is(.sl-fire,.sl-crew-console).brand-surface[data-maker=crus]{
+ --accent:#103f69;--sl-native-soft:#334e66;--sl-native-shade:#d4e6ef;--sl-native-ink:#102a40;--amber:#773d05;--danger:#962727;
+ --line:#254a6857;--sub:#28598412
+}
+:is(.sl-fire,.sl-crew-console)[data-maker=crus] .seat-maker{
+ box-sizing:border-box;padding:.16em .26em;filter:brightness(0) invert(1)
+}
+:is(.sl-fire,.sl-crew-console)[data-maker=crus] .seat-identity:has(.seat-maker:not([hidden])){
+ background:linear-gradient(135deg,#183b5c 0 calc(100% - .42em),transparent calc(100% - .4em)) left center / 3.1em 2.55em no-repeat
+}
+.sl-fire[data-maker=crus] :is([data-state=ready] em,.fc-condition[data-state=ready]){color:#045040;font-weight:700}
+.sl-fire[data-maker=crus] .fc-rail button[aria-pressed=true]{background:#e2eff8;border-inline-start-color:#113f69}
+.sl-crew-console[data-maker=crus] :is(.sl-cm-ledger [data-status=minor],.sl-event-row[data-level=minor] b,.sl-state-key span:nth-child(2),.sl-lock-range[data-zone=outside] .sl-plan-marker b){color:var(--amber)}
+.sl-crew-console[data-maker=crus] :is(.sl-cm-ledger [data-status=major],.sl-event-row[data-level=major] b,.sl-state-key span:nth-child(3),.sl-st.sl-weak){color:var(--danger)}
+
+.sl-fire[data-maker=crus] .fc-ref [data-state]:is([data-state=older],[data-state=ahead],[data-state=error]){color:var(--amber)}
+.cockpit[data-maker=crus] .orbits .sl-port-scene[data-mini] .sl-port-code{color:#b7e2ff}

@@ -269,8 +269,60 @@ internal static class Inputs {
                 prefixes.Append(new Choices(block));
                 gb.Append(prefixes,0,1);
             }
-            gb.Append(new Choices(phrases.ToArray()));
-            recognizer.LoadGrammar(new Grammar(gb));
+            // Give the name its own complete grammar. A single short utterance
+            // otherwise competes with thousands of possible continuations.
+            // WakePhrases sorts the leading block. Keep the original ID map.
+            var actions=phrases.Skip(wakes.Length).ToArray();
+            // Without alternatives, SAPI may treat casual questions and crew
+            // chatter as a short name with almost 100% confidence. Give that
+            // speech a non-command path without claiming any vocabulary IDs.
+            Grammar conversation=null;
+            if(zh&&wakes.Length>0){
+                var chatter=new[]{
+                    "你好","你好啊","你在吗","在吗","嘿","有人吗","请问在吗","谁在说话","谁啊",
+                    "你叫什么","你叫什么名字","你叫什么来着","你的名字是什么","你是谁","你怎么样",
+                    "今天天气","今天的天气怎么样","天气怎么样","天气如何","明天会下雨吗","现在几点",
+                    "我在开船","你在哪儿","队友去哪里了","我在看屏幕","等我一下","等一下","谢谢你"
+                }.Where(word=>!ids.ContainsKey(VoiceInput.Canon(word))).ToArray();
+                if(chatter.Length>0){
+                    var other=new GrammarBuilder{Culture=recognized.Culture};
+                    other.Append(new Choices(chatter));
+                    conversation=new Grammar(other);
+                    recognizer.LoadGrammar(conversation);
+                }
+            }
+            if(wakes.Length>0){
+                var calls=new GrammarBuilder{Culture=recognized.Culture};
+                calls.Append(new Choices(wakes));
+                recognizer.LoadGrammar(new Grammar(calls));
+            }
+            if(zh){
+                // Keep the name, replay verb and object separate. With 13k+
+                // actions the optional prefix grammar can hear ArcCorp instead.
+                // Only include existing media requests and existing call names.
+                var names=wakes.Where(x=>x=="伊森"||x=="依森").ToArray();
+                var replay=actions.Where(t=>t.Length>2&&t.StartsWith("重播",StringComparison.Ordinal))
+                                  .Select(t=>t.Substring(2)).ToArray();
+                if(names.Length>0&&replay.Length>0){
+                    var media=new GrammarBuilder{Culture=recognized.Culture};
+                    media.Append(new Choices(names));
+                    media.Append("重播");
+                    media.Append(new Choices(replay));
+                    recognizer.LoadGrammar(new Grammar(media){Priority=1});
+                }
+                // Preserve the distinction between Nyx itself and the spoken
+                // planet numbers. Keep the general grammar for polite requests.
+                var locations=actions.Where(t=>t.StartsWith("尼克斯",StringComparison.Ordinal)).ToArray();
+                if(locations.Length>0){
+                    var nyx=new GrammarBuilder{Culture=recognized.Culture};
+                    nyx.Append(new Choices(locations));
+                    recognizer.LoadGrammar(new Grammar(nyx));
+                }
+            }
+            if(actions.Length>0){
+                gb.Append(new Choices(actions));
+                recognizer.LoadGrammar(new Grammar(gb));
+            }
             if(check){VoiceInput.Emit("LIST "+phrases.Count);return 0;}
             if(VoiceInput.Done.WaitOne(0))return 0;
             var fmt=new SpeechAudioFormatInfo(16000,AudioBitsPerSample.Sixteen,AudioChannel.Mono);
@@ -282,7 +334,7 @@ internal static class Inputs {
             recognizer.SpeechRecognized+=(sender,args)=>{
                 if(VoiceInput.Done.WaitOne(0))return;
                 var r=args.Result;
-                if(r==null||r.Confidence<.74f){ VoiceInput.Emit("REJECT"); return; }
+                if(r==null||r.Grammar==conversation||r.Confidence<.74f){ VoiceInput.Emit("REJECT"); return; }
                 VoiceInput.Emit(MatchLocal(r.Text,ids,wakes,courtesy));
             };
             recognizer.SpeechRecognitionRejected+=(sender,args)=>{

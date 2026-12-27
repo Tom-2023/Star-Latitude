@@ -31,7 +31,7 @@ function load(file,shims,allow,globals={}){
  vm.compileFunction(body,Object.keys(params),{filename:file})(...Object.values(params))
  return mod.exports
 }
-function mainFixture(t,rig=null){
+function mainFixture(t,rig=null,receivers=null){
  fs.mkdirSync(scratch,{recursive:true})
  const dir=fs.mkdtempSync(path.join(scratch,'workshop-entry-'))
  const errs=[],events=[],handlers=new Map(),windows=[],marks=[],mixes=[]
@@ -65,7 +65,11 @@ function mainFixture(t,rig=null){
    })
    windows.push(this)
   }
-  isDestroyed(){return false}
+  isDestroyed(){return this.closed===true}
+  show(){}
+  focus(){}
+  close(){if(!this.closed){this.closed=true;this.emit('closed')}}
+  destroy(){this.close()}
   setMenu(){}
   showInactive(){}
   isVisible(){return true}
@@ -73,11 +77,12 @@ function mainFixture(t,rig=null){
   async loadFile(p){
    const pref=this.opts.webPreferences
    assert.ok(pref.sandbox&&pref.contextIsolation&&pref.nodeIntegration===false)
-   assert.ok([path.join(src,'settings','index.html'),path.join(right,'renderer','index.html')].includes(p))
+   assert.ok([path.join(src,'settings','index.html'),path.join(right,'renderer','index.html'),path.join(right,'renderer','pair.html')].includes(p))
    const result={}
    const preload={contextBridge:{exposeInMainWorld:(k,v)=>{result[k]=v}},ipcRenderer:this.renderer}
    load(pref.preload,{electron:preload},[],{window:{addEventListener:noop}})
    if(result.settings)settings=result
+   else if(result.pairing&&receivers)receivers.pairing=result.pairing
    else tools=result.monitor
   }
  }
@@ -97,15 +102,18 @@ function mainFixture(t,rig=null){
  const values={process:{env:{},argv:['node'],platform:process.platform,execPath:process.execPath}}
  const panel=load(path.join(right,'panel-session.cjs'),{
   ...common,'./hardware.cjs':{HardwareSampler:class{start(){}stop(){}}},
-  './renderer/panel-chrome.js':{},'./touch-consent.cjs':{consent:()=>({exists:()=>false,reset:noop})},
+  './renderer/panel-chrome.js':{watch:noop,native:()=>({}),query:()=>({})},
+  './touch-consent.cjs':require(path.join(right,'touch-consent.cjs')),
+  ...(receivers?{'./mobile-host.cjs':receivers.mobile}:{}),
   './mining-reference.cjs':{init:noop},'./arms-sync.cjs':{singleton:{init:noop,read:noop}},
   './mining-log.cjs':{miningLog:()=>({})},'./deck-control.cjs':rig?createRequire(path.join(right,'panel-session.cjs'))('./deck-control.cjs'):{createDeckControl:()=>({})},
-  './diagnostics.cjs':{diagnostics:()=>({close:noop,capabilities:noop,link:noop,frame:noop,press:noop})},
+  './diagnostics.cjs':{diagnostics:()=>({close:noop,paired:noop,capabilities:noop,link:noop,frame:noop,press:noop})},
   './phone-mic.cjs':{createPhoneMic:()=>({close:noop})}, // No capture or phone session in this fixture.
   './official-news.cjs':{create:()=>({set:noop,snapshot:()=>null,close:noop})},
   './telemetry/live-service.cjs':{LiveService:class{
    constructor(options){this.options=options}
    start(){
+    if(receivers){this.attachment={close:noop};return}
     this.attachment=this.options.attach({
      onStatus:this.options.onStatus,
      onData:raw=>{assert.equal(raw.qa,true);this.options.onFrame(raw.model,{})}
@@ -114,10 +122,11 @@ function mainFixture(t,rig=null){
    stop(){this.attachment.close()}
    async press(key){if(!rig)throw Error('Synthetic input unavailable');rig.actions.push(key);return 'OK'}
   }}
- },['./displays.cjs'],values)
+ },['./displays.cjs','./receiver-trust.cjs','./voice-view-relay.cjs','./narration.cjs'],values)
  const panelMain={
+  hasSavedReceivers:panel.hasSavedReceivers,
   account:()=>({observe:noop,close:noop,reset:noop}),
-  start:opts=>{sessionOptions=opts;return panel.start(opts)}
+  start:opts=>{sessionOptions=opts;try{return panel.start(opts)}catch(e){if(receivers)errs.push(String(e.stack));throw e}}
  }
  const latitude=real('./latitude.cjs')
  assert.equal(latitude.panelEntry(false),path.join(right,'panel-session.cjs'))
@@ -131,14 +140,17 @@ function mainFixture(t,rig=null){
   './passphrase.cjs':{PassphraseCache:cache},
   './stream.cjs':{validPassphrase:s=>s==='fake-local-qa',subscribe:(s,cb)=>{assert.equal(s,'fake-local-qa');stream=cb;return ()=>{stream=null}}},
   './support.cjs':{session:()=>({mark:k=>marks.push(k)})},
+  './quantum-music.cjs':real('./quantum-music.cjs'),
   './overlay.cjs':{createOverlay:()=>overlay},'./quantum-zoom.cjs':{QuantumZoom:class{update(){return false}}},
-  './replay-key.cjs':{watchReplayKey:()=>noop},'./chrome-watch.cjs':{watch:noop},
+  './replay-key.cjs':{watchReplayKey:()=>noop},'./chrome-watch.cjs':{watch:noop,overlay:p=>p},
   './companion-update.cjs':{companionUpdate:()=>({available:false})},
   './arrival-journal.cjs':{journal:()=>noop},'./game-window.cjs':{gameRect:()=>null},
+  './voice-assistant.cjs':real('./voice-assistant.cjs'),'./voice-shortcut.cjs':{watchVoiceKey:()=>noop},
   './deck-desk.cjs':{create:()=>({close:noop})},'./voice-service.cjs':{create:()=>({start:noop,close:noop,visible:()=>null})},
   './replay-desk.cjs':{create:()=>({close:noop})},'./ship-caption.cjs':{create:()=>({destroy:noop,close:noop})},
   './update-manager.cjs':{manager:()=>updates,watchReleases:()=>noop},'./update-feed.cjs':{systemFetch:()=>forbid},
   './site-library.cjs':{create:()=>({})},'./clock-library.cjs':{create:()=>({close:noop})},
+  './flight-report-fuel.cjs':{create:()=>({lookup:()=>null,close:noop})},
   './contract-reference.cjs':{create:()=>noop},'./reference-sync.cjs':{create:()=>({start:noop,close:noop})},
   './title-preview.cjs':{createPreview:()=>noop},'./device-profile.cjs':{},'./lan-assistant.cjs':{assistant:()=>forbid}
  }
@@ -183,6 +195,28 @@ if(require.main===module)test('release entry + settings preload + instrument ses
  await qa.start()
  const {settings:ui,latitude}=qa.settings
  const workshop=ui.workshop
+ // 0.5: deferred by the project owner. Verify there is no exposed workshop IPC
+ // while exercising the public consumer path with the same fixture.
+ if(workshop===undefined){
+  assert.equal(qa.handlers.has('workshop'),false)
+  assert.equal((await ui.state()).accepted,false)
+  assert.equal(await latitude.proceed(''),false)
+  assert.equal(await latitude.proceed('本软件完全免费'),true)
+  assert.equal((await ui.state()).accepted,true)
+  for(const [key,v] of Object.entries({briefingOutput:'computer',pilotOutput:'off',captainOutput:'phone'})){
+   assert.equal((await ui.state())[key],'follow')
+   await ui.change(key,v)
+   await ui.change(key,'other')
+   assert.equal((await ui.state())[key],v)
+  }
+  assert.equal(await latitude.panels('right'),true,qa.errs.join(' / '))
+  assert.ok(qa.tools)
+  assert.equal(qa.tools.workshop,undefined)
+  assert.equal(qa.options.workshop,undefined)
+  assert.equal(qa.windows.length,2)
+  assert.deepEqual(qa.errs,[])
+  return
+ }
  assert.equal((await ui.state()).accepted,false)
  assert.deepEqual(await workshop('list'),{error:'forbidden'})
  assert.equal(await latitude.proceed(''),false)

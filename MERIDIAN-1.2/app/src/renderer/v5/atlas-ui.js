@@ -28,6 +28,33 @@ const AtlasPanel=(()=>{
   el.setAttribute('role','dialog');el.setAttribute('aria-label','星系导航 / System map');
   const header=item('header',el),heading=item('b',header),crumb=item('small',header);
   const reset=button(header,'atlas-root','全星系 / System',()=>select(null));
+  const zh=(a,b)=>window.StarDisplay?.en?b:a
+  let planHost=null,planOrigin=null,planBlocked=true
+  const haul=typeof SLHaulUI==='undefined'?null:SLHaulUI.create({
+   core:SLHaulRoutes,rows:SLHaulPlaces,parent:el,z:zh,inspect:p=>{
+    const target=point(p.system,p.name),site=target?null:db?.find(p.system,p.name)
+    if(!target&&!site)return false
+    if(el.hidden&&planHost){
+     if(planHost.hidden||!s?.sys)return false
+     open(planOrigin||planHost.querySelector('.sg-act button:last-child'))
+    }
+    if(s?.key!==p.system)chooseSystem(p.system)
+    if(target)select(target);else localSite(site)
+    return true
+   }
+  })
+  let currentTask=null
+  const plan=haul&&button(header,'atlas-action hr-launch',zh('航线规划','Plan'),()=>launchPlan())
+  function launchPlan(origin=null){
+   if(!haul||haul.visible||planBlocked)return
+   // Direct shortcuts mount in their live surface. Keeping the atlas hidden
+   // also keeps the current page, map camera and manual cargo mix intact.
+   const vehicle=document.querySelector('.cockpit[data-ground=true]>.sg-ground[data-phase=live]:not([hidden])')
+   planOrigin=el.hidden?origin:null
+   planHost=el.hidden?(origin?.closest('.cockpit,.sl-atlas')||vehicle):null
+   if(el.hidden&&(!planHost||planHost.hidden||planOrigin?.closest('[hidden],[inert]')))return
+   haul.open(actual,currentTask,planHost,vehicle)
+  }
   const back=button(header,'nav-back','返回 / Close',close);
   const body=item('div',el,'map-full'),left=item('div',body,'atlas-left'),large=item('div',left,'nav-large');
   const panel=item('div',left,'nav-inspect'),right=item('div',body,'atlas-right');
@@ -84,6 +111,7 @@ const AtlasPanel=(()=>{
   }
   let pinned=false,releasePin=null;
   function close(immediate=false){
+   haul?.close()
    if(el.hidden)return;
    if(pinned&&immediate!==true){
     pinned=false;releasePin?.();
@@ -109,6 +137,7 @@ const AtlasPanel=(()=>{
   }
   document.addEventListener('keydown',e=>{
    if(el.hidden)return;
+   if(haul?.visible)return;
    if(e.key==='Escape'){e.preventDefault();if(input.value){input.value='';renderList()}else close()}
   });
   function labelled(parent,text,fn,p,detail){
@@ -245,6 +274,7 @@ const AtlasPanel=(()=>{
    const expand=(start=0)=>{
     for(const q of rows.slice(start,start+limit)){
      const page=labelled(choices,bilingual(q.zh,q.name),()=>{
+      if(q.system!==s.key)chooseSystem(q.system);
       localSite(q);
      },null,bodyLabel(q)+' · '+siteKind(q));
      page.dataset.site=String(q.id)
@@ -300,8 +330,15 @@ const AtlasPanel=(()=>{
      const seen=new Set(hits.map(v=>db.norm(v.name)));
      const filtered=db.search(s.key,'',q,'',true).filter(v=>!seen.has(db.norm(v.name)));
      if(filtered.length){group('站点资料 · '+filtered.length,'Site index · '+filtered.length);localRows(filtered)}
+     // The location can be in another system. Search the same names and
+     // aliases as local results, but change systems only on selection.
+     if(db.norm(q).length>=2)for(const [key,sys]of Object.entries(systems)){
+      if(key===s.key)continue;
+      const extra=db.search(key,'',q,'',true);
+      if(extra.length){group(sys.zh+' · '+extra.length,sys.en+' · '+extra.length);localRows(extra,8)}
+     }
     }
-    if(!choices.firstChild)item('p',choices,'',bilingual('本星系没有匹配地点','No matches in this system'));
+    if(!choices.firstChild)item('p',choices,'',bilingual('没有匹配的地点','No matching locations'));
     return;
    }
    if(mode==='localSite'&&db){siteDetails();return}
@@ -338,6 +375,7 @@ const AtlasPanel=(()=>{
    signature=identity();language=!!window.StarDisplay?.en;
    source=point(s.key,s.place)||point(s.key,s.map.site)||point(s.key,s.body?.name)||s.body;
    refreshSystems();el.dataset.maker=maker;heading.textContent=bilingual(s.sys.zh,s.sys.en.toUpperCase());
+   if(plan)plan.textContent=zh('航线规划','Plan');
    crumb.textContent=browsing?bilingual('异地浏览','Browsing'):bilingual('星系导航','System map');
    const dest=selection,near=dest?.body&&s.sys.planets.find(a=>a.name===dest.body);
    const plot=dest&&{name:dest.name,source,target:dest};
@@ -368,7 +406,12 @@ const AtlasPanel=(()=>{
    const p=id[0]==='g'?gates()[idx]:point(s.key,s.sys.planets[idx]?.name);
    if(p)select(p)
   });
-  function update(data,k,blocked,pinOrigin=null,onRelease=null){
+  function update(data,k,blocked,pinOrigin=null,onRelease=null,contract=null){
+   currentTask=contract
+   planBlocked=!!blocked||!data?.sys
+   if(planBlocked||planHost?.hidden||planHost?.isConnected===false||planOrigin?.isConnected===false)haul?.close()
+   if(!haul?.visible)planHost=planOrigin=null
+   haul?.observe(data,contract)
    actual=data;
    if(el.hidden||blocked||browsing===data?.key)browsing='';
    if(browsing&&data?.sys)data=preview(browsing);
@@ -440,7 +483,16 @@ const AtlasPanel=(()=>{
     }else{
      const match=/^(stanton|nyx|pyro)\|([^|\r\n]{1,160})$/.exec(key);
      if(!match)return 'unavailable';
-     system=match[1];p=point(system,match[2]);
+     system=match[1];
+     if(match[2]==='@system'){
+      if(!Object.hasOwn(systems,system))return 'unavailable';
+      if(!el.hidden&&s?.key===system&&!selection&&mode==='index')return 'unchanged';
+      if(el.hidden)open(origin);
+      if(el.hidden)return 'unavailable';
+      chooseSystem(system);
+      return 'opened'
+     }
+     p=point(system,match[2]);
      if(!p){site=db?.find(system,match[2]);if(site?.name!==match[2])return 'unavailable'}
     }
     if(!Object.hasOwn(systems,system))return 'unavailable';
@@ -454,7 +506,7 @@ const AtlasPanel=(()=>{
    }
    return 'opened'
   }
-  return {open,close,update,voice,get visible(){return !el.hidden}};
+  return {open,close,update,voice,launchPlan,nextStop:()=>haul?.next()||null,get visible(){return !el.hidden}};
  }
  return {mount};
 })();

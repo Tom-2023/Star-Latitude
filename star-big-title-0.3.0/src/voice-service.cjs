@@ -35,8 +35,9 @@ function storage(dir){
  }
  return {read,save}
 }
-function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{},watchKey=null,
+function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{},watchKey=null,usage=null,assistant=null,gameFront=null,bringDesk=null,
  engine=windowsEngine(packaged),now=Date.now,store=storage(dir),schedule=setTimeout,unschedule=clearTimeout}){
+ let confirmUsage
  let prefs=config(store.read())||defaults(),closed=false,started=false,suspended=false,probed=false,probing=null,languages={}
  let listener=null,revision=0,seat='',armedUntil=0,phase='off',reason='',output='',last='',origin=''
  let timer,expiry,returnCue,probeError='',delay=0,readyAfter=0,waitSince=0,selecting=false,stopping=false,armAfterStart=false
@@ -180,7 +181,21 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  const validSession=()=>origin!=='phone'||remoteAllowed?.()===true
  let busy=false,batch=0,acknowledged=0,rejected=0
  const permitted=()=>started&&enabled()&&!suspended&&!closed&&!meter?.running&&any(prefs)
- const pilot=()=>permitted()?panels()?.deck?.voiceSeat?.()||'':''
+ const HOME='@console'
+ // Foreground is re-read at wake, at recognition and before the completion
+ // cue. A running game in the background does not own the microphone.
+ function foreground(){
+  if(!gameFront)return assistant?.active()?'desk':'game'
+  try{const v=gameFront();return v===true?'game':v===false?'desk':''}catch{return ''}
+ }
+ const pilot=()=>{
+  if(!permitted())return ''
+  const where=foreground()
+  if(where==='desk')return assistant?.active()?HOME:''
+  return where==='game'?panels()?.deck?.voiceSeat?.()||'':''
+ }
+ const onDesktop=()=>seat===HOME||(!seat&&!!assistant?.active()&&foreground()==='desk')
+ const forPanel=()=>onDesktop()?{phase:'off',enabled:false,manual:false,live:false,until:0}:visible()
  const active=()=>!!listener&&phase!=='starting'
  const canWake=()=>permitted()&&prefs.manual&&!['error','checking','off'].includes(phase)
  const visible=()=>({
@@ -208,15 +223,15 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    }})
   }catch{keyState='conflict'}
  }
- const summary=()=>({...visible(),keyState,meter:meter?{...meter}:null,phone:mobile()?.status?.()||null,prefs:{...prefs},languages:{...languages},probed,probeError,acknowledged,rejected})
+ const summary=()=>({...visible(),desktop:onDesktop(),keyState,meter:meter?{...meter}:null,phone:mobile()?.status?.()||null,prefs:{...prefs},languages:{...languages},probed,probeError,acknowledged,rejected})
  function notify(localOnly=false){
   if(closed)return
   bindKey()
-  if(canWake())win.slVoiceWake=()=>wake('key')
+  if(canWake())win.slVoiceWake=()=>wake('deck')
   else delete win.slVoiceWake
   win.slVoiceListening=active()&&!!armedUntil
   if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('voice-changed',summary())
-  if(!localOnly)panels()?.voiceState?.(visible())
+  if(!localOnly)panels()?.voiceState?.(forPanel())
  }
  function status(next,why='',result='',action=''){
   phase=next;reason=why;output=result;last=action
@@ -240,7 +255,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    returnCue=undefined
    if(turn!==revision||closed||!permitted()||!canUse()||!atSeat||atSeat!==pilot()||
       phase!=='result'||action!==last||!['sent','confirmed','unchanged','opened'].includes(output)||now()-since>1050)return
-   try{announce('return')}catch{}
+   try{announce('return',atSeat===HOME)}catch{}
   },Math.max(0,due-now()))
   returnCue?.unref?.()
  }
@@ -267,18 +282,23 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   end()
   status('error',why)
  }
- function arm(){
+ let deviceFollowup=false
+ function arm(followup=false){
   if(!listener||!permitted()||busy||armedUntil)return false
+  deviceFollowup=followup
   armedUntil=now()+WINDOW
   const id=revision
   expiry=schedule(()=>{if(id===revision&&armedUntil)finish('timeout','')},WINDOW)
   expiry?.unref?.()
   status('listening')
   clearReturn()
-  try{announce('wake')}catch{}
+  if(!followup)try{announce('wake',seat===HOME)}catch{}
   return true
  }
  function finish(result,action){
+  if(result==='timeout'&&seat===HOME&&seat===pilot()&&armedUntil&&canUse()&&validSession()){
+   try{announce('timeout',true)}catch{}
+  }
   busy=false
   remoteAllowed=null
   if(prefs.continuous&&listener){
@@ -296,20 +316,37 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(armedUntil&&ms>=armedUntil){finish('timeout','');return}
   if(word.id==='cancel'&&armedUntil){finish('cancel','');return}
   const route=isIntent(word,prefs.lang)
-  if(!route)return
+  if(!route||(seat===HOME)!==(route==='desk'))return
   if(!armedUntil&&!(prefs.continuous&&word.prompt===true))return
   if(!armedUntil)origin='wake'
   const turn=revision
+  if(deviceFollowup&&armedUntil&&(route!=='desk'||word.id!=='desk.learn'||!['ios','android','harmony','laptop'].includes(word.value)))return
+  const askDevice=route==='desk'&&word.id==='desk.learn'&&word.value==='choose'
   busy=true
-  if(!prefs.continuous){listener.close();listener=null;cutSource()}
+  if(!prefs.continuous&&!askDevice){listener.close();listener=null;cutSource()}
   unschedule(expiry);armedUntil=0
   status('sending','','',word.id)
   let reply='blocked'
-  try{reply=route==='view'?await panels()?.viewAction?.(word.id,word.value,seat):await panels()?.deck?.voice?.(word.id,seat)}catch{}
+  if(route==='desk'){
+   try{
+    const local=await assistant.execute(word,prefs.lang)
+    if(local.ok)reply=local.same?'unchanged':'opened'
+    else if(['file','noevent','bounds','closed'].includes(local.reason))reply='unavailable'
+   }catch{}
+  }else try{reply=route==='view'?await panels()?.viewAction?.(word.id,word.value,seat):await panels()?.deck?.voice?.(word.id,seat)}catch{}
   if(turn!==revision||closed)return
-  const allowed=route==='view'?['opened','unchanged','blocked','unavailable']:['unchanged','blocked','seat','unknown','stale','sent','busy']
+  const allowed=route==='view'||route==='desk'?['opened','unchanged','blocked','unavailable']:['unchanged','blocked','seat','unknown','stale','sent','busy']
   if(!allowed.includes(reply))reply='blocked'
-  if(reply==='sent'||reply==='opened')acknowledged++;else rejected++
+  if(reply==='sent'||reply==='opened'||reply==='unchanged'&&route==='desk')acknowledged++;else rejected++
+  confirmUsage=null
+  if(reply==='sent'||reply==='opened')try{
+   confirmUsage=usage?.({source:route==='desk'?'desk':'speech',id:word.id,value:word.value,state:reply})
+  }catch{}
+  // Continue the same visible desktop request for a single clarification.
+  // Do not start another listener or extend access into the game.
+  if(askDevice&&reply==='opened'&&listener&&validSession()&&seat===HOME&&seat===pilot()&&permitted()){
+   busy=false;readyAfter=now()+190;arm(true);return
+  }
   finish(reply,word.id)
   if(['sent','unchanged','opened'].includes(reply))replyAfterCommand(word.id,ms)
  }
@@ -319,7 +356,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   seat=key
   waitSince=now()
   try{
-   listener=engine.listen({input:current(),lang:prefs.lang,locale:languages[prefs.lang],continuous:prefs.continuous,
+   listener=engine.listen({desktop:key===HOME,input:current(),lang:prefs.lang,locale:languages[prefs.lang],continuous:prefs.continuous,
     emit(kind,data){
      if(token!==revision||!permitted())return
      if(kind==='ready'){
@@ -354,12 +391,16 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   const key=pilot()
   if(listener&&(seat!==key||phase!=='result'&&!validSession())){end();status('waiting');checkLater();return}
   if(listener&&phase==='starting'&&now()-waitSince>8000){fail('runtime');return}
-  if(phase==='result'&&output==='sent'&&now()<delay&&panels()?.deck?.confirmed?.(last,seat))status('result','','confirmed',last)
+  if(phase==='result'&&output==='sent'&&now()<delay&&panels()?.deck?.confirmed?.(last,seat)){
+   try{confirmUsage?.()}catch{}
+   confirmUsage=null;status('result','','confirmed',last)
+  }
   if(phase==='result'&&now()>=delay){
    origin=''
    status(listener?'standby':key?'ready':'waiting')
   }
   if(!listener&&phase!=='result'){
+   seat=''
    if(key&&prefs.continuous){startProcess(key);return}
    const next=key?'ready':'waiting'
    if(phase!==next)status(next)
@@ -367,10 +408,22 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   checkLater(listener?270:690)
  }
  function wake(source,authorized){
-  if(!canWake()||!['key','test'].includes(source)||
-    phase==='error'||phase==='starting'||armedUntil||busy||now()<readyAfter)return false
+  if((source==='console'?(!permitted()||!assistant?.active()||!languages[prefs.lang]||!canUse()):(!canWake()||!['key','test','deck'].includes(source)))||
+    phase==='error'||armedUntil||busy||now()<readyAfter)return false
+  const target=foreground()
+  if(!target)return false
+  // Only a deliberate hardware input may restore Star Latitude. Never grab
+  // focus on passive wake, hot mic, a timer, or an unavailable in-game seat.
+  if(source==='deck'&&target==='desk'&&!assistant?.active()&&bringDesk){
+   if(!bringDesk()||target!==foreground())return false
+  }
   const key=pilot()
-  if(!key||listener&&key!==seat){end();status('waiting');checkLater();return false}
+  if(!key||listener&&key!==seat){end();status('waiting');checkLater();if(!key)return false}
+  if(target!==foreground()||(key===HOME)!==(target==='desk'))return false
+  if(listener&&phase==='starting'){
+   if(armAfterStart||source!=='deck'&&source!=='key')return false
+   origin=source;armAfterStart=true;return true
+  }
   origin=source
   remoteAllowed=source==='phone'?authorized:null
   if(listener)return arm()
@@ -401,18 +454,32 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(!languages[prefs.lang]){await receive(false);if(id===batch)fail(probeError||'language');return}
   await receive(true)
   if(id!==batch||!permitted())return
-  if(!panels()?.deck?.voiceSeat){fail('runtime');return}
+  if(!assistant&&!panels()?.deck?.voiceSeat){fail('runtime');return}
   tick()
  }
  async function run(action,arg){
   if(!enabled()||closed)return {ok:false,reason:'denied'}
   // Read only the same offline vocabulary the selected recognizer uses.
   // Do not attach a phone, probe a device or send an audio event for a lookup.
+  if(action==='assist'){
+   if(!assistant||busy||armedUntil||phase==='starting'||!arg||typeof arg!=='object')return {ok:false,reason:'busy'}
+   return assistant.query(arg)
+  }
+  if(action==='checkPhrase'){
+   if(!['zh','en'].includes(arg?.lang)||typeof arg?.text!=='string'||!arg.text.trim()||arg.text.length>100)return {ok:false}
+   // Dry run. No microphone, send, playback, settings write or press is reachable here.
+   const {resolve}=require('./voice-library.cjs'),{lookup}=require('./voice-assistant.cjs')
+   const game=resolve(arg.text,arg.lang),desk=lookup(arg.text,arg.lang)
+   const results=[game,desk.word].filter(Boolean).map(v=>({id:v.id,text:v.text,place:v.kind==='desk'?'desk':'game'}))
+   return {ok:true,results,closest:results.length?'':desk.alternatives?.[0]||''}
+  }
   if(action==='phrases'){
    if(arg!=='zh'&&arg!=='en')return {ok:false,reason:'language'}
    const groups=Object.create(null)
    for(const {text,id} of build(arg).items)(groups[id]??=[]).push(text)
-   return {ok:true,groups}
+   const desktop=Object.create(null)
+   for(const {text,id,kind} of build(arg,true).items)if(kind==='desk')(desktop[id]??=[]).push(text)
+   return {ok:true,groups,desktop}
   }
   attachPhone()
   const result=(ok=true,reason='')=>({ok,reason,state:summary()})
@@ -435,6 +502,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   }
   if(action==='stopTest'){stopTest('',true);return result()}
   if(action==='probe'){await probe(true);notify();return result(!probeError,probeError)}
+  if(action==='wakeDesk'){const ok=wake('console');return result(ok,ok?'':'waiting')}
   if(action==='wake'){const ok=wake('test');return result(ok,ok?'':'waiting')}
   if(action==='cancel'){
    if(!listener||busy)return result(false,'inactive')
@@ -525,6 +593,6 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   delete win.slVoiceWake;delete win.slVoiceListening
   Promise.resolve(receive(false)).catch(()=>{})
  }
- return {start,close,suspend,wake,run,visible,summary,attachPhone}
+ return {start,close,suspend,wake,run,visible,forPanel,summary,attachPhone}
 }
 module.exports={create,config,storage,WINDOW}

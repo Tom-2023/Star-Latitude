@@ -26,14 +26,93 @@ const CrewStation=(()=>{
   if(/passenger|pilot|bunk|bed|turret|乘客|驾驶|炮塔/i.test(label))return false;
   return /\b(?:engineering|engine room) (?:control )?(?:screen|terminal|console|panel|station)\b|(?:工程|引擎舱)(?:控制)?(?:终端|面板|屏幕|屏|台)/i.test(label)
  }
- function hint(x){
-  if(x?.motion!=='SEATED')return '';
+ // seat_name is an opaque SDK label, not a position. Use a ship-specific
+ // rule only when the label actually distinguishes that seat. No role or
+ // hardware command is changed here. The same classifier feeds both displays.
+ const compact=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'');
+ const edition=/(?:collectormilitary|collectorindustrial|wikelowarspecial|wikeloworkspecial|fw25|维科洛战争版|维科洛工作版|维克罗战斗|维克罗作业)$/;
+ const hullNames=ship=>[ship?.className,ship?.nameEn,ship?.nameZh,ship?.name].filter(Boolean).map(s=>compact(s).replace(edition,''));
+ // An independent bridge chair is different from a captain's cabin or flair.
+ // See docs/CREW-SEATS-1227.md for the matching hardpoint_seat_captain records.
+ const separateChair=/^(?:(?:rsi|robertsspaceindustries)?(?:polaris|北极星|galaxy|银河)(?:tempcargo|tempmedical|cargo|medical|refinery|货运|医疗|精炼)?|(?:aegs|aegis|aegisdynamics)?(?:(?:idris|伊德里斯)[mpk]?|javelin|标枪)|(?:misc|musashiindustrialstarflightconcern)?(?:hullc|货轮c|货运船c|(?:starfarer|星际远航者)(?:gemini|双子座|teach|teachsspecial|蒂奇特装)?))$/;
+ const ironclad=/^(?:drak|drake|drakeinterplanetary)?(?:ironclad(?:assault)?|铁甲(?:突袭|突击|货运)?)(?:型|版)?$/;
+ const commandPod=/^(?:drak|drake|drakeinterplanetary)?(?:commandmodule|commandpod|指挥模块)$/;
+ const passenger=/(?:^| )(?:passenger|passengers|jumpseat|jump seat|escape pod|bunk|ladder|toilet|bed|quarters|bedroom|cabin|lounge|sofa|guest|bathroom|mess|flair)(?: |$|\d)|乘客|乘员座|乘员席|旅客|客座|折叠椅|逃生舱|床位|卧铺|宿舍|卧室|舰长室|船长室|客房|卫生间|休息室/;
+ const coPilot=/(?:^| )(?:co ?pilot)(?= |$|\d)|副驾/;
+ const combatSeat=x=>x?.op==='TURRET'||x?.role==='GUNNER'||(x?.turret===true&&x?.role!=='PILOT'&&x?.motion==='SEATED');
+ const views=Object.freeze({captain:'captain',copilot:'captain',engineer:'engineer',torpedo:'torpedo',gunner:'gunner',
+   'ops-front':'captain','ops-rear':'gunner','command-pod':'pilot',pilot:'pilot'});
+ function stationKind(x,ship){
+  if(!x||x.motion!=='SEATED')return '';
+  if(combatSeat(x))return 'gunner';
+  if(!['PILOT','CREW','UNSPECIFIED'].includes(x.role))return '';
+  const raw=String(x.seatName||'').slice(0,80);
+  const n=raw.normalize('NFKC').replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g,' ').trim();
+  if(passenger.test(n)||/\bcaptain(?:s| s)? room\b/.test(n)||n.replaceAll(' ','')==='orig400iscitemseatcaptain')return 'passenger';
   if(terminal(x))return 'engineer';
-  if(x.role!=='CREW')return '';
-  if(hints.some(([id])=>id===x.specialist))return x.specialist;
-  const n=String(x.seatName||'').slice(0,80).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();
-  if(/(?:^|\W|_)(?:passenger|bunk|ladder|toilet|bed|co[\W_]?pilot)(?=[^a-z]|$)|乘客|床位|副驾/.test(n))return '';
-  const hits=hints.filter(([,rule])=>rule.test(n));return hits.length===1?hits[0][0]:''
+  // Host-derived, finite labels survive projection without the original string.
+  if(['captain','engineer','torpedo','gunner','pilot'].includes(x.specialist))return x.specialist;
+  if(x.stationKind==='other'||x.stationKind==='passenger')return x.stationKind;
+  if(!n)return '';
+  // Do not match the ship name itself (e.g. "Ironclad...Pilot") or any
+  // passenger/technical console using the generic port_NameSeatCoPilot tag.
+  const hits=hints.filter(([,rule])=>rule.test(n));
+  if(/\bseat ?access\b/.test(n)||hits.length>1)return 'other';
+  if(hits.length===1)return hits[0][0];
+  if(/\b(?:tractor(?:beam)?|drone|support|bomb|cargo|crane|security|comms|science|controller)\b|牵引|无人机|吊机|安保|通讯|投弹/.test(n))return 'other';
+  const code=n.replaceAll(' ','');
+  if(/^orig400iseatbridge(?:left|right)$/.test(code)&&hullNames(ship).some(s=>/^(?:orig|origin|起源)?400i$/.test(s)))return 'copilot';
+  const copilot=coPilot.test(n)||/^(?:hardpoint)?(?:seat)?copilot(?:seat|chair|position)?(?:left|right|[lr]|\d+)?$/.test(code);
+  if(/(?:ironclad|command ?(?:pod|module)|operations|ops|deck|level|floor|\bd ?0?3|hardpoint|port name seat|\b(?:rear|aft|back)\b|指挥|楼|层|甲板|后排|后座|左后|右后)/.test(n)||copilot){
+   const names=hullNames(ship);
+   const iron=names.some(s=>ironclad.test(s)),pod=names.some(s=>commandPod.test(s));
+   if(iron||pod){
+    // Exact class and port pairs identify the two rows in the operations
+    // room. Never infer a deck from a generic Pilot/Operations or ordinal.
+    if(iron&&/^(?:drakironcladscitemseatdashboardoperationsassaultrear|hardpointseatassaultremoteturret(?:left|right))$/.test(code))return 'ops-rear';
+    if(iron&&/^(?:drakironcladscitemseatdashboard(?:pilot|operations)|hardpointseatremoteturret(?:left|right))$/.test(code))return 'ops-front';
+    if(/\b(?:turret|gunner)\b|炮塔|炮手/.test(n))return /\b(?:rear|aft|back)\b|后排|后座|左后|右后/.test(n)?'ops-rear':'other';
+    if(pod||/command(?:pod|module)|指挥模块/.test(code)){
+     if(/\bconsole\b|控制台|终端/.test(n)&&!/(?:\b(?:pilot|copilot|helm)\b|驾驶|副驾)/.test(n))return 'other';
+     if(/(?:^| )(?:pilot|copilot|co pilot|helm|seat)(?: |$|\d)|驾驶|副驾|座椅|座位|席位/.test(n))return 'command-pod';
+     return 'other'
+    }
+    const ops=/\b(?:ops|operations)(?: deck| room| bridge)?\b|指挥舱|指挥室|作战室|操作室/.test(n);
+    const third=/(?:deck|level|floor|d) ?0?3(?!\d)|3rd ?(?:deck|floor)|(?:三|3)(?:楼|层|甲板)/.test(n);
+    const front=/\b(?:front|forward|fore|fwd)\b|前排|前座|左前|右前/.test(n);
+    const rear=/\b(?:rear|aft|back)\b|后排|后座|左后|右后/.test(n);
+    const side=/\b(?:left|right|port|starboard|pilot|copilot)\b|左|右|驾驶|副驾/.test(n);
+    if((third||ops)&&front&&!rear&&(side||ops))return 'ops-front';
+    if((third||ops)&&rear&&!front&&/\b(?:gun|gunnery)\b|炮位/.test(n))return 'ops-rear';
+    // The generic port name is also used by the Ironclad security console.
+    return 'other'
+   }
+   if(copilot){
+    if(!names.length||/\b(?:turret|gunner)\b|炮塔|炮手/.test(n)||/^(?:GROUND|GRAVLEV|HOVER|BOAT|WHEELED|TRACKED)$/.test(x.kind||''))return 'other';
+    // Some mounted drone/tractor stations share this *port display label*.
+    // An actual CoPilot name or the seat hardpoint is still unambiguous.
+    if(code==='portnameseatcopilot'&&names.some(s=>/^(?:(?:aegs|aegis)?(?:reclaimer|回收者)|(?:anvl|anvil)?(?:carrack|卡拉克)(?:expedition|远征)?)$/.test(s)))return 'other';
+    return names.some(s=>separateChair.test(s))?'separate-chair':'copilot'
+   }
+  }
+  if(/\b(?:gunner|turret) (?:left |right )?seat\b|\bseat (?:gunner|turret)\b|^(?:manned |remote )?(?:turret|gunner)(?: \d+)?$|炮手席|炮塔座/.test(n))return 'gunner';
+  return 'other'
+ }
+ // Send a fixed name only when an Ironclad port actually identifies the
+ // position. Both rear seats can share one class, so the class gives no side.
+ function gunLabel(m){
+  const raw=m?.context?.seatName;
+  if(!raw)return '';
+  const code=compact(raw);
+  const port=/^hardpointseat(assault)?remoteturret(left|right)$/.exec(code);
+  const rear=code==='drakironcladscitemseatdashboardoperationsassaultrear';
+  if(!(port||rear)||!hullNames(m.ship).some(s=>ironclad.test(s)))return '';
+  if(rear)return 'Rear Remote Turret';
+  return (port[1]?'Rear ':'')+(port[2]==='left'?'Left':'Right')+' Remote Turret'
+ }
+ function hint(x,ship){
+  const kind=stationKind(x,ship);
+  return Object.hasOwn(views,kind)?views[kind]:''
  }
  // The presence of a missile rack, missile mode or payload alone is not a seat.
  function tubeConsole(ship){
@@ -49,9 +128,11 @@ const CrewStation=(()=>{
  function role(m){
   if(!seated(m))return '';
   const x=m.context;
-  if(x.op==='TURRET'||x.role==='GUNNER'||(x.turret===true&&x.role!=='PILOT'&&x.motion==='SEATED'))return 'gunner';
+  if(combatSeat(x))return 'gunner';
   if(!m.flags?.hasVehicle||!m.ship)return '';
-  const seat=hint(x);
+  const kind=stationKind(x,m.ship);
+  if(kind==='passenger')return '';
+  const seat=views[kind]||'';
   if(seat==='torpedo'&&!tubeConsole(m.ship))return '';
   return seat||(x.role==='PILOT'?'pilot':'')
  }
@@ -131,6 +212,6 @@ const CrewStation=(()=>{
    text(number,FlightStatus.heading(angle));return labels
   }
  }
- return {jobs,hint,terminal,role,seated,badge,welcome,tubeConsole,stationHeader}
+ return {jobs,hint,stationKind,gunLabel,terminal,role,seated,badge,welcome,tubeConsole,stationHeader}
 })();
 if(typeof module!=='undefined')module.exports=CrewStation;

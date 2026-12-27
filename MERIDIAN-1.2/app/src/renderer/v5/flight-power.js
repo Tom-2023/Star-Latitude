@@ -23,11 +23,12 @@ const FlightPower=(()=>{
   const active=supply(m),engine=m?.context?.power?.engine;
   return typeof active==='boolean'&&typeof engine==='boolean'?active&&engine:undefined;
  }
- function launch(m){
+ function launch(m,independent=false){
   const p=m?.context?.power;
   if(!p||typeof p.engine!=='boolean')return '';
   if(standby(m)||p.main===false&&p.engine===false)return 'ready';
   if(p.main===true&&!p.engine)return 'engine';
+  if(independent&&p.main===true&&p.engine&&m.flags?.landed===true&&m.context.landedKnown===true)return 'engine';
   return p.main===true&&p.engine&&m.flags?.landed===true&&m.context.landedKnown===true?'power':'';
  }
  return {standby,supply,running,launch};

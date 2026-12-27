@@ -154,7 +154,7 @@ const FlightStatus=(()=>{
  function launchKey(m){
   const x=m?.context,p=x?.power;
   if(!m?.flags?.hasVehicle||!p||x.role!=='PILOT'||x.menuOpen||threat(m)||m.quantum?.state==='TRAVELING'||['MINING','SALVAGE'].includes(x.op))return '';
-  return FlightPower.launch(m);
+  return FlightPower.launch(m,globalThis.latitudePrefs?.pilotControls==='independent');
  }
  function count(m,type){
   const list=(m.weapons?.countermeasures||[]).filter(p=>String(p.type).endsWith(type));

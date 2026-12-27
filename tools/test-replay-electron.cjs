@@ -19,7 +19,7 @@ app.whenReady().then(async()=>{
  const labels=JSON.parse(fs.readFileSync(path.join(out,'replay-checks.json'),'utf8')).labels
  const original=fs.readFileSync(source)
  const archive=await store.open(source,panelSrc)
- const {view,close}=await player.show({archive,panelSrc,folder:userData,zh:true,hidden:true})
+ const {view,close,voice}=await player.show({archive,panelSrc,folder:userData,zh:true,hidden:true})
  try{
   const wc=view.webContents
   let triedWindow=false
@@ -62,6 +62,27 @@ app.whenReady().then(async()=>{
   assert.equal(pair[0].page,'combat');assert.ok(pair[1].map)
   const next=await seek(labels.find(r=>r[1]==='stop')[0]-380)
   assert.equal(next[0].tab,'cargo');assert.equal(next[1].page,'work')
+  const say=(id,value)=>voice('desk.'+id,value)
+  const summary=[]
+  const expect=async (kind,val,target)=>{
+   const r=await say(kind,val);summary.push([kind,val,r])
+   assert.equal(r.ok,true,JSON.stringify(summary))
+   if(target!=null)assert.ok(Math.abs(r.ms-target)<40,JSON.stringify(summary))
+  }
+  await expect('mark','pause')
+  await expect('seek','time/3',3000)
+  await expect('mark','in',3000)
+  await expect('seek','forward/2',5000)
+  await expect('mark','out',5000)
+  assert.equal((await say('seek','time/700')).reason,'bounds')
+  assert.equal((await say('event','radar/last')).reason,'noevent')
+  await expect('mark','pause',5000)
+  await expect('seek','back/2',3000)
+  await expect('event','any/next')
+  await expect('event','any/prev')
+  await expect('mark','list')
+  assert.equal((await say('new','open')).reason,'blocked')
+  fs.writeFileSync(path.join(out,'voice-replay.json'),JSON.stringify(summary,null,2))
   const bad=await evaluate(()=>window.SLClips.save([[0,1000],[500,600]],'join'))
   assert.equal(bad.ok,false)
   const success=await evaluate(()=>window.SLClips.save([[500,2700],[4000,6100]],'join'))

@@ -164,23 +164,24 @@ const Utility=(()=>{
  function services(host,n){
   const tools=el('div','port-actions');n.service.append(tools);
   const hot=el('button','ready-button');hot.hidden=true;hot.type='button';
-  let startAction='',pressed='';
+  let startAction='',pressed='',startDirection='';
   hot.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></svg><b></b><small></small>';
   const symbol=hot.querySelector('path'),icons={
-   ready:'M6 4l13 8-13 8z',power:'M12 2v10M7 5a9 9 0 1 0 10 0',engine:'M3 5l7 7-7 7M12 5l7 7-7 7',
+   ready:'M6 4l13 8-13 8z',power:'M12 2v10M7 5a9 9 0 1 0 10 0',engine:'M3 5l7 7-7 7M12 5l7 7-7 7',engineOff:'M12 5l-7 7 7 7M21 5l-7 7 7 7',
    pending:'M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'
   };
   FlightDeck.guardGesture(hot,'ready');
-  hot.onpointerdown=()=>{pressed=startAction};
+  hot.onpointerdown=()=>{pressed=startAction;startDirection=hot.dataset.intent};
   hot.onpointercancel=()=>{pressed=''};
   hot.onclick=e=>{
-   const changed=e.detail>0&&pressed!==startAction;pressed='';
+   const changed=e.detail>0&&(pressed!==startAction||startDirection!==hot.dataset.intent);pressed='';
    if(changed)return;
    if(!startAction||hot.disabled)return;
    FlightDeck.launch(startAction);
   };n.mode.before(hot);
   const buttons={};
-  for(const [k,zh,en] of [['atc','申请起降','ATC'],['cargo','申请装卸区','CARGO'],['dock','申请对接','DOCK']]){
+  const actions=[['atc','申请起降','ATC'],['cargo','申请装卸区','CARGO'],['dock','申请对接','DOCK']];
+  for(const [k,zh,en] of actions){
    const b=buttons[k]=el('button');b.dataset.key=k;b.append(el('b','',zh),el('small','',en));b.onclick=()=>FlightDeck.press(k);tools.append(b)
   }
   const guide=el('button','service-guide','地勤 ↗');guide.hidden=true;tools.append(guide);
@@ -288,15 +289,17 @@ const Utility=(()=>{
     const mainOnly=pending&&FlightPower.supply(m)===true&&x.power?.engine===false;
     const can=FlightDeck.enabled(m,command);
     hot.dataset.state=pending?'pending':can?'available':m.control?.locked?'locked':'missing';
-    const icon=pending?'pending':!can?'lock':command;
+    const stopEngine=engine&&x.power?.engine===true;
+    hot.dataset.intent=stopEngine?'engineOff':command;
+    const icon=pending?'pending':!can?'lock':stopEngine?'engineOff':command;
     if(hot.dataset.icon!==icon){
      hot.dataset.icon=icon;symbol.setAttribute('d',icons[icon]);symbol.setAttribute('fill',icon==='ready'?'currentColor':'none');
     }
     hot.dataset.command=command;hot.disabled=pending||(!can&&!m.control?.locked);
-    const name=on?['一键关闭','POWER OFF']:off?['一键启动','START']:['启动引擎','ENGINE ON'];
-    const title=pending?(mainOnly?(en()?'POWER ON':'主电已开'):(en()?'WAIT':'等待回传')):name[en()?1:0];
+    const name=on?['一键关闭','POWER OFF']:off?['一键启动','START']:stopEngine?['关引擎','ENG OFF']:window.latitudePrefs?.pilotControls==='independent'?['开引擎','ENG ON']:['启动引擎','ENGINE ON'];
+    const title=pending?(mainOnly&&!stopEngine?(en()?'POWER ON':'主电已开'):(en()?'WAIT':'等待回传')):name[en()?1:0];
     put(hot.querySelector('b'),title);
-    put(hot.querySelector('small'),mainOnly?(en()?'WAIT ENG':'引擎待确认'):pending||en()?'':hot.dataset.state==='locked'?'LOCK':can?name[1]:'N/A');
+    put(hot.querySelector('small'),mainOnly&&!stopEngine?(en()?'WAIT ENG':'引擎待确认'):pending||en()?'':hot.dataset.state==='locked'?'LOCK':can?name[1]:'N/A');
     hot.title=m.control?.locked?(en()?'Allow touch on your PC first':'请先在电脑授权触控'):!can?(en()?'Action unavailable':'游戏未提供此操作'):name.join(' / ');hot.setAttribute('aria-busy',String(pending));hot.setAttribute('aria-label',title);
    }
    tools.hidden=!here;n.service.classList.toggle('local-service',here);
@@ -311,8 +314,8 @@ const Utility=(()=>{
    }else n.facility.title=n.facility.textContent;
    n.service.dataset.port=recent?'recent':named?'current':manual?'manual':'locating';
    put(sheet.body.querySelector('h3'),place);
-   for(const [k,b] of Object.entries(buttons)){
-    const enabled=FlightDeck.enabled(m,k);
+   for(const [k,zh,english] of actions){
+    const b=buttons[k],enabled=FlightDeck.enabled(m,k);
     b.hidden=k!=='atc'&&(!enabled||manual);
     b.title=k==='atc'?(en()?'Request ATC. Wait for in-game clearance.':'呼叫空管，以游戏内实际许可为准') :'';
     b.setAttribute('aria-disabled',String(!enabled));
@@ -322,8 +325,8 @@ const Utility=(()=>{
     b.disabled=pending;
     if(b.getAttribute('aria-busy')!==String(pending))b.setAttribute('aria-busy',String(pending));
     b.dataset.hold=String(FlightDeck.holdStill());
-    put(b.firstChild,phase==='sent'?'已发送':phase==='pending'?'发送中':k==='atc'?(en()?'ATC':'申请起降'):k==='dock'?'申请对接':'申请装卸区');
-    if(k==='atc')put(b.lastChild,en()&&!pending?'':'ATC');
+    put(b.firstChild,phase==='sent'?local('已发送','Sent'):phase==='pending'?local('发送中','Sending'):local(zh,english));
+    put(b.lastChild,en()&&!pending?'':english);
    }
    guide.hidden=false;put(guide,en()?'SERVICE ↗':'地勤服务 ↗');
    if(!sheet.panel.hidden&&sheet.panel.dataset.parked!==String(parked)){

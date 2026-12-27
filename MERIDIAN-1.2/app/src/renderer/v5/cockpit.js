@@ -637,7 +637,7 @@ const Cockpit=(()=>{
   };
   new ResizeObserver(()=>{cancelAnimationFrame(fitTick);fitTick=requestAnimationFrame(fitName)}).observe(ident);
   document.fonts?.ready?.then?.(()=>{roleSignature='';fitName()});
-  const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame));
+  const pages=FlightPages.mount(host,nodes,desktop,()=>update(last,!last,steadyFrame),origin=>expanded.launchPlan(origin));
   const crew=typeof CrewConsole!=='undefined'?CrewConsole.mount(host,pages,()=>update(last,!last,steadyFrame)):null;
   const altitudeReading=FlightStatus.altimeter();
   // The phone's landscape quantum view already owns the whole instrument
@@ -659,6 +659,8 @@ const Cockpit=(()=>{
   let mapMode='auto';
   const chartJourney=SectorChart.flightTrack();
   const expanded=SectorChart.buildView();
+  if(typeof SLHaulUI!=='undefined')window.ShipAtlas?.setRoutePlanner?.(expanded.launchPlan);
+  const groundPanel=typeof GroundCabin!=='undefined'?GroundCabin.mount(host,{desktop,atlas:expanded}):null;
   nodes.map.tabIndex=0;nodes.map.setAttribute('role','button');nodes.map.title='点开星系全图、空间站和星门';
   nodes.map.onclick=e=>{
     if(e.detail>0){nodes.map.setAttribute('data-pointer-open','');nodes.map.blur()}
@@ -902,7 +904,7 @@ const Cockpit=(()=>{
    const pin=host.dataset.pin;
    if(!demo)window.SLStories?.tick(m,{dock:nodes.map,role:crew?.station,still,travel,urgent,gunner,specialist,pin,k});
    window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
-    expanded.update(s,k,!ship||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap);
+    expanded.update(s,k,!ship||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap,m?.contract);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
@@ -919,6 +921,7 @@ const Cockpit=(()=>{
    set('zone',z===true?'禁火区内 / ARMISTICE':z===false?'禁火区外 / OUTSIDE':'');
    nodes.zone.dataset.inside=String(z===true);
    set('land',m?.context?.landedKnown?(m.flags.landed?'已着陆 / LANDED':'飞行中 / IN FLIGHT'):'');
+   groundPanel?.update(input,stale,still);
    set('status',demo?'演示 / DEMO':stale||!m?'等待游戏遥测 / NO SIGNAL':!ship?'请进入飞船驾驶座 / AWAITING PILOT':!stats?'调试统计未就绪 / DEBUG STATS UNAVAILABLE':'遥测在线 / TELEMETRY LIVE');
   }
   // A read-only display entry point. Use the same local view models as the
@@ -927,11 +930,11 @@ const Cockpit=(()=>{
    'ship.open','cargo.open','medical.open','medical.range','armory.open','deck.level','deck.name','deck.up','deck.down','deck.next','deck.previous',
    'walk.open','walk.place','engineering.open','contract.open','gunner.open']);
   const displayed=q=>[...document.querySelectorAll(q)].some(el=>!el.closest('[hidden]')&&el.getClientRects().length);
-  function navigationBlocked(preview=false,replay=false){
+  function navigationBlocked(preview=false,replay=false,tour=false){
    const x=last?.context,q=last?.quantum;
    return demo||document.hidden||!host.isConnected||x?.menuOpen||
     !!window.mobileMode?.demo||!replay&&(!!window.SLMissionFilm?.current||!!window.StrikeBrief?.current)||
-    !!window.CommandTour?.state?.()?.active||typeof ShipBoot!=='undefined'&&ShipBoot.presenting||
+    !tour&&!!window.CommandTour?.state?.()?.active||typeof ShipBoot!=='undefined'&&ShipBoot.presenting||
     FlightStatus.combat(last)||['COMBAT','MISSILE','TURRET'].includes(x?.op)||x?.role==='GUNNER'||
     Number.isFinite(last?.defense?.hull)&&last.defense.hull<=10||
     Object.values(x?.lamps||{}).some(v=>/^(MINOR|MAJOR)_(ON|FLASHING)$/.test(v))||
@@ -989,8 +992,10 @@ const Cockpit=(()=>{
    return atlas?.voice?.(id,last.ship,last.location?.map,value)||'unavailable'
   }
   function canPresent(id){
+   const tour=id==='tour.play'
+   const realCaptain=!!last&&(tour||id==='film.play')&&crew?.station==='captain'&&CrewStation.role(last)==='captain'
    return !!last&&last.source==='live'&&last.context?.game==='IN_GAME'&&
-    !navigationBlocked(false,id==='film.play')&&!window.ShipAtlas?.visible&&!expanded.visible&&
+    !navigationBlocked(realCaptain,id==='film.play',tour)&&!window.ShipAtlas?.visible&&!expanded.visible&&
     !displayed('dialog[open]:not(.sl-mission-film),.util-popup,.map-detail,.sl-field')
   }
   window.SLVoiceViews=Object.freeze({open:voiceView,canPresent});

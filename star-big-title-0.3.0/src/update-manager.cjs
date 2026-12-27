@@ -50,6 +50,7 @@ function identity(root){
  }catch{}
  return ''
 }
+const workerProblems=new Set(['folder','package','install','install-parent','install-name','install-path','install-worker','install-backup'])
 function flag(code){throw Object.assign(new Error(code),{reason:code})}
 function bootState(root){
  const nonce=process.env.SL_RELEASE_TRIAL,mode=process.env.SL_RELEASE_STATE
@@ -72,6 +73,7 @@ async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,
  // A separate, new sibling is required. Never rename an arbitrary directory,
  // a development checkout or the root of a drive.
  if(!source||identity(root)!==source||root===path.parse(root).root||!fs.lstatSync(root).isDirectory())flag('folder')
+ if(path.basename(process.execPath).toLowerCase()!=='star latitude.exe')flag('install-name')
  const upstream=path.join(root,'resources','StarLatitude.Update.exe')
  let runner
  try{
@@ -108,7 +110,7 @@ async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,
     fs.writeFileSync(path.join(work,'apply'),'1',{flag:'wx'})
     applied=true;exit();return
    }
-   if(['folder','package','install'].includes(value))flag(value)
+   if(workerProblems.has(value))flag(value)
    if(sub.exitCode!==null)break
    await pause(200)
   }
@@ -171,7 +173,7 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
    await stageUpdate({root,source,engine,manifest,busy,mark,channel,progress:(step,percent)=>{progress={step,percent};send()},exit:()=>app.quit()})
    return true
   }catch(e){
-   problem=['game','folder','package','invalid','install','helper','rate'].includes(e.reason)?e.reason:'failed'
+   problem=(workerProblems.has(e.reason)||['game','invalid','helper','rate'].includes(e.reason))?e.reason:'failed'
    mark(problem);return false
   }finally{working=false;progress=null;send()}
  }

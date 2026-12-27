@@ -2,22 +2,40 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),store='star-latitude.021.resume';
- // The receiver cache stores only the last pair of allowed palette names.
- // Telemetry, connection credentials, and device permissions are not persisted here.
+ // The skin cache stores only the last pair of allowed palette names.
+ // Pairing state is managed separately below.
  const skinKey='star-latitude.receiver-skin.1'
  const palette=p=>['orbit','briefing','glass'].includes(p?.theme)?{
-   theme:p.theme,glassTone:p.theme==='glass'&&['mist','planet','graphite','auto'].includes(p.glassTone)?p.glassTone:'mist'
+   theme:p.theme,glassTone:p.theme==='glass'&&['mist','planet','graphite','auto','violet'].includes(p.glassTone)?p.glassTone:'mist'
  }:null
  let remembered
  try{remembered=palette(JSON.parse(localStorage.getItem(skinKey)||'null'))}catch{}
  const sky=document.querySelector('meta[name=theme-color]')
+ const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
+ // Copy only the previous paint, never a form, pairing code or telemetry.
+ // Older layers keep fading during a quick sequence of palette changes.
+ function fadeReceiver(){
+   if(!document.body.dataset.receiverSkin||document.hidden||reduceMotion.matches)return
+   const panel=!$('actions').hidden?$('actions'):!$('link').classList.contains('ready')?$('link'):null
+   if(!panel||!panel.animate)return
+   const paint=getComputedStyle(document.body).getPropertyValue('--link-bg')
+   if(!paint)return
+   const layer=document.createElement('i')
+   layer.className='sl-receiver-fade'
+   layer.ariaHidden='true'
+   layer.style.background=paint
+   panel.prepend(layer)
+   const fade=layer.animate([{opacity:1},{opacity:0}],{id:'sl-phone-palette',duration:930,easing:'cubic-bezier(.36,0,.22,1)',fill:'forwards'})
+   fade.onfinish=fade.oncancel=()=>layer.remove()
+ }
  function repaintSkin(){
    const p=remembered,hr=new Date().getHours()
    const glass=p?.glassTone==='auto'?(hr>=7&&hr<19?'mist':'graphite'):p?.glassTone
    const tone=p?.theme==='glass'?glass:p?.theme||'neutral'
    if(document.body.dataset.receiverSkin!==tone){
+    fadeReceiver()
     document.body.dataset.receiverSkin=tone
-    const colors={neutral:'#0b1924',orbit:'#06141f',briefing:'#0a1820',mist:'#dbe8ef',graphite:'#18212a',planet:'#102333'}
+    const colors={neutral:'#0b1924',orbit:'#06141f',briefing:'#0a1820',mist:'#dbe8ef',graphite:'#18212a',violet:'#251d37',planet:'#102333'}
     if(sky)sky.content=colors[tone]
    }
  }
@@ -32,6 +50,18 @@
  }
  repaintSkin()
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)repaintSkin()})
+ // Press lighting is owned by the cockpit. A touch release gets one short
+ // spring on the scale channel, leaving its position and click handler alone.
+ const taps=new WeakMap()
+ document.addEventListener('pointerup',e=>{
+   if(e.pointerType!=='touch'||!e.isPrimary||document.hidden||reduceMotion.matches||window.latitudeUnit==='desktop')return
+   const b=e.target.closest?.('button,[role=button],summary')
+   if(!b?.animate||b.disabled||b.matches('[aria-disabled=true],.nav-map,.nav-large')||b.closest('[inert],.emergency-warning,.sl-hull-perimeter'))return
+   taps.get(b)?.cancel()
+   const a=b.animate([{scale:'1'},{scale:'.963',offset:.22},{scale:'1.012',offset:.57},{scale:'.998',offset:.81},{scale:'1'}],
+     {id:'sl-phone-press',duration:285,easing:'ease-out'})
+   taps.set(b,a)
+ },{capture:true,passive:true})
  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
  const nativeTouch=/StarLatitudeAndroid\/(?:4|5|6)\b|\bStarLatitudeHarmony\/1\b.*\bStarLatitudeMic\/2\b/.test(navigator.userAgent);
  const appleInstall=!standalone&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
@@ -49,16 +79,56 @@
  const nativeRole=requested==='desktop'||requested==='phone'?requested:''
  const askRole=!nativeRole&&(!nativeTouch&&/Android|iPhone|iPod|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
  const roleKey='star-latitude.layout.1'
- let receiver=nativeRole
- let key='',ticket=opts.get('pair')||''
- if(ticket&&!/^[A-Za-z0-9_-]{32}$/.test(ticket))ticket=''
- try{
-   key=sessionStorage.getItem(store)||'';
-   if(standalone&&!key){const saved=JSON.parse(localStorage.getItem(store)||'null');if(saved?.until>Date.now()){key=saved.key;if(askRole&&saved.unit==='desktop')receiver='desktop'}else localStorage.removeItem(store)}
- }catch{}
+ const nativeResume=!!nativeRole&&/\bStarLatitudeResume\/1\b/.test(navigator.userAgent)
+ const reopening=nativeResume&&opts.get('sl-resume')==='1'
+ const remember=standalone||askRole||nativeResume
+ // This marker only selects the layout. Every cold reconnect must prove
+ // possession of the original device identity before receiving a session.
+ const autoKey='star-latitude.autoview.1'
+ const durableShell=nativeResume&&/\bStarLatitudeRemember\/1\b/.test(navigator.userAgent)
+ let canRemember=durableShell
+ if(!nativeRole&&!nativeTouch)try{canRemember=!!window.indexedDB&&!!window.localStorage}catch{}
+ const ttl=12*60*60*1000
+ const roleOf=value=>value==='desktop'||value==='phone'?value:''
+ const validKey=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{32}$/.test(value)
+ let receiver=nativeRole,previous='',key='',ticket=opts.get('pair')||'',savedAt=0
+ if(!validKey(ticket))ticket=''
+ // The last layout is only a preference. A fresh scan takes precedence and
+ // the host still has to validate the short-lived session and the slot.
+ function readResume(){
+  const raw=localStorage.getItem(store)
+  if(!raw)return
+  let item
+  try{item=JSON.parse(raw)}catch{}
+  const rest=item?.until-Date.now()
+  if(Number.isSafeInteger(item?.until)&&rest>0&&rest<=ttl&&validKey(item.key)&&roleOf(item.unit))return item
+  localStorage.removeItem(store)
+ }
+ if(askRole)try{previous=roleOf(localStorage.getItem(roleKey))}catch{}
+ if(!ticket){
+  try{
+   const v=sessionStorage.getItem(store),unit=roleOf(sessionStorage.getItem(roleKey))
+   if(validKey(v)&&(!unit||!receiver||unit===receiver)){
+    key=v;if(askRole)receiver=unit||previous
+   }
+  }catch{}
+  // An explicitly typed address uses the usual PC confirmation. Auto-open
+  // is limited to the same app, origin and requested layout.
+  if(!key&&remember&&(!nativeRole||reopening))try{
+   const saved=readResume()
+   if(saved&&(!receiver||saved.unit===receiver)){key=saved.key;receiver=saved.unit}
+  }catch{}
+ }
+ let autoConnect=false
+ if(canRemember&&!ticket&&(!nativeRole||reopening||key)){
+  let layout=''
+  if(durableShell&&opts.get('sl-saved')==='1')layout=nativeRole
+  else if(!nativeRole)try{layout=roleOf(localStorage.getItem(autoKey))}catch{}
+  else if(key)try{layout=roleOf(sessionStorage.getItem(autoKey))}catch{}
+  if(layout&&(!receiver||receiver===layout)){receiver=layout;autoConnect=true}
+ }
  if(location.hash)try{history.replaceState(null,'',location.pathname+(nativeRole?'#sl-device='+nativeRole:''))}catch{}
- if(nativeRole&&!key&&!ticket)ask=true
- if(askRole&&key&&!ticket&&!receiver)try{const old=sessionStorage.getItem(roleKey);if(old==='desktop'||old==='phone')receiver=old}catch{}
+ if(nativeRole&&!key&&!ticket&&!reopening)ask=true
  let ws,deadline,generation=0,loading=null,mode='',retryTimer,attempt=0,ready=false,blocked=false,wake,uiTimer,hideTimer,loadingFailed=false;
  let layoutKey='',lastShape=null,layoutTimer=0;
  // Layout stays local. Only opted-in recording shares the CSS viewport size. Use
@@ -162,10 +232,45 @@
   settle()
  }
  const callbacks=new Map(),queue=new Map();
- function save(v){
-  key=v;
-  if(standalone)try{if(v)localStorage.setItem(store,JSON.stringify({key:v,unit:receiver,until:Date.now()+43200000}));else localStorage.removeItem(store)}catch{}
-  try{if(key)sessionStorage.setItem(store,key);else sessionStorage.removeItem(store)}catch{}
+ // Native shells interpret this local signal inside their own WebView.
+ // It carries only a layout or a reset, never a URL, session key or QR.
+ function nativeState(state){
+  if(!nativeResume)return
+  fetch('/.well-known/star-latitude-receiver/'+state,{headers:{'X-Star-Latitude-Receiver':'1'},
+   mode:'same-origin',redirect:'error',credentials:'omit',cache:'no-store',keepalive:true}).catch(()=>{})
+ }
+ function keepLayout(on){
+  autoConnect=on===true&&canRemember
+  if(canRemember)try{
+   const storage=nativeRole?sessionStorage:localStorage
+   if(autoConnect)storage.setItem(autoKey,receiver)
+   else storage.removeItem(autoKey)
+  }catch{}
+ }
+ function rememberLayout(){
+  if(autoConnect)keepLayout(true)
+  nativeState((autoConnect?'keep-':'')+receiver)
+ }
+ function save(v,keepOther=false,renewOnly=false){
+  const old=key
+  key=v
+  try{
+   if(key){sessionStorage.setItem(store,key);sessionStorage.setItem(roleKey,receiver)}
+   else{sessionStorage.removeItem(store);sessionStorage.removeItem(roleKey)}
+  }catch{}
+  if(!remember||keepOther)return
+  try{
+   if(!key){
+    // A stale tab losing its socket must not delete the winner's session.
+    if(old&&readResume()?.key===old)localStorage.removeItem(store)
+    return
+   }
+   if(renewOnly&&readResume()?.key!==key)return
+   savedAt=Date.now()
+   if(askRole)localStorage.setItem(roleKey,receiver)
+   localStorage.setItem(store,JSON.stringify({key,unit:receiver,until:savedAt+ttl}))
+  }catch{/* Storage can be disabled. Live pairing still works. */}
+  if(key)rememberLayout()
  }
  function emit(type,msg){
   const cb=callbacks.get(type);
@@ -366,26 +471,65 @@
  function syncAudioPrefs(prefs={}){
  const oldAudio=window.latitudePrefs;
  window.latitudePrefs=skinPrefs(prefs);
- if((oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
+ if(['briefingOutput','captainOutput','pilotOutput'].some(k=>prefs[k]!==oldAudio?.[k])||(oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
+ }
+ let narration=null
+function narrationPacket(packet){
+ if(packet?.op==='stop'){narration?.stop();return}
+ if(!ready||window.latitudeUnit!=='phone'||window.mobileMode?.demo||window.latitudePrefs?.audioEnabled===false||!window.SLNarration||document.hidden)return
+ narration??=window.SLNarration.sink({
+  resolve:({name})=>new URL('/v5/'+name,location.origin).href,
+  unlock(){unlock.hidden=false;unlock.textContent=cn('点此启用旁白','Enable narration')}
+ })
+ narration.receive(packet)
+}
+ function wantsAlerts(){
+  return !!(ready&&window.latitudeUnit==='phone'&&window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.phoneSound&&!window.mobileMode?.demo)
+ }
+ // A gesture can already have unlocked Safari audio. Keep the resulting state
+ // discoverable via the existing … menu only, without a permanent status bar.
+ function audioStatus(){
+  const field=$('sl-alert-state')
+  if(!field)return
+  field.hidden=!ready||window.latitudeUnit!=='phone'||!!window.mobileMode?.demo
+  if(field.hidden)return
+  const have=wantsAlerts(),enabled=have&&speaker?.ready(),key=$('sl-alert-resume')
+  field.querySelector('strong').textContent=enabled?cn('告警声音已启用','Alert sounds enabled'):have?cn('告警声音待启用','Enable alert sounds'):cn('告警声音未送至此设备','Alerts not routed here')
+  field.querySelector('span').textContent=enabled?cn('在电脑的「音频设置」点对应项目的「试听」','Test the selected alert in Audio settings on the PC'):have?cn('轻点启用  播放时请将仪表留在前台','Tap to enable and keep the dashboard in front'):cn('电脑 → 设置 → 音频设置  打开总开关并调高告警音量  将需要的项目选为「手机」','PC → Settings → Audio settings. Turn sound on, raise the level and set an alert to Phone.')
+  key.textContent=cn('启用告警声音','Enable alert sounds')
+  key.hidden=!have||enabled
  }
  function showSound(){
-  const expected=ready&&window.latitudeUnit==='phone'&&window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.phoneSound&&!window.mobileMode?.demo;
+ audioStatus()
+ if(window.latitudePrefs?.audioEnabled===false)narration?.stop()
+ if(narration?.blocked){unlock.hidden=false;return}
+  const expected=wantsAlerts();
   if(!expected){unlock.hidden=true;speaker?.hear(null);return}
   if(!window.StarAlert)return;
-  speaker??=window.StarAlert.player(()=>{unlock.hidden=false});
+  speaker??=window.StarAlert.player(()=>{if(wantsAlerts()){unlock.hidden=false;audioStatus()}});
   unlock.textContent=cn('启用告警声音','Enable alert sounds');
   unlock.hidden=speaker.ready()
  }
- async function unlockAudio(){
-  if(unlock.hidden||!speaker||!ready)return;
-  if(await speaker.enable())unlock.hidden=true;
-  else unlock.textContent=cn('点此重试声音','Tap to retry sound');
+ let alertStarting=false
+ async function unlockAudio(e){
+  if(alertStarting||!ready||e?.type==='pointerup'&&e.target?.closest?.('[data-menu],#actions,#sl-enable-alerts'))return
+  if(!wantsAlerts()&&!narration?.blocked)return
+  if(unlock.hidden&&speaker?.ready())return
+ if(narration?.blocked){if(await narration.resume())showSound();return}
+ if(!speaker)return;
+  alertStarting=true
+  try{
+   if(await speaker.enable())unlock.hidden=true
+   else unlock.textContent=cn('点此重试声音','Tap to retry sound')
+  }finally{alertStarting=false;audioStatus()}
  }
  document.addEventListener('pointerup',unlockAudio,{capture:true,passive:true});
  unlock.onclick=unlockAudio;
+ if($('sl-alert-resume'))$('sl-alert-resume').onclick=unlockAudio;
  let watchingReplay=false,notifyReplay
  function observeReplay(v){watchingReplay=v===true;notifyReplay?.(watchingReplay&&ready)}
  function pause(){
+ narration?.stop()
   hideMenuHint()
   observeReplay(false)
   unlock.hidden=true;speaker?.hear(null);
@@ -429,7 +573,7 @@
    }
    const {key,sig}=result;
    if(typeof key!=='string'||typeof sig!=='string'||g!==generation||sock!==ws||sock?.readyState!==1)return;
-   sock.send('proof:'+JSON.stringify({key,sig}));
+   sock.send('proof:'+JSON.stringify({key,sig}));return true;
   }catch{/* Optional. Desktop can still allow the current pairing. */}
  }
  const appleUI=askRole&&!/^(?:zh|yue)(?:-|$)/i.test(navigator.language||'zh')
@@ -467,6 +611,7 @@
  }
  function wrongLayout(){
   pause();blocked=true;compare=false;ask=false;transfer=false;
+  if(key||autoConnect){keepLayout(false);save('');nativeState('clear')}
   if(askRole){chooseLayout(receiver==='desktop',true);return}
   const phone=receiver==='phone';
   present(phone?cn('需要手机仪表盘地址','Phone dashboard address needed'):cn('需要副屏地址','Remote display address needed'),
@@ -476,17 +621,19 @@
  async function hello(v,g){
   if(receiver&&receiver!==v.unit){wrongLayout();return}
   clearTimeout(deadline);
-  if(askRole)try{sessionStorage.setItem(roleKey,v.unit==='desktop'?'desktop':'phone')}catch{}
+  if(!validKey(v.key)||!roleOf(v.unit)){pause();expired(false);return}
+  receiver=v.unit
+  keepLayout(v.rememberView)
   verifyDevice(v.deviceChallenge,g);
   save(v.key);ticket='';attempt=0;transfer=false;compare=false;ask=false;
   if(standalone)handoff();
   else if(v.install&&appleInstall)handoff(v.install);
+  window.latitudeUnit=v.unit==='desktop'?'desktop':'phone';
   syncAudioPrefs(v.displayPrefs||{});
   updateAlarm(v.demo?0:v.evacuation);emit('voice-input-status',v.demo?null:v.voice||null)
   window.slNewsSnapshot=v.news||null;window.SLIdleNews?.set(window.slNewsSnapshot);
   window.StarDisplay?.apply(window.latitudePrefs)
   window.pendingSteady=undefined;
-  window.latitudeUnit=v.unit==='desktop'?'desktop':'phone';
   const config=[v.demo,v.highlights,v.tour,window.latitudeUnit].join('/');
   if(mode&&mode!==config){pause();location.reload();return}
   mode=config;
@@ -515,10 +662,11 @@
   emit('control',{visible:true,steady:window.pendingSteady??v.steady});window.pendingSteady=undefined;scene(window.__monitorStats?.id||'clock')
  }
  function expired(taken,rejected=false){
-  blocked=true;ticket='';save('');compare=false;ask=false;transfer=false;
+  if(!taken&&!ticket&&(key||reopening||autoConnect)){keepLayout(false);nativeState('clear')}
+  blocked=true;ticket='';save('',taken);compare=false;ask=false;transfer=false;
   if(standalone)handoff();
-  if(askRole){chooseLayout(receiver==='desktop');$('hint').textContent=taken?langEntry('已切换到另一页面','Connected in another view'):rejected?langEntry('本次连接未确认','Not confirmed'):langEntry('请在电脑打开配对码','Show the code on the PC');return}
-  const title=taken?cn('已切换到另一页面','Connected in another view'):rejected?cn('本次连接未确认','Not confirmed'):cn('连接星纬','Connect to Star Latitude');
+  if(askRole){chooseLayout((receiver||previous)==='desktop');$('hint').textContent=taken?langEntry('已切换到另一页面','Connected in another view'):rejected?langEntry('本次连接未确认','Not confirmed'):langEntry('请在电脑打开配对码','Show the code on the PC');return}
+  const title=reopening&&!mode?cn('上次配对已结束','Previous pairing ended'):taken?cn('已切换到另一页面','Connected in another view'):rejected?cn('本次连接未确认','Not confirmed'):cn('连接星纬','Connect to Star Latitude');
   present(title,cn('在电脑打开「手机与平板」，显示配对码后点下方按钮，核对两边数字。','Show the pairing code on your PC, tap below and match the digits on both screens.'));
   $('recover').hidden=$('manual').hidden=false;
   const big=$('pair-screen')
@@ -533,7 +681,11 @@
  function retry(){
   clearTimeout(retryTimer);
   if(blocked||document.hidden)return;
-  if(++attempt>6){present('连接已暂停','确认电脑已开启手机输出，或重新扫码配对。',true);return}
+  if(++attempt>6&&autoConnect){
+   present(cn('等待电脑上线','Waiting for your PC'),cn('请在同一私人网络打开星纬，原地址可用后将自动重连。','Start Star Latitude on the same network. This display will reconnect automatically.'),true);
+   retryTimer=setTimeout(connect,10000);return
+  }
+  if(attempt>6){present('连接已暂停','确认电脑已开启手机输出，或重新扫码配对。',true);return}
   present('正在重连','请确认电脑和手机仍在同一局域网。');
   retryTimer=setTimeout(connect,Math.min(6000,400*2**(attempt-1)))
  }
@@ -583,7 +735,7 @@
  function connect(){
   if(document.hidden||ws||blocked)return;
   clearTimeout(retryTimer);
-  if(!ticket&&!key&&!ask&&!transfer){expired(false);return}
+  if(!ticket&&!key&&!ask&&!transfer&&!autoConnect){expired(false);return}
   const g=++generation;
   try{ws=new WebSocket('ws://'+location.host+'/display')}catch{retry();return}
   const current=ws;
@@ -592,7 +744,8 @@
    if(g!==generation)return;
    const request=ask?{requestInstall:true}:ticket?{pair:ticket}:key?{resume:key}:{};
    compare=ask;ask=false;
-   current.send(JSON.stringify({...request,...(receiver?{expectedUnit:receiver}:{}),standalone,appleInstall,nativeTouch,webTouch:!nativeTouch&&'indexedDB'in window}))
+   if(!ask&&!compare&&!ticket&&autoConnect)request.rejoin=true
+   current.send(JSON.stringify({...request,canRemember,...(receiver?{expectedUnit:receiver}:{}),standalone,appleInstall,nativeTouch,webTouch:!nativeTouch&&'indexedDB'in window}))
   };
   // Cache only within this socket. Never display a previous contract's
   // local reference while waiting for this one to be refreshed.
@@ -607,7 +760,15 @@
    if(g!==generation||document.hidden)return;
    timer(g,12500);
    const [topic,msg]=JSON.parse(e.data);
-   if(topic==='compare'&&compare&&/^\d{6}$/.test(msg)){
+   if(topic==='beat'&&remember&&ready&&key&&Date.now()-savedAt>1800000)save(key,false,true)
+   if(topic==='rejoin-proof'&&autoConnect&&!compare&&!ticket){
+    verifyDevice(msg,g).then(sent=>{
+     if(!sent&&g===generation&&ws===current&&current.readyState===1)current.send('proof:{}')
+    })
+   }else if(topic==='remember-view'&&key&&canRemember){
+    keepLayout(msg);rememberLayout()
+   }else if(topic==='sleep'&&autoConnect){pause();retry()}
+   else if(topic==='compare'&&compare&&/^\d{6}$/.test(msg)){
     present(cn('核对数字　','Match digits　')+msg,cn('只有两边数字一致，才在电脑上允许连接。','Approve on the PC only if both numbers match.'));
     timer(g,50000)
    }else if(topic==='hello'){
@@ -626,7 +787,8 @@
     else if(topic==='voice-input-reply'){voiceReply?.(msg)}
     else if(topic==='official-news'){window.slNewsSnapshot=msg||null;window.SLIdleNews?.set(window.slNewsSnapshot)}
    else if(topic==='display-prefs'){syncAudioPrefs(msg||{});window.StarDisplay?.apply(window.latitudePrefs);showSound()}
-   else if(topic==='flight-alert'&&ready&&!window.mobileMode?.demo&&window.latitudeUnit==='phone'&&window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.phoneSound){if(document.hidden)speaker?.stop();else void speaker?.hear(msg)}
+   else if(topic==='narration')narrationPacket(msg)
+  else if(topic==='flight-alert'&&ready&&!window.mobileMode?.demo&&window.latitudeUnit==='phone'&&window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.phoneSound){if(document.hidden)speaker?.stop();else void speaker?.hear(msg)}
    else if(topic==='device-request')deviceRequest(msg?.id,g)
    else if(topic==='device-cancel'){if(devicePrompt?.id===msg?.id)devicePrompt?.cancel()}
    else if(topic==='mode'){
@@ -635,8 +797,7 @@
     if(key&&(msg?.swapTo==='phone'||msg?.swapTo==='desktop')){
      receiver=msg.swapTo
      if(nativeRole)try{history.replaceState(null,'',location.pathname+'#sl-device='+receiver)}catch{}
-     if(askRole)try{sessionStorage.setItem(roleKey,receiver)}catch{}
-     if(standalone)save(key)
+     save(key)
     }
     pause();location.reload()
    }
@@ -663,6 +824,11 @@
   }
  }
  window.monitor={
+ narrate(packet){
+  if(ready&&ws?.readyState===1&&!window.mobileMode?.demo){
+   try{ws.send('narrate:'+JSON.stringify(packet))}catch{}
+  }
+ },
    silenceAlarm,onEvacuation:cb=>{on('evacuation',cb);cb(alarmId)},
    voiceWake,onVoiceView:cb=>on('voice-view',cb),onVoice:cb=>on('voice-input-status',cb),
    watchReplay(fn){notifyReplay=fn;fn(watchingReplay&&ready)},
@@ -676,7 +842,7 @@
  function background(){
   if(blocked)return;
   if(compare||ask){pause();expired(false,true);return}
-  if(standalone&&ready&&key)save(key);
+  if(remember&&ready&&key)save(key,false,true);
   pause();present('仪表已暂停','返回此页即可继续。')
  }
  function back(){
@@ -732,10 +898,14 @@
  })
  document.addEventListener('click',e=>{
   if(!ready||(e.target.tagName!=='CANVAS'&&!e.target.closest('[data-menu]')))return;
-  $('tip').hidden=true;$('actions').hidden=false;
-  $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?'退出全屏':'全屏显示';
+  $('tip').hidden=true;$('actions').hidden=false;showSound()
+  $('leave').textContent=cn('断开连接','Disconnect')
+  $('back').textContent=cn('返回仪表','Dashboard')
+  $('fullscreen').textContent=document.fullscreenElement||document.webkitFullscreenElement?cn('退出全屏','Exit full screen'):cn('全屏显示','Full screen');
   clearTimeout(hideTimer);hideTimer=setTimeout(()=>$('actions').hidden=true,4500)
  });
- if(askRole&&(!key||ticket))chooseLayout(false)
+ // A Home Screen launch may have the one-use Safari handoff cookie only.
+ // Try that handoff without asking for the same layout a second time.
+ if(askRole&&(ticket||(!key&&!transfer&&!autoConnect)))chooseLayout(previous==='desktop')
  else connect()
 })();

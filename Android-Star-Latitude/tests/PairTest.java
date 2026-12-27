@@ -28,6 +28,12 @@ public class PairTest {
    ok(LocalPair.address(x,false,true)==null,"invalid scan");
    ok(LocalPair.address(x,true,false)==null,"invalid manual link");
   }
+  for(int port=42880;port<=42885;port++)ok(LocalPair.savedOrigin("http://10.0.0.3:"+port),"valid receiver origin");
+  for(String text:new String[]{null,valid,base+"/",base+"/#sl-device=phone","http://10.0.0.2:42886","http://10.0.0.2:42879",
+        "http://8.8.8.8:42880","http://192.168.01.2:42880","10.0.0.1:42880",base+"?pair="+ticket,"http://10.0.0.1:42880/elsewhere"})
+      ok(!LocalPair.savedOrigin(text),"no bookmark");
+  ok(!LocalPair.recent(-1,100)&&!LocalPair.recent(0,100)&&!LocalPair.recent(101,100)&&
+     LocalPair.recent(1,43200000)&&!LocalPair.recent(1,43200001),"offline lifetime");
   for(boolean desktop:new boolean[]{false,true}){
    String role=desktop?"desktop":"phone";
    for(String link:new String[]{valid,valid+"&sl-device=phone",valid+"&sl-device=desktop"}){

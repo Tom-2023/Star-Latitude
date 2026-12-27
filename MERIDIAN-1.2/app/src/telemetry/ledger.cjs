@@ -123,6 +123,13 @@ function ledger(store){
  }
  return {
   sample,reset,history,current:()=>snapshot,
+  // Only used by the local flight log at the first valid balance. Never
+  // expose the character key or mix in sessions belonging to another pilot.
+  before:(owner,start)=>{
+   if(!owner||!time(start))return null
+   const prior=store?.list(owner)?.sessions?.find(r=>r.end<start)
+   return prior?{total:prior.total,at:prior.end}:null
+  },
   observe:(raw,now)=>sample(raw,{context:{game:raw?.game?.state==='GAME_STATE_IN_GAME'?'IN_GAME':''}},now),
   close:()=>{reset();store?.flush()},
   clear:()=>{if(!store?.clear())return false;session=null;snapshot=undefined;return true}

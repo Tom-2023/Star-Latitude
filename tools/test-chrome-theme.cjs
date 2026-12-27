@@ -27,17 +27,17 @@ const shot=(page,name)=>page.screenshot({path:path.join(out,'chrome-'+name+'.png
 function testNative(){
  let style=tones[1],hue,band
  const w=Object.assign(new EventEmitter(),{setTitleBarOverlay:x=>band=x,setBackgroundColor:x=>hue=x,isDestroyed:()=>false})
- watch(w,()=>({...prefs.native(style).titleBarOverlay,height:44}))
+ watch(w,()=>({...prefs.palette(style),height:44}))
  for(const x of tones){
   style=x;w.emit('focus')
-  assert.equal(band.color,prefs.palette(style).color);assert.equal(hue,band.color)
+  assert.equal(band.color,'#00000000');assert.equal(hue,prefs.palette(style).color);assert.equal(band.symbolColor,prefs.palette(style).symbolColor)
   assert.equal(band.height,44)
  }
  w.emit('closed');assert.equal(w.listenerCount('focus'),0)
  prefs.watch(w,()=>style)
  for(const x of tones){
   style=x;w.emit('focus')
-  assert.equal(band.color,prefs.palette(style).color);assert.equal(hue,band.color)
+  assert.equal(band.color,'#00000000');assert.equal(hue,prefs.palette(style).color);assert.equal(band.symbolColor,prefs.palette(style).symbolColor)
   assert.equal(band.height,34)
   assert.deepEqual(Object.keys(prefs.query({...x,language:'zh',fakeCredential:'QA'})).sort(),['glassTone','lang','theme'])
  }
@@ -101,14 +101,15 @@ async function desk(browser){
   await page.waitForSelector('#sl-opening')
   const report=await page.evaluate(()=>{
    const bar=document.querySelector('.window-bar'),s=getComputedStyle(bar)
-   return {skin:document.documentElement.dataset.skin,bg:s.backgroundColor,head:parseFloat(s.height),
+   const icons=[...document.querySelectorAll('.window-bar>.sl-wordmark,#rail .brand>.sl-wordmark')]
+   return {bare:icons.length===2&&icons.every(el=>!el.querySelector('rect')&&el.getBBox().width>60&&getComputedStyle(el).boxShadow==='none'),skin:document.documentElement.dataset.skin,bg:s.backgroundColor,head:parseFloat(s.height),
     strokes:document.querySelectorAll('#sl-opening [pathLength]').length,
     live:document.querySelector('#console').getAnimations().length,
     space:innerWidth-document.querySelector('#status').getBoundingClientRect().right}
   })
   const expected=prefs.palette(tone).color.slice(1).match(/../g).map(x=>parseInt(x,16))
   assert.equal(report.bg,'rgb('+expected.join(', ')+')')
-  assert.equal(report.head,44);assert.equal(report.skin,tone.theme);assert.equal(report.strokes,5)
+  assert(report.bare);assert.equal(report.head,44);assert.equal(report.skin,tone.theme);assert.equal(report.strokes,5)
   assert(report.live>=1&&report.space>=145)
   await page.evaluate(()=>{for(const a of [...document.querySelector('#sl-opening').getAnimations({subtree:true}),...document.querySelector('#console').getAnimations()]){a.pause();a.currentTime=1090}})
   await shot(page,tone.id+'-mark')

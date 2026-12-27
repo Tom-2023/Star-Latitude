@@ -7,7 +7,7 @@
   else root.SLDeckModel = model;
 })(globalThis, function () {
   const entries = [
-    ['voice.wake','语音','Voice','唤起语音控制','Start voice control'],
+    ['voice.wake','伊森','Eason','唤醒伊森　游戏前台控制仪表和舰船，桌面控制星纬','Wake Eason · Active game for cockpit controls, otherwise Star Latitude'],
     ['gear.toggle','起落架','Gear','收放起落架','Toggle landing gear'],
     ['coupled.toggle','耦合','Coupled','切换飞行耦合','Toggle coupled flight'],
     ['lock.toggle','门锁','Lock','切换舰船门锁','Toggle the ship door lock'],
@@ -16,7 +16,7 @@
     ['atc.request','塔台','ATC','呼叫空中交通管制','Request air traffic control'],
     ['vtol.toggle','垂直','VTOL','切换垂直起降','Toggle VTOL'],
     ['lights.toggle','灯光','Lights','切换舰船灯光','Toggle ship lights'],
-    ['map.show','地图','Map','显示导航地图','Show the navigation map'],
+    ['map.show','星图','Map','固定星图仪表','Pin the star map display'],
     ['view.next','下视图','View +','切至下一屏仪表','Next instrument view'],
     ['view.prev','上视图','View −','切至上一屏仪表','Previous instrument view'],
     ['page.next','下页','Next','键盘翻到下一页','Next control page'],
@@ -28,7 +28,7 @@
     ["wings.close","收翼","Fold","收起机翼","Fold wings"],
     ["qt.toggle","量子单位","QT unit","切换量子时间和距离","Switch quantum units"],
     ["ship.open","舱位图","Decks","查看船舱分布","Show deck plan"],
-    ["cargo.open","配载","Cargo","查看配载和货网","Show cargo grid"],
+    ["cargo.open","配载舱图","Grid","查看三维货物配载舱图和货网","Open 3D cargo grid planner"],
     ["medical.open","医疗","Medical","查看医疗舱","Show medical bay"],
     ["mode.nav","巡航","Cruise","切换巡航模式","Select navigation mode"],
     ["mode.scm","战斗","Combat","切换战斗模式","Select combat mode"],
@@ -51,6 +51,7 @@
     ['medical.range', '医疗范围', 'Med R', '查看医疗床有效范围', 'Show medical bed range'],
     ['deck.next', '后甲板', 'Next L', '顺序切换到下一甲板', 'Next deck in list'],
     ['deck.previous', '前甲板', 'Prev L', '顺序切换到上一甲板', 'Previous deck in list'],
+    ['mode.exitqt','退量子','Exit QT','切出量子模式','Leave quantum navigation mode'],
     ['mode.flight', '飞行', 'Flight', '切换飞行模式', 'Select flight mode'],
     ['mode.mining', '采矿', 'Mine', '切换采矿模式', 'Select mining mode'],
     ['mode.salvage', '回收', 'Salvage', '切换回收模式', 'Select salvage mode'],
@@ -215,6 +216,21 @@
     ['deck.level.b18', 'B18层', 'B18', '跳转到地下 18 层', 'Show basement 18'],
     ['deck.level.b19', 'B19层', 'B19', '跳转到地下 19 层', 'Show basement 19'],
     ['deck.level.b20', 'B20层', 'B20', '跳转到地下 20 层', 'Show basement 20'],
+    ["panel.auto", "自动", "Auto", "恢复按飞行状态自动切换仪表", "Follow flight state automatically"],
+    ["panel.cruise", "巡航仪表", "Flight", "固定巡航仪表", "Pin cruise display"],
+    ["panel.quantum", "量子仪表", "QT info", "固定量子导航仪表", "Pin quantum navigation"],
+    ["panel.combat", "战斗仪表", "Combat", "固定战斗仪表", "Pin combat display"],
+    ["panel.cargo", "货运总览", "Freight", "查看货运容量和运输目标", "Pin cargo capacity and objectives"],
+    ["panel.mining", "采矿助手", "Mining", "固定采矿助手面板", "Pin mining assistant"],
+    ["panel.salvage", "打捞面板", "Salvage", "固定打捞面板", "Pin salvage display"],
+    ["app.reports", "飞行报告", "Report", "在主程序查看飞行报告", "Open flight reports"],
+    ["app.recorder", "仪表回放", "Replay", "查找仪表记录和回放", "Locate the instrument recorder"],
+    ["app.alerts", "音频设置", "Audio", "打开主程序音频设置", "Open audio settings"],
+    ["app.voice", "试麦", "Voice", "打开语音控制与试麦", "Open voice and mic settings"],
+    ["app.displays", "屏幕设置", "Screens", "设置副屏与动画", "Open display preferences"],
+    ["app.setup", "教程", "Guide", "打开使用教程", "Open connection guide"],
+    ["app.connect", "主程序", "Home", "回到连接与启动", "Show connections and startup"],
+    ["app.titles", "地点大字", "Titles", "打开地点大字设置", "Open location titles"],
     ['none','空白','Empty','不执行操作','No action'],
     ['page.turn','翻页','Pages','旋转切换键盘页面','Turn to change control pages'],
     ['view.turn','视图','Views','旋转切换仪表','Turn to change instrument view'],
@@ -223,7 +239,10 @@
   const actions = Object.freeze(entries.filter(row=>!row[0].endsWith('.turn')).map(row=>row[0]));
   // Extra controls are an allowlist. They require a current panel permission and a
   // positive response; they never fall through to local shortcuts or generic inputs.
-  const extras=Object.freeze(actions.slice(actions.indexOf('wings.open'),actions.indexOf('none')));
+  const extras=Object.freeze(actions.slice(actions.indexOf('wings.open'),actions.indexOf('panel.auto')));
+  const views=Object.freeze(['auto','cruise','quantum','combat','map','cargo','mining','salvage']);
+  const panels=Object.freeze(Object.fromEntries(views.map(v=>[v==='map'?'map.show':'panel.'+v,v])));
+  const desktop=Object.freeze(actions.filter(id=>id.startsWith('app.')));
   const turns = Object.freeze(entries.filter(row=>row[0]==='none'||row[0].endsWith('.turn')).map(row=>row[0]));
   const localized = (i,j) => Object.freeze(Object.fromEntries(entries.map(row =>
     [row[0], Object.freeze({zh:row[i],en:row[j]})])));
@@ -253,7 +272,7 @@
       d.rows*d.cols<=64 && Number.isSafeInteger(d.dials) && d.dials>=0 && d.dials<=8 &&
       (d.dials>0 || d.rows*d.cols>=3 && d.cols>=2);
   }
-  function deckModel(device, modelId='auto') {
+  function deckModel(device, modelId='auto',dialOnly=false) {
     if (!validGrid(device)) throw new TypeError('Invalid device grid');
     const override=models.find(item=>item.family===device.family && item.id===modelId);
     const result={...device,modelId:override?.id || 'auto'};
@@ -261,9 +280,15 @@
       const {model,rows,cols,dials}=override;
       Object.assign(result,{model,rows,cols,dials});
     }
+    // Offline legacy rows omit the model string. Revalidate against the
+    // actual registration (or an explicit override) before the first render.
+    if(dialOnly===true&&result.family==='streamdock'&&result.rows===2&&result.cols===5&&result.dials===4&&
+       (!result.model||['MiraBox N4 Pro','MiraBox N4'].includes(result.model))) result.dialOnly=true;
     return result;
   }
-  const pageKeys=d=>d.cols>=2 && d.rows*d.cols>=3;
+  const pageKeys=d=>!d.dialOnly && d.cols>=2 && d.rows*d.cols>=3;
+  // Follow is opt-in per stored page. Unknowns are deliberately not aliases of idle.
+  const followModes=Object.freeze(['mining','salvage','quantum','combat','landing','flight','crew','foot','idle','scan']);
   const MAX_PAGES=72; // A 3-key legacy dial grid may need 3 pages per original page.
   function locked(d, control, index, phase='press') {
     if (control==='dial' && d.dials>0 && index===d.dials-1 && phase==='turn') return 'page.turn';
@@ -276,38 +301,83 @@
   function defaultProfile(device, modelId='auto') {
     const d=deckModel(device,modelId);
     const capacity=d.rows*d.cols-(pageKeys(d)?2:0);
-    const groups=d.family==='streamdeck'&&d.rows===4&&d.cols===8?[
-      ['voice.wake','gear.toggle','atc.request','coupled.toggle','vtol.toggle','lights.toggle','wings.open','wings.close',
-       'door.open','door.close','lock.toggle','map.show','qt.toggle','ship.open','cargo.open','medical.open',
-       'mode.nav','mode.scm','mode.quantum','mode.weapons','engineering.open','armory.open','contract.open','mineral.list',
-       'view.prev','view.next','audio.down','audio.mute','audio.up','view.back'],
-      ['gunner.open','walk.open','ship.open','medical.range','deck.up','deck.down','deck.previous','deck.next',
-       'film.play.recent','film.play.tsg','film.play.orison','film.play.onyx','film.play.nyx','film.play.hathor','map.open','map.close',
-       ...Array.from({length:8},(_,i)=>'deck.level.'+(i+1)),
-       'view.prev','view.next','audio.down','audio.mute','audio.up','view.back']
-    ]:[
-      ['voice.wake','gear.toggle','atc.request','coupled.toggle','vtol.toggle','lights.toggle'],
-      ['door.open','door.close','lock.toggle','map.show','view.prev','view.next'],
-      ['audio.mute','audio.down','audio.up']
-    ];
-    // Split long groups on compact hardware. No shortcut can be lost behind
-    // the lower page keys, even on a Mini with four free slots.
+    // Each line describes one physical page. The lower corners and page dial
+    // are inserted separately. Keep user-edited pages (including blanks) intact.
+    const list=s=>s.split(' ');
+    const xl=list('voice.wake gear.toggle atc.request coupled.toggle vtol.toggle lights.toggle wings.open wings.close door.open door.close lock.toggle map.show qt.toggle ship.open cargo.open medical.open mode.nav mode.scm mode.quantum mode.weapons engineering.open armory.open contract.open mineral.list view.prev view.next audio.down audio.mute audio.up view.back');
+    const pins=Object.keys(panels);
+    const pv=list('film.play.recent film.play.tsg film.play.orison film.play.onyx film.play.nyx film.play.hathor');
+    const maps=list('gunner.open walk.open ship.open medical.range deck.up deck.down deck.previous deck.next');
+    const zoom=list('map.open map.close qt.time qt.distance');
+    const layers=Array.from({length:8},(_,i)=>'deck.level.'+(i+1));
+    const media=list('audio.down audio.mute audio.up');
+    const shortcuts=list('cargo.open mineral.list engineering.open armory.open contract.open medical.open ship.open walk.open');
+    const controls=list('gear.toggle atc.request coupled.toggle vtol.toggle lights.toggle');
+    const gate=list('door.open door.close lock.toggle map.show view.prev view.next');
+    const systems=list('wings.open wings.close mode.nav mode.scm mode.quantum mode.weapons mode.mining mode.salvage');
     const pages=[];
-    for (const group of groups) for(let offset=0;offset<group.length;offset+=capacity) {
-      let cursor=offset;
-      const keys=Array.from({length:d.rows*d.cols},(_,i)=>locked(d,'key',i) || group[cursor++] || 'none');
-      const knobs=Array.from({length:d.dials},(_,i)=>({
-        press:i===0?'audio.mute':i===1?'map.show':'none',
-        turn:locked(d,'dial',i,'turn') || (i===0?'audio.turn':i===1?'view.turn':'none')
-      }));
-      pages.push({keys,knobs});
+    function row(...sets){
+      const keys=[...new Set(sets.flat())];
+      if(keys.length!==capacity)throw new Error('Invalid factory layout '+capacity+' / '+keys.length);
+      let cursor=0;
+      const knobs=Array.from({length:d.dials},(_,i)=>{
+        if(i===2&&n4Pro(d))return {press:'none',turn:'none'}; // read-only strip, boost reserve by default
+        const end=i===d.dials-1;
+        const press=i===0?'audio.mute':i===1?'map.show':end?'panel.auto':['ship.open','cargo.open','contract.open','mineral.list'][(i-2)%4];
+        return {press,turn:locked(d,'dial',i,'turn')||(i===0?'audio.turn':'view.turn')};
+      });
+      pages.push({keys:Array.from({length:d.rows*d.cols},(_,i)=>locked(d,'key',i)||keys[cursor++]),knobs});
+    }
+    if(capacity===4){
+      row('voice.wake','gear.toggle','atc.request','coupled.toggle');
+      row('door.open','door.close','lock.toggle','lights.toggle');
+      row('map.show','view.prev','view.next','panel.auto');
+      row('panel.cruise','panel.quantum','panel.combat','vtol.toggle');
+      row('panel.cargo','cargo.open','ship.open','medical.open');
+      row('panel.mining','mineral.list','panel.salvage','contract.open');
+      row('app.reports',media);
+    }else if(capacity===6){
+      row('voice.wake',controls);row(gate);
+      row(pins.slice(0,4),'qt.toggle','view.back');
+      row('panel.cargo','cargo.open','panel.mining','mineral.list','panel.salvage','contract.open');
+      row('ship.open','walk.open','medical.open','engineering.open','armory.open','gunner.open');
+      row('app.reports','app.recorder','film.play.recent',media);
+    }else if(capacity===8){
+      row('voice.wake',controls,'wings.open','wings.close');
+      row(gate,'qt.toggle','view.back');
+      row(pins);
+      row(shortcuts);
+      row('app.reports','app.recorder','app.alerts','app.setup','film.play.recent',media);
+    }else if(capacity===13){
+      row('voice.wake',controls,'door.open','door.close','lock.toggle','map.show','view.prev','view.next','qt.toggle');
+      row(pins,'cargo.open','mineral.list','contract.open','ship.open','view.back');
+      row(systems,'engineering.open','armory.open','medical.open','gunner.open','walk.open');
+      row('app.reports','app.recorder','app.voice','app.setup',pv,media);
+    }else if(capacity===30||capacity===34){
+      // The original XL's first page is intentionally unchanged.
+      row(xl,capacity===34?['panel.mining','panel.salvage','panel.cargo','panel.auto']:[]);
+      row(maps,pv,'map.open','map.close',layers,xl.slice(-6),capacity===34?zoom.slice(-2).concat(['tool.scan','tool.ping']):[]);
+      row(pins,shortcuts,desktop,'voice.wake','view.prev','view.next',media,
+        capacity===34?['gunner.open','film.play.recent','medical.range','view.back']:[]);
+    }else{
+      // Unknown grids reported by the vendor, including legacy short rows.
+      const pending=[...new Set(['voice.wake',...controls,...gate,...pins,...shortcuts,...media,...desktop])];
+      while(pending.length){
+        const batch=pending.splice(0,capacity);
+        for(const k of [...xl,...maps,...pv,...layers,...systems,...pins,...desktop,...zoom]){
+          if(batch.length>=capacity)break;
+          if(!batch.includes(k))batch.push(k);
+        }
+        row(batch);
+      }
     }
     return {modelId:d.modelId,pages};
   }
   function normalizeProfile(device, profile) {
-    const d=deckModel(device,profile?.modelId);
+    const d=deckModel(device,profile?.modelId,profile?.dialOnly);
     if (!Array.isArray(profile?.pages) || !profile.pages.length) return defaultProfile(device,d.modelId);
     const choose=(key,allowed)=>allowed.includes(key)?key:'none';
+    const assigned=new Set();
     const pages=Array.from({length:Math.min(profile.pages.length,MAX_PAGES)},(_,page)=>{
       const input=profile.pages[page];
       const keys=Array.from({length:d.rows*d.cols},(_,i)=>
@@ -316,16 +386,24 @@
         press:choose(input?.knobs?.[i]?.press,actions),
         turn:locked(d,'dial',i,'turn') || choose(input?.knobs?.[i]?.turn,turns)
       }));
-      return {keys,knobs};
+      // On disk a model selected by auto-detection stores only the grid.
+      // Revalidate against the model on the next authenticated registration.
+      const readout=n4Layout(d)&&(!d.model||n4Pro(d))&&input?.stripMode==='health'?{stripMode:'health'}:{};
+      const follow=input?.follow;
+      if(followModes.includes(follow)&&!assigned.has(follow)) {
+        assigned.add(follow);
+        return {keys,knobs,follow,...readout};
+      }
+      return {keys,knobs,...readout};
     });
-    return {modelId:d.modelId,pages};
+    return {modelId:d.modelId,pages,...(d.dialOnly?{dialOnly:true}:{})};
   }
   // Profiles saved before dial grids gained page keys used both bottom
   // corners. Preserve all other positions and append their displaced actions.
   // Idempotent: pages already carrying the two arrows will never grow again.
   function migrateProfile(device,profile) {
     const out=normalizeProfile(device,profile);
-    const d=deckModel(device,out.modelId);
+    const d=deckModel(device,out.modelId,out.dialOnly);
     if (!pageKeys(d) || !d.dials || !Array.isArray(profile?.pages)) return out;
     const displaced=[];
     for (const page of profile.pages.slice(0,MAX_PAGES)) {
@@ -356,13 +434,14 @@
   }
   // N4 Pro's strip is a read-only extension of four dial contexts. The
   // authenticated client never gets raw telemetry or any new action.
-  const dialViews=Object.freeze(['auto','cruise','quantum','combat','map','cargo','mining','salvage']);
+  const dialViews=views;
   const warnings=Object.freeze(['mamba','eject','pull','missile','terrain','sink','traffic',
     'powerAlarm','weaponAlarm','engineAlarm','shieldAlarm','coolAlarm','driveAlarm','radarAlarm']);
   const pct=v=>Number.isInteger(v)&&v>=0&&v<=100?v:null;
-  const n4Pro=d=>d?.family==='streamdock'&&d.rows===2&&d.cols===5&&d.dials===4&&d.model==='MiraBox N4 Pro';
+  const n4Layout=d=>d?.family==='streamdock'&&d.rows===2&&d.cols===5&&d.dials===4;
+  const n4Pro=d=>n4Layout(d)&&d.model==='MiraBox N4 Pro';
   const factory=defaultProfile(models.find(m=>m.id==='n4pro')).pages;
-  function stripState(d,live,keys,knobs) {
+  function stripState(d,live,keys,knobs,mode='boost') {
     if(!n4Pro(d)||live?.v!==1)return;
     const free=knobs[2]?.turn==='none'&&knobs[2]?.press==='none';
     const has=turn=>knobs.some(k=>k.turn===turn);
@@ -372,13 +451,20 @@
       v:1,group,
       volume:has('audio.turn')?pct(live.volume):null,
       view:has('view.turn')&&dialViews.includes(live.view)?live.view:null,
+      mode:mode==='health'?'health':'boost',boost:free?pct(live.boost):null,
       hull:free?pct(live.hull):null,shield:free?pct(live.shield):null,
       warning:free&&warnings.includes(live.warning)?live.warning:null
     };
   }
+  // Keep only integer percentages, never forward the telemetry object itself.
+  function shieldSnapshot(value) {
+    const pct=x=>Number.isInteger(x)&&x>=0&&x<=100?x:null;
+    const faces=Array.isArray(value?.faces)&&value.faces.length===4?Array.from(value.faces,pct):[];
+    return {total:pct(value?.total),faces:faces.some(x=>x!==null)?faces:[]};
+  }
   function deckState(device,profile,page=0,live={}) {
     const normalized=normalizeProfile(device,profile);
-    const d=deckModel(device,normalized.modelId);
+    const d=deckModel(device,normalized.modelId,normalized.dialOnly);
     const count=normalized.pages.length;
     const at=Number.isInteger(page) && page>=0 && page<count ? page : 0;
     const lang=live?.lang==='en'?'en':'zh';
@@ -387,23 +473,27 @@
     const label=action=>action==='none'?'':labels[action][lang];
     return {
       page:at,pages:count,lang,maker,model:d.model,modelId:d.modelId,
+      ...(keys.some(id=>id==='gear.toggle'||id==='tool.gear')?{gearKind:['wheel','foot'].includes(live?.gearKind)?live.gearKind:'neutral'}:{}),
+      ...(keys.includes('tool.shield')?{shieldHealth:shieldSnapshot(live?.shieldHealth)}:{}),
       rows:d.rows,cols:d.cols,dials:d.dials,
       revision:Number.isSafeInteger(live?.revision)?live.revision:0,
-      ...(n4Pro(d)&&live?.strip?.v===1?{strip:stripState(d,live.strip,keys,knobs)}:{}),
+      ...(n4Pro(d)&&live?.strip?.v===1?{strip:stripState(d,live.strip,keys,knobs,normalized.pages[at].stripMode)}:{}),
       keys:keys.map(action=>({
         action,icon:action,label:label(action),
+        status:['on','off','pending'].includes(live?.status?.[action])?live.status[action]:'unknown',
         active:action!=='none' && live?.active?.[action]===true,
         enabled:allowed(action,live)
       })),
       knobs:knobs.map(({turn,press})=>({
         turn,press,label:label(turn==='none'?press:turn),
+        status:['on','off','pending'].includes(live?.status?.[press])?live.status[press]:'unknown',
         pressEnabled:allowed(press,live),
         turnEnabled:allowed(resolveTurn(turn,1),live)||allowed(resolveTurn(turn,-1),live)
       }))
     };
   }
   return Object.freeze({
-    models,actions,extras,turns,labels,descriptions,validGrid,deckModel,defaultProfile,
-    normalizeProfile,migrateProfile,MAX_PAGES,deckState,locked,resolveTurn,allowed,n4Pro,dialViews,warnings,stripState
+    models,actions,extras,turns,labels,descriptions,panels,desktop,validGrid,deckModel,defaultProfile,
+    normalizeProfile,migrateProfile,MAX_PAGES,followModes,deckState,locked,resolveTurn,allowed,n4Pro,dialViews,warnings,stripState
   });
 });

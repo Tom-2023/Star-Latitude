@@ -208,6 +208,7 @@
   })
   await seek(0)
   if(block<0)return
+  window.SLClips?.onSeek?.(packet=>editor.byVoice(packet))
   $('opening').hidden=true
   requestAnimationFrame(animate)
   if(info.length>0)play(true)

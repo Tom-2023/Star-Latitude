@@ -3,7 +3,7 @@
 const StarAlert=(()=>{
  const bank=typeof module!=='undefined'?{...require('./warning-audio.js'),...require('./cabin-audio.js'),...require('./flight-audio.js')}:{...FlightRecordings,...CabinRecordings,...FlightCues};
  const faults=['powerAlarm','weaponAlarm','engineAlarm','shieldAlarm','coolAlarm','driveAlarm','radarAlarm'];
- const keys=['mamba','eject','ejectVoice','pull','missile','terrain','sink','traffic','proximity',...faults,'system','qtTicks','qtDisconnect','gearUp','gearDown','doorOpen','doorShut','lock','unlock','coupled','vtol','fire','atcCall','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'];
+ const keys=['mamba','eject','ejectVoice','pull','missile','terrain','sink','traffic','proximity','gearCheck',...faults,'system','qtTicks','qtDisconnect','gearUp','gearDown','doorOpen','doorShut','lock','unlock','coupled','vtol','fire','atcCall','cabinPA','welcomePilot','welcomeCaptain','welcomeGunner','welcomeEngineer','welcomeTorpedo','easonAck'];
  function sample(key,variant){
   if(!keys.includes(key))return '';
   if(key==='atcCall')return key+'-'+(['triple','double'].includes(variant)?variant:'short');
@@ -164,7 +164,7 @@ const StarAlert=(()=>{
     const attack=repeat?ctx.createGain():null;
     if(attack){
      const envelope=Float32Array.from({length:129},(_,i)=>smooth(i/128));
-     attack.gain.setValueCurveAtTime(envelope,ctx.currentTime,.5);
+     attack.gain.setValueCurveAtTime(envelope,ctx.currentTime,custom&&key==='missile'&&variant==='fighter-zh'?.016:.5);
      source.connect(attack);attack.connect(amp)
     }else source.connect(amp);
     amp.connect(ctx.destination);

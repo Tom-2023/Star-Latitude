@@ -14,7 +14,9 @@ const item=(id,title,objective,extra={})=>{
  c.reference=data?data(c):base
  return {...c,...extra}
 }
-module.exports=async({page,phone,host,flight,walk,set,wait,tap,visible,snap,pin})=>{
+module.exports=async args=>{
+ if(process.env.SL_CONTRACT_REPLAY==='1')return require('./check-contract-replay.cjs')(args)
+ const {page,phone,host,flight,walk,set,wait,tap,visible,snap,pin}=args
  const kind=phone?'phone':'desktop',view=page.viewportSize(),active='.sl-ct-host:visible'
  const copy=()=>page.locator(active).first().innerText()
  const panel=sel=>page.locator(active+' '+sel).first()

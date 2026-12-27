@@ -5,7 +5,7 @@
  let last={},interval,scale=1;
  // A selection is only a proposal. Never grant access on render, on scan,
  // on a late identity event, on X/Escape or on opening the other slot.
- const picks=new Map();
+ const picks=new Map(),savedViews=new Map();
  const slot=v=>v.selected??0;
  const access=v=>v.touch?(v.permanent?'always':v.remembered?'remember':'touch'):'readOnly';
  function choice(v){
@@ -14,7 +14,7 @@
    if(!v.verified&&['always','remember'].includes(draft.key))return 'readOnly';
    return draft.key;
   }
-  return v.touch||!v.verified||v.declined||v.touchIssue?access(v):'always';
+  return v.touch||v.autoConnect||!v.verified||v.declined||v.touchIssue?access(v):'always';
  }
  function pick(key){picks.set(slot(last),{key,sequence:last.sequence});render(last)}
  function stamp(data){
@@ -42,7 +42,7 @@
   const words={
    scan:['MOBILE DISPLAY',t('连接这个屏幕','Connect a display'),t('手机扫码。闲置电脑选「副屏布局」。用 Display 或浏览器打开副屏地址，点「连接并全屏」，核对数字。','Scan to pair. On a spare computer use Panel layout, open the address below, select Connect full screen and check both codes.')],
    online:['LINK ESTABLISHED',t('设备已连接','Device connected'),t('当前设备正在接收仪表画面。\n不需要重新扫码。关闭窗口后连接会保留。','Your display is connected. No need to scan again.\nClosing this window keeps the display running.')],
-   hold:['SAVED SESSION',t('已保留配对','Pairing saved'),t('回到手机上的星纬，连接会自动恢复。\n需要连接其他手机时，再选择「更换设备」。','Reopen the display on your phone to resume.\nSelect “Change device” to pair another phone.')],
+   hold:v.autoConnect?['TRUSTED DISPLAY',t('等待设备上线','Waiting for device'),t('在同一私人网络打开原设备，即可自动连接。\n换设备请点「更换设备」，取消记忆请点「忘记并断开」。','Open the original device on this network to reconnect.\nChoose Forget to remove automatic access.')]:['SAVED SESSION',t('已保留配对','Pairing saved'),t('电脑保持运行，离线最多保留 12 小时。\n重开手机端可恢复，换手机请点「更换设备」。','Keep the PC app open. Resume within 12 hours.\nTo pair a different phone, use “Change device”.')],
    compare:['VERIFY CONNECTION',t('核对设备上的数字','Check both screens'),t('只有两端数字一致时才允许连接。\n批准后，只替换此位置原有的设备。\n如果不是你发起的请求，请拒绝。','Only approve if the numbers match.\nOnly this slot is replaced.\nReject any request you did not make.')],
    replace:['CHANGE DEVICE',t('更换此设备','Change device'),t('用新设备扫描右侧二维码。\n新设备连上前，原设备仍然有效。','Scan this code with another device.\nThe current device stays paired until then.')],
    error:['NETWORK',t('检查网络','Check network'),v.error],
@@ -57,6 +57,10 @@
   address.querySelector('span').textContent=t('副屏地址','Display address')
   address.querySelector('code').textContent=address.hidden?'':v.address
   const can=on&&v.canTouch&&!v.demo,known=can&&v.verified;
+  const proposal=savedViews.get(slot(v));
+  $('save-view').hidden=!known||!v.canRemember;
+  $('auto-connect').checked=proposal&&proposal.sequence===v.sequence?proposal.on:!!v.autoConnect;
+  $('save-label').textContent=t('记住这台设备　下次打开星纬自动连接','Remember this device and reconnect on launch');
   $('trust').hidden=!can&&!((v.savedTouch||v.revokePending)&&!v.demo&&!valid);
   $('periods').hidden=!can;
   const period=choice(v),pending=can&&period!==access(v);
@@ -87,7 +91,8 @@
   $('detail').textContent=v.revokePending?t('撤销未能写入磁盘，请点「重试撤销」。','Could not revoke on disk. Choose Retry revoke.'):v.touchIssue?t('无法保存授权设置，请检查本机数据目录。','Unable to save. Check your local data folder.'):t('局域网传输未加密，仅限你信任的私人网络。','Unencrypted connection. Use a trusted private network.');
   const btn=(id,show,zh,en)=>{$(id).hidden=!show;$(id).textContent=t(zh,en)};
   btn('reload',on,'刷新手机页面','Reload phone');
-  btn('stop',true,'关闭此设备','Stop this device');
+  if(v.autoConnect)btn('stop',true,'忘记并断开','Forget & disconnect');
+  else btn('stop',true,'关闭此设备','Stop this device');
   btn('cancel',v.replacing&&!check,'取消更换','Cancel');
   btn('done',!check&&!valid,'完成','Done');
   if(pending&&period==='always')$('done').textContent=t('完成 · 始终允许','Done · Always allow');
@@ -110,9 +115,13 @@
  for(const i of [0,1])$('role'+i).onclick=()=>act('slot',i);
  $('swap').onclick=()=>act('swap');
  for(const id of ['stop','cancel','reject','approve'])$(id).onclick=()=>act(id,last.compare);
+ $('auto-connect').onchange=()=>{
+  if(!$('save-view').hidden)savedViews.set(slot(last),{on:$('auto-connect').checked,sequence:last.sequence});
+ };
  $('done').onclick=()=>{
   if(document.body.dataset.state!=='online'||!last.canTouch||last.demo)return act('close');
-  act('finish',{sequence:last.sequence,period:choice(last)});
+  act('finish',{sequence:last.sequence,period:choice(last),
+   ...(!$('save-view').hidden?{autoConnect:$('auto-connect').checked}:{})});
  };
  for(const key of ['readOnly','touch','remember','always'])$(key).onclick=()=>{
   if(!last.canTouch||!last.active||last.demo||$(key).disabled)return;

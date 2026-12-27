@@ -114,19 +114,38 @@ function pane(popup,model,en){
  panel.setAttribute('aria-label',name)
  return {panel,body,card,live,chip,clock,deadline,title,issuer,objective,progress,meter,track,actions,extra,what,ref,en}
 }
-function showApplicable(ui,model,c,word){
- const target=route(c)
+const briefLabels={
+ tsg:['战术打击群','Tactical Strike Group','tsg'],orison:['围攻奥里森','Siege of Orison','siege'],
+ onyx:['玛瑙设施','Onyx Facility','onyx'],hathor:['哈索尔','Hathor','olp']
+}
+function showApplicable(ui,c,word,choice){
+ const film=choice&&briefLabels[choice.id],target=film?.[2]||route(c)
  ui.actions.replaceChildren()
- if(!target||!window.FieldAtlas){ui.actions.hidden=true;return}
- const filmId=({siege:'orison',onyx:'onyx',olp:'hathor',nyx1:'nyx'})[target]
- const canFilm=target==='tsg'?window.StrikeBrief?.canShow?.():!!filmId&&window.SLMissionFilm?.has(filmId)
- function open(brief){
-  ui.panel.hidden=true
-  window.FieldAtlas.open(target,{en:ui.en,contract:ui.contract,brief})
- }
  ui.actions.hidden=false
- ui.actions.append(action(word('任务地图  ↗','Open map  ↗'),()=>open(false)))
- if(canFilm)ui.actions.append(action(word('▶  行动简报','▶  Briefing'),()=>open(true)))
+ if(target&&window.FieldAtlas)ui.actions.append(action(word('任务地图  ↗','Open map  ↗'),()=>{
+  ui.panel.hidden=true
+  window.FieldAtlas.open(target,{en:ui.en,contract:ui.contract,brief:false})
+ }))
+ if(!film){ui.actions.hidden=!ui.actions.childElementCount;return}
+ const name=word(film[0],film[1]),note=node('div','film-note')
+ note.setAttribute('role','status')
+ if(choice.ready){
+  const play=action((choice.watched?word('重播简报','Replay briefing'):word('播放简报','Play briefing'))+' · '+name,()=>{
+   if(ui.panel.hidden||!play.isConnected)return
+   const result=window.SLStories?.playTracked?.(choice,ui.live)
+   note.textContent=result==='opened'?'':result==='blocked'?
+    word('当前状态不便播放，请稍后重试。','Playback is busy. Try again when clear.'):
+    word('当前合约或播放权限已变更。','The contract or playback permission changed.')
+  })
+  play.dataset.trackedFilm=choice.id
+  play.dataset.replay=choice.watched?'yes':'no'
+  ui.actions.append(play)
+ }else{
+  note.textContent=name+word('简报 · ',' briefing · ')+(choice.phoneOff?
+   word('请在副屏观看。要在手机上看，请到电脑「设置 → 副屏与动画」开启「允许手机播放任务和地点简报」。','Watch on the second display. For phone playback, go to Settings → Displays on your PC and turn on “Allow briefings on phones”.'):
+   word('当前设备暂不可播放。','Not available on this display.'))
+ }
+ ui.actions.append(note)
 }
 function describe(ui,c){
  const box=ui.ref,word=(cn,us)=>ui.en?us:cn,r=c.reference||{}
@@ -256,9 +275,10 @@ function update(popup,model){
   }
  }
  text(ui.what,plain(c.objective)||word('当前未回传目标','No objective reported'))
- const status=window.SLMissionFilm?.has('onyx')===true
+ const choice=model?.source==='live'?window.SLStories?.trackedBrief?.(c):null
+ const status=choice?[choice.key,choice.seq,choice.ready,choice.phoneOff,choice.watched].join('/'):null
  if(next||c.objective!==ui.lastObjective||status!==ui.filmReady||c.giver!==ui.lastGiver){
-  showApplicable(ui,model,c,word)
+  showApplicable(ui,c,word,choice)
   ui.lastObjective=c.objective;ui.filmReady=status;ui.lastGiver=c.giver
  }
  // Main-process objects may be cloned on every frame. Keep the same input,

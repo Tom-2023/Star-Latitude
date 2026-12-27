@@ -11,4 +11,14 @@ function valid(value){
  const parts=value.split('+'),key=parts.pop()
  return keys.includes(key)&&modifiers.includes(parts.join('+'))&&!(parts.length===1&&parts[0]==='Shift'&&/^[A-Z0-9]$/.test(key))
 }
-module.exports={presets,modifiers,keys,valid}
+// Match the same accelerator inside the settings window. The foreground
+// game shortcut stays unregistered in every other desktop application.
+function matches(e,combo){
+ if(!valid(combo)||e.metaKey||e.repeat||e.isComposing||e.defaultPrevented)return false
+ const named={NumpadAdd:'numadd',NumpadSubtract:'numsub',NumpadMultiply:'nummult',NumpadDivide:'numdiv',Equal:'='}
+ const code=named[e.code]||(/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F[0-9]{1,2})$/.test(e.code)?e.code.replace(/^Key|^Digit/,'').replace(/^Numpad/,'num'):'')
+ if(!code)return false
+ const label=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',code].filter(Boolean).join('+')
+ return combo==='both'?['numadd','Shift+='].includes(label):combo===label
+}
+module.exports={presets,modifiers,keys,valid,matches}

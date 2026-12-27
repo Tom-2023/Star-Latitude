@@ -87,7 +87,17 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     } catch {}
     return {};
   }
+  // Page changes are local display operations. Never synthesize input or
+  // rewrite a layout. A deliberate page selection holds until a *different*
+  // confirmed mode arrives, even across brief gaps in telemetry.
+  const modeOf=value=>model.followModes.includes(value)?value:null;
   function effective(item,input=live(item)) {
+    const mode=modeOf(input.follow);
+    if(mode&&item.lastMode!==mode){
+      item.lastMode=mode;
+      const index=item.profile.pages.findIndex(row=>row.follow===mode);
+      if(index!==-1)item.page=index;
+    }
     const state=deckState(item.device,item.profile,item.page,input);
     const key=JSON.stringify({...state,revision:0});
     if (key!==item.lastRender) {
@@ -141,6 +151,7 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     const next=normalizeProfile(item.device,profile);
     if (next.modelId!==item.profile.modelId || item.page>=next.pages.length) item.page=0;
     item.profile=next;
+    item.lastMode=null;
     saved.set(id,next);
     changedSoon();
     return normalizeProfile(item.device,next);
@@ -150,6 +161,7 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     const item=sessions.get(id);
     if (!item || !Number.isSafeInteger(index) || index<0 || index>=item.profile.pages.length) return false;
     item.page=index;
+    item.lastMode=modeOf(live(item).follow)||item.lastMode;
     changedSoon();
     return true;
   }
@@ -187,7 +199,7 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     const context=live(item), state=effective(item,context);
     const raw=control==='key'?state.keys[index]?.action:state.knobs[index]?.[phase];
     if (!raw || raw==='none') return respond(res,409,'unassigned');
-    if (Object.hasOwn(data,'action') && data.action!==raw) return respond(res,409,'changed');
+    if ((Object.hasOwn(data,'action')||item.profile.pages.some(row=>row.follow)) && data.action!==raw) return respond(res,409,'changed');
     const action=phase==='turn'?resolveTurn(raw,step):raw;
     if (!allowed(action,context)) return respond(res,409,'disabled');
     if (applying || now-item.lastAction<70 || now-lastDispatch<35) return respond(res,429,'busy');

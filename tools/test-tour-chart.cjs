@@ -56,7 +56,7 @@ for(const id of ids){
   const stroke=arm.shape(model,side,'test'+id)
   assert(stroke.includes('<clipPath')&&!/(NaN|undefined|Infinity)/.test(stroke),id+' shape')
  }
- assert(!spec.resolve(id),id+' has no commanded tour yet')
+ assert.equal(!!spec.resolve(id),id==='caterpillar'||id.startsWith('constellationmkiv'),id+' standalone tour presence')
  rows.push(rec)
 }
 const ship=DeckIndex.profile(DeckIndex.byId.get('mercury'))

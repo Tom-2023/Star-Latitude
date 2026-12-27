@@ -600,3 +600,124 @@ html #workspace #alerts button:enabled:not([aria-pressed=true]):is(:hover,:focus
 html #workspace #alerts button:enabled:is(:hover,:focus-visible) span{color:inherit}
 html #workspace #alerts button[aria-pressed=true]:hover{box-shadow:inset 0 0 0 2px currentColor}
 html #workspace #alerts button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+
+/* Flight triggers share each theme's own foreground, accents and contrast. */
+#alerts .aw-rule[hidden]{display:none!important}
+#alerts .aw-rule{flex:1 0 100%;min-width:0;box-sizing:border-box;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding:.9em 0 .18em;--rule-radius:6px}
+#alerts button[data-edit-rule]{margin:.15em 0 .15em .5em;font-size:.88em;min-height:28px;padding:.2em .58em;border-radius:8px;color:var(--teal);border:1px solid color-mix(in srgb,currentColor 26%,transparent)}
+#alerts button[data-edit-rule][aria-expanded=true],#alerts button[data-edit-rule]:hover{background:var(--aw-hover);color:var(--aw-text)}
+#alerts .aw-rule-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:.8em 1.05em}
+#alerts .aw-number{min-width:0}
+#alerts .aw-number:only-child{max-width:14em}
+#alerts .aw-number label{font-size:.88em;color:var(--aw-detail);margin:0 0 .42em}
+#alerts .aw-number>div,#alerts .aw-modes{display:flex;align-items:center;gap:0;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:var(--rule-radius);overflow:hidden}
+#alerts .aw-number>div{background:color-mix(in srgb,var(--aw-row) 76%,transparent);color:var(--aw-name);height:40px}
+#alerts .aw-number>div:focus-within{border-color:var(--teal);box-shadow:0 0 0 2px color-mix(in srgb,var(--teal) 18%,transparent)}
+#alerts .aw-number>div:has([aria-invalid=true]){border-color:#ee8864}
+#alerts .aw-number>div:has(:disabled){opacity:.52}
+#alerts .aw-number input[type=number]{box-sizing:border-box;flex:1 1 0;min-width:0;width:100%;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;padding:.3em .1em .3em .5em;outline:0;background:none;border:none;color:inherit;box-shadow:none}
+#alerts .aw-number span{font-size:.8em;white-space:nowrap;color:var(--aw-detail);padding-right:.7em}
+#alerts .aw-rule button{color:var(--teal);border-radius:var(--rule-radius);font-size:.9em;padding:.48em .8em;background:color-mix(in srgb,currentColor 7%,transparent)}
+#alerts .aw-rule button[data-direction]{height:100%;font-size:1.04em;border-radius:0;padding:0 .65em}
+#alerts .aw-rule-actions{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;justify-content:flex-end;margin:.95em 0 .7em}
+#alerts .aw-modes{margin-inline-end:auto}
+#alerts .aw-modes button{margin:0;border-radius:0;background:transparent;color:var(--aw-detail)}
+#alerts .aw-rule button:is([data-mode][aria-pressed=true],[data-rule-save]){background:var(--teal);color:var(--bg,#0d2028);font-weight:650}
+#alerts .aw-rule button:hover{background:var(--aw-hover);color:var(--aw-text)}
+#alerts .aw-rule .aw-rule-note{color:var(--teal);font-weight:600}
+#alerts .aw-rule .aw-rule-note:empty{display:none}
+#alerts .aw-rule .aw-rule-note.invalid{color:var(--aw-name);text-decoration:underline;text-decoration-color:#ee8864;text-underline-offset:3px}
+html[data-skin=glass] #alerts .aw-rule{--rule-radius:14px}
+html[data-skin=glass] #alerts button[data-edit-rule]{border-radius:14px}
+html[data-skin=briefing] #alerts .aw-rule{--rule-radius:2px}
+html[data-skin=briefing] #alerts button[data-edit-rule]{border-radius:2px}
+
+#alerts .aw-summary>span{display:inline-block;margin-right:.65em}
+#alerts .aw-summary>span:last-child{margin-right:0}
+#alerts .aw-rule{container-type:inline-size}
+#alerts .aw-rule small{max-width:none;letter-spacing:.01em}
+#alerts .aw-rule .aw-number input{font-variant-numeric:tabular-nums}
+#alerts .aw-list [data-cue=radarAlarm] .aw-rule{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.4em 1.25em}
+#alerts [data-cue=radarAlarm] .aw-rule-fields{flex:0 1 11em}
+#alerts [data-cue=radarAlarm] .aw-rule-actions{flex:1 1 24em;margin:0}
+#alerts [data-cue=radarAlarm] .aw-rule small{flex:1 1 100%;margin-top:.3em}
+html[data-skin=glass][data-glass-choice=mist] #alerts .aw-rule button:is([data-mode][aria-pressed=true],[data-rule-save]){color:#fff}
+@container (max-width:640px){
+ #alerts .aw-rule-fields:has(.aw-number:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:350px){
+ #alerts .aw-rule-fields:has(.aw-number:nth-child(4)){grid-template-columns:1fr}
+}
+/* Give the long aircraft and voice names enough room in a centered menu. */
+#alerts .aw-choice select:is([data-voice=gearCheck],[data-voice=gearUp],[data-voice=gearDown],[data-voice=radarAlarm]){
+ min-inline-size:min(100%, max(12.5em, 166px))
+}
+#alerts .aw-choice select[data-voice]::picker(select){
+ inline-size:max-content;min-inline-size:anchor-size(width)
+}
+
+/* Small optical surfaces are excluded from hit testing and all layouts. */
+canvas.sl-reflected{position:fixed!important;top:0;left:0;pointer-events:none!important;z-index:115;contain:strict;max-width:none!important;max-height:none!important;display:block;user-select:none;box-shadow:none!important;border:0!important;transition:none!important;-webkit-app-region:no-drag}
+canvas.sl-reflected[hidden],html:not([data-skin=glass]) canvas.sl-reflected{display:none!important}
+@media(forced-colors:active),(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){canvas.sl-reflected{display:none!important}}
+
+.sl-flow-field{pointer-events:none !important;user-select:none;position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+html.sl-flow-on[data-skin=glass] .sl-glacier{display:none}
+html[data-skin=glass] #sl-colors{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 1px}
+html[data-skin=glass] #rail #sl-colors button{grid-column:span 2;padding-inline:0;gap:4px;min-width:0}
+html[data-skin=glass] #rail #sl-colors button:is([data-tone=auto],[data-tone=planet]){grid-column:span 3}
+/* Leave space around the longer Graphite name and the search icon. */
+html:lang(en)[data-skin=glass] #sl-colors{grid-template-columns:repeat(2,minmax(0,.84fr)) repeat(2,minmax(0,1.22fr)) repeat(2,minmax(0,.98fr))}
+html:lang(en)[data-skin=glass] #rail #sl-colors button{gap:2px;font-size:clamp(10px,.82vw,11px)}
+/* Keep longer labels such as Display calibration on the same row while the
+   rail grows from its compact width. Never shift the common text origin. */
+@media(min-width:1200px) and (max-width:1300px){
+ html:lang(en) #console #rail #section-tabs button{padding-inline-end:4px;font-size:12px}
+}
+@media(max-width:1199px){
+ html:lang(en) #console #rail .brand strong{font-size:13px;letter-spacing:0}
+ html:lang(en) #console #rail .brand {column-gap:4px;grid-template-columns:32px minmax(0,1fr) 22px}
+ html:lang(en) #console #rail .brand svg.sl-wordmark{width:32px}
+ html:lang(en) #console #rail .brand span{font-size:7.4px}
+ html:lang(en) #console #rail #section-tabs button{padding-inline-end:2px;font-size:11px}
+ html:lang(en)[data-skin=glass] #rail #sl-colors button::before{display:none}
+}
+html[data-skin=glass] #sl-colors [data-tone=violet]::before{background:radial-gradient(circle at 34% 30%,#ffedff 0%,#c7bdff 15%,#9a7ade 41%,#674092 69%,#b8a4df 103%)}
+html[data-skin=glass] #sl-colors [data-tone=auto]::before{background:linear-gradient(145deg,#d9fbff 11%,#b2d8eb 40%,#646276 63%,#1d2732 83%)}
+html[data-skin=glass][data-glass-choice=violet]{
+ --bg:#191529;--dim:#d9d0ed;--soft:#d7d0ed;--ink:#f6f1ff;--teal:#d7caff;--panel:#282338f5;--glass-solid:#322940;
+ --lake:linear-gradient(141deg,#9a9ac34c,#776c9a18 58%,#baa5ea23),#18172a55;
+ --glass-active:#d9ccff;--ice-plate:#30274952;--ice-glow:#e7d5ff24;--glass-tint:#2d244847;--glass-seam:#cfc9eb29;
+ --sheet-tint:#bfa6ff2a;--sheet-ink:#f7f2ff;--sheet-muted:#d3c9e5;--sheet-link:#cdbdff;--sheet-cue:#ddcdff;
+ --sheet-glass:linear-gradient(128deg,#514a6770,#1e17306a),#20192ee9;
+ --sheet-cta:#d1c2ff;--sheet-on:#251b40;--sheet-pale:#dfd7ff12;--sheet-hit:#e5deff22;
+ --rim:inset 6px 6px 15px -10px #eee5ff71,inset -4px -8px 20px -13px #6848984d,0 10px 30px -12px #09061991
+}
+html[data-skin=glass][data-glass-choice=violet] body{background:#19152a}
+html[data-skin=glass][data-glass-choice=violet] :is(#rail,#hero){background:radial-gradient(ellipse at var(--ice-x,20%) var(--ice-y,3%),#c4c1ff22,transparent 61%),var(--lake)}
+html[data-skin=glass][data-glass-choice=violet] :is(.scene section,dialog,.window-bar,#sl-colors button[aria-pressed=true]){border-color:#e7d7ff13}
+html[data-skin=glass][data-glass-choice=violet] :is(.hot,[aria-pressed=true].primary){background:linear-gradient(141deg,#e0dafa,#b6acea);color:#1c1238}
+html[data-skin=glass][data-glass-choice=violet] #rail .sl-plate{background:linear-gradient(154deg,#e4dafc4d,#b1a3ff24 56%,#b392f43b)}
+html[data-skin=glass][data-glass-choice=auto][data-tone=mist]{
+ --lake:linear-gradient(129deg,#f0f9ff56,#d7edff30),color-mix(in srgb,#e1f6ff88,#d2efff11 var(--sl-dawn,100%))
+}
+html[data-skin=glass][data-glass-choice=auto][data-tone=graphite]{
+ --lake:linear-gradient(134deg,#b9d4ff0c,#14182630),color-mix(in srgb,#12141d57,#0f142dbd var(--sl-dawn,0%))
+}
+@media(forced-colors:none) {
+ html[data-skin=glass][data-glass-choice=auto] #hero :is(.sl-sphere,.sl-kinetic){
+  filter:grayscale(calc((100% - var(--sl-dawn, 100%)) * .84))
+ }
+}
+@media(forced-colors:active),(prefers-reduced-transparency:reduce){.sl-flow-field{display:none!important}}
+
+
+/* The native range and Material host share one round hit area, including
+   their shadow children. The focus ring stays inside that boundary. */
+html[data-skin=glass] :is(md-slider,input[type=range]){
+ border-radius:999px!important;
+ clip-path:inset(0 round 999px);
+}
+html[data-skin=glass] :is(md-slider,input[type=range]):focus-visible{
+ outline:2px solid currentColor;outline-offset:-2px
+}

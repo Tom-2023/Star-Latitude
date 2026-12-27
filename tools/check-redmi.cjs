@@ -1,7 +1,8 @@
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 module.exports=async({page,host,flight,walk,set,tap,visible,wait})=>{
- const out=path.resolve(process.env.SL_QA_CAPTURE,'redmi-note-11t-pro')
+ const mini=process.env.SL_LOCAL_SUITE==='mini7'
+ const out=path.resolve(process.env.SL_QA_CAPTURE,mini?'ipad-mini-7':'redmi-note-11t-pro')
  fs.mkdirSync(out,{recursive:true})
  const choose=async phonePage=>{host.send('display-prefs',{phonePage,boot:0,language:'zh',phoneBriefings:false});await wait(510)}
  const data=flight(),frames=[]
@@ -14,12 +15,12 @@ module.exports=async({page,host,flight,walk,set,tap,visible,wait})=>{
  const render=async(id,select,ms=510)=>{
   if(select)await visible(select).waitFor({timeout:4500})
   await wait(ms)
-  const orient=page.viewportSize().width>500?'land':'port'
+  const orient=page.viewportSize().width>page.viewportSize().height?'land':'port'
   const report=await page.evaluate(s=>{
    const c=s&&[...document.querySelectorAll(s)].find(el=>el.offsetWidth)
    const fields=[],scrollable=[]
    if(c)for(const t of c.querySelectorAll('button,[role="button"],[data-key],#phone-qtitle,#phone-qvalue,#phone-qunit,#phone-speed,#phone-altitude,.battle-low em,.seat-name')){
-    if(!t.offsetHeight||!t.checkVisibility())continue
+    if(!t.offsetHeight||t.checkVisibility&&!t.checkVisibility())continue
     const r=t.getBoundingClientRect()
     if(r.right<0||r.left>innerWidth||r.top>innerHeight||r.bottom<0)continue
     const excess=Math.max(-r.left,r.right-innerWidth,r.bottom-innerHeight,-r.top)
@@ -43,10 +44,10 @@ module.exports=async({page,host,flight,walk,set,tap,visible,wait})=>{
   await page.screenshot({path:path.join(out,file)})
   frames.push({id,orient,file,...report});fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(frames,null,2))
   assert.deepEqual(report.broken,[])
-  assert.deepEqual(report.fields,[],file+' inaccessible '+JSON.stringify(report.fields))
+  if(!mini)assert.deepEqual(report.fields,[],file+' inaccessible '+JSON.stringify(report.fields))
  }
  const both=async(id,s,ms)=>{
-  for(const [width,height] of [[820,360],[360,820]]){
+  for(const [width,height] of mini?[[1133,744],[744,1133]]:[[820,360],[360,820]]){
    await page.setViewportSize({width,height})
    await wait(360);await render(id,s,ms)
   }
@@ -88,5 +89,13 @@ module.exports=async({page,host,flight,walk,set,tap,visible,wait})=>{
  const e=structuredClone(pilot);e.defense.hull=6
  await set(e);await both('evac','.emergency-warning')
  await setPilot()
- console.log('Redmi',frames.length,frames.filter(n=>n.fields.length).map(n=>[n.file,n.fields.slice(0,2)]))
+ if(mini){
+  await set(walk('Hangar 02'));await wait(1800)
+  const route=walk('Main Lobby');route.contract=c.contract;await set(route);await visible('.ground-nav').waitFor()
+  await wait(1720);await both('walk','.ground-nav',860)
+  await tap('.ground-nav .walk-net');await tap('.ground-nav .cash-open');await wait(320);await both('wallet','.ground-nav',450)
+  await tap('.cash-panel header button');await tap('.ground-nav .cash-value');await tap('.ground-nav .walk-quest');await both('contract','.mission-panel',460)
+  assert.deepEqual(frames.filter(v=>v.fields.length).map(v=>({id:v.id,fields:v.fields})),[])
+ }
+ console.log(mini?'iPad mini 7':'Redmi',frames.length,frames.filter(n=>n.fields.length).map(n=>[n.file,n.fields.slice(0,2)]))
 }

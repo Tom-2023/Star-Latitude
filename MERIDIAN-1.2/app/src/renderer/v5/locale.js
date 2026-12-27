@@ -5,6 +5,69 @@
  if(typeof window==='undefined'||!document?.documentElement||typeof MutationObserver==='undefined')return;
  if(window.StarDisplay){window.StarDisplay.apply(window.latitudePrefs);return}
  const dict={
+ "切换平移或旋转": "Toggle pan and orbit",
+ "自动跟随航线": "Follow route",
+ "放大": "Zoom in",
+ "缩小": "Zoom out",
+ "重置视角": "Reset view",
+ "结束导览": "Exit tour",
+ // Labels created before a live language change also need accessible names.
+ "舰内": "DECK",
+ "舰内导览 · 配载与武备": "Decks, cargo and weapons",
+ "舱图": "Deck",
+ "舰船舱图与武备": "Ship decks and loadout",
+ "电源": "PWR",
+ "电源管理": "Power",
+ "打开电源面板": "Open power panel",
+ "打开引擎": "Engine on",
+ "关闭引擎": "Engine off",
+ "快速装卸": "Quick transfer",
+ "上一段": "Previous section",
+ "下一段": "Next section",
+ "暂停": "Pause",
+ "继续": "Resume",
+ "旁白": "Voice",
+ "打开旁白": "Unmute",
+ "关闭旁白": "Mute",
+ "重试": "Retry",
+ "静音": "Muted",
+ "重新播放旁白": "Try narration again",
+ "跳过": "Skip",
+ "结束驾驶员导览": "Exit tour",
+ "结束舰长导览": "Exit tour",
+ "驾驶员全舰导览": "Pilot’s tour",
+ "舰长全舰导览": "Captain’s tour",
+ "手机仪表盘": "Dashboard",
+ "作为副屏": "Second display",
+ "连接仪表盘": "Connect dashboard",
+ "连接副屏": "Connect display",
+ "连接并全屏": "Connect full screen",
+ "在电脑确认连接": "Confirm on PC",
+ "粘贴配对链接": "Paste pairing link",
+ "副屏": "Second display",
+ "确认": "Confirm",
+ "取消": "Cancel",
+ "启用声音": "Enable sound",
+ "点此启用旁白": "Enable narration",
+ "告警声音已启用": "Alert sounds enabled",
+ "告警声音待启用": "Enable alert sounds",
+ "告警声音未送至此设备": "No alerts routed here",
+ "启用告警声音": "Enable alert sounds",
+ "轻点启用声音": "Tap to enable sound",
+ "等待电脑确认": "Waiting for the PC",
+ "请保持此页打开。": "Keep this page open.",
+ "正在连接": "Connecting",
+ "上次配对已结束": "Previous pairing ended",
+ "已切换到另一页面": "Connected in another view",
+ "本次连接未确认": "Not confirmed",
+ "连接星纬": "Connect to Star Latitude",
+ "等待电脑上线": "Waiting for your PC",
+ "本次允许": "Allow once",
+ "不允许": "Decline",
+ "自动切页": "Auto",
+ "量子导航": "Quantum",
+ "常驻页面": "Pinned view",
+ "模式切换": "Switch mode",
  "未装电涌":"No Surge equipped","扫描抗性":"Scanned resistance","最终抗性":"Final resistance",
  "船采":"Ship","已通电":"Powered","引擎启动中":"Starting","关电中":"Powering off","核对状态":"Checking","主电已开":"Power on","启动引擎":"Engine on","一键关闭":"Power off",
  "装配额定":"Fitted rating","激活后":"Activated","无匹配矿种":"No matching ore","无此采集方式":"Method unavailable",
@@ -40,33 +103,33 @@
  "隐形战斗机": "Stealth Fighter",
  "远征": "Expedition",
  "中型货运": "Medium Freight",
- "轰炸机": "Heavy Refueling",
- "护卫舰": "Snub Fighter",
- "入门": "Medium Data",
+ "轰炸机": "Bomber",
+ "护卫舰": "Frigate",
+ "入门": "Starter",
  "数据运输": "Medium Data",
  "重型货运": "Heavy Freight",
  "重型打捞": "Heavy Salvage",
- "新闻报道": "Light Science",
+ "新闻报道": "Reporting",
  "科研": "Light Science",
- "巡游": "Stealth Bomber",
- "客运": "Anti-Vehicle",
- "反载具": "Anti-Air",
- "防空": "Heavy Gunship",
+ "巡游": "Touring",
+ "客运": "Passenger transport",
+ "反载具": "Anti-Vehicle",
+ "防空": "Anti-Air",
  "重型炮艇": "Heavy Gunship",
  "重型坦克": "Heavy Tank",
  "重型轰炸机": "Heavy Bomber",
- "救援": "Medium Mining",
+ "救援": "Rescue",
  "中型采矿": "Medium Mining",
  "轻型航母": "Light Carrier",
  "轻型坦克": "Light Tank",
- "多用途": "Medium Salvage",
+ "多用途": "Multi-role",
  "中型打捞": "Medium Salvage",
  "轻型加油": "Light Refueling",
  "氢燃料": "Hydrogen",
  "量子燃料": "Quantum fuel",
  "船体": "Hull",
  "护盾": "Shields",
- "炮艇": "Gun Ship",
+ "炮艇": "Gunship",
  "重型加油": "Heavy Refueling",
  "舰载战斗机": "Snub Fighter",
  "重型战斗机": "Heavy Fighter",
@@ -990,8 +1053,61 @@
    for(const n of m.addedNodes)walk(n)
   }
  })
+ // The same receiver document can act as a phone or a remote desktop.
+ // Only the selected endpoint contributes numbers. No palette, URL or CSS comes from the sender.
+ let appliedTune=''
+ function applyTune(value){
+  const root=document.documentElement
+  const mobile=document.body?.dataset?.device==='mobile'
+  if(!mobile&&!document.getElementById?.('desktop-dashboard'))return // Pairing and settings also load locale.js.
+  const target=mobile?window.latitudeUnit:'desktop'
+  const scope=(target==='phone'||target==='desktop')?value?.[target]:null
+  const n=(key,lo,hi)=>Number.isInteger(scope?.[key])?Math.max(lo,Math.min(hi,scope[key])):0
+  const text=n('text',0,100),back=n('back',-40,40),tint=n('tint',-100,100)
+  const sig=text||back||tint?[text,back,tint].join('/'):''
+  if(appliedTune===sig||!root.style?.setProperty)return
+  appliedTune=sig
+  const set=(key,x)=>x==null?root.style.removeProperty('--sl-tune-'+key):root.style.setProperty('--sl-tune-'+key,x)
+  const percent=x=>Math.round(100*x)/100+'%'
+  const background=!!(back||tint)
+  set('copy',text?percent(text*.82):null)
+  set('label',text?percent(text*.73):null)
+  set('ink',text?percent(text*.62):null)
+  set('lift',background?(back<0?'#000':'#fff'):null)
+  set('dark',background?percent(Math.abs(back)*(back<0?1.35:.245)):null)
+  set('light',background?percent(Math.abs(back)*(back<0?0.245:1.35)):null)
+  set('chroma',background?percent(Math.abs(tint)*.155):null)
+  set('tint-dark',background?(tint<0?'#185eac':'#af571c'):null)
+  set('tint-light',background?(tint<0?'#80bcff':'#ffcb76'):null)
+  if(text)root.dataset.slText='on'
+  else delete root.dataset.slText
+  if(background)root.dataset.slBack='on'
+  else delete root.dataset.slBack
+ }
+ // English-first controls can predate the translation observer. Restore only
+ // known UI nodes on a language switch. Avoid touching user text or rebuilding
+ // a button, which would discard its SVG and event handlers.
+ function restoreControlLabels(){
+  const words={'DECK ↗':'舰内 ↗',Deck:'舱图',PWR:'电源','Skip  ››':'跳过  ››',Voice:'旁白',Muted:'静音',Retry:'重试'}
+  const labels={'Decks, cargo and weapons':'舰内导览 · 配载与武备','Ship decks and loadout':'舰船舱图与武备','Open power panel':'打开电源面板',
+   'Previous section':'上一段','Next section':'下一段',Pause:'暂停',Resume:'继续','Exit tour':'结束导览',
+   'Try narration again':'重新播放旁白',Mute:'关闭旁白',Unmute:'打开旁白',Voice:'旁白'}
+  for(const button of document.querySelectorAll('.sl-phone-deck,.sl-cabin,.combat-power-key,.sl-captain-skip,.sl-tour-tools button')){
+   const it=document.createTreeWalker(button,NodeFilter.SHOW_TEXT)
+   let n
+   while((n=it.nextNode())){
+    const k=n.data.trim()
+    if(Object.hasOwn(words,k))n.data=n.data.replace(k,words[k])
+   }
+   for(const attr of ['aria-label','title']){
+    const key=button.getAttribute(attr)
+    if(Object.hasOwn(labels,key))button.setAttribute(attr,labels[key])
+   }
+  }
+ }
  function apply(pref){
   if(!pref)return
+  applyTune(pref.displayTune)
   window.LatitudeShift?.enable(pref.pixelShift!==false)
   if(Number.isInteger(pref.boot))boot=pref.boot
   const on=pref.language==='en'
@@ -1001,6 +1117,7 @@
   document.documentElement.lang=en?'en':'zh-CN'
   monitor.disconnect()
   walk(document.documentElement)
+  if(!en)restoreControlLabels()
   if(en)monitor.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','placeholder']})
  }
  window.StarDisplay={apply,english,get en(){return en},get boot(){return boot},t:v=>en?english(v):v}

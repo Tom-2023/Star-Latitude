@@ -320,7 +320,7 @@ test('real PC loopback: paired touch approval, test level, encrypted frames, pau
 
 // Exercise the actual page logic without fabricating an ArkUI render. The
 // controller-independent paths below are checked separately from the HAP build.
-function pageRuntime(){
+function pageRuntime(view=new Map()){
  const runtimeState=runtime(),{Foreground}=runtimeState
  const s=readFileSync(join(dir,'../pages/Index.ets'),'utf8').replace(/\r/g,'')
  const code=(s.slice(s.indexOf('struct Index'),s.indexOf('  @Builder\n  brandBlock'))+
@@ -344,10 +344,16 @@ function pageRuntime(){
   stop(){scope.stopped++;this.notify('off')}
  }
  const preferences={getPreferencesSync:(_ctx,opts)=>{
+  if(opts.name==='receiver_view_v1')return {
+   getSync:(k,fallback)=>view.get(k)??fallback,putSync:(k,v)=>view.set(k,v),flush:async()=>{}
+  }
   assert.deepEqual(opts,{name:'receiver_mic_v1'})
   return {getSync:(k,fallback)=>scope.remember??fallback,putSync:(k,v)=>{assert.equal(k,'foregroundChosen');assert.equal(typeof v,'boolean');scope.remember=v},flush:async()=>{}}
  }}
- const apis={preferences,webview,scanCore,scanBarcode,abilityAccessCtrl,privateOrigin,parseScan,DeviceKey:runtimeState.DeviceKey,
+ class WebResourceResponse{
+  setResponseCode(value){this.code=value} setReasonMessage(){} setResponseMimeType(){} setResponseHeader(){} setResponseData(){}
+ }
+ const apis={WebResourceResponse,preferences,webview,scanCore,scanBarcode,abilityAccessCtrl,privateOrigin,parseScan,DeviceKey:runtimeState.DeviceKey,
   PhoneMic,Foreground,dashboardTicket:runtimeState.dashboardTicket,micPermission:()=>!!scope.granted}
  const Page=Function(...Object.keys(apis),"'use strict';\n"+stripTypeScriptTypes(code)+'\nreturn Index')(...Object.values(apis))
  const page=new Page()
@@ -524,5 +530,64 @@ test('Harmony dashboard reserves no mic row. Back pauses active capture and open
   assert.equal(page.onBackPress(),true)
   assert.equal(page.url,'');assert.equal(page.managingMic,false)
   assert.equal(scope.stopped,1)
+ }
+})
+
+test('Receiver: Harmony remembers the successful view only, reconnects without scanning or activating audio',async()=>{
+ for(const desktop of [false,true]){
+  const view=new Map()
+  const first=pageRuntime(view),base=first.scope.origin+'/'
+  const req=(op,origin=base,marked=true)=>({
+   getRequestUrl:()=>origin+'.well-known/star-latitude-receiver/'+op,getRequestMethod:()=>'GET',
+   getRequestHeader:()=>marked?[{headerKey:'x-star-latitude-receiver',headerValue:'1'}]:[],
+   isMainFrame:()=>false,isRedirect:()=>false
+  })
+  first.page.aboutToAppear()
+  first.page.chooseRole(desktop)
+  await first.page.scanReceiver()
+  assert.equal(first.scope.scans,1)
+  assert.ok(!view.get('origin'))
+  assert.equal(first.page.receiverState(req('phone','http://10.1.2.3:42883/')),null)
+  first.page.receiverState(req('phone',base,false))
+  first.page.receiverState(req('other'))
+  await wait(5)
+  assert.ok(!view.get('origin'))
+  const unit=desktop?'desktop':'phone'
+  assert.equal(first.page.receiverState(req(unit)).code,200)
+  await until(()=>view.get('origin')===base,'private origin saved')
+  assert.deepEqual([...view.keys()].sort(),['display','origin','seen'])
+  assert.equal(view.get('display'),desktop)
+  first.page.aboutToDisappear()
+  const second=pageRuntime(view)
+  second.scope.remember=true;second.scope.granted=true
+  second.page.aboutToAppear()
+  assert.equal(second.page.url,base+'#sl-device='+unit+'&sl-resume=1')
+  assert.equal(second.page.nativeTicket,'')
+  assert.equal(second.page.asDisplay,desktop)
+  assert.equal(second.scope.scans+second.scope.asked+second.scope.links,0)
+  second.page.receiverState(req('clear'))
+  await until(()=>!view.get('origin'),'reset')
+  assert.ok(second.page.url) // user can confirm on the PC instead of scanning again
+  assert.equal(second.scope.scans+second.scope.asked+second.scope.links,0)
+  second.page.onBackPress()
+  assert.equal(second.page.url,'')
+  assert.equal(view.get('origin'),'')
+  const third=pageRuntime(view)
+  third.page.aboutToAppear()
+  assert.equal(third.page.url,'')
+  assert.equal(third.page.asDisplay,desktop)
+ }
+})
+test('Receiver: Harmony rejects stale, malformed and secret-bearing addresses on app launch',()=>{
+ for(const [origin,seen] of [['http://10.0.0.7:42880/',Date.now()-43200000],
+  ['http://10.0.0.7:42880/',Date.now()+60000],['http://10.0.0.7:42880/#pair='+'a'.repeat(32),Date.now()],
+  ['http://8.8.8.8:42880/',Date.now()],['http://10.0.0.7:8888/',Date.now()]]){
+  const view=new Map([['origin',origin],['seen',seen],['display',true]])
+  const {page,scope}=pageRuntime(view)
+  page.aboutToAppear()
+  assert.equal(page.url,'')
+  assert.equal(page.asDisplay,true)
+  assert.ok(!view.get('origin'))
+  assert.equal(scope.asked+scope.scans,0)
  }
 })

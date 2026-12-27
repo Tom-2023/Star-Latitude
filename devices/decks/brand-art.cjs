@@ -68,6 +68,7 @@ const specials={
  'medical.range':'M11 36V18H29M67 18H85V36M11 60V78H29M67 78H85V60M42 25H54V41H71V54H54V71H42V54H25V41H42Z',
  'deck.next':'M10 34L38 19L68 34L38 49ZM10 49L38 64L58 54M10 64L38 79L58 68M68 46L85 62L68 78',
  'deck.previous':'M86 34L58 19L28 34L58 49ZM86 49L58 64L38 54M86 64L58 79L38 68M28 46L11 62L28 78',
+ 'mode.exitqt':'M47 16H67L87 45L67 74H48M44 30L27 47L44 64M28 47H68M10 24V72',
  'mode.flight':'M43 11H53L58 38L85 52V62L55 56V71L66 80V86L48 82L30 86V80L41 71V56L11 62V52L38 38Z',
  'mode.mining':'M19 10L43 26L32 41L8 26ZM33 40L67 72M43 27L75 61M45 76H72L85 50L88 78L64 87ZM58 42L83 16M50 34L64 12',
  'mode.salvage':'M8 21H28L37 36L28 49H8ZM88 21H68L59 36L68 49H88ZM30 56L44 82M66 56L52 82M41 46H55M47 15V29',
@@ -185,16 +186,44 @@ function glyph(id,maker,col='currentColor'){
  let art='';
  switch(id){
  case 'voice.wake':{
-   const pickup=round?'M22 44V46A26 26 0 0 0 74 46V44':wide?'M18 40V52L35 69H61L78 52V40':'M22 39V55L33 68H63L74 55V39';
-   art=panel(48-w,10,w*2,49,n)+p(pickup+`M48 71V84M${34+h} 84H${62-h}`);
-   art+=b.id==='drak'||b.id==='grin'?p('M41 26H55M41 34H55M41 42H55'):
-    round?p(`M13 28Q3 42 13 56M83 28Q93 42 83 56`):p(`M10 ${23+h}V${49-h}M86 ${23+h}V${49-h}`);
-   break;
+   const marks=require('./eason.cjs')
+   const [,frame,fins]=marks[b.id]||marks.default
+   const petal='M21 19C16 16 18 12 24 12C30 12 32 16 27 19L24 21Z'
+   const hub=[0,120,240].map(x=>'<path transform="rotate('+x+' 24 24)" d="'+petal+'"/>').join('')
+   return '<g transform="translate(3 3) scale(1.875)" fill="'+col+'"><path stroke="'+col+'" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" d="'+frame+'" fill="none"/>'+p(fins)+hub+c(24,24,2.1)+'</g>'
  }
+ case 'panel.auto':
+   art=panel(12,22,72,52)+p('M23 36H36M23 48H30M60 60H73M22 64L42 44L52 54L74 32M62 32H74V44');break;
+ case 'panel.cruise':
+   art=panel(7,17,82,62)+p('M16 47H34L41 54H55L62 47H80M35 32H61M43 65H53M48 27V36');break;
+ case 'panel.combat':
+   art=panel(8,14,80,68)+ring(48,48,17)+p('M48 23V36M48 60V73M21 48H34M62 48H75')+c(48,48,2);break;
+ case 'panel.quantum':
+   art=panel(6,19,84,58)+p('M16 38H31M16 48H39M16 58H31M39 32L55 48L39 64M56 32L72 48L56 64');break;
+ case 'panel.cargo':
+   art=panel(12,11,72,74)+panel(23,24,15,16,2)+panel(23,54,15,16,2)+p('M49 27H72M49 37H62M49 57H72M49 67H62');break;
+ case 'panel.mining':
+   art=panel(7,13,82,70)+p('M19 45L29 26H48L57 45L38 66ZM19 45H57M29 26L38 45L48 26M38 45V66M69 65V27M66 37H73M66 54H73');break;
+ case 'panel.salvage':
+   art=panel(7,15,82,66)+p('M16 63L33 44M26 72L43 55M30 40L39 31L57 49L48 58ZM55 29H73V45M68 54H79V66H68Z');break;
+ case 'app.reports':
+   art=panel(15,8,66,80)+p('M28 23H54M28 36H47M29 70V59M47 70V49M65 70V39');break;
+ case 'app.recorder':
+   art=panel(7,17,82,62)+p('M36 31L61 45L36 59ZM19 68H78M58 64V72');break;
+ case 'app.voice':
+   art=ring(48,48,34)+p('M25 44V52M36 36V60M48 24V72M60 35V61M71 45V51');break;
+ case 'app.alerts':
+   art=panel(11,12,74,72)+p('M24 34H44M56 34H72M24 58H34M46 58H72')+ring(50,34,6)+ring(40,58,6);break;
+ case 'app.displays':
+   art=panel(6,17,60,48)+panel(59,33,30,48)+p('M21 77H47M34 66V77M70 70H78');break;
+ case 'app.setup':
+   art=panel(8,18,80,60)+p('M48 20V77M19 35H37M19 47H34M59 35H76M59 47H70M59 59H75');break;
+ case 'app.connect':
+   art=panel(9,14,78,68)+p('M21 47L48 26L75 47M32 44V66H64V44M48 66V54');break;
+ case 'app.titles':
+   art=panel(7,14,82,68)+p('M24 39V30H72V39M48 30V65M37 65H59');break;
  case 'gear.toggle':
-   art=p(`M${8+h} 12H${88-h}M${22+visor*4} 24H${74-visor*4}M48 24V65M27 65H69`)+
-    (round?p('M34 24Q35 37 48 51Q61 37 62 24'):p(`M30 ${27+h}L48 ${41+h}L66 ${27+h}`))+
-    ring(24,68,a)+ring(72,68,a)+(classic?'':c(24,68,2)+c(72,68,2));
+   art=gearMark(b,'unknown','neutral');
    break;
  case 'coupled.toggle':{
    const shift=visor*3;
@@ -225,7 +254,7 @@ function glyph(id,maker,col='currentColor'){
  case 'wings.close':art=p('M24 14L38 36V81L24 60ZM72 14L58 36V81L72 60ZM8 58L19 69L8 80M88 58L77 69L88 80');break;
  case 'qt.toggle':art=p('M9 28H81L66 13M87 68H15L30 83M40 48H58M49 39V57');break;
  case 'ship.open':art=p('M47 7L72 32V77L61 88H35L24 77V32ZM24 40H72M24 61H72M48 40V88M24 55L9 70V79H24M72 55L87 70V79H72');break;
- case 'cargo.open':art=p('M48 8L84 28V68L48 88L12 68V28ZM12 28L48 48L84 28M48 48V88M30 18L66 38V54');break;
+ case 'cargo.open':art=p('M48 8L84 28V68L48 88L12 68V28ZM12 28L48 48L84 28M48 48V88M30 18L66 38V78M66 18L30 38V78M12 48L48 68L84 48');break;
  case 'medical.open':art=p('M36 10H60V36H86V60H60V86H36V60H10V36H36Z');break;
  case 'mode.nav':art=p('M13 68L48 10L83 68L48 50ZM22 83L48 69L74 83');break;
  case 'mode.scm':art=p('M26 10H10V26M70 10H86V26M26 86H10V70M70 86H86V70M48 23L73 48L48 73L23 48ZM42 48H54');break;
@@ -274,8 +303,95 @@ function glyph(id,maker,col='currentColor'){
  const skew=id.startsWith('page.')?0:b.lean;
  return `<g fill="none" stroke="${col}" stroke-width="${b.width}" stroke-linejoin="${round?'round':'bevel'}" stroke-linecap="${ends}" transform="translate(48 48) skewX(${skew}) translate(-48 -48)">${art}</g>`;
 }
-function face(id,maker,active=false,enabled=true) {
- const b=get(maker),on=active&&enabled,ink=on?b.surface:b.accent;
+const keyState=require('./state-keys.cjs');
+// Both optional wheels and support shoes pivot towards the belly on
+// retraction. A neutral schematic has a hinge, never a pair of false tyres.
+// Small purpose-drawn strokes keep status readable in the PNG atlas even
+// where the host lacks a CJK font. The host still renders the action name.
+const hand='M9.3 1.3Q8.8 4.8 7 7 M8.6 4.2H14.8 M13.3 4.5Q12.3 11.6 7.1 14.7 M8.8 6.1Q10.1 11.6 14.9 14.5'
+const strokes={
+ '收':'M1.5 3.7V11.5L5.2 9.7 M5.3 1.3V14.7 '+hand,
+ '起':'M1.6 4H7.2 M4.4 1.2V7.1 M1 7.1H7.7 M4.4 7.1V13 M4.4 10H7 M2.1 9.6L1.1 14.8 M1.9 11.7Q4.6 14.4 8.8 14.4H15 M9 2.4H14V6.8H9V10.7Q9 11.7 10.4 11.7H13.1Q14.5 11.7 14.5 10.1',
+ '放':'M3.1 1L4.7 2.7 M1.1 4.2H7.5 M3.1 4.3Q3.1 11.6 1 14.2 M3 7.1H6.2L5.7 13.1Q5.6 14.7 3.6 14 '+hand,
+ '中':'M2 4.1H14V11.1H2Z M8 1V15',
+ '下':'M1.2 2.2H14.8 M7.1 2.2V15 M9 6L14 9.5',
+ '未':'M2.4 4.1H13.6 M1 7.6H15 M8 1.2V15 M7.6 7.8Q5.9 11.3 1 13.6 M8.5 7.8Q10.5 11.7 15 13.6',
+ '知':'M3.1 1.4Q2.8 4.2 1 6 M2.4 3.4H7.8 M1.2 8.2H8 M4.9 3.5Q4.9 11.5 1.4 14.6 M5 10L8 13.5 M9.7 3.7H14.8V13.2H9.7Z',
+ U:'M0 0V7Q0 10 3 10T6 7V0',P:'M0 10V0H3Q6 0 6 3T3 6H0',
+ D:'M0 0V10H2Q6 10 6 5T2 0Z',O:'M0 3Q0 0 3 0T6 3V7Q6 10 3 10T0 7Z',
+ W:'M0 0L1.3 10L3 4L4.7 10L6 0',N:'M0 10V0L6 10V0',K:'M0 0V10M0 6L6 0M2 4L6 10',
+ M:'M0 10V0L3 5L6 0V10',V:'M0 0L3 10L6 0',I:'M1 0H5M3 0V10M1 10H5',
+ G:'M6 2Q6 0 3 0T0 3V7Q0 10 3 10T6 7V5H3.5'
+}
+function gearStatus(status,lang,ink){
+ const en=lang==='en'
+ const label=(en?{on:'DOWN',off:'UP',pending:'MOVING'}:{on:'放下',off:'收起',pending:'收放中'})[status]||(en?'UNKNOWN':'未知')
+ const step=en?9:18,w=step*(label.length-1)+(en?6:16)
+ const scale=en?(label.length>=6?1:1.18):1.04
+ return '<g aria-label="'+label+'" fill="none" stroke="'+ink+'" stroke-width="'+(en?1.48:1.53)+'" stroke-linecap="round" stroke-linejoin="round" transform="translate('+(48-w*scale/2)+' '+(57-(en?5:8)*scale)+') scale('+scale+')">'+
+   [...label].map((s,i)=>'<path transform="translate('+(step*i)+' 0)" d="'+strokes[s]+'"/>').join('')+'</g>'
+}
+function gearMark(b,status,kind){
+ const down=status==='on',up=status==='off',moving=status==='pending'
+ const base=p('M12 12H84M25 20H71')
+ if(!down&&!up&&!moving){
+  const side=p('M25 20V32L14 48V66M4 73H24M6 80H22')
+  return base+side+'<g transform="translate(96 0) scale(-1 1)">'+side+'</g>'+
+    p('M36 44Q36 32 48 32Q60 32 60 43Q60 50 53 54Q48 57 48 64')+c(48,78,1.6)
+ }
+ const floor=down?p('M11 88H85'):''
+ const arrows=up?p('M34 82L48 70L62 82M34 70L48 58L62 70'):
+   moving?p('M40 68L48 61L56 68M40 77L48 84L56 77'):''
+ let struts=''
+ if(kind==='wheel'){
+  // The narrow silhouette is a tyre seen along its axle assembly.
+  const x=down?24:up?28:22,y=down?65:up?36:47,tilt=down?0:up?65:31
+  const w=Math.min(11,Math.max(9,b.wheel-1)), r=b.radius>7?8:4
+  const tyre=(cx,angle)=>'<g transform="translate('+cx+' '+y+') rotate('+angle+')">'+
+    '<rect x="'+(-w)+'" y="-15" width="'+(2*w)+'" height="30" rx="'+r+'"/>'+
+    p('M0 -7V7')+'</g>'
+  struts=p('M48 18V'+y+'M'+x+' '+y+'H'+(96-x)+
+    'M31 18L48 '+(down?43:up?30:34)+'L65 18')+tyre(x,-tilt)+tyre(96-x,tilt)
+ }else if(kind==='foot'){
+  const pad=b.radius>7?'M14 68H35Q39 68 39 73V79H10V73Q10 68 14 68Z':'M9 79L14 68H34L39 79Z'
+  const foot=down?p('M35 18V38L19 53V68M44 39L28 56V68'+pad)+c(35,35,4):
+    up?p('M35 18L32 27L15 34M9 26L34 37L36 47L7 35Z'):
+       p('M35 18V28L20 41L25 51M8 55L11 46L32 53L36 63Z')
+  struts=foot+'<g transform="translate(96 0) scale(-1 1)">'+foot+'</g>'
+ }else{
+  // Unknown hardware: keep two contact rails and a visible hinge in all
+  // positions. No tyre or manufacturer-specific foot is assumed.
+  const arm=down?p('M28 20V37L20 57V74 M36 20V38L28 59V74 M8 68L12 76H38')+c(32,38,4):
+    up?p('M31 20L19 30L31 41 M40 20L29 30L36 36 M8 37L14 41L40 49')+c(23,30,3):
+       p('M29 20L16 36L24 55 M38 20L25 36L31 53 M7 44L10 51L36 63')+c(21,36,3)
+  struts=arm+'<g transform="translate(96 0) scale(-1 1)">'+arm+'</g>'
+ }
+ return base+struts+arrows+floor
+}
+function liveKey(id,b,ink,status,style){
+ const type=keyState.feature(id),open=status==='on',pending=status==='pending';
+ const cap=b.radius>7?'round':'square';
+ let art='';
+ if(type==='gear'){
+  art=gearMark(b,status,style?.gearKind)
+ }else if(type==='lock'){
+  art=box(19,39,58,45,b.notch,b.radius>7)+p(open?'M31 39V28A17 17 0 0 1 65 28V39':'M31 39V26A17 17 0 0 1 65 26')+c(48,55,4)+p('M48 59V70');
+ }else if(type==='door'&&id.startsWith('tool.')){
+  art=box(9,13,78,70,b.notch,b.radius>7)+p(open?'M22 14V82M74 14V82M39 38L29 48L39 58M57 38L67 48L57 58':'M48 14V82M34 43V54M62 43V54');
+ }else if(type==='engine'&&id==='tool.engine'){
+  art=p('M21 11H75L66 36L78 53H18L30 36ZM30 36H66')+p(open?'M27 61L31 78M48 61V89M69 61L65 78':'M24 64H72');
+ }else if(type==='lights'&&!open)art=p('M45 20H59A28 28 0 1 1 59 76H45ZM12 50H30');
+ else if(type==='coupled'&&!open)art=p('M32 65L22 75A13 13 0 0 1 6 57L24 39Q32 32 39 38M64 31L74 21A13 13 0 0 1 90 39L72 57Q64 64 57 58M31 26V12M43 31L53 19M65 69V84M52 66L42 78');
+ else if(type==='vtol'&&!open)art=p('M11 47H82M62 28L82 47L62 66M12 29H34M12 65H34');
+ else if(type==='shield'&&id==='tool.shield')art=p('M48 10L82 23V48L74 69L48 86L22 69L14 48V23Z')+p(open?'M32 46L44 58L66 34':'M32 48H64');
+ else if(type==='weapon'&&id==='tool.weapon')art=p('M31 70V43L41 14H55L65 43V70ZM31 43H65M24 82H72')+p(open?'M11 14L21 24M85 14L75 24':'M12 33L84 72');
+ if(!art)return glyph(id,b.id,ink);
+ return '<g fill="none" stroke="'+ink+'" stroke-width="'+b.width+'" stroke-linejoin="round" stroke-linecap="'+cap+'" transform="translate(48 48) skewX('+(type==='gear'?0:b.lean)+') translate(-48 -48)">'+art+'</g>';
+}
+function face(id,maker,active=false,enabled=true,status,style) {
+ const gear=keyState.feature(id)==='gear';
+ const b=get(maker),live=keyState.index(id,enabled,status)>=0;
+ const on=enabled&&(live?status==='on':active),ink=live&&status==='pending'?(b.light?'#8B4F13':'#FFD38B'):on?b.surface:b.accent;
  // Most vendor apps render white titles near y=82. Reserve a dark sill, even
  // on Origin and Crusader's light consoles. Use a dot plus fill for "on".
  const base=b.light?'#173042':b.base;
@@ -283,6 +399,12 @@ function face(id,maker,active=false,enabled=true) {
  const rail=`<path d="${b.rail}" fill="none" stroke="${ink}" opacity=".75" stroke-width="1.6"/>`;
  const d=b.cut,shape=d?`<path d="M1 ${d}L${d} 1H95V${70-d/2}L${95-d} 70H1Z" fill="${cap}"/>`:
   `<rect x="1" y="1" width="94" height="69" rx="${b.radius*.58}" fill="${cap}"/>`;
- return `<rect width="96" height="96" fill="${base}"/>${shape}${rail}<g opacity="${enabled?'1':'.43'}" transform="translate(16 6) scale(.665)">${glyph(id,b.id,ink)}</g>${on?'<circle cx="87" cy="61" r="3.5" fill="'+ink+'"/>':''}`;
+ const overlay=id==='tool.shield'&&style?.shieldHealth?require('./shield-health.cjs').svg(b.id,style.shieldHealth):'';
+ const body=gear||live?liveKey(id,b,ink,status,style):glyph(id,b.id,ink);
+ const matrix=gear?'translate(19.2 3.6) scale(.6 .46)':'translate(16 6) scale(.665)';
+ const flag=live?'<g stroke="'+ink+'" fill="none" stroke-linecap="round" stroke-width="2.6">'+
+   (status==='pending'?p('M78 50L83 55L88 50M78 57L83 62L88 57'):status==='on'?p('M77 57L81 61L89 51'):p('M79 57H88'))+'</g>':
+   on?'<circle cx="87" cy="61" r="3.5" fill="'+ink+'"/>':'';
+ return `<rect width="96" height="96" fill="${base}"/>${shape}${rail}${overlay}<g opacity="${enabled?'1':'.43'}" transform="${matrix}">${body}</g>${gear?gearStatus(status,style?.lang,ink):''}${gear&&flag?'<g transform="translate(1 -23)">'+flag+'</g>':flag}`;
 }
 module.exports={get,themes,glyph,face};

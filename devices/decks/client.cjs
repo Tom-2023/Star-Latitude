@@ -62,6 +62,7 @@ function post(route, body, token = '') {
   });
 }
 
+const statusOf=value=>['on','off','pending'].includes(value)?value:'unknown';
 function snapshot(raw, device) {
   // The user may explicitly override the model in the paired desktop.
   const override = typeof raw?.modelId === 'string' && raw.modelId !== 'auto' &&
@@ -74,8 +75,13 @@ function snapshot(raw, device) {
       raw.page >= raw.pages || raw.pages > 128 || !Array.isArray(raw.keys) ||
       raw.keys.length !== raw.rows*raw.cols ||
       !(raw.knobs == null && !raw.dials || Array.isArray(raw.knobs) && raw.knobs.length === raw.dials)) return null;
+  const pct=v=>Number.isInteger(v)&&v>=0&&v<=100?v:null;
+  const shield=raw.shieldHealth;
+  const faces=Array.isArray(shield?.faces)&&shield.faces.length===4?Array.from(shield.faces,pct):[];
   const safe = {
     page:raw.page, pages:raw.pages, lang:raw.lang === 'en' ? 'en' : 'zh',
+    gearKind:['wheel','foot'].includes(raw.gearKind)?raw.gearKind:'neutral',
+    shieldHealth:Object.freeze({total:pct(shield?.total),faces:Object.freeze(faces.some(v=>v!==null)?faces:[])}),
     revision:Number.isSafeInteger(raw.revision) ? raw.revision : 0,
     rows:raw.rows,cols:raw.cols,dials:raw.dials,
     modelId:override?raw.modelId:'auto',model:text(raw.model,56)||device.model,
@@ -85,12 +91,13 @@ function snapshot(raw, device) {
       return Object.freeze({
         action, label:action==='none' ? '' : text(key?.label),
         icon:action!=='none' && icons.includes(key?.icon) ? key.icon : action,
+        status:statusOf(key?.status),
         active:key?.active === true,
         enabled:action !== 'none' && key?.enabled === true
       });
     }),
     knobs:(raw.knobs || []).map(knob => Object.freeze({
-      turn:oneOf(knob?.turn,turn), press:oneOf(knob?.press,press), label:text(knob?.label),
+      turn:oneOf(knob?.turn,turn), press:oneOf(knob?.press,press), label:text(knob?.label),status:statusOf(knob?.status),
       pressEnabled:knob?.pressEnabled!==false,turnEnabled:knob?.turnEnabled!==false
     }))
   };
@@ -135,6 +142,15 @@ class DeckClient extends EventEmitter {
     this.state = state;
     this.status = status;
     this.emit('display');
+  }
+  suspend() {
+    // Keep only the current in-memory device grant. Cancel any in-flight
+    // read or input reply; the first reattached slot has to fetch fresh state.
+    if (!this.paired) return this.reset();
+    this.#requestId++;
+    this.#lastRead = -Infinity;
+    this.#job = '';
+    this.#set('offline');
   }
   reset(reason = 'unpaired') {
     this.#requestId++;

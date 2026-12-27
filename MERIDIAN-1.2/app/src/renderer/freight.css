@@ -138,3 +138,10 @@
 .sl-atlas .fr-root .fr-picker button:is(:focus-visible,:active){outline:2px solid var(--fr-accent);outline-offset:-3px}
 @media(hover:hover){.sl-atlas .fr-root .fr-picker button:hover{background:color-mix(in srgb,var(--fr-accent) 18%,#0c1a25)}}
 @media(prefers-reduced-motion:no-preference){.fr-picker[open]{animation:frPick .2s ease-out both}@keyframes frPick{from{opacity:0;transform:translateY(.8em)}}}
+
+/* Portrait tablets have room for both the preview and seven container rows.
+   Leave the mix button visible without shrinking its touch target. */
+@container deck (min-width: 600px) and (max-aspect-ratio: 4/5) and (min-height: 900px){
+ .fr-left{grid-template-rows:clamp(220px,calc(100cqh - 39em),29cqh) auto}
+ .fr-lines{grid-template-rows:repeat(7,minmax(42px,2.38em))}
+}

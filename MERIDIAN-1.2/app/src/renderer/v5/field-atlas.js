@@ -203,11 +203,15 @@
    if(plan.tour)return Number(g===level)-Number(h===level)||i-j;
    return Number(g===level&&membership[q[0]]===region)-Number(h===level&&membership[p[0]]===region)||Number(g===level)-Number(h===level)||h-g||(pri(p[1])<0?15:pri(p[1]))-(pri(q[1])<0?15:pri(q[1]))
   });
-  node('.sf-pins').innerHTML=ids.map(i=>{
+  const pins=node('.sf-pins');
+  pins.innerHTML=ids.map(i=>{
    const [j,k,label]=plan.pins[i],tag=objective[k],h=plan.rooms[j][0];
-   return '<button type="button" data-pin="'+i+'" data-selected="'+(i===selected)+'" data-here="'+(h===level)+'"><i style="color:'+tag[2]+'">'+tag[3]+'</i><span><b>'+esc(en?label:zh(label))+'</b><small>'+esc(en?tag[1]+' · #'+(j+1):label+' · #'+(j+1))+'</small></span><em>'+codeFor(j)+'</em></button>'
+   return '<button type="button" data-pin="'+i+'" data-selected="'+(i===selected)+'" data-here="'+(h===level)+'"><i>'+tag[3]+'</i><span><b>'+esc(en?label:zh(label))+'</b><small>'+esc(en?tag[1]+' · #'+(j+1):label+' · #'+(j+1))+'</small></span><em>'+codeFor(j)+'</em></button>'
   }).join('')||'<p>'+t('没有匹配的标记','No matching markers')+'</p>';
-  node('.sf-pins').scrollTop=0;
+  // CSP blocks inline style attributes on the paired display. Keep the
+  // existing objective palette, set one DOM property per rendered marker.
+  ids.forEach((i,n)=>{pins.children[n].firstElementChild.style.color=objective[plan.pins[i][1]][2]});
+  pins.scrollTop=0;
  }
  function mark(id,pin=null){
   if(!plan.rooms[id])return;
@@ -410,7 +414,7 @@
    tiles.set(sector,[cx,cy,(l+r)/2,(top+btm)/2,k]);
    if(overview){
     const [left,up]=screen(cx-cw/2,cy-ch/2);
-    p.push('<rect x="'+(left+4)+'" y="'+(up+5)+'" width="'+(cw*view.zoom-8)+'" height="'+(ch*view.zoom-10)+'" rx="5" fill="none" stroke="#548195" stroke-opacity=".55" stroke-dasharray="5 5" pointer-events="none"/><g data-layer="'+level+':'+sector+'" style="cursor:pointer"><rect x="'+(left+12)+'" y="'+(up+13)+'" width="91" height="23" fill="#193746"/><text x="'+(left+20)+'" y="'+(up+29)+'" fill="#96ded9" font-size="13">'+floor(level)+' / '+t('分区','Area')+' '+(sector+1)+' ↗</text></g>');
+    p.push('<rect x="'+(left+4)+'" y="'+(up+5)+'" width="'+(cw*view.zoom-8)+'" height="'+(ch*view.zoom-10)+'" rx="5" fill="none" stroke="#548195" stroke-opacity=".55" stroke-dasharray="5 5" pointer-events="none"/><g data-layer="'+level+':'+sector+'" cursor="pointer"><rect x="'+(left+12)+'" y="'+(up+13)+'" width="91" height="23" fill="#193746"/><text x="'+(left+20)+'" y="'+(up+29)+'" fill="#96ded9" font-size="13">'+floor(level)+' / '+t('分区','Area')+' '+(sector+1)+' ↗</text></g>');
    }
   }
   const diagram=!classicGuide&&plan.guide&&plan.sections[level].diagram
@@ -600,7 +604,7 @@
    let extra='';
    if(anchor){
     const [u,v]=anchor,leadX=Math.max(u,Math.min(px,u+width)),leadY=Math.max(v,Math.min(py,v+height));
-    extra='<path d="M'+px+' '+py+'L'+leadX+' '+leadY+'" stroke="'+color+'" opacity=".68" pointer-events="none"/><g data-offset="'+offKey+'" data-ux="'+(u-px)+'" data-uy="'+(v-py)+'" style="cursor:move"><rect x="'+u+'" y="'+v+'" width="'+width+'" height="'+height+'" rx="2" fill="#081924" fill-opacity=".96" stroke="'+color+'" stroke-opacity=".48"/><text x="'+(u+width/2)+'" y="'+(v+height*.53)+'" font-size="'+sz+'" fill="'+color+'" text-anchor="middle" dominant-baseline="middle" textLength="'+(width-12)+'" lengthAdjust="spacingAndGlyphs">'+esc(label)+'</text></g>'
+    extra='<path d="M'+px+' '+py+'L'+leadX+' '+leadY+'" stroke="'+color+'" opacity=".68" pointer-events="none"/><g data-offset="'+offKey+'" data-ux="'+(u-px)+'" data-uy="'+(v-py)+'" cursor="move"><rect x="'+u+'" y="'+v+'" width="'+width+'" height="'+height+'" rx="2" fill="#081924" fill-opacity=".96" stroke="'+color+'" stroke-opacity=".48"/><text x="'+(u+width/2)+'" y="'+(v+height*.53)+'" font-size="'+sz+'" fill="'+color+'" text-anchor="middle" dominant-baseline="middle" textLength="'+(width-12)+'" lengthAdjust="spacingAndGlyphs">'+esc(label)+'</text></g>'
    }
    if(plan.tour||plan.guide){
     const sign=objective[k]?.[3]||'◇',ink=force?'#ffdc8c':color

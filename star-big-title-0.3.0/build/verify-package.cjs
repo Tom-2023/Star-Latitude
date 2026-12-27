@@ -13,7 +13,7 @@ function check(dir){
   'src/obs-client.css','src/obs-client.js','src/replay-client.js',
   'src/replay-shell.css','src/replay-shell.html','src/replay-shell.js','src/replay-timeline.css','src/replay-timeline.js',
   'src/ship-caption.html','src/ship-caption.css','src/ship-caption.js','src/settings/references.css',
-  'src/settings/decks.css','src/settings/voice.css','src/settings/chrome-theme.css','src/deck-model.js',
+  'src/settings/decks.css','src/settings/voice.css','src/settings/chrome-theme.css','src/settings/mist-glass.css','src/settings/controls.css','src/settings/health.css','src/deck-model.js',
   'src/settings/index.html','src/settings/bundle.js','src/settings/style.css','src/settings/latitude.css','src/settings/skins.css','src/settings/signature.css','src/settings/mark.svg',
   'src/settings/app.ico','src/settings/nyx-1.webp','src/settings/LICENSES.txt','src/overlay.html','src/overlay.js','src/overlay.css','src/layout.js',
   'src/title-motion.js','src/title-face.js','src/title-themes.css','src/arrival.wav','src/cinematic-hit-04.wav','src/cinematic-04-short.wav','src/cinematic-04-long.wav','src/cinematic-classic-04-short.wav','src/cinematic-classic-04-long.wav','src/tactical-04-short.wav','src/tactical-04-long.wav','src/title-grains.js',

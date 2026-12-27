@@ -1,0 +1,30 @@
+/* Keep controls and text inside the card at Windows scaling and in both languages. */
+.hc-wrap{display:grid;gap:14px;min-width:0;line-height:1.6;overflow-wrap:anywhere}
+.hc-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:clamp(14px,1.5vw,22px);min-width:0;display:flex;flex-direction:column;gap:10px}
+.hc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.hc-wrap>.hc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hc-wrap h2,.hc-wrap h3,.hc-wrap p,.hc-wrap dl,.hc-wrap dd{margin:0}
+.hc-wrap h2{font-size:18px;line-height:1.45;font-weight:650}
+.hc-wrap h3,.hc-head output{font-size:13px;line-height:1.55;color:var(--dim);font-weight:550}
+.hc-wrap p{font-size:14px;line-height:1.65}
+.hc-head,.hc-actions,.hc-bench dl div{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.hc-head,.hc-bench dl div{justify-content:space-between}
+.hc-card>.hc-actions{margin-top:auto;padding-top:3px}
+#workspace .hc-wrap button{max-inline-size:100%;height:auto;min-height:36px;padding:7px 16px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.hc-item{display:flex;flex-direction:column;gap:5px;min-width:0;border-radius:9px;background:color-mix(in srgb,currentColor 5%,transparent);padding:14px}
+.hc-item strong{font-size:17px;font-weight:650}
+.hc-item strong::before{content:'';display:inline-block;vertical-align:.12em;width:8px;height:8px;border-radius:50%;border:1px solid currentColor;margin-inline-end:9px}
+.hc-item[data-level=ok] strong::before{background:var(--teal)}
+.hc-item[data-level=check] strong::before{background:#e6af53}
+.hc-unavailable{grid-column:1/-1}
+.hc-wrap .lan-help,.hc-bench{margin:0;padding:11px 14px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:10px}
+.hc-bench summary{cursor:pointer;color:var(--teal);font-weight:600}
+.hc-bench p,.hc-bench dl{margin-top:10px}
+.hc-bench dl div{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding:8px 0}
+.hc-bench dd{font-variant-numeric:tabular-nums;font-weight:600}
+html[data-skin=glass] .hc-card{background:linear-gradient(140deg,#def6ff17,#0d284129);border:1px solid #e4f5ff45;border-radius:23px;box-shadow:inset 0 1px 1px #fff2,0 7px 20px #14366110}
+html[data-skin=glass] .hc-item,html[data-skin=glass] .hc-bench{border-radius:15px;background:linear-gradient(145deg,#eefaff18,#102b3e13)}
+html[data-skin=glass] .hc-wrap :is(h2,h3,p,strong,summary,dt,dd,output){color:#fff}
+@media(min-width:1250px){#hc-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.hc-wrap>.hc-grid{grid-template-columns:1fr}}
+@media(max-width:690px){#hc-summary{grid-template-columns:1fr}}

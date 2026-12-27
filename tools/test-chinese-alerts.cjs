@@ -1,0 +1,70 @@
+'use strict'
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict')
+const {open}=require('../star-big-title-0.3.0/src/alert-clips.cjs')
+const pkg=require('../star-big-title-0.3.0/src/fighter-zh-pcm.json')
+const links=require('../star-big-title-0.3.0/src/links.json')
+const ship={className:'AEGS_Gladius'},liner={className:'ORIG_890Jump'},mil={className:'RSI_Polaris'}
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sl-zh-warning-'))
+try{
+ const bank=open(dir)
+ const stable=['system','traffic','eject','easonAck','cabinPA','gearDown','gearUp','driveAlarm','weaponAlarm','qtDisconnect']
+ const original=Object.fromEntries([...Object.keys(pkg),...stable].map(k=>[k,bank.playback(k,ship)]))
+ const broadcasts=[liner,mil,{},undefined].map(h=>bank.playback('ejectVoice',h))
+ assert.equal(links.fighterCredit,'https://space.bilibili.com/28030578')
+ assert.equal(bank.change('missile','bank','fighter-zh'),false)
+ assert.equal(bank.change('system','voice','fighter-zh'),false)
+ assert.deepEqual(Object.keys(require('../star-big-title-0.3.0/src/fighter-zh.json')).sort(),Object.keys(pkg).sort())
+ const base=bank.list()
+ for(const key of Object.keys(pkg)){
+  assert.notEqual(base[key].voice,'fighter-zh')
+  assert(bank.change(key,'voice','fighter-zh'))
+  const current=bank.list()
+  for(const other of Object.keys(pkg))assert.equal(current[other].voice,other===key?'fighter-zh':base[other].voice)
+  assert(bank.change(key,'voice',base[key].voice))
+ }
+ for(const key of Object.keys(pkg))assert(bank.change(key,'voice','fighter-zh'))
+ const n=bank.list()
+ assert.equal(Object.keys(pkg).length,11)
+ assert.equal(new Set(Object.values(pkg)).size,11)
+ for(const [k,pcm] of Object.entries(pkg)){
+  assert.equal(n[k].voice,'fighter-zh',k)
+  const raw=Buffer.from(pcm,'base64')
+  assert(raw.length>1280&&raw.length<=320000&&raw.length%2===0,k)
+  assert.equal(bank.playback(k,ship)===pcm,true,k+' selected')
+  assert(!bank.clip(k))
+  assert.notEqual(bank.adjust(k,90),0)
+ }
+ assert.equal(bank.triggerRules().radarAlarm.spoken,true)
+ assert.equal(bank.triggerRules().gearCheck.clipMs,Math.ceil(Buffer.byteLength(pkg.gearCheck,'base64')/32))
+ assert.equal(bank.announcement('ejectVoice',ship).cues[0].zh,'弹射')
+ ;[liner,mil,{},undefined].forEach((h,i)=>assert.ok(bank.playback('ejectVoice',h)===broadcasts[i]))
+ for(const key of stable)assert.ok(bank.playback(key,ship)===original[key],key+' should stay intact')
+ assert(bank.change('radarAlarm','voice','group'))
+ assert(!bank.triggerRules().radarAlarm.spoken)
+ assert(bank.change('radarAlarm','voice','fighter-zh'))
+ assert(bank.triggerRules().radarAlarm.spoken)
+ assert(bank.change('missile','level',30))
+ assert.equal(bank.adjust('missile',40),12)
+ assert.equal(bank.adjust('missile',0),0)
+ const again=open(dir)
+ assert.equal(again.list().missile.level,30)
+ for(const k of Object.keys(pkg)){
+  assert.equal(again.list()[k].voice,'fighter-zh')
+  assert(again.change(k,'voice',base[k].voice))
+ }
+ for(const key in original)assert.ok(again.playback(key,ship)===original[key],key+' restore')
+ const override=Buffer.alloc(5322,5).toString('base64')
+ assert(again.change('system','clip',override))
+ assert.ok(again.playback('engineAlarm',ship)===override)
+ for(const key of Object.keys(pkg)){
+  assert(again.change(key,'clip',override))
+  assert.ok(again.playback(key,ship)===override)
+  assert(again.change(key,'voice','fighter-zh'))
+  assert.ok(open(dir).playback(key,ship)===pkg[key])
+  assert(again.change(key,'voice','custom'))
+  assert.ok(again.playback(key,ship)===override)
+ }
+ assert(!JSON.stringify(again.list()).includes(override))
+ assert(!JSON.stringify(again.list()).includes(pkg.sink))
+ console.log('PASS 11 Chinese alerts, safe fallback and credits, actual duration, levels, saved user and group overrides')
+}finally{fs.rmSync(dir,{recursive:true,force:true})}

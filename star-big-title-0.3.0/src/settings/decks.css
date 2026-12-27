@@ -136,3 +136,184 @@
  #decks #dk-knobs[data-strip=true]>.dk-cap>i{transition:transform .2s ease}
  #decks #dk-knobs[data-strip=true]>.dk-cap[data-up="1"]>i{transform:rotate(24deg)}
 }
+
+#decks .dk-connect{display:grid;grid-template-columns:minmax(284px,auto) minmax(180px,1fr);gap:10px 16px;align-items:center;margin:0 0 6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#decks .dk-connect p,#decks #dk-mira span,#decks .dk-chosen{color:var(--dim);font-size:13px;line-height:1.5}
+#decks .dk-connect button{font-size:13px;min-height:34px;padding:5px 12px}
+#decks #dk-mira{grid-column:1/-1;display:grid;gap:12px;container-type:inline-size}
+#decks .dk-way{display:grid;align-items:center;grid-template-columns:minmax(320px,1.2fr) 1fr;gap:16px}
+#decks .dk-screen{display:flex;align-items:center;justify-content:center;gap:5px;padding:16px 8px;border-radius:16px;background:linear-gradient(158deg,#172939,#16202a 67%,#273645);color:#dbe8ef;box-shadow:inset 0 0 0 1px #9bdcff2b;font-size:13px}
+#decks .dk-draw{flex:1;max-width:195px;display:grid;gap:8px;text-align:center}
+#decks .dk-acts{display:grid;gap:8px;font-size:12px}
+#decks .dk-acts strong,#decks .dk-acts b{padding:5px 8px;border-radius:8px;border:1px solid #ffffff42;display:flex;align-items:center;gap:6px}
+#decks .dk-acts strong{color:#88f3dd;border-color:#88f3dd}
+#decks .dk-slide{flex:.4;max-width:96px;color:#88f3dd;position:static}
+#decks .dk-slide svg{width:100%}
+#decks .dk-slide i{display:none}
+#decks .dk-keys-ghost{display:grid;grid-template-columns:repeat(var(--keys),minmax(0,1fr));gap:4px;padding:4px}
+#decks .dk-keys-ghost i{aspect-ratio:1;border-radius:23%;border:1px solid #648094;background:#071624}
+#decks .dk-keys-ghost .dk-target{background:#87ead866;border-color:#88f3dd}
+#decks .dk-how{display:grid;gap:4px;font-size:14px;color:var(--ink);line-height:1.45}
+#decks .dk-check{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+#decks .dk-verdict{display:grid;gap:9px}
+#decks .dk-results{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#decks .dk-results div{font-size:12px;font-weight:500;color:var(--dim);padding:8px 12px;background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:12px;overflow-wrap:anywhere}
+#decks .dk-results b{display:block;margin-top:3px;font-size:14px;color:var(--ink)}
+#decks .dk-results [data-ok=true] b,#decks .dk-verdict p{color:var(--teal)}
+html[data-skin=briefing] #decks #dk-mira :is(.dk-screen,.dk-results div){border-radius:0}
+@container(max-width:735px){
+ #decks .dk-way{grid-template-columns:1fr}
+ #decks .dk-results{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}
+@media(prefers-reduced-motion:no-preference){
+ #decks .dk-slide i{display:grid;place-items:center;position:absolute;top:0;left:0;width:30px;height:30px;border-radius:8px;background:#123345;box-shadow:0 0 16px #88f3dd72;font-size:18px;font-style:normal;animation:dk-glide 3.2s ease-in-out 3 both}
+ #decks .dk-keys-ghost .dk-target{animation:dk-receive 3.2s ease-in-out 3}
+ @keyframes dk-glide{0%,6%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx0),var(--dy0)) scale(.82)}
+ 18%{opacity:1;transform:translate(-50%,-50%) translate(var(--dx0),var(--dy0))}
+ 62%,68%{opacity:1;transform:translate(-50%,-50%) translate(var(--dx1),var(--dy1))}
+ 78%,100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx1),var(--dy1)) scale(.8)}}
+ @keyframes dk-receive{0%,45%,100%{background:var(--dk-soft)}63%,82%{background:color-mix(in srgb,var(--teal) 41%,var(--dk-surface));box-shadow:0 0 11px var(--dk-accent)}}
+}
+html[data-skin] #decks dialog.dk-catalog{margin:auto;box-sizing:border-box;color:var(--ink);background:var(--panel);padding:23px 26px;border:1px solid var(--line);width:min(835px,92vw);max-height:91vh;border-radius:14px;overflow:auto;box-shadow:0 16px 84px #020d2088}
+html[data-skin=glass] #decks dialog.dk-catalog{border-radius:28px;background:color-mix(in srgb,var(--bg) 91%,transparent);backdrop-filter:blur(34px) saturate(1.4)}
+html[data-skin=briefing] #decks dialog.dk-catalog{border-radius:0}
+#decks .dk-catalog::backdrop{background:#010c185e}
+#decks .dk-cats{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+#decks .dk-cats button{padding:4px 10px;min-height:30px;font-size:13px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+html[data-skin] #decks .dk-cats button[aria-pressed=true]{background:var(--teal)!important;color:var(--bg)!important}
+#decks .dk-pool{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;min-height:204px;align-content:start;margin-bottom:14px}
+html[data-skin] #decks .dk-pool button{display:grid;grid-template-rows:52px auto;justify-items:center;align-items:center;gap:3px;min-width:0;min-height:98px;padding:7px 3px 9px;line-height:1.1;background:var(--cap-bg)!important;color:var(--cap-ink)!important;clip-path:var(--cap-clip);border:1px solid var(--cap-edge);border-radius:var(--cap-radius);font-size:13px;text-shadow:none}
+html[data-skin] #decks .dk-pool button:is([aria-pressed=true],:hover,:focus-visible){background:color-mix(in srgb,var(--cap-glyph) 18%,var(--cap-bg))!important;box-shadow:inset 0 0 0 2px var(--cap-glyph)!important}
+#decks .dk-pool svg{color:var(--cap-glyph);height:47px;width:47px}
+#decks .dk-pool b{min-width:0;overflow-wrap:anywhere;letter-spacing:.01em}
+#decks .dk-catalog output{font:14px Consolas,monospace;min-width:70px;text-align:center}
+#decks .dk-catalog .dk-head:last-child{flex-wrap:nowrap}
+@media(max-width:980px){#decks .dk-connect{grid-template-columns:1fr}}
+@media(max-width:720px){#decks .dk-pool{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#decks .dk-install{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 13px;align-items:center;border-top:1px solid var(--line);padding-top:13px}
+#decks .dk-install b{font-size:14px;color:var(--ink)}
+#decks .dk-install code{user-select:text;overflow-wrap:anywhere;font:13px Consolas,monospace;color:var(--teal)}
+#decks .dk-install [data-dk=closeHelp]{grid-column:3;grid-row:1/3}
+#voice #vc-suggest{flex-wrap:wrap}
+@container(max-width:760px){#decks .dk-install{grid-template-columns:minmax(0,1fr) auto}#decks .dk-install [data-dk=closeHelp]{grid-column:2;grid-row:1}#decks .dk-install p,#decks .dk-install code{grid-column:1/-1}#decks .dk-install [data-dk=revealDock]{justify-self:start}}
+
+#decks .dk-connect{scroll-margin-top:16px}
+#dk-mira{
+ --dk-soft:color-mix(in srgb,var(--teal) 8%,transparent);
+ --dk-accent:color-mix(in srgb,var(--teal) 82%,var(--ink));
+ --dk-quiet:color-mix(in srgb,var(--ink) 8%,transparent);
+ --dk-surface:color-mix(in srgb,var(--bg) 60%,transparent);
+ --dk-edge:color-mix(in srgb,var(--ink) 21%,transparent);
+ --dk-shape:11px;--dk-corner:6px
+}
+html[data-skin=glass] #dk-mira{--dk-shape:20px;--dk-corner:10px;--dk-surface:color-mix(in srgb,var(--bg) 41%,transparent)}
+html[data-skin=briefing] #dk-mira{--dk-shape:0px;--dk-corner:0px}
+#decks #dk-mira[data-step] .dk-lesson{
+ display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:stretch;
+ gap:clamp(8px,1.45cqi,21px);
+}
+#decks .dk-slides{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:9px;
+ padding:clamp(14px,1.5cqi,22px);background:var(--dk-soft);
+ border:1px solid var(--dk-edge);border-radius:var(--dk-shape);color:var(--ink);
+}
+#decks .dk-slides[hidden]{display:none}
+#decks .dk-slides>div{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+#decks .dk-slides b{color:var(--ink);font-size:clamp(15px,1.65cqi,21px);line-height:1.35}
+#decks .dk-slides small{display:block;color:var(--dk-accent);font:600 13px Consolas,monospace;font-variant-numeric:tabular-nums}
+#decks #dk-mira .dk-slides p{font-size:clamp(13px,1.32cqi,16px);line-height:1.58;text-wrap:pretty;color:var(--ink)}
+#decks .dk-slides .dk-tools{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:auto}
+#decks .dk-slides .dk-tools button{padding-inline:clamp(8px,1.4cqi,19px);min-height:34px}
+#decks .dk-slides .dk-tools [data-slide=play]{color:var(--bg);background:var(--teal)}
+#decks #dk-mira[data-step] .dk-how{display:none}
+#decks #dk-mira[data-step] .dk-way{grid-template-columns:minmax(0,1fr);align-items:stretch}
+#decks .dk-screen{
+ min-width:0;min-height:188px;position:relative;overflow:hidden;padding:35px 4% 10px;gap:clamp(6px,1.2cqi,16px);
+ background:linear-gradient(124deg,var(--dk-soft),transparent 81%),var(--dk-surface);color:var(--ink);
+ border-radius:var(--dk-shape);box-shadow:inset 0 0 0 1px var(--dk-edge)
+}
+#decks #dk-mira .dk-win-name,.dk-fake>small{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;gap:.6em;padding-inline:16px;font:600 12px/1.2 Consolas,"Microsoft YaHei UI",sans-serif;letter-spacing:.04em;color:var(--dk-accent);border-bottom:1px solid var(--dk-edge)}
+#decks #dk-mira .dk-win-name::before,.dk-fake>small::before{content:"";background:currentColor;border-radius:50%;width:6px;height:6px;box-shadow:10px 0 currentColor,20px 0 currentColor;margin-right:22px;opacity:.55}
+#decks .dk-screen .dk-fake{display:none;position:absolute;inset:0;border-radius:inherit;z-index:2;background:transparent;padding:42px 5% 14px;color:var(--ink);align-content:center}
+#dk-mira:is([data-step="0"],[data-step="1"],[data-step="4"],[data-step="5"]) .dk-screen>:not(.dk-fake){visibility:hidden}
+#decks #dk-mira:is([data-step="0"],[data-step="1"],[data-step="4"],[data-step="5"]) .dk-fake{display:grid}
+#decks .dk-fake>div{display:none;gap:8px;min-width:0}
+#decks .dk-fake strong,#decks .dk-fake b{display:block;border-radius:var(--dk-corner);padding:.64em .82em;background:var(--dk-soft);box-shadow:0 0 0 1px var(--dk-accent);font:600 clamp(12px,1.3cqi,16px)/1.2 Consolas,"Microsoft YaHei UI",sans-serif;color:var(--dk-accent);overflow-wrap:anywhere}
+#decks #dk-mira .dk-fake span{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+#decks #dk-mira .dk-fake small span{color:inherit;font-size:inherit}
+#decks #dk-mira .dk-file{font:14px Consolas,monospace}
+#decks #dk-mira .dk-file i{color:var(--dk-accent);font-style:normal}
+#decks #dk-mira:is([data-step="0"],[data-step="1"]) .dk-file{display:block}
+#decks #dk-mira .dk-file strong{margin:12px 0}
+#decks #dk-mira[data-step="4"] .dk-pair,#decks #dk-mira[data-step="5"] .dk-turn{display:grid;gap:16px}
+#decks #dk-mira[data-step="5"] .dk-turn span{text-align:center;font-size:25px;color:var(--dk-accent)}
+#decks .dk-draw{max-width:46%;font-weight:550}
+#decks .dk-keys-ghost{padding:6px;border-radius:var(--dk-corner);box-shadow:0 0 0 1px var(--dk-edge);background:var(--dk-quiet)}
+#decks .dk-keys-ghost i{border-radius:var(--dk-corner);border-color:var(--dk-edge);background:var(--dk-surface);box-shadow:0 2px 3px var(--dk-quiet)}
+#decks .dk-keys-ghost .dk-target{border-color:var(--dk-accent);background:color-mix(in srgb,var(--teal) 26%,var(--dk-surface))}
+#decks .dk-acts{min-width:0;flex:0 0 41%;font-size:clamp(12px,1.31cqi,15px);line-height:1.4}
+#decks .dk-acts b,#decks .dk-acts strong{padding:6px 7px;border-radius:var(--dk-corner);border-color:var(--dk-edge)}
+#decks .dk-acts strong{color:var(--dk-accent);background:var(--dk-soft);border-color:currentColor}
+#decks #dk-mira[data-step="2"] .dk-acts b{background:var(--dk-soft);color:var(--dk-accent);border-color:currentColor}
+#decks .dk-slide{color:var(--dk-accent);flex:0 1 11%;margin-top:48px}
+#decks .dk-slide svg{transform:scaleY(-1)}
+#decks #dk-mira[data-step]:not([data-step="3"]) :is(.dk-target,.dk-slide i){animation:none}
+#decks #dk-mira[data-step]:not([data-step="3"]) .dk-slide i{display:none}
+#decks #dk-mira .dk-slide i{margin:0;border-radius:var(--dk-corner);text-align:center;background:var(--teal);color:var(--bg);border:1px solid var(--teal);box-shadow:0 2px 16px color-mix(in srgb,var(--teal) 40%,transparent)}
+@container(max-width:714px){
+ #decks #dk-mira[data-step] .dk-lesson{grid-template-columns:1fr}
+ #decks .dk-slides{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+ #decks .dk-slides .dk-tools{grid-row:1;grid-column:2}
+ #decks #dk-mira .dk-slides p{grid-column:1/-1}
+ #decks .dk-screen{min-height:180px}
+}
+@container(max-width:455px){
+ #decks #dk-mira .dk-slides{display:flex}
+ #decks .dk-screen{padding-inline:10px}
+ #decks .dk-acts{flex-basis:45%}
+ #decks .dk-acts strong{line-height:1.18;padding:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #decks #dk-mira[data-step="1"] .dk-file strong{animation:dk-click 3s 1 both}
+ @keyframes dk-click{0%,16%,24%,32%,100%{background:var(--dk-soft)}20%,28%{background:color-mix(in srgb,var(--teal) 25%,transparent);box-shadow:0 0 0 2px var(--dk-accent)}}
+}
+
+/* A local, per-model preset bank. No device layout or key sizing is changed. */
+#decks #dk-presets{display:grid;gap:7px;min-width:0;container-type:inline-size}
+#decks .dk-stash-row,#decks .dk-stash-confirm{display:flex;gap:7px;align-items:center;flex-wrap:wrap;min-width:0}
+#decks .dk-stash-row label{display:flex;align-items:center;gap:10px;flex:1 1 220px}
+#decks .dk-stash-row label>span{white-space:nowrap;color:var(--ink);font-weight:600}
+#decks .dk-stash-row select{min-width:72px;flex:1 1 120px}
+#decks #dk-presets button{min-height:36px;font-size:13px;line-height:1.25;padding:6px 11px}
+#decks #dk-presets select,#decks #dk-preset-name{min-height:36px;padding-block:5px}
+#decks #dk-preset-tip{color:var(--dim);font-size:13px;line-height:1.5}
+#decks .dk-stash-confirm{padding:11px 13px;background:color-mix(in srgb,var(--teal) 9%,transparent);border-radius:7px}
+#decks #dk-preset-prompt{overflow-wrap:anywhere;color:var(--ink);font-size:14px;line-height:1.45}
+#decks #dk-preset-name{min-width:0;max-width:100%;flex:1 1 165px;padding-inline:12px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--teal) 45%,transparent);border-radius:6px}
+#decks .dk-stash-confirm [role=alert]{font-size:13px;line-height:1.5;flex-basis:100%;color:var(--ink)}
+#decks .dk-stash-confirm [role=alert]:empty{display:none}
+#decks #dk-presets :is(select,input,button):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+html[data-skin=glass] #decks .dk-stash-confirm{border-radius:20px}
+html[data-skin=glass] #decks #dk-preset-name{border-radius:18px}
+html[data-skin=briefing] #decks :is(.dk-stash-confirm,#dk-preset-name){border-radius:0}
+@container(max-width:710px){
+ #decks .dk-stash-row label{flex-basis:100%}
+ #decks #dk-presets .dk-stash-row button{flex:auto}
+ #decks #dk-preset-prompt{flex-basis:100%}
+}
+@container(max-width:440px){
+ #decks .dk-stash-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #decks .dk-stash-row label,#decks .dk-stash-row button[data-preset=load]{grid-column:1/-1}
+ #decks #dk-preset-name{flex-basis:100%}
+}
+
+#decks .dk-auto-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;color:var(--dim);font-size:13px;line-height:1.5}
+#decks .dk-auto-row label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 240px}
+#decks .dk-auto-row label span{font-weight:600;color:var(--ink)}
+#decks #dk-page-follow{font-size:13px;flex:1 1 135px;min-width:0;min-height:32px;padding-block:4px}
+#decks #dk-follow-tip{flex:2 1 210px}
+
+#decks #dk-keys .dk-cap>svg.dk-status-art{width:52px;height:39px;margin-top:7px;opacity:1}
+#decks #dk-keys .dk-cap[data-status=pending] small{color:var(--cap-hi);font-weight:700}
+#decks #dk-keys .dk-cap[data-status=on] small{color:inherit;font-weight:700}

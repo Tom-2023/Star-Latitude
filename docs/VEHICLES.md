@@ -15,7 +15,7 @@ Pilot 05 · 5.0.0-LIVE.13468618 · [核对来源](../SOURCES.md)
 
 共 308 条，其中 77 条共用结构。武备有 191 条型号记录，66 条按基础型号展示，另有 51 条没有机炮记录。无记录无法证明载具没有其他类型的武器。
 
-独立武备记录含 1016 个已列槽位，138 条武器或专用配件资料。点防御、整座和固定武器会限制选择。按装件口径和兼容组筛选，实际能否安装以游戏为准。峰值 DPS 不代表持续火力或击杀时间。出厂配置可能与个人索赔时拿到的配置不同。
+独立武备记录含 1018 个已列槽位，138 条武器或专用配件资料。点防御、整座和固定武器会限制选择。按装件口径和兼容组筛选，实际能否安装以游戏为准。峰值 DPS 不代表持续火力或击杀时间。出厂配置可能与个人索赔时拿到的配置不同。
 
 表中「缺定位」是有参数且尚未确认图上位置的炮组数。空挂点不增加出厂秒伤。记录会随版本和舰船返工变化。
 
@@ -34,7 +34,7 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | AEGS | 激光鲨 / Tiburon | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 3 | 型号 | 9 | — | — | 仅标已知设备与通道位置。 |
 | DRAK | 铁甲指挥舱 / Command Module | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 4 | — | — | 切换楼层或放大查看标记。 |
 | DRAK | 铁甲 / Ironclad | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 型号 | 10 | — | — | 切换楼层或放大查看标记。 |
-| DRAK | 铁甲突袭 / Ironclad Assault | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 型号 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
+| DRAK | 铁甲突袭 / Ironclad Assault | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 型号 | 22 | — | — | 车辆舱和维修区与货运版分开。 |
 | DRAK | 斗牛犬 / Pitbull | 4.8.0 [Wiki](https://starcitizen.tools/Special:Search?search=Pitbull) | 座舱出入 | 1 | 型号 | 6 | — | — | 不绘制步行路径。 |
 | MISC | 星光 / Starlite | 4.8.0 [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 4 | — | — | 切换楼层或放大查看标记。 |
 | ORIG | 起源 M80 / M80 | 4.8.0 [Wiki](https://starcitizen.tools/Special:Search?search=M80) | 舱段示意 | 1 | 型号 | 4 | — | — | 按功能布置，非舱壁测绘。 |
@@ -215,7 +215,7 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | DRAK | 魔像 蒂奇特装 / Golem Teach's Special | [Wiki](https://starcitizen.tools/Special:Search?search=Golem) | 舱段示意 | 1 | 基础款 | 2 | — | — | 与 Golem 共用结构。 |
 | DRAK | 魔像 维科洛工作版 / Golem Wikelo Work Special | [Wiki](https://starcitizen.tools/Special:Search?search=Golem) | 舱段示意 | 1 | 基础款 | 2 | — | — | 与 Golem 共用结构。 |
 | DRAK | 信使 / Herald | [Wiki](https://starcitizen.tools/Special:Search?search=Herald) | 舱段示意 | 1 | 型号 | 3 | — | — | 按功能布置，非舱壁测绘。 |
-| DRAK | 铁甲突袭 维科洛战争版 / Ironclad Assault Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 基础款 | 20 | — | — | 车辆舱和维修区与货运版分开。 |
+| DRAK | 铁甲突袭 维科洛战争版 / Ironclad Assault Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 基础款 | 22 | — | — | 车辆舱和维修区与货运版分开。 |
 | DRAK | 铁甲 维科洛工作版 / Ironclad Wikelo Work Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 5 | 基础款 | 10 | — | — | 与 Ironclad 共用结构。 |
 | DRAK | 骡子 / Mule | [Wiki](https://starcitizen.tools/Special:Search?search=Mule) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |
 | DRAK | 斗牛犬 维科洛鬼祟版 / Pitbull Wikelo Sneak Special | [Wiki](https://starcitizen.tools/Special:Search?search=Pitbull) | 座舱出入 | 1 | 基础款 | 6 | — | — | 与 Pitbull 共用结构。 |
@@ -307,11 +307,11 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | RSI | 极光 Mk I LX / Aurora Mk I LX | [Wiki](https://starcitizen.tools/Special:Search?search=Aurora%20Mk%20I%20LX) | 舱段示意 | 1 | 型号 | 4 | 2 | 2 | 按功能布置，非舱壁测绘。 |
 | RSI | 极光 Mk I MR / Aurora Mk I MR | [Wiki](https://starcitizen.tools/Special:Search?search=Aurora%20Mk%20I%20MR) | 舱段示意 | 1 | 型号 | 4 | 2 | 2 | 按功能布置，非舱壁测绘。 |
 | RSI | 星座 仙女座 / Constellation Mk IV Andromeda | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 8 | — | — | 切换楼层或放大查看标记。 |
-| RSI | 星座 天鹰座 / Constellation Mk IV Aquila | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 6 | — | — | 切换楼层或放大查看标记。 |
+| RSI | 星座 天鹰座 / Constellation Mk IV Aquila | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 6 | — | — | 切换楼层或放大查看标记。 |
 | RSI | 星座 凤凰座 / Constellation Mk IV Phoenix | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 9 | — | — | 切换楼层或放大查看标记。 |
 | RSI | 星座 凤凰翡翠 / Constellation Mk IV Phoenix Emerald | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 9 | — | 4 | 与 Constellation Mk IV Phoenix 共用结构。 |
-| RSI | 星座 金牛座 / Constellation Mk IV Taurus | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 6 | — | — | 切换楼层或放大查看标记。 |
-| RSI | 星座 金牛座 维科洛战争版 / Constellation Mk IV Taurus Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 基础款 | 6 | — | — | 与 Constellation Mk IV Taurus 共用结构。 |
+| RSI | 星座 金牛座 / Constellation Mk IV Taurus | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 型号 | 6 | — | — | 切换楼层或放大查看标记。 |
+| RSI | 星座 金牛座 维科洛战争版 / Constellation Mk IV Taurus Wikelo War Special | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 2 | 基础款 | 6 | — | — | 与 Constellation Mk IV Taurus 共用结构。 |
 | RSI | 天猫座 / Lynx | [Wiki](https://starcitizen.tools/Special:Search?search=Lynx) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |
 | RSI | 螳螂 / Mantis | [Wiki](https://starcitizen.tools/Special:Search?search=Mantis) | 舱段示意 | 1 | 型号 | 2 | — | — | 按功能布置，非舱壁测绘。 |
 | RSI | 流星 / Meteor | [Wiki](https://starcitizen.tools/Special:Search?search=Meteor) | 舱段示意 | 1 | 型号 | 6 | — | — | 按功能布置，非舱壁测绘。 |

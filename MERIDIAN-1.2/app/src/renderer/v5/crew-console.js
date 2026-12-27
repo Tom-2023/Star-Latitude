@@ -94,6 +94,21 @@ const CrewConsole=(()=>{
   const exit=el(header,'button','sl-exit',t('仪表 ↗','Panel ↗'));
   const tabs=el(root,'nav','sl-station-tabs'),body=el(root,'div','sl-station-main');
   const footer=el(root,'footer'),info=el(footer,'span'),plan=el(footer,'button','',t('甲板与武备 ↗','Deck plan ↗'));
+  const order=el(footer,'button','sl-crew-contract',t('任务简报 ↗','Briefing ↗'))
+  order.type='button';order.hidden=true;order.setAttribute('aria-haspopup','dialog')
+  footer.insertBefore(order,plan)
+  let task
+  order.onclick=()=>{
+   if(root.hidden||order.hidden||!last?.contract||!window.SLContractCard||FlightStatus.threat(last))return
+   if(!task){
+    task=Utility.popup(root,'sl-crew-task','任务详情','CONTRACT')
+    task.panel.addEventListener('keydown',e=>{
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();task.close();order.focus({preventScroll:true})}
+    })
+   }
+   task.panel.hidden=false;window.SLContractCard.update(task,last)
+   task.panel.querySelector('header button').focus({preventScroll:true})
+  }
   let manual='',shipKey='',actual='',dismissed='',job='',last,sub='',model,db,stockInfo,chosen='',cache='',quiet=false,displayKey='',pickRack=0;
   const tabsByKey={};
   for(const k of Object.keys(title)){
@@ -103,7 +118,7 @@ const CrewConsole=(()=>{
   function back(){
    if(root.hidden)return;
    if(actual&&group[actual])dismissed=actual;
-   root.hidden=true;host.inert=false;manual=select.value='';job='';cache='';draw()
+   task?.close();root.hidden=true;host.inert=false;manual=select.value='';job='';cache='';draw()
   }
   exit.onclick=back;
   select.onchange=()=>{
@@ -470,22 +485,26 @@ const CrewConsole=(()=>{
     if(!changes.length)el(log,'small','',t('本次连接暂无变化','No changes this session'))
    }
   }
-  let seatLabel='',pilotAt=null;
+  let seatLabel='',pilotAt=null,missingAt=null;
   function update(m,k,still){
    quiet=!!still;last=m;
    const ctx=m?.context;
    const identity=m?.ship&&m?.flags?.hasVehicle&&CrewStation.seated(m)?[k,m.ship.className||m.ship.nameEn||m.ship.name].join('/'):'';
    let next=CrewStation.role(m);
-   const label=String(ctx?.seatName||'').trim().toLowerCase(),same=!!identity&&identity===shipKey;
+   const label=String(ctx?.seatName||ctx?.stationKind||ctx?.specialist||'').trim().toLowerCase(),same=!!identity&&identity===shipKey;
    // A change of flight mode can send a sparse CREW packet. Keep the confirmed
    // station and selected tab. Never infer captain from the ship or a preview.
    if(same&&actual==='captain'&&(!label||label===seatLabel)&&(!ctx.motion||ctx.motion==='SEATED'||ctx.motion==='UNSPECIFIED')){
-    if(!next&&(!ctx.role||ctx.role==='CREW'||ctx.role==='UNSPECIFIED'))next=actual;
+    if(!next&&!label&&(!ctx.role||ctx.role==='CREW'||ctx.role==='UNSPECIFIED')){
+     // A missing label can bridge a mode transition, never a new tour.
+     missingAt??=performance.now();
+     if(performance.now()-missingAt<1100)next=actual;
+    }else missingAt=null;
     if(next==='pilot'&&!label){
      pilotAt??=performance.now();
      if(performance.now()-pilotAt<480)next=actual;
     }else pilotAt=null;
-   }else pilotAt=null;
+   }else pilotAt=missingAt=null;
    if(!same||label)seatLabel=label;
    if(shipKey!==identity||actual!==next){
     seatMenu(identity?m.ship:null);if(shipKey!==identity)testMetres=null;
@@ -496,18 +515,28 @@ const CrewConsole=(()=>{
    if(manual==='torpedo'&&!CrewStation.tubeConsole(m?.ship)){manual=select.value='';displayKey=''}
    let target=identity&&next!=='gunner'&&(manual||(next!==dismissed&&group[next]&&next));
    if(!target){
-    if(!root.hidden){root.hidden=true;if(next!=='gunner')host.inert=false}
+    if(!root.hidden){task?.close();root.hidden=true;if(next!=='gunner')host.inert=false}
     displayKey='';return false
    }
    const id=[identity,target,en(),manual].join('/');
    if(displayKey!==id){
-    displayKey=id;job=target;sub=group[job];cache='';
+    task?.close();displayKey=id;job=target;sub=group[job];cache='';
     pages.hideMenu();host.inert=true;root.hidden=false;root.dataset.maker=k;root.dataset.quiet=String(quiet);
     const row=DeckIndex.identify(m.ship);model=row?DeckIndex.profile(row):null;db=SLArms.open(model);stockInfo=stock(row,m.ship);
     badge.innerHTML=CrewStation.badge(job,en());
     txt(hint,manual?t('席位预览','PREVIEW'):t('席位识别','DETECTED'));
     txt(info,job==='engineer'?t('本机时间  ·  状态以回传为准','Local time  ·  Reported status'):job==='torpedo'?t('本机配装参考','Local loadout')+(stockInfo?'  /  CSG 5.0':''):t('未返回在位人数  ·  武备为本地预设','Occupancy unavailable  ·  Reference loadouts')+(stockInfo?'  /  CSG 5.0':''));
     plan.hidden=!row;build()
+   }
+   const tracked=!!(m.contract?.title||m.contract?.objective)
+   order.hidden=!tracked||!window.SLContractCard
+   if(!order.hidden){
+    txt(order,t('任务简报 ↗','Briefing ↗'))
+    order.disabled=FlightStatus.threat(m)
+   }
+   if(task&&!task.panel.hidden){
+    if(order.hidden||order.disabled)task.close()
+    else window.SLContractCard.update(task,m)
    }
    shipSummary=renderShip(m.ship,m.flight?.heading,k,en(),job);paint();return true
   }

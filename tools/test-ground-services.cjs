@@ -78,7 +78,10 @@ async function credits(browser){
   assert.equal(await btn.isVisible(),false)
   assert.equal(await page.locator('#welcome .sl-tip-link,#hero .sl-tip-link').count(),0)
   await page.evaluate(()=>{window.opens=[];window.latitude.external=async id=>{opens.push(id);return true}})
-  await page.locator('#pages [data-page=credits]').click()
+  // Credits moved under Help. Open both levels using their visible controls.
+  await page.locator('#pages > [data-page=help]').click()
+  await page.locator('#section-tabs [data-page=credits]').click()
+  await btn.waitFor({state:'visible'})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.waitForTimeout(520)
   for(const lang of ['zh','en']) for(const [theme,tone] of [['orbit','mist'],['glass','mist'],['glass','graphite'],['glass','planet'],['briefing','mist']]){

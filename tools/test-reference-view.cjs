@@ -10,7 +10,7 @@ async function main(){
  const {outputFiles:[{text}]}=await build({entryPoints:[path.join(ui,'view.js')],bundle:true,format:'esm',minify:true,write:false,target:'chrome140'})
  const b=await launch(),errors=[]
  const page=await b.newPage({viewport:{width:1300,height:800}})
- const p=provider({onChange:v=>page.evaluate(s=>window.repaint?.(s),v).catch(()=>{})})
+ const p=provider({fuel:{status:()=>({at:p.cache.fuel||0,build:'5.0.0-LIVE.14000001',count:288}),sync:async()=>{p.cache.fuel=p.time;return true},close(){}},onChange:v=>page.evaluate(s=>window.repaint?.(s),v).catch(()=>{})})
  p.time=Date.now()-2*60000
  const sync=p.make()
  sync.start()
@@ -32,9 +32,10 @@ async function main(){
   await page.goto(pathToFileURL(path.join(ui,'index.html')).href)
   await page.evaluate(()=>document.fonts.ready)
   await page.keyboard.press('Escape')
-  await page.locator('#pages [data-page=displays]').click()
+  await page.locator('#pages > [data-page=preferences]').click()
   await ref.waitFor()
   await ref.locator('summary').click()
+  assert.match(await ref.innerText(),/Star Citizen Wiki/)
   await ref.locator('select').selectOption('60')
   await page.waitForFunction(()=>!document.querySelector('#references select').disabled)
   assert.equal(sync.describe().minutes,60)
@@ -48,6 +49,7 @@ async function main(){
   p.bad.clear();await ref.locator('[data-failed=true] button').click()
   await page.waitForSelector('#references [data-failed=true]',{state:'detached'})
   assert.equal(sync.describe().source.mining.count,14)
+  assert.equal(sync.describe().source.fuel.at,p.time)
   await page.emulateMedia({reducedMotion:'reduce'})
   let checks=0
   for(const lang of ['zh','en'])for(const [theme,tone] of [['orbit','mist'],['glass','mist'],['glass','graphite'],['glass','planet'],['briefing','mist']]){
@@ -62,7 +64,7 @@ async function main(){
      return {visible:el.querySelectorAll('.ref-list .ref-source').length,scroll:el.scrollWidth-el.clientWidth,
        bad:dom.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+3||e.getBoundingClientRect().right>r.right+1).map(e=>[e.tagName,e.className,e.textContent.slice(0,40)])}
     })
-    if(fault.visible!==6||fault.scroll>2||fault.bad.length)errors.push({lang,theme,tone,width,fault})
+    if(fault.visible!==7||fault.scroll>2||fault.bad.length)errors.push({lang,theme,tone,width,fault})
     if(width===1240&&lang==='zh')await page.screenshot({path:path.join(out,'sync-'+theme+'-'+tone+'.png')})
     checks++
    }

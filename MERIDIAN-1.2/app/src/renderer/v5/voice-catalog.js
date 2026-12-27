@@ -13,6 +13,7 @@ window.SLVoiceCatalog = (() => {
     'Akiro Cluster':'阿基罗星团','Hathor Caves':'哈索尔洞穴','Glaciem Ring':'冰环',
     'Keeger Belt':'基格带','Breaker Stations Interior':'破碎站内部','Breaker Stations Large Geode':'破碎站大型晶洞'};
   const pages = new Map([
+    ['site.ships',['舰船在售记录','Ship listings']], ['site.parts',['配件在售记录','Parts listings']],
     ['ship.price',['舰船售价','Ship prices']], ['ship.weapons',['出厂武器','Stock weapons']],
     ['drive.shop',['量子引擎','Quantum drives']], ['mineral.find',['矿物分布','Ore locations']],
     ['mineral.list',['矿表','Ore index']]
@@ -192,8 +193,46 @@ window.SLVoiceCatalog = (() => {
       source:loc('本地矿表 · 5.0','Local ore index · 5.0')
     };
   }
+  // Same offline observations as the station map. A site ID must be a
+  // complete key, including the system, and a rental is never a sale.
+  function siteInventory(id, value) {
+    const db=stock();
+    if (!db?.sites || !Object.hasOwn(db.sites,value)) return null;
+    const [system,name]=value.split('/'), parts=id==='site.parts';
+    const entries=[], shops=new Map(), labels=new Map(), lang=english();
+    for (const row of db.sites[value][parts?'parts':'ships'] || []) {
+      const [product,counter,price,day]=row;
+      const raw=db.products[product], shop=db.shops[counter];
+      if (!raw?.[0] || !shop || !isPrice(price)) continue;
+      if (!shops.has(counter)) {
+        const label=(!lang && window.SLStationZh?.shop(shop)) || shop;
+        const short=label.split(/ · | - /)[0] || label;
+        shops.set(counter,{label,short});
+        labels.set(short,(labels.get(short)||0)+1);
+      }
+      const [en,zh]=raw;
+      entries.push({
+        title:both(!lang && (window.SLStationZh?.product(en,zh)||zh),en),
+        detail:shops.get(counter).label, group:String(counter),
+        stat:amount(price), meta:['aUEC',dayText(day)].filter(Boolean).join('  ·  ')
+      });
+    }
+    entries.sort((a,b)=>a.detail.localeCompare(b.detail,lang?'en':'zh')||a.title.localeCompare(b.title,lang?'en':'zh',{numeric:true}));
+    const shopLabels=new Map();
+    for (const [key,{label,short}] of shops) {
+      shopLabels.set(String(key), labels.get(short)===1 ? short : label);
+    }
+    return {
+      title:siteLabel(system,name),stat:String(shops.size),unit:loc('商店','Shops'),entries,shopLabels,
+      empty:parts?loc('本站暂无配件售价记录。','No parts sales recorded here.'):
+        loc('本站暂无购船记录。租赁不计入售价。','No ship sales recorded here. Rentals are excluded.'),
+      note:loc('报价按采集日期显示，库存以店内为准。','Dated prices. Check availability in store.'),
+      source:labelSystem(system)+'  ·  UEX Corp'
+    };
+  }
   function pageFor(id, value) {
     if (!pages.has(id) || typeof value!=='string' || !value || value.length>64) return null;
+    if (id==='site.ships' || id==='site.parts') return siteInventory(id,value);
     if (id==='drive.shop') return driveModels.has(value) ? catalogPrice(value,null) : null;
     if (id==='mineral.list') return value==='all' ? mineralList() : null;
     if (id==='mineral.find') return catalogOre(value);
@@ -274,7 +313,7 @@ window.SLVoiceCatalog = (() => {
     const session={area,id,value,data,bar,list,count,filter:'',exit,language:english()};
     const groups=new Set(id==='mineral.list' ? Object.values(methods).map(labels=>loc(...labels)) : data.entries.map(x=>x.group));
     for (const group of ['',...groups]) {
-      const chip=el('button','chip',group||loc('全部','All'));
+      const chip=el('button','chip',data.shopLabels?.get(group)||group||loc('全部','All'));
       chip.type='button';
       chip.value=group;
       chip.onclick=()=>{
@@ -285,6 +324,15 @@ window.SLVoiceCatalog = (() => {
       bar.append(chip);
     }
     tools.hidden=groups.size<2;
+    // Keep native touch swipes and trackpad scrolling. A mouse wheel over
+    // the shop strip also reaches counters outside a narrow display.
+    if (data.shopLabels && groups.size>1) bar.addEventListener('wheel',event=>{
+      if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY || bar.scrollWidth<=bar.clientWidth) return;
+      const before=bar.scrollLeft;
+      const scale=event.deltaMode===1?20:event.deltaMode===2?bar.clientWidth:1;
+      bar.scrollLeft+=event.deltaY*scale;
+      if (bar.scrollLeft!==before) event.preventDefault();
+    },{passive:false});
     area.append(head,intro,tools,list,foot);
     renderList(session,true);
     return session;

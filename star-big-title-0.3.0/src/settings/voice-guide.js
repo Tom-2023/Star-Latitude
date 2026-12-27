@@ -7,7 +7,7 @@ const sections=[
   ['引擎','Engines','engine.on engine.off'],
   ['护盾','Shields','shield.on shield.off'],
   ['武器电源','Weapon power','weapon.on weapon.off'],
-  ['起落架','Landing gear','gear.down gear.up'],
+  ['起落架','Landing gear','gear.down gear.up','放下起落架|收起起落架|帮我收一下起落架|把起落架放下去'],
   ['飞行耦合','Coupled flight','coupled.on coupled.off'],
   ['灯光','Lights','lights.on lights.off'],
   ['垂直起降','VTOL','vtol.on vtol.off'],
@@ -16,7 +16,7 @@ const sections=[
   ['门锁','Door locks','lock.on lock.off'],
   ['塔台','Air traffic control','atc.request','呼叫塔台|请求起飞|请求降落','contact ATC|request takeoff|request landing']
  ]],
- ['量子与模式','Quantum and modes','驾驶席 · 开关量子只切换导航模式。跃迁途中不执行。采矿、打捞需要对应船型。','Pilot · Quantum changes navigation mode only. No changes in transit. Mining and salvage require compatible ships.',[
+ ['量子与模式','Quantum and modes','驾驶席 · 开关量子只切换导航模式。跃迁途中不执行。采矿、打捞需要对应船型。','Pilot · These commands switch navigation modes. You can’t switch during quantum travel. Mining and salvage require a compatible ship.',[
   ['量子导航','Quantum navigation','mode.quantum mode.exitqt','打开量子|关闭量子|进入量子导航模式|退出量子导航模式'],
   ['飞行与巡航','Flight and cruise','mode.flight mode.nav','切回飞行模式|切换巡航模式'],
   ['战斗与武器','Combat and weapons','mode.scm mode.weapons','切换战斗模式|切换武器模式'],
@@ -27,9 +27,9 @@ const sections=[
   ['近距辅助','Proximity assist','assist.on assist.off'],
   ['高级显示','Advanced HUD','hud.on hud.off']
  ]],
- ['炮手与火控','Gunnery','驾驶员和炮手均可尝试交替射击、前后置瞄准。其余火控开关需要对应炮位开放。打开面板不会切换游戏席位。','Pilots and gunners can request staggered fire and lead or lag aiming. Other switches require a supported turret. Opening the panel does not change seats.',[
+ ['炮手与火控','Gunnery','驾驶员和炮手均可尝试交替射击、前后置瞄准。其余火控开关需要对应炮位开放。打开面板不会切换游戏席位。','Pilots and gunners can toggle staggered fire and switch between lead and lag pips. Other controls depend on the turret. Opening this panel won’t change your seat.',[
   ['交替射击','Staggered fire','stagger.on stagger.off','开启交替射击|关闭交替射击|改为齐射'],
-  ['前后置瞄准','Lead and lag','lag.off lag.on','切换前置瞄准|切换后置瞄准'],
+  ['前后置瞄准','Lead and lag pips','lag.off lag.on','切换前置瞄准|切换后置瞄准'],
   ['云台锁定','Gimbal lock','gimbal.on gimbal.off','打开云台锁定|关闭云台锁定'],
   ['增光与夜视','Night vision','amplify.on amplify.off','打开夜视|关闭夜视','turn on night vision|turn off night vision'],
   ['精确瞄准线','Precision lines','lines.on lines.off'],
@@ -39,7 +39,7 @@ const sections=[
  ]],
  ['星图与仪表','Map and dashboard','这里切换的是星纬画面。查看地点不会修改游戏里的航线。','These commands change Star Latitude views. Looking up a location does not change your in-game route.',[
   ['打开或收起星图','Star map','map.open map.close','打开星图|关闭星图|打开地图|打开量子地图'],
-  ['星图定位','Look up a location','map.place','查看十八区|查看奥里森|查看戴玛尔','show Area18|show Orison|show Daymar'],
+  ['星图定位','Look up a location','map.place','查看十八区|查奥迪森|奥里森在哪儿|赤天使空间站有什么服务|死局空间站怎么走|尼克斯在哪儿|查看戴玛尔','show Area18|show Orison|where is Seraphim Station|how do I get to Checkmate|show Nyx|show Daymar'],
   ['量子读数','Quantum readout','qt.toggle qt.time qt.distance','切换量子单位|切换秒数|切换量子距离'],
   ['工程面板','Engineering','engineering.open','打开工程面板'],
   ['合约','Contracts','contract.open','打开任务面板|任务详情'],
@@ -47,7 +47,7 @@ const sections=[
  ]],
  ['船内与步行','Ship and station interiors','按当前地图可用的楼层和舱室切换。船名、地点和甲板名都可以在上面搜索。','Switch between available decks or floors on the current map. Search by ship, location or deck name.',[
   ['舰内导航','Ship layout','ship.open','打开舱位图|船内导航'],
-  ['货物配载','Cargo','cargo.open','查看货物|查看货网格|查看货仓'],
+  ['货物配载','Cargo','cargo.open','查看货物|查看货网格|查看货仓|我想看一下货舱'],
   ['医疗舱和范围','Medical','medical.open medical.range','查看医疗舱|查看医疗复活范围'],
   ['武备','Armory','armory.open','查看本舰武器'],
   ['步行导航','Walking maps','walk.open walk.place','打开步行导航|十八区步行导航|奥里森步行导航'],
@@ -57,24 +57,38 @@ const sections=[
  ['价格与资料','Prices and reference','按本地资料查询，价格和库存以游戏内为准。','Local reference data may differ from live prices and stock.',[
   ['船价与售点','Ship prices and shops','ship.price','北极星多少钱|银河在哪买|铁甲突袭多少钱','how much is the Polaris|where to buy the Galaxy'],
   ['出厂武器','Stock weapons','ship.weapons','北极星的武器配置|银河的默认武器配置','show Polaris weapons|Galaxy loadout'],
+  ['按地点查售船','Ships by location','site.ships','奥里森卖什么船','what ships are sold at Orison|ships at Orison'],
+  ['按地点查配件','Parts by location','site.parts','炽天使空间站卖什么配件','what parts are sold at Seraphim Station|parts at Seraphim Station'],
   ['量子引擎售点','Drive shops','drive.shop','一级量子引擎哪里买|二级量子引擎哪里买|三级量子引擎在哪买|四级量子引擎在哪买','find size one quantum drive|find size two quantum drive|find size three quantum drive|find size four quantum drive'],
   ['矿表与分布','Ore data','mineral.list mineral.find','查看矿表|查看矿产分布|量子矿在哪挖','show mineral list|where to mine Quantainium']
  ]],
- ['任务简报与监听','Briefings and listening','没有最近播放记录时，重播不会启动其他简报。想停止这次监听，直接说取消。','Replaying without a history does nothing. Say cancel to end the active listening window.',[
-  ['重播简报','Replay briefing','film.play','重播PV|重播围攻奥里森|重播玛瑙设施|重播哈索尔|重播尼克斯一|重播战术打击群','replay last briefing|replay siege of orison|replay onyx|replay hathor|replay nyx one|replay tactical strike group'],
+ ['导览、简报与监听','Tours, briefings and listening','「重播简报」播放上次看过的影片，「打开任务PV」只看正在追踪的合约。副屏登舰导览需要坐在对应岗位、接通主电源并开启该岗位的导览。','Replay the briefing plays the last film. Open the mission briefing follows your tracked contract. For a ship tour, take the matching seat, switch on ship power and enable that role’s tour on the second display.',[
+  ['任务和地点简报','Mission and location briefings','film.play','打开任务PV|重播简报|打开当前地点介绍|打开尼克斯一介绍|重播围攻奥里森|重播玛瑙设施|重播哈索尔|重播战术打击群','open the mission briefing|replay last briefing|open the location introduction|open the nyx one introduction|replay siege of orison|replay onyx|replay hathor|replay tactical strike group'],
+  ['登舰导览','Boarding tours','tour.play','打开导览|重播舰长欢迎语|播放驾驶员导览|打开舰长引导|重播驾驶员导引','open the ship tour|replay the welcome message for the captain|play the tour for the pilot|open the boarding tour for the captain'],
   ['结束监听','Stop listening','cancel','取消|停止监听']
  ]]
 ]
 function rows(groups,locale){
  const ix=locale==='zh'?3:4
- return sections.map(([cn,en,tip,hint,cards])=>({cn,en,tip,hint,cards:cards.map(row=>{
+ const consoleCommands=['星纬主程序和回放','Star Latitude and replay','让星纬或回放窗口保持在前台。点伊森波形、说唤醒词，或展开旁边的小箭头打字。语音控制关闭时仍可打字。','Keep Star Latitude or the replay window in front. Click Eason, say “Hey Eason” or click the arrow to type. You can type with the mic off.',[
+  ['找界面和设置','Pages and controls','desk.page desk.find','详细记录|打开详细记录|近三天|航程回顾|记录设置|音频设置|声音设置|尼克斯一怎么开|打开回放面板|警报在哪设置|试麦在哪|待机资讯在哪','flight details|open flight details|three days|journey|retention|audio settings|open recorder|where can I test my microphone'],
+  ['妙联宝连接与排查','Stream Dock setup','desk.dock','妙联宝怎么连|星纬按键在哪|找不到星纬按键|妙联宝连不上|打开插件目录|配对码填在哪','how to connect stream dock|check mirabox|where is the star latitude key|open plugin folder'],
+  ['按设备学连接','Pairing','desk.learn','苹果手机怎么配对|安卓怎么连接|鸿蒙怎么连接|遥测在哪开','pairing on iPhone|how to connect android'],
+  ['问使用方法','Ask for a tutorial','desk.topic','怎么免扫码|怎么配载|怎么唤醒你|怎么换按键|回放教程在哪里','how to reconnect|how to record'],
+  ['显示和声音','Display and audio','desk.switch desk.number','关闭待机资讯|打开驾驶员导览|标题音量调到五十|警报音量调到六十','turn off standby news|set title volume to fifty'],
+  ['外观和标题','Themes and titles','desk.skin','换成雾蓝|切换到战术主题|换成标题B','switch to mist theme'],
+  ['仪表录屏','Recording and playback','desk.record','开始录制双端|停止录制|打开最新回放','record both devices|stop recording|open replay'],
+  ['回到某个事件','Find an event','desk.event','上一个切点|刚才盾掉光那会儿|下一次离舰|找一下刚才被锁定那段','next marker|when my shields went down'],
+  ['定位和剪辑','Seek and trim','desk.seek desk.mark','跳到两分十秒|暂停回放|标记入点|标记出点','go to two minutes ten seconds|pause replay|mark in|mark out']
+ ]]
+ return (groups['desk.page']?[consoleCommands,...sections]:sections).map(([cn,en,tip,hint,cards])=>({cn,en,tip,hint,cards:cards.map(row=>{
   const ids=row[2].split(' '),all=ids.flatMap(id=>groups[id]||[])
   const main=(row[ix]||'').split('|').filter(x=>all.includes(x))
   for(const id of ids){
    const items=groups[id]
    if(items?.length&&!main.some(x=>items.includes(x)))main.push(items[0])
   }
-  return {cn:row[0],en:row[1],main,all}
+  return {cn:row[0],en:row[1],ids,main,all}
  }).filter(card=>card.main.length)}))
 }
 module.exports={sections,rows}

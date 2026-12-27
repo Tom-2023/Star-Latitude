@@ -1,0 +1,234 @@
+/* Keep the clickable label, including its last arrow, inside the round rim.
+   Long references may wrap. Short navigation links stay together. */
+html[data-skin=glass] {
+ & :is(#console #workspace,body dialog) button.ref,
+ & #console #workspace #connect .output-head #panel-link:not(:empty){
+  box-sizing:border-box;display:inline-block;vertical-align:middle;
+  line-height:1.45;min-block-size:31px;block-size:auto;
+  max-inline-size:100%;padding:5px 14px;border-radius:17px;
+  font-weight:550;letter-spacing:normal;text-align:center;
+  text-decoration:none;overflow-wrap:anywhere;text-wrap:balance;
+ }
+ & #console #workspace .scene button.ref,
+ & #console #workspace #connect .output-head #panel-link:not(:empty){
+  border:1px solid #ecfaff46;
+  background:linear-gradient(135deg,#f2fbff1c,#e8faff0c);
+  color:#fff;box-shadow:inset 0 1px 1px #ffffff26;
+ }
+ & #console #workspace .scene button.ref:not(:disabled):is(:hover,:focus-visible){
+  border-color:#f5ffff9c;box-shadow:inset 0 1px 1px #ffffff63,0 2px 6px #19384912;
+  background-color:#e5f6ff22;text-decoration:none;
+ }
+ & #console #workspace .scene button.ref:focus-visible{
+  outline:2px solid currentColor;outline-offset:2px;
+ }
+ & #console #workspace #connect .output-head{gap:7px 8px}
+ & #console #workspace #connect .output-head :is(#panel-link:not(:empty),#manage-pair){
+  min-block-size:28px;line-height:1.4;padding:4px 11px;flex:0 0 auto;
+ }
+ & #console #workspace #connect .output-head #panel-link:empty{display:none}
+ & #console #workspace #connect .output-head h2{margin-inline-end:auto}
+ & #console #workspace #connect .output-head #panel-link:not(:empty){
+  color:#fff;border-color:#ffffff2e;background-color:#e8faff0b;
+ }
+ & #console #workspace #connect .output-head #panel-link[data-warn=true]{color:var(--glass-caution)}
+ & #console #workspace #connect :is(.sl-connect-help,.footnote>div){gap:6px 9px;align-items:center;flex-wrap:wrap}
+ & #console #workspace #connect .ref{margin-inline:0;flex:0 0 auto;white-space:nowrap}
+ & #console #workspace #connect .footnote{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;
+  box-sizing:border-box;margin-block-start:12px;padding:6px 14px;line-height:1.55;
+  border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ & #console #workspace #connect .footnote>span{flex:1 1 22ch;min-inline-size:0;padding-inline:2px;text-wrap:pretty}
+ & #console #workspace #connect .footnote>div{margin-inline-start:auto;max-inline-size:100%;flex:0 1 auto}
+ & #console #workspace #connect #hint.warning{padding:6px 12px;line-height:1.5}
+ & #console #workspace #alerts .aw-airbank .ref{padding:4px 12px;font-size:inherit}
+ & #console #workspace #credits .refs button.ref{margin-block:3px;margin-inline:0 5px}
+ & #console #workspace .scene .ref[hidden]{display:none}
+}
+
+/* Material uses --md-switch-track-color for off. Give the Material,
+   output, speech, and alert switches one palette, including hover. */
+@media(forced-colors:none) {
+ html[data-skin=glass]{
+  --sl-switch-yes:#119a8c;
+  --sl-switch-no:#a9bdce35;
+  --sl-switch-thumb:#eafcff;
+  --sl-switch-light:linear-gradient(155deg,#ffffff26,transparent 68%);
+  --sl-switch-rim:inset 0 1px 4px #102b431f,inset 0 -1px 3px #edffff59,0 2px 4px #5362740a;
+  --sl-switch-drop:0 1px 3px #0f2c4240,0 3px 9px #16334529,inset -2px -2px 3px #ffffff9e,inset 1px 1px 2px #fff;
+  --sl-nav-pill:linear-gradient(135deg,#f2fbff20,#e8faff0c);
+  --sl-nav-hover:linear-gradient(135deg,#f2fbff36,#e8faff19);
+  &[data-tone=mist]{--sl-switch-no:#28506933}
+  &:is([data-tone=mist],[data-glass-choice=auto]){
+   --sl-nav-pill:var(--sl-milk-key);
+   --sl-nav-hover:var(--sl-milk-hot);
+  }
+  & #console #workspace .scene button.ref{
+   background:var(--sl-nav-pill)!important;border-color:#ffffff4d!important;
+   box-shadow:inset 0 1px 2px #ffffff35!important;color:white!important;
+  }
+  & #console #workspace .scene button.ref:enabled:is(:hover,:focus-visible){
+   background:var(--sl-nav-hover)!important;border-color:#ffffff98!important;
+   box-shadow:inset 0 1px 1px #ffffff68,0 2px 6px #19384912!important;
+  }
+  & #console #workspace md-switch{
+   position:relative;flex:none;border-radius:99px;
+   --md-switch-track-height:30px;--md-switch-track-width:54px;--md-switch-track-outline-width:0px;
+   --md-switch-handle-width:24px;--md-switch-handle-height:24px;
+   --md-switch-selected-handle-width:24px;--md-switch-selected-handle-height:24px;
+   --md-switch-track-color:var(--sl-switch-no);--md-switch-selected-track-color:var(--sl-switch-yes);
+   --md-switch-hover-track-color:var(--sl-switch-no);--md-switch-selected-hover-track-color:var(--sl-switch-yes);
+   --md-switch-focus-track-color:var(--sl-switch-no);--md-switch-selected-focus-track-color:var(--sl-switch-yes);
+   --md-switch-pressed-track-color:var(--sl-switch-no);--md-switch-selected-pressed-track-color:var(--sl-switch-yes);
+   --md-switch-disabled-track-color:var(--sl-switch-no);--md-switch-disabled-selected-track-color:var(--sl-switch-yes);
+   --md-switch-disabled-track-opacity:.56;
+   --md-switch-handle-color:var(--sl-switch-thumb);--md-switch-selected-handle-color:var(--sl-switch-thumb);
+   --md-switch-hover-handle-color:#fff;--md-switch-selected-hover-handle-color:#fff;
+   --md-switch-focus-handle-color:#fff;--md-switch-selected-focus-handle-color:#fff;
+   --md-switch-pressed-handle-color:#fff;--md-switch-selected-pressed-handle-color:#fff;
+   --md-switch-disabled-handle-color:var(--sl-switch-thumb);--md-switch-disabled-selected-handle-color:var(--sl-switch-thumb);
+   --md-switch-hover-state-layer-color:#fff;--md-switch-selected-hover-state-layer-color:#fff;
+   --md-switch-pressed-state-layer-color:#fff;--md-switch-selected-pressed-state-layer-color:#fff;
+  }
+  & #console #workspace md-switch::after{
+   content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+   background:var(--sl-switch-light);box-shadow:var(--sl-switch-rim);
+  }
+  & #console #workspace :is(.outputs .sl-switch,#voice .vc-toggle i,#alerts button[role=switch] i,#alerts .aw-check input[role=switch]){
+   border-radius:99px;flex-shrink:0;
+   background:var(--sl-switch-light) var(--sl-switch-no);
+   box-shadow:var(--sl-switch-rim);
+  }
+  & #console #workspace :is(.outputs .device[aria-checked=true] .sl-switch,#voice .vc-toggle[aria-checked=true] i,#alerts button[role=switch][aria-checked=true] i,#alerts .aw-check input[role=switch]:checked){
+   background-color:var(--sl-switch-yes);
+  }
+  & #console #workspace .outputs .sl-switch em,
+  & #console #workspace #alerts button[role=switch] i::before,
+  & #console #workspace #alerts .aw-check input[role=switch]::after,
+  & #console #workspace #voice .vc-toggle i::after{
+   box-shadow:var(--sl-switch-drop);background:radial-gradient(ellipse at 18% 11%,#ffffffed,transparent 57%),linear-gradient(153deg,#f6ffffdd,#dcf4f7c4 64%,#ffffffed);
+  }
+ }
+}
+
+/* Each row has its own moving lens. Its width is a quarter of the rail,
+   so switching, scrolling and resizing never need a layout read in JS. */
+html[data-skin=glass] {
+ & #console #workspace #setup button.quiet:not([hidden]),
+ & #console #workspace #voice .vc-links button {
+  width:fit-content;max-width:100%;height:auto;min-height:31px;
+  padding:6px 12px;line-height:1.4;border-radius:17px;text-wrap:balance;
+ }
+ & #console #workspace #setup footer{gap:10px 12px;align-items:center;flex-wrap:wrap}
+ & #console #workspace #setup footer button:not([hidden]){
+  min-height:38px;height:auto;width:max-content;max-width:100%;border-radius:22px;
+  padding:8px 17px;line-height:1.4;font-size:14px;box-sizing:border-box;
+  text-wrap:balance;overflow-wrap:anywhere;
+ }
+ & #console #workspace #guide #topics{
+  grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;
+ }
+ & #console #workspace #guide #topics button{
+  display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px;
+  height:auto;min-height:max-content;padding:10px 12px;line-height:1.42;overflow-wrap:anywhere;
+  & small{white-space:nowrap}
+ }
+ & #console #rail .rail-bottom .sl-qq-contact{
+  width:100%;max-width:100%;padding-inline:8px;box-sizing:border-box;letter-spacing:normal;
+ }
+ &:lang(en) #console #rail .rail-bottom .sl-qq-contact{
+  font-size:clamp(10px,7.8cqi,12px);
+ }
+ & #console #workspace #alerts>:is(.aw-global,#aw-routing,.aw-desc,.aw-airbank,.aw-sample,.aw-tabs){
+  box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px 17px;
+ }
+ & #console #workspace #alerts .aw-global p{margin:0}
+ & #console #workspace :is(#aw-routing,#vc-routing) {gap:12px}
+ & #console #workspace :is(#aw-routing,#vc-routing) .so-row strong{line-height:1.45}
+}
+@media (forced-colors:none){
+ html[data-skin=glass] #console #workspace :is(#aw-routing,#vc-routing) .so-row [role=group]{
+  --so-columns:4;--so-x:0;--so-y:0;
+  display:grid;grid-template-columns:repeat(var(--so-columns),minmax(0,1fr));
+  position:relative;isolation:isolate;box-sizing:border-box;gap:0;padding:3px;
+  background:linear-gradient(130deg,#0826360a,#d2f5ff08);
+  border:1px solid #d6f4ff38;box-shadow:inset 0 1px 3px #102b4310,inset 0 -1px 1px #ffffff1c;
+  &:has([data-dest=computer][aria-pressed=true]){--so-x:1}
+  &:has([data-dest=phone][aria-pressed=true]){--so-x:2}
+  &:has([data-dest=off][aria-pressed=true]){--so-x:3}
+  &::before{
+   content:"";position:absolute;pointer-events:none;z-index:-1;
+   left:3px;top:3px;box-sizing:border-box;
+   width:calc((100% - 6px) / var(--so-columns));height:calc(100% - 6px);
+   transform:translate3d(calc(var(--so-x) * 100%),calc(var(--so-y) * 100%),0);
+   border-radius:99px;border:1px solid #efffff9e;
+   background:linear-gradient(142deg,#f5ffff38,#d9f1ff09 55%,#e3f6ff20);
+   box-shadow:inset 1px 1px 2px #ffffff8a,inset -1px -1px 3px #e0ffff31,0 1px 5px #062a4526;
+  }
+  & button[data-dest]{
+   position:relative;line-height:1.38;height:auto;padding:6px;
+   background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+   color:var(--ink);font-weight:550;opacity:.9;transform:none!important;
+  }
+  & button[data-dest]:is([aria-pressed=true],:hover,:focus-visible){color:white!important;opacity:1}
+  & button[data-dest]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+  @media (prefers-reduced-motion:no-preference) {
+   &::before{transition:transform .36s cubic-bezier(.2,.78,.23,1)}
+  }
+  @container(max-width:448px){
+   --so-columns:2;grid-template-rows:repeat(2,1fr);
+   &::before{height:calc((100% - 6px) / 2)}
+   &:has([data-dest=phone][aria-pressed=true]){--so-x:0;--so-y:1}
+   &:has([data-dest=off][aria-pressed=true]){--so-x:1;--so-y:1}
+  }
+ }
+}
+
+/* Keep the translucent fill and bevel. The shared .scene section rule
+   also filters each alert row separately as it first enters the viewport. */
+html[data-skin=glass] #workspace #alerts .aw-list,
+html[data-skin=glass] #workspace #alerts .aw-list > section{backdrop-filter:none}
+/* A pointer at rest can cross this link while scrolling. Draw the hover cue
+   on the rim so the renderer need not rasterize a new shadow for each glyph. */
+@media (forced-colors:none) {
+ html[data-skin=glass] #console #workspace #alerts .aw-help:hover{
+  text-decoration:none;
+  box-shadow:inset 0 -1px 0 #fff8;
+ }
+}
+/* A temporary status message must never steal a button click. */
+#feedback[role=status]{pointer-events:none}
+body:has(#setup:not([hidden])) #feedback[role=status]{bottom:82px}
+
+/* One wash of glass for the entire flight-log period selector. Keep the
+   generous press targets. State and keyboard focus do not depend on hue. */
+html[data-skin=glass] #console #workspace #reports .fl-actions.fl-periods{
+ display:flex;align-items:center;justify-content:space-between;
+ box-sizing:border-box;gap:3px 7px;flex-wrap:wrap;min-width:0;
+ padding:5px 10px;border-radius:22px;
+ background:var(--sl-milk,var(--lake))!important;
+ box-shadow:var(--wr-edge,var(--rim))!important;
+ & .fl-tabs{gap:1px;max-width:100%;justify-content:flex-start}
+ & button,& button[aria-pressed],& button:enabled:is(:hover,:active,:focus-visible){
+  position:relative;display:inline-flex;justify-content:center;align-items:center;
+  min-height:37px;width:auto;max-width:100%;height:auto;white-space:nowrap;
+  line-height:1.42;padding:7px clamp(8px,.72vw,13px);font-size:clamp(13px,1.1vw,15px);
+  background:none!important;border:0!important;box-shadow:none!important;
+  color:white!important;transform:none!important;font-weight:550;
+ }
+ & button[aria-pressed=true]{font-weight:700}
+ & button::after{
+  content:"";display:block;position:absolute;bottom:2px;height:2px;
+  left:50%;width:1.6em;border-radius:3px;pointer-events:none;
+  background:currentColor;opacity:0;transform:translateX(-50%) scaleX(.45);
+ }
+ & button:hover::after{opacity:.55;transform:translateX(-50%) scaleX(.75)}
+ & button[aria-pressed=true]::after{opacity:1;transform:translateX(-50%);box-shadow:0 0 5px #e6feff78}
+ & button:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:8px}
+ @media(prefers-reduced-motion:no-preference){& button::after{transition:opacity .18s,transform .23s}}
+ @media(max-width:994px){
+  &{justify-content:center;gap:1px 18px;padding-block:3px 5px}
+  & .fl-tabs:first-child{flex-basis:100%;justify-content:space-evenly}
+ }
+}

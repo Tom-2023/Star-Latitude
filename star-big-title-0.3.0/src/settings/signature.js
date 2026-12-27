@@ -1,3 +1,5 @@
+import {currentGlass} from './flow-field.js'
+import {opticalLight} from './glass-light.js'
 import {startup} from './chrome-theme.js'
 // Window-only art. No bridge to the game, no real or invented numeric readouts.
 const tau = 2*Math.PI
@@ -99,8 +101,8 @@ function optics(plate){
  const update=()=>{
   if(!glass())return
   const dark=document.documentElement.dataset.tone==='graphite'
-  paint(dark)
-  const boxes=[plate,...document.querySelectorAll('#rail,#workspace .scene:not([hidden]) :is(#hero,section,.aw-list,.aw-desc,.author,.walk-stage)')]
+  if(!document.documentElement.classList.contains('sl-flow-on'))paint(dark)
+  const boxes=[plate,...document.querySelectorAll('#rail,#workspace .scene:not([hidden]) :is(#hero,section:not(.aw-list section),.aw-desc,.author,.walk-stage)')]
   for(const el of boxes){
    const w=el.offsetWidth,h=el.offsetHeight
    if(w<38||h<29||el.closest('.aw-list section,.walk-stage section,.screen-bed,.title-preview')||el.matches('section section'))continue
@@ -130,23 +132,7 @@ function optics(plate){
  window.addEventListener('resize',()=>{clearTimeout(defer);defer=setTimeout(invalidate,100)})
  const change=new MutationObserver(invalidate)
  change.observe(css('workspace'),{subtree:true,attributes:true,attributeFilter:['hidden']})
- let pending=false,px=0,py=0,prev=null
- document.addEventListener('pointermove',e=>{
-  if(!glass()||motion.matches||document.hidden)return
-  px=e.clientX;py=e.clientY
-  if(pending)return
-  pending=true
-  requestAnimationFrame(()=>{
-   pending=false
-   const el=document.elementFromPoint(px,py)?.closest('#rail, #hero, #workspace .scene section')
-   if(prev&&prev!==el){prev.style.removeProperty('--ice-x');prev.style.removeProperty('--ice-y')}
-   prev=el
-   if(!el||el.matches('section section')||el.closest('.aw-list,.walk-stage'))return
-   const rect=el.getBoundingClientRect()
-   el.style.setProperty('--ice-x',(16+(px-rect.left)/rect.width*68).toFixed(1)+'%')
-   el.style.setProperty('--ice-y',((py-rect.top)/rect.height*14-9).toFixed(1)+'%')
-  })
- },{passive:true})
+ // Cursor feedback is confined to controls in glass-light.js.
  return invalidate
 }
 
@@ -266,6 +252,7 @@ function instruments(hero){
    c.clearRect(0,0,540,280)
    if(kind==='briefing')map(t)
    else orbit(t,kind==='glass')
+   if(kind==='glass')opticalLight().orbit(layer,t)
   }
   if(on)raf=requestAnimationFrame(run)
  }
@@ -279,16 +266,20 @@ function instruments(hero){
  return k=>{if(phase&&kind===k)return;phase++;kind=k;clock=0;schedule()}
 }
 export function signature(plate){
+ currentGlass()
+ opticalLight()
  const update=optics(plate),show=instruments(css('hero')),begin=startup()
  const adaptive=()=>{if(document.documentElement.dataset.skin==='glass')update()}
  reduce.addEventListener('change',adaptive)
+ let dayTimer
+ const timeTone=()=>{const h=new Date().getHours();return h<7||h>=19?'graphite':'mist'}
  const refreshClock=()=>{
   const d=document.documentElement.dataset
-  if(d.skin!=='glass'||d.glassChoice!=='auto'||document.hidden)return
-  const h=new Date().getHours(),tone=(h<7||h>=19)?'graphite':'mist'
-  if(d.tone!==tone){d.tone=tone;adaptive()}
+  if(d.skin!=='glass'||d.glassChoice!=='auto'||document.hidden||d.tone===timeTone())return
+  // Only the semantic tone changes here. The panels and the underlying
+  // shader follow the full two-hour curve, including its exact midpoint.
+  d.tone=timeTone();adaptive()
  }
- let dayTimer
  const alignClock=()=>{
   clearTimeout(dayTimer)
   refreshClock()
@@ -301,9 +292,12 @@ export function signature(plate){
  window.addEventListener('focus',alignClock)
  return {set(mode,tone,zh){
   const root=document.documentElement
+  const tracking=mode==='glass'&&tone==='auto'&&root.dataset.glassChoice==='auto'
   root.dataset.glassChoice=tone
-  const hour=new Date().getHours()
-  root.dataset.tone=(tone==='graphite'||tone==='planet'||tone==='auto'&&(hour<7||hour>=19))?'graphite':'mist'
+  if(tracking)refreshClock()
+  else{
+   root.dataset.tone=tone==='auto'?timeTone():tone==='mist'?'mist':'graphite'
+  }
   const choice=css('sl-colors')
   choice.hidden=mode!=='glass'
   choice.setAttribute('aria-label',zh?'玻璃配色':'Glass tint')

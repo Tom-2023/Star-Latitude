@@ -46,7 +46,7 @@ function device(opts={}){
  },now,manual:async (...args)=>{logs.push(args);return opts.receipt||'OK'}})
  const panels=()=>({deck:commands,voiceState(){const state=service.visible();frames.push(state);opts.frame?.(state)}})
  const store={read:()=>latest,save:x=>{latest=x;results.push(x);return true}}
- const service=create({win,panels,engine,store,enabled:()=>approved,receive:v=>{feed.push(v)},
+ const service=create({win,panels,engine,store,gameFront:opts.gameFront,bringDesk:opts.bringDesk,assistant:opts.assistant,announce:opts.announce,enabled:()=>approved,receive:v=>{feed.push(v)},
    now,schedule,unschedule:key=>jobs.delete(key)})
  service.start()
  async function indicate(word){

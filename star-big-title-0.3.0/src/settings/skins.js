@@ -55,11 +55,11 @@ function tactical(){
 }
 export function appearance(prefs){
  const sel=$('sl-skin'),root=document.documentElement,btn=$('sl-reveal'),nav=$('pages')
- const plate=document.createElement('i');plate.className='sl-plate';plate.ariaHidden='true'
+ const plate=document.createElement('i');plate.className='sl-plate sl-nav-lens';plate.ariaHidden='true'
  nav.before(plate)
  $('hero').insertAdjacentHTML('beforeend',atmosphere()+tactical())
  const mark=signature(plate)
- let started=false,last='',current,frame,active=[]
+ let started=false,last='',current,frame,active=[],travel
  const animate=(e,keys,duration,delay=0)=>{
   if(!e||reduced()||!e.getClientRects().length)return
   active.push(e.animate(keys,{duration,delay:delay+shift,easing,fill:'backwards'}))
@@ -73,13 +73,17 @@ export function appearance(prefs){
    plate.getAnimations().forEach(a=>a.cancel())
    const d=old-y,stretch=Math.min(.33,Math.abs(d)/450+.06)
    const pose=(y,sx,sy,t)=>({transform:'translate3d(0,'+y+'px,0) scale('+sx+','+sy+')',offset:t})
-   plate.animate([pose(d,1,1,0),pose(d*.80,.955,1+stretch,.19),pose(d*.22,.974,1+stretch*.56,.44),
+   nav.classList.add('sl-moving')
+   travel=plate.animate([pose(d,1,1,0),pose(d*.80,.955,1+stretch,.19),pose(d*.22,.974,1+stretch*.56,.44),
     pose(-Math.sign(d)*3.2,1.032,.93,.67),pose(Math.sign(d)*.72,.989,1.04,.84),pose(0,1,1,1)],
     {duration:455,easing:'linear'})
+   travel.onfinish=travel.oncancel=event=>{
+    if(event.target===travel){nav.classList.remove('sl-moving');travel=null}
+   }
   }
   current=next
  }
- const sync=()=>move(nav.querySelector('[aria-current=true]')?.dataset.page)
+ const sync=()=>move(nav.querySelector(':scope > [aria-current=true]')?.dataset.page)
  const resizer=new ResizeObserver(sync);resizer.observe(nav);resizer.observe($('rail'))
  let shift=0
  document.addEventListener('sl-skip-start',()=>{shift=0;cancelAnimationFrame(frame);for(const a of active)a.cancel();active=[];sync()})
@@ -121,8 +125,7 @@ export function appearance(prefs){
   const changed=last!==theme
   if(changed){last=theme;root.dataset.skin=theme}
   if(sel.value!==theme)sel.value=theme
-  const tone=['graphite','planet','auto'].includes(next.glassTone)?next.glassTone:'mist'
-  if(root.dataset.glassChoice!==tone&&last==='glass'&&started&&!reduced())$('console').animate([{opacity:.93},{opacity:1}],{duration:175})
+  const tone=['graphite','planet','violet','auto'].includes(next.glassTone)?next.glassTone:'mist'
   mark.set(theme,tone,next.ui==='zh')
   btn.title=next.ui==='zh'?'重播当前风格入场动效':'Replay the current entrance'
   if(changed||(!started&&next.accepted)){const first=!started&&next.accepted;started=!!next.accepted;reveal(first)}

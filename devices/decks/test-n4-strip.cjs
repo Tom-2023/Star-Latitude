@@ -15,16 +15,17 @@ const dials=require('./actions.cjs'),brands=require('./brand-list.cjs')
 const raw=(seq=1,v={})=>({
  header:{sequence:seq},game:{state:'GAME_STATE_IN_GAME',menuOpen:false},
  actor:{state:{locomotion:'ACTOR_LOCOMOTION_STATE_SEATED',nickname:'_private_human_'}},
- vehicle:{state:{className:'DRAK_Ironclad',type:'VEHICLE_TYPE_SPACESHIP',name:'_private_vehicle_',health:.89,shields:{level:.73},...v}}
+ vehicle:{state:{className:'DRAK_Ironclad',type:'VEHICLE_TYPE_SPACESHIP',name:'_private_vehicle_',health:.89,shields:{level:.73},flight:{instruments:{boost:{reserves:.64,output:1}}},...v}}
 })
 const incoming={annunciators:{misl:'ANNUNCIATOR_STATE_MINOR_FLASHING'}}
 const enabled=Object.fromEntries(layout.actions.map(k=>[k,true]))
-const numbers={v:1,volume:70,view:'combat',hull:95,shield:73,warning:null}
+const numbers={v:1,volume:70,view:'combat',boost:64,hull:95,shield:73,warning:null}
 const profile=layout.defaultProfile(n4)
+const health=structuredClone(profile);health.pages[0].stripMode='health'
 const make=(strip=numbers,lang='zh',maker='drak',p=profile,page=0)=>layout.deckState(n4,p,page,{lang,maker,strip,enabled})
 const img=(state,i,focus=false)=>pic.svg(pic.cell(state,i,focus))
 const unsafe=/(?:<script|<image|href=|file:|__proto__|private|nickname|authorization|token|passphrase|requestId)/i
-const folder=path.join(__dirname,'dist/styled/com.starlatitude.streamdock.sdPlugin')
+const folder=path.join(__dirname,'dist/packed/com.starlatitude.streamdock.sdPlugin')
 const packet=(i,e='willAppear',ext={})=>({
  action:'com.starlatitude.streamdock.dial',context:'dial-'+i,device:'not-a-real-device',event:e,
  payload:{controller:'Knob',width:176,height:112,coordinates:{row:0,column:i},...ext}
@@ -38,13 +39,13 @@ test('OFF by default, live seated readings only; zero and unavailable stay disti
  const v=stripObserver(()=>time)
  v.observe(raw());assert.equal(v.read(),undefined)
  v.enable(true);v.observe(raw())
- assert.deepEqual(v.read(),{hull:89,shield:73,warning:null})
+ assert.deepEqual(v.read(),{boost:64,hull:89,shield:73,warning:null})
  v.observe(raw(2,{health:.876,shields:{level:0}}))
- assert.deepEqual(v.read(),{hull:88,shield:0,warning:null})
+ assert.deepEqual(v.read(),{boost:64,hull:88,shield:0,warning:null})
  v.observe(raw(2,incoming));assert.equal(v.read().warning,null)
  time+=1051;assert.equal(v.read(),undefined)
  v.observe(raw(3,{health:NaN,shields:{level:1.02}}))
- assert.deepEqual(v.read(),{hull:null,shield:null,warning:null})
+ assert.deepEqual(v.read(),{boost:64,hull:null,shield:null,warning:null})
  for(const entry of [null,{source:'demo'},{source:'replay'},{game:{state:'GAME_STATE_IN_GAME',menuOpen:true}},
   {actor:{state:{locomotion:'ACTOR_LOCOMOTION_STATE_ON_FOOT'}}},{vehicle:null}]){
   v.observe(raw(10,incoming))
@@ -55,6 +56,28 @@ test('OFF by default, live seated readings only; zero and unavailable stay disti
  v.observe({get vehicle(){throw Error('bad telemetry')}});assert.equal(v.read(),undefined)
  v.enable(false);v.observe(raw(17));assert.equal(v.read(),undefined)
 })
+test('reserve only, never output or a guessed zero; per-page alternate and alert priority',()=>{
+ const v=stripObserver();v.enable(true)
+ const inputs=[0,1,.706,.42,undefined,null,-.1,1.01,NaN,Infinity,'0.34',false]
+ for(const [i,val] of inputs.entries()){
+  v.observe(raw(i+1,{flight:{instruments:{boost:{reserves:val,output:.26}}}}))
+  const n=[0,100,71,42][i]??null
+  assert.equal(v.read().boost,n)
+  const wire=snapshot(make({v:1,...v.read()}),n4)
+  assert.equal(wire.strip.boost,n)
+  const label=pic.alt(pic.cell(wire,2))
+  assert.equal(label,'加力余量 · '+(n===null?'—':n+'%'))
+ }
+ const read=(p,at=0,warning=null)=>pic.cell(snapshot(make({...numbers,warning},'en','rsi',p,at),n4),2)
+ assert.equal(read(profile).type,'boost')
+ assert.equal(read(health).type,'health')
+ assert.equal(read(health,1).type,'boost')
+ assert.equal(read(health,0,'missile').value,'Missile')
+ assert.equal(read(profile,0,'missile').value,'Missile')
+ const bad=structuredClone(health);bad.pages[0].stripMode='private'
+ assert.equal(read(bad).type,'boost')
+ assert.equal(layout.normalizeProfile({...n4,model:'MiraBox N4'},health).pages[0].stripMode,undefined)
+})
 test('uses detector priorities, holds real zero, clears when safe or disconnected',()=>{
  const v=stripObserver();v.enable(true)
  v.observe(raw(1,incoming));assert.equal(v.read().warning,'missile')
@@ -64,7 +87,7 @@ test('uses detector priorities, holds real zero, clears when safe or disconnecte
  assert.equal(v.read().warning,'shieldAlarm')
  v.observe(raw(5,{annunciators:{wpn:'ANNUNCIATOR_STATE_MINOR_ON'}}));assert.equal(v.read().warning,null)
  v.observe(raw(6,{...incoming,health:0}))
- assert.deepEqual(v.read(),{hull:0,shield:73,warning:'mamba'})
+ assert.deepEqual(v.read(),{boost:64,hull:0,shield:73,warning:'mamba'})
  v.observe(null);assert.equal(v.read(),undefined)
  v.observe(raw(1,{flight:{state:{isLanded:false},instruments:{radarAltitude:10,altitude:330,verticalSpeedIndicator:-18}},...incoming}))
  assert.equal(v.read().warning,'pull')
@@ -78,8 +101,8 @@ test('only N4 Pro gets three optional readings and two local controls, never raw
  assert.equal(snapshot(make(),{...n4,model:'MiraBox N4'}).strip,undefined)
  assert.equal(snapshot(make(),{...n4,family:'streamdeck'}).strip,undefined)
  const s=make({v:1,nickname:'private',volume:101,hull:12.1,view:'constructor',shield:'63',warning:'<script>'})
- assert.deepEqual(s.strip,{v:1,group:0,volume:null,hull:null,view:null,shield:null,warning:null})
- const other=snapshot({...s,strip:{...s.strip,warning:'__proto__',hidden:'private',view:'toString',volume:true,shield:NaN,hull:148}},n4)
+ assert.deepEqual(s.strip,{v:1,group:0,volume:null,mode:'boost',boost:null,hull:null,view:null,shield:null,warning:null})
+ const other=snapshot({...s,strip:{...s.strip,warning:'__proto__',hidden:'private',view:'toString',volume:true,mode:'private',boost:-2,shield:NaN,hull:148}},n4)
  assert.deepEqual(other.strip,s.strip)
  assert.ok(Object.isFrozen(other.strip));assert.doesNotMatch(JSON.stringify(other),unsafe)
  assert.deepEqual(layout.warnings,Object.keys(pic.warnings))
@@ -88,8 +111,9 @@ test('only N4 Pro gets three optional readings and two local controls, never raw
   const p=structuredClone(profile);p.pages[0].knobs[2][id.endsWith('.turn')?'turn':'press']=id
   const z=make({...numbers,warning:'missile'},'zh','rsi',p)
   for(const value of [z,snapshot({...z,strip:{...numbers,warning:'missile'}},n4)]){
+   assert.equal(value.strip.boost,null)
    assert.deepEqual([value.strip.hull,value.strip.shield,value.strip.warning],[null,null,null])
-   assert.doesNotMatch(img(value,2),/船体|护盾|导弹来袭/)
+   assert.doesNotMatch(img(value,2),/加力余量|船体|护盾|导弹来袭/)
   }
   assert.equal(z.strip.group,-1)
  }
@@ -125,10 +149,10 @@ test('server keeps paired data local, mute does not hide warnings; known values 
  assert.equal(c.state.strip.hull,null)
  d.instance.observe(raw(2,incoming));d.state.alertVolume=0
  await c.refresh()
- assert.deepEqual(c.state.strip,{v:1,group:0,volume:0,view:'auto',hull:89,shield:73,warning:'missile'})
+ assert.deepEqual(c.state.strip,{v:1,group:0,volume:0,view:'auto',mode:'boost',boost:64,hull:89,shield:73,warning:'missile'})
  assert.doesNotMatch(JSON.stringify(d.events),unsafe)
  d.setDisplay({link:'demo',units:['phone']});await c.refresh()
- assert.equal(c.state.strip.view,null);assert.equal(c.state.strip.hull,null)
+ assert.equal(c.state.strip.view,null);assert.equal(c.state.strip.hull,null);assert.equal(c.state.strip.boost,null)
  d.setDisplay({link:'connected',units:['phone']});d.state.phonePage='mining';d.instance.observe(null)
  await c.refresh()
  assert.equal(c.state.strip.view,'mining');assert.equal(c.state.strip.hull,null)
@@ -140,6 +164,32 @@ test('server keeps paired data local, mute does not hide warnings; known values 
  assert.deepEqual(d.log,[])
 })
 
+test('auto-detected N4 Pro remembers the chosen readout after restart, without stored signals',async t=>{
+ const connect=async d=>{
+  const invite=await d.instance.run('pair')
+  const c=clientFor(n4,invite.state.port)
+  t.after(()=>{c.reset();return d.instance.close()})
+  assert.ok(await c.pair(invite.invite.code))
+  return c
+ }
+ const d=desk(),c=await connect(d)
+ d.instance.observe(raw(1))
+ assert.equal((await d.instance.run('save',{id:n4.id,profile:health})).ok,true)
+ await c.refresh()
+ assert.equal(c.state.strip.mode,'health')
+ const disk=JSON.parse(fs.readFileSync(path.join(d.dir,'deck-layouts-v1.json')))
+ assert.equal(disk.layouts[0].profile.pages[0].stripMode,'health')
+ assert.doesNotMatch(JSON.stringify(disk),/"(?:volume|warning|shield|boost|hull)" *:|private/)
+ c.reset();await d.instance.close()
+ const other=desk({dir:d.dir}),after=await connect(other)
+ assert.equal(after.state.strip.mode,'health')
+ assert.equal(after.state.strip.hull,null)
+ assert.equal(after.state.strip.shield,null)
+ other.instance.observe(raw(2))
+ await after.refresh();assert.match(img(after.state,2),/>89%/)
+ assert.equal((await other.instance.run('page',{id:n4.id,page:1})).ok,true)
+ await after.refresh();assert.equal(after.state.strip.mode,'boost')
+})
 test('geometry changes, legacy hosts and a stalled peer keep existing icon and title',async t=>{
  const {EventEmitter}=require('node:events')
  const log=[],client=new EventEmitter()
@@ -190,7 +240,7 @@ test('shipped N4 Pro plugin on simulated vendor socket and ephemeral receiver',a
  await once(vendor,'listening')
  t.after(()=>{for(const s of vendor.clients)s.terminate();vendor.close()})
  const awaitSocket=once(vendor,'connection'),log=[]
- const app=require(path.join(folder,'plugin/plugin.cjs'))
+ const app=process.env.SL_N4_SOURCE==='1'?require('./plugin.cjs'):require(path.join(folder,'plugin/plugin.cjs'))
  const args=['-port',String(vendor.address().port),'-pluginUUID','fake-qa','-registerEvent','registerPlugin','-info',
   JSON.stringify({devices:[{id:'not-a-real-device',name:'N4 Pro',type:24,size:{rows:2,columns:5}}]})]
  const {ws,controller}=app.connect({family:'streamdock',args,WebSocket,artwork:app.artReader(path.join(folder,'keys'))})
@@ -210,10 +260,11 @@ test('shipped N4 Pro plugin on simulated vendor socket and ephemeral receiver',a
  await until(()=>[0,1,2,3].every(i=>latest(log,i)),'session restore')
  assert.deepEqual(d.log,[])
  assert.match(latest(log,0),/>61%/);assert.match(latest(log,1),/自动/)
- assert.equal((latest(log,2).match(/>—</g)||[]).length,2)
- assert.match(latest(log,3),/01 \/ 03/)
+ assert.equal((latest(log,2).match(/>—</g)||[]).length,1)
+ assert.match(latest(log,2),/加力余量/)
+ assert.match(latest(log,3),/01 \/ 05/)
  d.instance.observe(raw(1));d.update(sample());await ctl.refresh()
- await until(()=>latest(log,2).includes('89%'),'ship health')
+ await until(()=>latest(log,2).includes('64%'),'boost reserve')
  const count=log.filter(e=>e.event==='setImage'&&e.context!=='dial-2').length
  d.instance.observe(raw(2,incoming));d.update(sample());await ctl.refresh()
  await until(()=>latest(log,2).includes('导弹来袭'),'warning')
@@ -227,10 +278,18 @@ test('shipped N4 Pro plugin on simulated vendor socket and ephemeral receiver',a
  await until(()=>latest(log,0).includes('font-size="81"'),'zoom feedback')
  assert.deepEqual(d.log,[['alertVolume',66]])
  d.instance.observe(raw(3));d.update(sample());await ctl.refresh()
- await until(()=>latest(log,2).includes('73%'),'restore')
+ await until(()=>latest(log,2).includes('64%'),'restore boost reserve')
+ const device=(await d.instance.run('read')).state.devices[0]
+ assert.equal((await d.instance.run('save',{id:device.id,profile:health})).ok,true)
+ d.instance.observe(raw(4));await ctl.refresh()
+ await until(()=>latest(log,2).includes('73%')&&latest(log,2).includes('89%'),'optional hull and shield display')
+ d.instance.observe(raw(5,incoming));await ctl.refresh()
+ await until(()=>latest(log,2).includes('导弹来袭'),'warning over hull and shield')
+ d.instance.observe(raw(6));await ctl.refresh()
+ await until(()=>latest(log,2).includes('73%'),'restore hull and shield')
  await wait(90)
  send(packet(3,'dialRotate',{ticks:1}))
- await until(()=>latest(log,3).includes('舱门导航')&&latest(log,3).includes('02 / 03'),'group title')
+ await until(()=>latest(log,3).includes('舱门导航')&&latest(log,3).includes('02 / 05'),'group title')
  await until(()=>latest(log,3).includes('翻页')&&!latest(log,3).includes('舱门导航'),'title settled')
  assert.equal((await d.instance.run('read')).state.devices[0].page,1)
  assert.ok(!log.some(a=>a.event==='setFeedback'||a.event==='setSettings'||a.event==='setGlobalSettings'))
@@ -252,6 +311,8 @@ test('176 × 112 input, English and Chinese label containment in Chromium',async
   for(const maker of brands.ids){
    const data=make({...numbers,volume:100,hull:100,shield:100},lang,maker)
    for(let i=0;i<4;i++)add(data,i)
+   add(make({...numbers,hull:100,shield:100},lang,maker,health),2)
+   for(const boost of [0,1,99,100,null])add(make({...numbers,boost},lang,maker),2)
   }
   for(const k of Object.keys(pic.warnings))add(make({...numbers,warning:k},lang),2)
   for(const k of Object.keys(pic.views))add(make({...numbers,view:k},lang),1)

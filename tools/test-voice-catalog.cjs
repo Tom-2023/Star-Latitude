@@ -23,6 +23,10 @@ assert.equal(lex.resolve('mineral.find','刚玉'),'corundum')
 assert.equal(lex.resolve('drive.shop','Ｓ２'),'s2')
 assert.ok(!lex.valid('drive.shop','s5')&&!lex.valid('other','__proto__'))
 const shots=[
+ ['site.ships','stanton/Orison','crus',820,360,'zh','orison-ships'],
+ ['site.parts','stanton/Seraphim Station','rsi',390,852,'zh','seraphim-parts'],
+ ['site.parts','pyro/Checkmate','drak',1366,768,'en','checkmate-parts'],
+ ['site.ships','stanton/New Babbage','orig',393,852,'en','babbage-no-sales'],
  ['ship.price','clipper','drak',820,360,'zh','drake-price'],
  ['ship.weapons','polaris','rsi',1366,768,'zh','rsi-weapons'],
  ['ship.weapons','tiburon','aegs',393,852,'zh','aegis-tiburon'],
@@ -162,6 +166,59 @@ async function run(){
    SLVoiceCatalog.close()
    return result
   },terms)
+  report.stationStock=await page.evaluate(()=>{
+   const totals={sites:0,ships:0,parts:0,empty:0}
+   for(const [site,stock] of Object.entries(SLStationStock.sites)){
+    totals.sites++
+    for(const type of ['ships','parts']){
+     const id='site.'+type
+     if(SLVoiceCatalog.open(id,site)!=='opened'||SLVoiceCatalog.open(id,site)!=='unchanged')throw Error(site+' '+type)
+     const area=document.getElementById('sl-voice-catalog')
+     const rows=[...area.querySelectorAll('.vc-row')]
+     const expected=stock[type]||[]
+     if(rows.length!==expected.length)throw Error('wrong inventory '+site+' '+type)
+     const shops=new Set(expected.map(row=>row[1]))
+     if(+area.querySelector('.vc-figure').textContent!==shops.size)throw Error('shop count '+site)
+     if(rows.length){
+      const displayed=rows.map(row=>[row.querySelector('.vc-row-title').innerText,row.querySelector('.vc-name small').innerText,row.querySelector('.vc-value').innerText,row.querySelector('.vc-fact small').innerText])
+      const exact=new Map()
+      for(const [product,counter,price,day] of expected){
+       const [name,zh]=SLStationStock.products[product],shop=SLStationStock.shops[counter]
+       const label=SLStationZh.shop(shop)||shop
+       const when=new Date(day*86400000).toISOString().slice(0,10)
+       const key=[name,label,price.toLocaleString('en-US',{maximumFractionDigits:2}),when].join('|')
+       exact.set(key,(exact.get(key)||0)+1)
+      }
+      for(const [title,shop,price,date] of displayed){
+       const match=[...exact.keys()].find(k=>{const [name,s,p,d]=k.split('|');return (title===name||title.endsWith(' / '+name))&&shop===s&&price===p&&date.includes(d)})
+       if(!match)throw Error('bad quote '+site+' '+[title,shop,price,date].join(' '))
+       if(exact.get(match)===1)exact.delete(match);else exact.set(match,exact.get(match)-1)
+      }
+      if(exact.size)throw Error('missing quote '+site)
+     }else{
+      if(!area.querySelector('.vc-empty')?.textContent.includes('暂无'))throw Error('missing empty state '+site)
+      totals.empty++
+     }
+     totals[type]+=rows.length
+    }
+   }
+   SLVoiceCatalog.close()
+   return totals
+  })
+  assert.deepEqual(report.stationStock,{sites:50,ships:308,parts:3906,empty:43})
+  for(const key of ['Orison','__proto__','stanton/','pyro/Orison','stanton/Orison/..',null]){
+   assert.equal(await ask('site.ships',key),'unavailable')
+   assert.equal(await ask('site.parts',key),'unavailable')
+  }
+  await ask('site.parts','pyro/Checkmate')
+  assert.equal(await view.locator('.vc-chip').count(),10)
+  const shopBar=view.locator('.vc-bar')
+  await shopBar.hover()
+  await page.mouse.wheel(0,180)
+  await page.waitForFunction(()=>document.querySelector('#sl-voice-catalog .vc-bar')?.scrollLeft>0,null,{timeout:1600})
+  await view.locator('.vc-chip').nth(1).tap()
+  assert.equal(new Set(await view.locator('.vc-name small').allTextContents()).size,1)
+  await close()
   console.log(report)
   assert.ok(report.hits['ship.price']>=140&&report.hits['ship.weapons']>=150)
   assert.equal(report.hits['mineral.find'],37)
@@ -192,6 +249,7 @@ async function run(){
   assert.equal(await view.count(),0)
   await frame({...model,defense:{hull:7}})
   assert.equal(await ask('ship.price','polaris'),'blocked')
+  assert.equal(await ask('site.parts','pyro/Checkmate'),'blocked')
   await page.locator('.sl-evac-mute').tap()
   assert.deepEqual(await page.evaluate(()=>qa.mute),[55])
   await page.locator('.emergency-warning').tap({position:{x:30,y:50}})

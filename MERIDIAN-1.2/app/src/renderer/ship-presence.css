@@ -1,7 +1,7 @@
 /* A turret seat can arrive one sample before its parent ship. Keep this same
    instrument and inherit the deck below until its manufacturer becomes known. */
 body .sl-fire.brand-surface[data-maker=default]{
- --accent:#b4d6db;--ink:#f0f8fa;--shade:#12222b;--hue:#3c5969;--base:#071622;
+ --accent:#b4d6db;--sl-native-ink:#f0f8fa;--sl-native-shade:#12222b;--sl-native-hue:#3c5969;--sl-native-base:#071622;
  background:transparent
 }
 

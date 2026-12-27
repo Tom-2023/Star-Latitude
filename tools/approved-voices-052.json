@@ -1,0 +1,327 @@
+{
+  "version": "0.5.2",
+  "base": "0.5.1",
+  "codec": "mp3",
+  "files": {
+    "command-tour-polaris-pilot.mp3": {
+      "sha256": "5a7cb071f7de207dc515cf984d83cbe911cf3b6b48f66c550810ecb60f39c931",
+      "bytes": 525360,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 74.984,
+      "timesSha256": "58e95ee77217b5d3094a42850731f65577eb9655eb8d4d9e3fb9ebb472496bfe",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-idrisp-pilot.mp3": {
+      "sha256": "a9e65f8e8a2061d28b7fcd5f519731b111d73fde2ba9ca312d21a70f613eb831",
+      "bytes": 655224,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 93.535,
+      "timesSha256": "8dce99702e27ce8d905a09643dea058151ee1bf82dee7c8363f26899ee23e0e3",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-idrism-pilot.mp3": {
+      "sha256": "33f94b463a5c48287d2ae4f18009aa8da9b48aebd7e5d9e002d288befe98ae78",
+      "bytes": 674376,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 96.284,
+      "timesSha256": "dadb08ffa6b7f286c9f0e2ad97e2ffe20f4e12af6a58f63993587098f6e19ba5",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-ironclad.mp3": {
+      "sha256": "65f4da3d519cfc2fcb7e91282b6084c43857aff2a9ec522542c95502b14f32b9",
+      "bytes": 621792,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 88.766,
+      "timesSha256": "b4e8de705c2de091143a56e6865f1b3f40ae114ea182f7f72fbf9ca6db2b3dda",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    },
+    "command-tour-ironclad-pilot.mp3": {
+      "sha256": "5b5ed16f54aa9ac9c4efea2068c66dba6a8ca812dd83ad66043713ad670d782d",
+      "bytes": 576600,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 82.304,
+      "timesSha256": "ef027e927dacfd49d9dc17c036636a64e611dc6ed1c5461af2032fec5f99d871",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    },
+    "command-tour-ironcladassault.mp3": {
+      "sha256": "452a983702398e035c53b1668b033f90e2cfccff94246dd75e8ea1ea6ab495e4",
+      "bytes": 661608,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 94.448,
+      "timesSha256": "2e2d0d8bf2332b930636fea27948015fa1a853030e0456cbd9a790043ef33e4f",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    },
+    "command-tour-ironcladassault-pilot.mp3": {
+      "sha256": "93c5cc1c3ae9da40ce5989f7803bb84dd173210664cb6275a9befd22c5af3e40",
+      "bytes": 616416,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 87.986,
+      "timesSha256": "04d4ac86c7d82e3141dd3c01e0c054ae3780bd38621d9240bdfa6a701cf51084",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    },
+    "command-tour-890jump.mp3": {
+      "sha256": "e8449d3dbb740f6b02b003fd1732826077d04d64b016ab0c3111d67ac84fc7a5",
+      "bytes": 561312,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 80.127,
+      "timesSha256": "ab69b0efcc53d9f588a21f3a56bbb2838b62198b68bdd8fe05b6f7e4cc331e9e",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-890jump-pilot.mp3": {
+      "sha256": "b74f2bc53937e689e54867672fa4cd9dfd7cf01e9f40bcdb7d9669abfe795723",
+      "bytes": 536280,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 76.537,
+      "timesSha256": "6ef06c68e66a181e81bf2ffababc22a69eccb751fbfe7025723dd256bfc1cfdd",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-reclaimer-pilot.mp3": {
+      "sha256": "cc34fd455876121d67ef7794e31423af76f08e389625139793c7b6013745be21",
+      "bytes": 443040,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 63.222,
+      "timesSha256": "527f41af1124637eb8b5b5de2b2c357f7ace6845adeb0819d4fa955a045f23c0",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Robot"
+    },
+    "command-tour-perseus-pilot.mp3": {
+      "sha256": "ec3615ee3da33f5e6ea4beba2f783e24379512a282e2f390c59106af35e9ee64",
+      "bytes": 329304,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 46.971,
+      "timesSha256": "75ccfee802779c2b5056be3c319d8f06fc78ad1e13d7421fe9c342a35d854b8e",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-carrack-pilot.mp3": {
+      "sha256": "3ac456048b6347cb515991d2c2ac8691de26a75159182a07ff470f86ad05ba20",
+      "bytes": 432456,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 61.715,
+      "timesSha256": "1f420adcb397f804f41bb26dc2bf4f86778cc761b92d828b2eec3278ad3f8209",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-carrackexpedition-pilot.mp3": {
+      "sha256": "e8065eefefba1f7d1b685a2dc30c69ff289191279ada825ef6ab26610f394126",
+      "bytes": 437832,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 62.485,
+      "timesSha256": "f2ebab177fd877f30d5db17aa0d14984243ddfc414fc17b3a1dd694b8197d13e",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-galaxy-pilot.mp3": {
+      "sha256": "511156b356e591905d20195d60817c6e89c0c2a18bce1124107c984991f55647",
+      "bytes": 383400,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 54.708,
+      "timesSha256": "161f285453db928d905ba5e82d914cab3d08b2c8624794229255dce877464b67",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-a2hercules.mp3": {
+      "sha256": "085b252f0f0669f550da6fb0ebd7d613b78ea18f8321da59e783115111edb271",
+      "bytes": 436992,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 62.363,
+      "timesSha256": "dce988219488b823f4b07faab61cf0c2be82e0edb026e09e0c1f961f8bbc6b56",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-a2hercules-pilot.mp3": {
+      "sha256": "f31211bdb3489adf9df27652f2e01d630d06cdde603e78284f6739314ba62104",
+      "bytes": 436488,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 62.3,
+      "timesSha256": "08b95a519b9258c3cdc47275c6ff2863c53a497f9721b132464f40e27283b934",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Anchor"
+    },
+    "command-tour-600iexplorer-pilot.mp3": {
+      "sha256": "536324bcdaf7e03e02bdb369836bafb3bda38573b3f96f0ae4c799820f969af5",
+      "bytes": 387600,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 55.316,
+      "timesSha256": "95c96068628a3f7eecdd2dbe653feb00ae732610ad31f58832194991bde527d3",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-600itouring-pilot.mp3": {
+      "sha256": "48288dfc0430deeb98d2999789f157fc8b83af292b11daec666db97736c08826",
+      "bytes": 392472,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 56.007,
+      "timesSha256": "4b50d87f47986aa68825ae15263df97228ba2df5a3d51dae3d13023b8838d244",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-constellationmkivphoenix.mp3": {
+      "sha256": "9104e2326f2fe8bedcbd31c047252ca996088da9a0f2f5f6ed9af8395d20c7ff",
+      "bytes": 684456,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 97.715,
+      "timesSha256": "0fded4438387e8b59bc49f25a8af66e0795d5d62bb9ae06a2de40c05d696240f",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-constellationmkivphoenix-pilot.mp3": {
+      "sha256": "0c9785bdfac4a0e085df26da80cd2d6a264adf7379d8e24a70de250722b71a58",
+      "bytes": 686976,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 98.08,
+      "timesSha256": "11188cb655cf12e2ff173c518b558efcf4517a1ebd8284fd05d136a9ac46d1ce",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-constellationmkivphoenixemerald.mp3": {
+      "sha256": "e64a71e6a49d37876cb63c168daddababd0552c0930a62b2333d2d911b80bbdf",
+      "bytes": 698232,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 99.675,
+      "timesSha256": "29b62910e703bc4ab3e91cb69d81d5f1f9700d7c8fa244e14898cf3e7a4d339e",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-constellationmkivphoenixemerald-pilot.mp3": {
+      "sha256": "b89ce4252cf86d8945aab690e6d548ed16400f3a6d5fdff8c8484832fd81747c",
+      "bytes": 700752,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 100.04,
+      "timesSha256": "ecc386aa0915aeda12213916cc68a88b30706b2bc5f98b4e1dd74b9c6ab0caef",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Nourish"
+    },
+    "command-tour-constellationmkivandromeda.mp3": {
+      "sha256": "94d0db5490485ed836f81e5ecb73881e90ebd3d5f43fd459aa1af53406a291bc",
+      "bytes": 392304,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 55.971,
+      "timesSha256": "19b3fbf2f9df1f33d98f6262f974c4d4c283718292609b1d24ca6e49ce011b47",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivandromeda-pilot.mp3": {
+      "sha256": "47344c36468ed0ad56b626e0aa918ce7f368f3a936763de614f9cf698ec17f60",
+      "bytes": 396336,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 56.554,
+      "timesSha256": "06f04e5e8639bf502de3dc4346b31b8a0b70f4010aeb9c66f3f4fb04d23249c5",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivaquila.mp3": {
+      "sha256": "dae5d5bd52261b46e5b2bf613171c43bff206fb7c9daa64f455194a58f435765",
+      "bytes": 382728,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 54.615,
+      "timesSha256": "b6ccc5ca6b4ea8296a50d4fbd7f403c4c1ab2e5ad35d02948794e5434f0ecf58",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivaquila-pilot.mp3": {
+      "sha256": "e3933fba7c5b3330b0e20dda5d34f714a58f7a12d978818f6c37b1350eb1f9e4",
+      "bytes": 386760,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 55.198,
+      "timesSha256": "fce400f35b39523628d0d6dee7294d0a05e5f39f7f1da14251b5aac40fb7b32a",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivtaurus.mp3": {
+      "sha256": "8551094aeaef55cdfec8f92010b20dbef55ee6cf8301f4617beb50d5459cbf07",
+      "bytes": 399864,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 57.062,
+      "timesSha256": "4f4db0151e5e6e43e4a52484efff95c19f8e8cb4ada7920b63017b8f37711af9",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivtaurus-pilot.mp3": {
+      "sha256": "cd23d7c95a20256a0a417a4dfc4ffc852519c653bd166c695b0bea2882592d56",
+      "bytes": 403896,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 57.645,
+      "timesSha256": "aee9b33d6a7199c0377d5f5832d8420973ffbcdbddda3614f0013b4cd7725dae",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivtauruswikelowarspecial.mp3": {
+      "sha256": "527a0f8d73106500a37be2cf9e43a2d618325f194fa1439cd638068b467d7211",
+      "bytes": 417000,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 59.502,
+      "timesSha256": "d0700318aa9b392eca77482a8d17723e4df3a3665e9afb97cc6adf8cf6344dad",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-constellationmkivtauruswikelowarspecial-pilot.mp3": {
+      "sha256": "b85d325d210ad483ad009404ae6dccb77c9a414e65b936869272e6e499ccc0c0",
+      "bytes": 421032,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 60.085,
+      "timesSha256": "1db9131e00f15545b7db182b8f309829c976b8d08af36d80e2d1f1031b441c5e",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Horizon"
+    },
+    "command-tour-caterpillar.mp3": {
+      "sha256": "6243573f16b871fd69335b14eba04d4b8aeb438f1e1e60c793f00368c6ad650e",
+      "bytes": 460680,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 65.758,
+      "timesSha256": "95bebdd9bb1a71613e79397446191d226f9d6b819ca07fe70429f78aab77ddfe",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    },
+    "command-tour-caterpillar-pilot.mp3": {
+      "sha256": "0ffc7012c19445cbf68df7c50c6de5cbf8a8fbb866982e45b8d199ef95487c3a",
+      "bytes": 453624,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 64.748,
+      "timesSha256": "0840d8b1dcad88dc362dd979b001c8899bdcee36bd9b1f24bdc9e947ab4a7101",
+      "review": "2026-12-27 23:14 user accepted 32 reviewed tracks including transition reel and bilingual cue sheet",
+      "voice": "Professor"
+    }
+  }
+}

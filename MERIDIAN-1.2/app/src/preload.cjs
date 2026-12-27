@@ -13,6 +13,7 @@ for(const event of ['pointerdown','pointerup','mousedown','mouseup','click','dbl
  },{capture:true,passive:false});
 }
 contextBridge.exposeInMainWorld('monitor', {
+  narrate:packet=>ipcRenderer.send('panel-narrate',packet),
   onEvacuation:cb=>{
    let changed=false
    ipcRenderer.on('evacuation',(_,id)=>{changed=true;cb(id)})

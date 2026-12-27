@@ -24,13 +24,27 @@ MEDIA = {
 ORIGINAL = MEDIA
 
 
+def release_media():
+    # Version follows the signed-notes source. No inventory may seed its own hashes.
+    notes = json.loads((ROOT / 'star-big-title-0.3.0/src/update-notes.json').read_text(encoding='utf-8-sig'))
+    version = notes['version']
+    if version not in ('0.5.1', '0.5.2') or version != notes['history'][0]['version']:
+        raise ValueError('unexpected release notes version')
+    return version
+
+
+VERSION = release_media()
+FLEET = VERSION == '0.5.2'
+
+
 def approved():
-    doc = json.loads((ROOT / 'tools' / 'approved-voices-050.json').read_text(encoding='utf-8'))
-    if (doc['version'], doc['approvedIn'], doc['codec']) != ('0.5.1', '0.5.0', 'mp3'):
+    doc = json.loads(subprocess.check_output(
+        ['node', str(ROOT / 'tools/mission-media.cjs'), '--catalog', VERSION], timeout=12))
+    if (doc['version'], doc['approvedIn'], doc['codec']) != (VERSION, '0.5.2' if FLEET else '0.5.0', 'mp3'):
         raise ValueError('invalid media catalog')
     files = doc['files']
-    if len(files) != 78:
-        raise ValueError('expect 78 approved tracks')
+    if len(files) != (92 if FLEET else 78):
+        raise ValueError('wrong number of approved tracks')
     for name, track in files.items():
         if not (re.fullmatch(r'[a-z0-9-]+\.mp3', name)
                 and re.fullmatch(r'[a-f0-9]{64}', track['sha256'])
@@ -85,6 +99,8 @@ def text(path):
 def manifest():
     files = {'mobile-host.cjs', 'panel-session.cjs', 'renderer/v5/mobile-player.js'}
     r = SOURCE / RENDER
+    if FLEET:
+        files.add('narration.cjs')
     for name in ('index', 'demo', 'mobile'):
         html = text(r / (name + '.html'))
         files.add(RENDER + name + '.html')
@@ -92,6 +108,13 @@ def manifest():
         if name != 'mobile':
             for key in REQUIRED:
                 check(modules.count('v5/' + key + '.js') == 1, f'{name} missing or duplicate module {key}')
+            if FLEET:
+                ordered = ['command-tour-fleet', 'command-tour-spec', 'command-tour-lines',
+                           'narration-route', 'command-tour']
+                modules_052 = ['v5/' + asset + '.js' for asset in ordered]
+                check(all(modules.count(k) == 1 for k in modules_052), name + ' missing fleet or narration route')
+                positions = [modules.index(k) for k in modules_052]
+                check(positions == sorted(positions), name + ' tour or narration order')
             for film in ('nyx', 'onyx', 'orison', 'hathor'):
                 check(modules.index('v5/mission-film.js') < modules.index('v5/mission-film-' + film + '.js'),
                       f'{name} bad registration order {film}')
@@ -134,7 +157,15 @@ def compiled_captions():
 const assert=require('node:assert/strict'),path=require('node:path')
 const dir=process.argv[1],rows={},films={}
 const tours=require(path.join(dir,'command-tour-lines.js'))
-assert.equal(tours.ships.length,27)
+const current=process.argv[2]==='0.5.2'
+assert.equal(tours.ships.length,current?34:27)
+if(current){
+ const {media,declared}=require(path.join(dir,'../../narration.cjs'))
+ const names=require('node:fs').readdirSync(dir).filter(f=>f.endsWith('.mp3')).map(n=>'/v5/'+n).sort()
+ assert.equal(names.length,92)
+ assert.deepEqual(declared.slice().sort(),names,'mobile media inventory')
+ assert.deepEqual([...media].sort(),names,'unavailable mobile narration')
+}
 for(const ship of tours.ships)for(const role of ['pilot','captain']){
  const times=tours.recording(ship,role),script=tours.script(ship,role)
  assert(times&&script.length===times.length&&times.length>3)
@@ -163,7 +194,7 @@ for(const {id} of window.SLOnyx.scenarios()){
 process.stdout.write(JSON.stringify(rows))
 """
     return json.loads(subprocess.check_output(
-        ['node', '-e', source, str(SOURCE / RENDER / 'v5')], timeout=10))
+        ['node', '-e', source, str(SOURCE / RENDER / 'v5'), VERSION], timeout=10))
 
 
 def audit_text():
@@ -174,8 +205,11 @@ def audit_text():
             check(token in source, key + ' missing marker ' + token)
         check('\ufffd' not in source, key + ' invalid UTF-8 substitution')
     # The host expands tours and Onyx routes at startup. Check explicit paths
-    # here, then exercise all 78 routes with test-mobile-voice-media.cjs.
+    # here, then exercise every route with test-mobile-voice-media.cjs.
     host = text(SOURCE / 'mobile-host.cjs')
+    if FLEET:
+        check("require('./narration.cjs')" in host and 'media.has(req.url)' in host, 'missing media allowlist gate')
+        host = text(SOURCE / 'narration.cjs')
     for name in ('nyx-mira.mp3', 'strike-voice.mp3', 'orison-voice.mp3', 'hathor-voice.mp3'):
         check('/v5/' + name in host, 'mobile voice endpoint missing ' + name)
     qv = json.loads(text(r / 'strike-lines.js').split('SLBriefLines=', 1)[1].strip().removesuffix(';'))
@@ -196,7 +230,7 @@ def audit_text():
         check(cues and abs(duration - cues[-1][1] - tail) < .002, 'subtitle trailing gap ' + name)
         n = bilingual(name, cues, count, duration, tail + .002)
         result[label] = result.get(label, 0) + n
-    check(result['Ship tours'] == 800 and result['Onyx'] == 349, 'unexpected route cue counts')
+    check(result['Ship tours'] == (1022 if FLEET else 800) and result['Onyx'] == 349, 'unexpected route cue counts')
     return result
 
 
@@ -268,7 +302,7 @@ def main():
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     files = manifest()
-    report = dict(files=len(files), media=media(), bilingual=audit_text())
+    report = dict(version=VERSION, files=len(files), media=media(), bilingual=audit_text())
     digests = {key: sha256((SOURCE / key).read_bytes()).hexdigest() for key in files}
     if args.dist:
         report['staged'] = compare_directory(args.dist, digests)

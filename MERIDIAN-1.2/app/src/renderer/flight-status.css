@@ -3,32 +3,32 @@
 [hidden]{display:none!important}
 #stage-caption{position:fixed;top:0;right:0;padding:.6vmin 1.4vmin;background:#091018e6;color:#cddfe2;font:600 2vmin B,'Microsoft YaHei UI',sans-serif;letter-spacing:.07em}
 .cockpit,.ship-boot,.brand-surface{
- --base:#071017;--ink:#effbff;--accent:#6cdffb;--soft:#9bbbc9;--label:#b6cedb;--hue:#105473;--shade:#0b1f2b;--edge:1.8em;--face:B,'Microsoft YaHei UI','PingFang SC',sans-serif;
+ --sl-native-base:#071017;--sl-native-ink:#effbff;--accent:#6cdffb;--sl-native-soft:#9bbbc9;--sl-native-label:#b6cedb;--sl-native-hue:#105473;--sl-native-shade:#0b1f2b;--edge:1.8em;--face:B,'Microsoft YaHei UI','PingFang SC',sans-serif;
  --line:color-mix(in srgb,var(--accent) 26%,transparent);--sub:color-mix(in srgb,var(--accent) 11%,transparent);
  --danger:#ff6654;--amber:#ffc867;--digits:'C','Arial Narrow',sans-serif;
  position:fixed;inset:0;z-index:3;isolation:isolate;container-type:size;overflow:hidden;font-variant-numeric:tabular-nums;box-sizing:border-box;
  color:var(--ink);font-family:var(--face);background:var(--base);-webkit-font-smoothing:antialiased;
 }
 .cockpit{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=crus]{--base:#e5edf2;--ink:#192d44;--accent:#235784;--soft:#45637d;--label:#294765;--hue:#82b8d2;--shade:#c5dce6;--edge:2.2em;--amber:#965814;--danger:#b52321}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=misc]{--base:#16261f;--ink:#eff6dc;--accent:#b8e9af;--soft:#a2bfa8;--label:#cadaac;--hue:#546d40;--shade:#253f33;--edge:.7em;--digits:B,sans-serif}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=drak]{--base:#15140c;--ink:#fff5bd;--accent:#ffcf38;--soft:#c6ad67;--label:#efe09e;--hue:#6b5313;--shade:#292511;--edge:0px;--digits:Consolas,monospace}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=orig]{--base:#0b1724;--ink:#f1f7f9;--accent:#8bdfef;--soft:#a1bbcb;--label:#c9e1ea;--hue:#214661;--shade:#122a41;--digits:I,sans-serif;--edge:3em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=anvl]{--base:#07160f;--ink:#e8ffdc;--accent:#72ee93;--soft:#96c498;--label:#bddec1;--hue:#2a6235;--shade:#14291b;--edge:.2em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=aegs]{--base:#0a1726;--ink:#ebf6ff;--accent:#84b9ff;--soft:#99b8d4;--label:#b9d8ee;--hue:#21477c;--shade:#142740;--edge:.85em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=argo]{--base:#21170f;--ink:#fff1d9;--accent:#ff952e;--soft:#d2ac85;--label:#e9c9a1;--hue:#71370b;--shade:#381f0c;--edge:0px}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=cnou]{--base:#231c16;--ink:#fff4d5;--accent:#ffbd68;--soft:#c6b096;--label:#ecd6ac;--hue:#68472d;--shade:#33271c}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=mrai]{--base:#101424;--ink:#e7fcfb;--accent:#61e1bf;--soft:#98bcb8;--label:#bee0de;--hue:#104f63;--shade:#192841}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=tmbl]{--base:#191b0f;--ink:#e8efd5;--accent:#d2d975;--soft:#aeb392;--label:#d7ddae;--hue:#444d20;--shade:#272916;--edge:0px}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=grin]{--base:#201d1c;--ink:#fdf7e2;--accent:#ffbb48;--soft:#cbbaa0;--label:#e8d7c7;--hue:#6f5132;--shade:#30291f;--edge:.2em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=krig]{--base:#101c2a;--accent:#f0cf9a;--hue:#515b64;--label:#f0e6d3;--edge:.5em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=xnaa]{--base:#191021;--accent:#db97f6;--hue:#5b285b;--soft:#cfaed8;--label:#efcbf2;--shade:#291733}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=banu]{--base:#071c21;--accent:#56e0df;--hue:#0d6360;--shade:#122d36;--edge:3em}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=gama]{--base:#0b1715;--accent:#aad66c;--hue:#2c5753;--soft:#a7c2ab;--shade:#193231}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=espr]{--base:#1a0d0e;--accent:#ff7652;--hue:#63322e;--soft:#d9a39a;--label:#f1bbaf;--shade:#2b1613}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=vncl]{--base:#1b0a0b;--accent:#ff5348;--hue:#672022;--shade:#2d1615}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=grey]{--base:#18181d;--accent:#cfcced;--hue:#3d3e59;--shade:#292835}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=default]{--base:#0b0e10;--accent:#ff9562;--hue:#4c2d1d;--shade:#211b18}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=crus]{--sl-native-base:#e5edf2;--sl-native-ink:#192d44;--accent:#235784;--sl-native-soft:#45637d;--sl-native-label:#294765;--sl-native-hue:#82b8d2;--sl-native-shade:#c5dce6;--edge:2.2em;--amber:#965814;--danger:#b52321}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=misc]{--sl-native-base:#16261f;--sl-native-ink:#eff6dc;--accent:#b8e9af;--sl-native-soft:#a2bfa8;--sl-native-label:#cadaac;--sl-native-hue:#546d40;--sl-native-shade:#253f33;--edge:.7em;--digits:B,sans-serif}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=drak]{--sl-native-base:#15140c;--sl-native-ink:#fff5bd;--accent:#ffcf38;--sl-native-soft:#c6ad67;--sl-native-label:#efe09e;--sl-native-hue:#6b5313;--sl-native-shade:#292511;--edge:0px;--digits:Consolas,monospace}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=orig]{--sl-native-base:#0b1724;--sl-native-ink:#f1f7f9;--accent:#8bdfef;--sl-native-soft:#a1bbcb;--sl-native-label:#c9e1ea;--sl-native-hue:#214661;--sl-native-shade:#122a41;--digits:I,sans-serif;--edge:3em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=anvl]{--sl-native-base:#07160f;--sl-native-ink:#e8ffdc;--accent:#72ee93;--sl-native-soft:#96c498;--sl-native-label:#bddec1;--sl-native-hue:#2a6235;--sl-native-shade:#14291b;--edge:.2em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=aegs]{--sl-native-base:#0a1726;--sl-native-ink:#ebf6ff;--accent:#84b9ff;--sl-native-soft:#99b8d4;--sl-native-label:#b9d8ee;--sl-native-hue:#21477c;--sl-native-shade:#142740;--edge:.85em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=argo]{--sl-native-base:#21170f;--sl-native-ink:#fff1d9;--accent:#ff952e;--sl-native-soft:#d2ac85;--sl-native-label:#e9c9a1;--sl-native-hue:#71370b;--sl-native-shade:#381f0c;--edge:0px}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=cnou]{--sl-native-base:#231c16;--sl-native-ink:#fff4d5;--accent:#ffbd68;--sl-native-soft:#c6b096;--sl-native-label:#ecd6ac;--sl-native-hue:#68472d;--sl-native-shade:#33271c}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=mrai]{--sl-native-base:#101424;--sl-native-ink:#e7fcfb;--accent:#61e1bf;--sl-native-soft:#98bcb8;--sl-native-label:#bee0de;--sl-native-hue:#104f63;--sl-native-shade:#192841}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=tmbl]{--sl-native-base:#191b0f;--sl-native-ink:#e8efd5;--accent:#d2d975;--sl-native-soft:#aeb392;--sl-native-label:#d7ddae;--sl-native-hue:#444d20;--sl-native-shade:#272916;--edge:0px}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=grin]{--sl-native-base:#201d1c;--sl-native-ink:#fdf7e2;--accent:#ffbb48;--sl-native-soft:#cbbaa0;--sl-native-label:#e8d7c7;--sl-native-hue:#6f5132;--sl-native-shade:#30291f;--edge:.2em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=krig]{--sl-native-base:#101c2a;--accent:#f0cf9a;--sl-native-hue:#515b64;--sl-native-label:#f0e6d3;--edge:.5em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=xnaa]{--sl-native-base:#191021;--accent:#db97f6;--sl-native-hue:#5b285b;--sl-native-soft:#cfaed8;--sl-native-label:#efcbf2;--sl-native-shade:#291733}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=banu]{--sl-native-base:#071c21;--accent:#56e0df;--sl-native-hue:#0d6360;--sl-native-shade:#122d36;--edge:3em}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=gama]{--sl-native-base:#0b1715;--accent:#aad66c;--sl-native-hue:#2c5753;--sl-native-soft:#a7c2ab;--sl-native-shade:#193231}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=espr]{--sl-native-base:#1a0d0e;--accent:#ff7652;--sl-native-hue:#63322e;--sl-native-soft:#d9a39a;--sl-native-label:#f1bbaf;--sl-native-shade:#2b1613}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=vncl]{--sl-native-base:#1b0a0b;--accent:#ff5348;--sl-native-hue:#672022;--sl-native-shade:#2d1615}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=grey]{--sl-native-base:#18181d;--accent:#cfcced;--sl-native-hue:#3d3e59;--sl-native-shade:#292835}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=default]{--sl-native-base:#0b0e10;--accent:#ff9562;--sl-native-hue:#4c2d1d;--sl-native-shade:#211b18}
 .cockpit *,.ship-boot *{box-sizing:border-box;min-width:0}
 .instrument{--u:min(1.68cqw,3.42cqh);font-size:var(--u);position:relative;width:100%;height:100%;display:grid;grid-template-rows:15% 52% 14% 0 14% 5%;padding:0 3cqw;overflow:hidden;background:radial-gradient(ellipse 62% 78% at 84% 36%,color-mix(in srgb,var(--hue) 60%,transparent),transparent 79%),linear-gradient(130deg,var(--shade) -24%,var(--base) 52%);line-height:1.17}
 .cockpit[data-unit=desktop] .instrument{--u:min(1.77cqw,2.95cqh);grid-template-rows:14% 44% 13% 12% 12% 5%}
@@ -214,7 +214,7 @@ body:has(.missile-warning:not([hidden]))::after{opacity:1}
 [data-unit=desktop] .qt-route{font-size:.9em}
 @container (max-aspect-ratio:6/5){.qt-top .meter{flex-basis:42%;font-size:.9em}.qt-route{font-size:.87em}.qt-route strong{font-size:1.12em}}
 /* Drake. Amber monochrome CRT, two mechanical scales and stacked readings. */
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=drak]:not(.qt){--base:#181109;--shade:#271b0f;--accent:#f4b85f;--ink:#ffdc99;--soft:#c19863;--label:#eac07f;--hue:#492c12}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=drak]:not(.qt){--sl-native-base:#181109;--sl-native-shade:#271b0f;--accent:#f4b85f;--sl-native-ink:#ffdc99;--sl-native-soft:#c19863;--sl-native-label:#eac07f;--sl-native-hue:#492c12}
 [data-maker=drak] .instrument{background:radial-gradient(ellipse at 53% 48%,#97612823,transparent 85%),var(--base)}
 [data-maker=drak] .instrument::before{background:none}
 [data-maker=drak] .flight-head::after{height:.18em}
@@ -646,8 +646,8 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 .ops-keys button[data-state=sent] small{font-size:0}.ops-keys button[data-state=sent] small:after{content:'指令已发送';font-size:2.3cqh}
 @container(max-aspect-ratio:6/5){.ops-head .ops-modes button small{display:none}.ops-head .ops-modes button{padding:.28em .52em}.ops-head b{font-size:1em}.ops-head .ops-close{font-size:.77em;padding:0}.ops-unit[data-op=SALVAGE] .ops-work{grid-template-rows:.9fr 1.1fr}.ops-keys button[data-state=sent] small:after{font-size:2.48cqw}}
 /* Theme is scoped to the walk navigator. The flight instrument never inherits it. */
-.ground-nav{z-index:4;--base:#07151d;--shade:#102735;--ink:#f2f8ff;--accent:#69e4d6;--soft:#aec3d2;--end:#ffb76c;--route:#62e9d7;--line:#395463;--sub:#163544;--label:#d4e2ec;--grid:#72c9db0c;--danger:#ff8067;background:var(--base);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.ground-nav[data-light=day]{--base:#f3f5ee;--ink:#16323e;--shade:#e1eae9;--accent:#00645e;--route:#00776a;--soft:#435f6d;--end:#b54212;--sub:#dde8e5;--line:#aac2c2;--label:#25444b;--danger:#b52816;--grid:#2345520a;--amber:#a0450f}
+.ground-nav{z-index:4;--sl-native-base:#07151d;--sl-native-shade:#102735;--sl-native-ink:#f2f8ff;--accent:#69e4d6;--sl-native-soft:#aec3d2;--end:#ffb76c;--route:#62e9d7;--line:#395463;--sub:#163544;--sl-native-label:#d4e2ec;--grid:#72c9db0c;--danger:#ff8067;background:var(--base);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ground-nav[data-light=day]{--sl-native-base:#f3f5ee;--sl-native-ink:#16323e;--sl-native-shade:#e1eae9;--accent:#00645e;--route:#00776a;--sl-native-soft:#435f6d;--end:#b54212;--sub:#dde8e5;--line:#aac2c2;--sl-native-label:#25444b;--danger:#b52816;--grid:#2345520a;--amber:#a0450f}
 .ground-nav .walk-frame{font:500 min(1.8cqw,3.42cqh)/1.25 var(--face);height:100%;padding:0 2.8cqw;display:grid;grid-template-rows:16% minmax(0,1fr) 16%}
 .walk-frame *{min-width:0;min-height:0}
 .walk-frame button,.walk-net{cursor:pointer;color:inherit;background:var(--sub);border:1px solid var(--line);font:600 1em var(--face);padding:.55em .88em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:manipulation}
@@ -748,9 +748,9 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 .ops-keys .laser-reset{font-size:.86em}
 /* Gatac family. Shape and colour are separate from the human ship palettes. */
 .gatac-traces{display:none}
-:is(.cockpit,.ship-boot,.brand-surface)[data-maker=gama]{--base:#0a0918;--shade:#1d1631;--ink:#faf3ff;--accent:#c293ff;--hue:#40286a;--soft:#c0b0d8;--label:#e2cffd;--tip:#99f6fc;--line:#9f76db78;--sub:#54378240}
-:is(.cockpit,.ship-boot)[data-gatac=railen]{--accent:#a994ff;--tip:#70effc;--base:#07091a;--shade:#19132c;--hue:#322862;--ink:#f4edff;--soft:#b9b1e2}
-:is(.cockpit,.ship-boot)[data-gatac=syulen]{--accent:#d696ff;--tip:#f2d8ff;--hue:#532b72;--soft:#d7bbea}
+:is(.cockpit,.ship-boot,.brand-surface)[data-maker=gama]{--sl-native-base:#0a0918;--sl-native-shade:#1d1631;--sl-native-ink:#faf3ff;--accent:#c293ff;--sl-native-hue:#40286a;--sl-native-soft:#c0b0d8;--sl-native-label:#e2cffd;--tip:#99f6fc;--line:#9f76db78;--sub:#54378240}
+:is(.cockpit,.ship-boot)[data-gatac=railen]{--accent:#a994ff;--tip:#70effc;--sl-native-base:#07091a;--sl-native-shade:#19132c;--sl-native-hue:#322862;--sl-native-ink:#f4edff;--sl-native-soft:#b9b1e2}
+:is(.cockpit,.ship-boot)[data-gatac=syulen]{--accent:#d696ff;--tip:#f2d8ff;--sl-native-hue:#532b72;--sl-native-soft:#d7bbea}
 .cockpit[data-maker=gama] .instrument{background:radial-gradient(ellipse at 52% 77%,#0c0819 13%,transparent 68%),radial-gradient(ellipse at -7% 53%,var(--hue),transparent 48%),radial-gradient(ellipse at 111% 46%,var(--hue),transparent 48%),var(--base)}
 .cockpit[data-maker=gama] .instrument>.gatac-traces{display:block;z-index:0;position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.64;filter:drop-shadow(0 0 .26em var(--accent));mask-image:linear-gradient(90deg,#000a,#0001 14%,#0001 45%,#000 49%,#000 51%,#0001 55%,#0001 86%,#000a)}
 .gatac-traces svg{width:100%;height:100%}.gatac-tip{stroke:var(--tip);animation:gatacTip 5s ease-in-out infinite}
@@ -1448,4 +1448,41 @@ body>canvas.sl-facets,body>canvas.sl-scan{display:block!important}
 @container (max-aspect-ratio:4/5){
  .cockpit .port-actions{justify-content:flex-start}
  .cockpit .port-actions button{flex:1 1 0;max-width:49%;font-size:min(3.15cqw,1.89cqh)}
+}
+
+/* Alternate pilot layout only. Maintain one readable group in portrait. */
+.control-pad.sl-mode-row [data-key=mode] small::before{content:"⇄  ";font-weight:600}
+@media(orientation:portrait){
+ .control-pad.sl-mode-row main{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ .control-pad.sl-mode-row main .control-key{padding-inline:.54em;min-width:0}
+ .control-pad.sl-mode-row .control-key strong{font-size:1.12em}
+ .control-pad.sl-mode-row .control-key span{font-size:.86em}
+}
+
+/* Palette calibration stays on live instruments. The original maker swatches
+   remain separate, so the next theme and a full reset never inherit a previous mix.
+   The text and background axes are independent. Status colors, images, opening
+   animations and emergency overlays do not take part. */
+:is(.cockpit,.brand-surface,.ship-boot,.ground-nav){
+ --ink:var(--sl-native-ink);--soft:var(--sl-native-soft);--label:var(--sl-native-label);
+ --base:var(--sl-native-base);--shade:var(--sl-native-shade);--hue:var(--sl-native-hue)
+}
+:where(html[data-sl-text],html[data-sl-back]) :is(.cockpit,.sl-fire,.sl-crew-console,.ground-nav,.sg-ground,.control-pad,.atlas,.departure[data-idle]){
+ --sl-tune-edge:#fff;
+ --sl-tune-wash:var(--sl-tune-dark);--sl-tune-tone:var(--sl-tune-tint-dark)
+}
+:where(html[data-sl-text],html[data-sl-back]) :is(.cockpit,.sl-fire,.sl-crew-console,.sg-ground,.ground-nav,.control-pad,.atlas)[data-maker=crus],
+:where(html[data-sl-text],html[data-sl-back]) :is(.ground-nav[data-light=day],.departure[data-idle=glass][data-glass=mist]){
+ --sl-tune-edge:#030d16;
+ --sl-tune-wash:var(--sl-tune-light);--sl-tune-tone:var(--sl-tune-tint-light)
+}
+html[data-sl-text] :is(.cockpit,.sl-fire,.sl-crew-console,.ground-nav,.control-pad,.atlas){
+ --ink:color-mix(in srgb,var(--sl-native-ink),var(--sl-tune-edge) var(--sl-tune-ink));
+ --label:color-mix(in srgb,var(--sl-native-label),var(--sl-tune-edge) var(--sl-tune-label));
+ --soft:color-mix(in srgb,var(--sl-native-soft),var(--sl-tune-edge) var(--sl-tune-copy))
+}
+html[data-sl-back] :is(.cockpit,.sl-fire,.sl-crew-console,.ground-nav,.control-pad,.atlas){
+ --base:color-mix(in srgb,color-mix(in srgb,var(--sl-native-base),var(--sl-tune-lift) var(--sl-tune-wash)),var(--sl-tune-tone) var(--sl-tune-chroma));
+ --shade:color-mix(in srgb,color-mix(in srgb,var(--sl-native-shade),var(--sl-tune-lift) var(--sl-tune-wash)),var(--sl-tune-tone) var(--sl-tune-chroma));
+ --hue:color-mix(in srgb,color-mix(in srgb,var(--sl-native-hue),var(--sl-tune-lift) var(--sl-tune-wash)),var(--sl-tune-tone) var(--sl-tune-chroma))
 }

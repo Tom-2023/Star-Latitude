@@ -18,7 +18,7 @@
 @keyframes mxFill{0%,16%{transform:scaleX(0)}69%,100%{transform:scaleX(1)}}
 @keyframes mxName{0%,37%,74%,100%{opacity:0}46%,68%{opacity:1}}
 @container(max-aspect-ratio:1){.ship-boot[data-mx=true]{--mx-w:70cqw}.ship-boot[data-mx=true] .boot-footer{font-size:4cqw}}
-.cockpit[data-mx=true]{--base:#070a21;--shade:#101a44;--hue:#192b68;--ink:#edf6ff;--accent:#50c7ed;--tip:#d6f6ff;--soft:#93a9d7;--label:#afc7ee;--line:#488ac368;--sub:#27498754;background:radial-gradient(ellipse at 51% 25%,#13265899,transparent 57%),#070a21}
+.cockpit[data-mx=true]{--sl-native-base:#070a21;--sl-native-shade:#101a44;--sl-native-hue:#192b68;--sl-native-ink:#edf6ff;--accent:#50c7ed;--tip:#d6f6ff;--sl-native-soft:#93a9d7;--sl-native-label:#afc7ee;--line:#488ac368;--sub:#27498754;background:radial-gradient(ellipse at 51% 25%,#13265899,transparent 57%),#070a21}
 .cockpit[data-mx=true] .flight-head::after{background:linear-gradient(90deg,#52c9f4 40%,transparent 40% 42%,#4498d6 42% 46%,transparent 46% 48%,#fa5260 48% 50%,transparent 50%)}
 .cockpit[data-mx=true] .flight-status>[data-key]{clip-path:polygon(.6em 0,100% 0,100% calc(100% - .6em),calc(100% - .6em) 100%,0 100%,0 .6em)}
 /* Shared, touch-friendly mining table, internal scroll only. */
@@ -282,8 +282,8 @@ body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-footer{top:calc(100% 
  body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-rails{top:calc(100% + 3cqh)}
  body[data-device=mobile]>.ship-boot[data-maker=orig] .boot-footer{top:calc(100% + 6cqh)}
 }
-body[data-device=mobile] :is(#link,#actions){background:linear-gradient(145deg,#0d2a3a,#071722 70%);color:#e3f2fa;padding:max(10px,var(--sl-top,0px)) max(5vw,var(--sl-right,0px)) max(12px,var(--sl-bottom,0px)) max(5vw,var(--sl-left,0px))}
-body[data-device=mobile] #word{color:#91e4d8}
+body[data-device=mobile] :is(#link,#actions){background:var(--link-bg,linear-gradient(145deg,#0d2a3a,#071722 70%));color:var(--link-ink,#e3f2fa);padding:max(10px,var(--sl-top,0px)) max(5vw,var(--sl-right,0px)) max(12px,var(--sl-bottom,0px)) max(5vw,var(--sl-left,0px))}
+body[data-device=mobile] #word{color:var(--link-accent,#91e4d8)}
 #link.ready{visibility:hidden;transition:none}#link svg,#link svg *{animation:none}
 #pair-again{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;margin-top:1rem}
 #pair-input{background:#0b2030;color:#eee;border:1px solid #86d4d566;padding:9px;width:min(18rem,82vw);font:16px B,sans-serif}
@@ -535,7 +535,11 @@ html[lang=en] .cockpit[data-unit=phone] .qt-top .meter span>small{font-size:inhe
 .cockpit .flight-status [data-key=door]>.gate-action[aria-disabled=true]{color:var(--soft);opacity:.68;border-style:dashed}
 .cockpit .flight-status [data-key=door]>.gate-action:is(:active,[aria-busy=true]){color:var(--base);background:var(--accent);opacity:1;transform:scale(.965)}
 .cockpit .flight-status [data-key=door]>.gate-action:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
-.cockpit[data-gatac=railen] .flight-status>[data-key=door][role=group]{padding-inline:7%;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%)}
+.cockpit[data-gatac=railen] .flight-status>[data-key=door][role=group]{
+ /* Percent padding resolves against the full control strip in flex mode.
+ Keep the bevel inside this key even on narrow phones and unfolded grids. */
+ --gate-cut:.38em;padding-inline:calc(var(--gate-cut) + 1px);column-gap:.12em;
+ clip-path:polygon(var(--gate-cut) 0,calc(100% - var(--gate-cut)) 0,100% 50%,calc(100% - var(--gate-cut)) 100%,var(--gate-cut) 100%,0 50%)}
 
 /* Separate columns, shared first and second baselines for long route names. */
 .cockpit .qt-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,32%);gap:1em;min-width:0;align-items:center}

@@ -103,6 +103,40 @@
     ;(briefings[id]||=[]).push([key,deck,point])
    }
   }
+  // The inboard bridge sits above a long sloping belly. Outboard lift engines
+  // and the two separated tail booms are not part of the habitable envelope.
+  function starlifterBody(){
+   return {
+    family:'hercules',
+    frame:[[0,.82,12.8,12.35],[1.1,2.25,14.16,11.85],[3.4,3.82,15.61,11.42],[7.6,5.48,16.85,10.81],[14,7.86,17.38,9.76],[21.9,10.13,17.5,8.06],[29.7,12.88,17.4,6.43],[34.3,14.85,17.2,4.03],[43.5,17.86,18.64,2.84],[52.7,19.94,20.6,1.85],[61.6,19.5,21.94,.88],[67.6,18.43,22.9,.64],[71.2,16.19,20.3,1.04],[74.6,11,16.2,2.13],[77.55,8.18,11.18,3.83],[79.35,5.55,8.56,4.62]],
+    cap:[13.4,0,19.5,5.15],spine:[47,0,22,7.4],glass:[4,0,4.16,5.3,15.64],
+    fins:[
+     [7.4,5.4,0,[[28.2,9.3],[32.6,12.6],[38.1,23.5],[48.7,26.9],[59.4,27.1],[67.4,18.3],[57.2,12.7],[41.5,8.4]]],
+     [3.65,8.36,1,[[34.37,20.8],[34.4,27.3],[35.4,28],[48.72,28.2],[52.49,26.52],[57.6,21.85],[48.33,20.4],[37.38,19.92]]],
+     [5.45,3.15,0,[[45.91,19.75],[48.37,28.56],[52.57,33.09],[64.21,35],[64.9,26.55],[68.2,18.26],[64.8,16.31],[59.2,23.48]]],
+     [12.3,2.48,0,[[59.52,17.13],[69.52,18.78],[87.55,19.98],[89.16,21.66],[93.78,21.6],[94,11.24],[89.6,11.06],[82.7,15.48],[75.8,15.2],[68.46,10.44]]]
+    ],
+    sideSil:[[[52,15],[65.5,17],[71,15.7],[83,16.55],[91.8,21],[94,21],[93.6,15.5],[72.3,11.2]]],
+    ducts:[],blocks:[],drives:[[76,10.91,5.34],[71,3.91,2.27]],vents:[]
+   }
+  }
+  function centaurusBody(){
+   return {
+    family:'centaurus',
+    frame:[[0,1.73,11.65,11.19],[1.44,3.58,12.29,10.07],[4.18,4.79,12.93,9.22],[7.67,5.88,13.6,8.32],[11.38,6.16,13.85,8.13],[14.5,7.36,14.2,8.11],[19.84,9.93,14.42,7.75],[25.8,11.65,15.6,5.7],[33.5,12.86,15.09,3.57],[39.22,14.73,14.74,1.2],[48.52,15.11,14.06,.88],[58.54,14.17,13.15,.41],[64.66,12.35,12.56,.32],[70.34,10.2,11.86,1.67],[76.38,7.11,10.7,3.33],[80.15,5.32,10.09,4.95]],
+    cap:[13.1,0,13.6,6.87],spine:[41,0,28,5.73],glass:[4.77,0,7.58,8.31,12.98],
+    fins:[
+     [7.25,3.65,0,[[6.07,4.12],[11.68,7.85],[21.28,9.48],[31.38,14.08],[44.56,20.31],[49.11,21.58],[56.71,16.47],[54.25,12.74],[28.14,7.68],[16.81,4.18]]],
+     [10.87,3.36,0,[[15.29,6.34],[22.41,7.99],[36.51,14.53],[49.76,19.54],[51.85,18.21],[52.29,13.88],[38.9,8.49],[25.15,5.33]]],
+     [11.53,4.53,0,[[39.2,10.63],[55.3,15.26],[68.9,16.54],[76.45,9.66],[63.71,5.94],[50.39,7.86]]],
+     [14.58,5.52,1,[[46.33,16.33],[49.42,19.91],[62.45,22.91],[68.1,23.75],[73.04,23.26],[74.23,22.81],[74.59,17.89],[69.67,16.43],[59.55,15],[51.9,14.85]]],
+     [2.44,5.38,1,[[54.5,13.76],[60.1,18.1],[70.21,21.56],[77.42,21.32],[81.23,20.14],[82.5,16.83],[80.38,14.25],[67.22,11.6],[63.51,10.98]]],
+     [8.83,1.64,0,[[58.21,12.18],[70.52,17.99],[78.7,21.46],[81.17,21.23],[72.92,12.23],[67.29,10.42]]]
+    ],
+    drives:[[74.2,20.65,4.35],[81.4,16.88,4.93]],blocks:[],ducts:[],
+    sideSil:[[[51.17,14.12],[54.8,18.53],[67.3,20.29],[74.47,19.64],[74,15.39],[61,13.74]],[[35.96,4.64],[44.1,.67],[67.46,.29],[78.08,5.09]]]
+   }
+  }
   const stack=['common.tour',null,null,'stack','stack']
   const sleep={fittings:'sleep'},rec={fittings:'rec'},pin={pin:true}
 
@@ -744,22 +778,14 @@
    if(!civil)stations.push(arm('R1',7.6,0,10.2,'首炮/Nose','2 × S4','remote'))
    if(bomb)stations.push(...side('R',2,46,23.1,3.2,'舷炮/Side','S5','heavy'),...side('R',5,59.2,15.4,3.45,'后腹炮/Aft ventral','2 × S5','heavy'))
    build(id,{
-    family:'hercules',frame:[[0,1.7,11.6,10.1],[3,4.5,14.3,9],[9,7.8,17,7.2],[15,9.5,18.3,5.7],[22,11.5,18.8,4],[30,14.5,19.5,3],
-     [38,16.5,20.5,1.2],[51,18.6,21,1],[63,19,20.2,1.3],[69,17,18.6,2],[76,14,15,3.6],[81,12.3,12.5,5.4],[90,10.5,10,6],[94,8,9.5,6.2]],
-    cap:[9.5,0,10.5,10],spine:[54,0,27,13],glass:[5.8,0,5.6,9.6,14.6],
-    fins:[[4.7,5.1,0,[[19,9],[31,14],[50,22],[69,35],[76,34],[73,23],[66,14],[38,10]]],
-     [5.5,10.8,1,[[42,17],[50,21],[61,24],[78,25.8],[82,23],[81,17],[66,14]]],
-     [12.5,3.4,0,[[67,10],[76,16],[93,23],[94,19],[84,10],[78,8]]]],
-    ducts:[[58,82,21,11,4.1,5.2],[60,83,14,10.8,2.7,4]],drives:[[82,21,7],[83,14,4]],
-    blocks:[[45,0,18,37,14,3.7],[60,0,20,15,8,2.7],[9,0,13,9.4,10,3.6],...(bomb?[[59,5,2,10,5,3],[59,-5,2,10,5,3]]:[])],
-    vents:[[35,10,8,1.6],[52,12.5,8,1.4],[68,10,6,1.75]],
-    focus:1,mounts:stations,summary:kit+'   /   2 × S5   /   '+(civil?2:bomb?7:3)+' REMOTE'+(bomb?'   /   S10':''),
+    ...starlifterBody(),
+    focus:1,mounts:stations,summary:kit+'   /   2 × S5   /   '+(civil?2:bomb?7:3)+' REMOTE'+(bomb?'   /   4 × S10':''),
     floors:[
-     deck('hold',6.67,'货运甲板/Cargo deck',bomb?'前段为货格。后段两侧弹舱之间有通道。|Forward cargo grid. Centre aisle between the aft bomb bays.':'前后坡道通货舱。主梯和爬梯在左舷。|Ramps fore and aft. Lift and ladder to port.',[
+     deck('hold',6.67,'货运甲板/Cargo deck',bomb?'前货格后方是两侧弹舱，标准配置每侧两枚 S10 巨像航弹。中央通道请留空。|Aft of the cargo grid, each bay normally holds two S10 Colossus bombs. Keep the centre aisle clear.':'前后坡道通货舱。主梯和爬梯在左舷。|Ramps fore and aft. Lift and ladder to port.',[
       ['nose','ramp',20.7,0,10.2,8.7,'前坡道/Nose ramp',87],...bays,...steps,
       ['rear','ramp',69.8,0,9.6,bomb?3.8:9,'后坡道/Aft ramp',77]
      ],[[1.8,26,0,27,5.8,46,5.8,50,5.8,63.5,5.8,64.7,0],[1.5,43.6,5.9,43.6,7.5],...(bomb?[[2.1,51.7,0,66,0]]:[])]),
-     deck('flight',14.08,'飞行与工程/Flight & engineering','逃生舱在驾驶舱后。向舰尾走，生活舱在右舷，工程区稍低。|Pods behind the cockpit. Aft to starboard quarters, down a step to engineering.',[
+     deck('flight',14.08,'飞行与工程/Flight & engineering',bomb?'投弹控制在舰艏驾驶舱的主驾驶席。逃生舱在驾驶舱后，工程区在舰尾。|Bomb release at the pilot’s seat in the forward cockpit. Escape pods just behind, engineering aft.':'逃生舱在驾驶舱后。向舰尾走，生活舱在右舷，工程区稍低。|Pods behind the cockpit. Aft to starboard quarters, down a step to engineering.',[
       ['bridge','bridge',8.2,0,9.3,5.4,'驾驶舱/Cockpit',110],
       ['pods','pod',16.7,0,6.8,5.9,'逃生舱/Escape pods',91],
       ['systems','power',27,0,12.4,6.8,'系统舱/Systems',85],...steps,
@@ -773,6 +799,7 @@
     lines:[
      [key+'.home',civil?"You're aboard Crusader's C two Hercules, the civilian transport.":bomb?"You're aboard Crusader's A two Hercules, the heavy bomber.":"You're aboard Crusader's M two Hercules, the military transport.",'这里是十字军工业 '+kit+' 大力神'+(civil?'民用运输机':bomb?'重型轰炸机':'军用运输机')],
      [key+'.dim','Length overall, ninety-four meters. Standard crew, '+(civil?'two.':bomb?'eight.':'three.'),'全舰长九十四米  标准编制'+(civil?'两人':bomb?'八人':'三人')],stack,
+     ...(bomb?[['a2.release',"Bomb release controls are at the pilot's seat in the forward cockpit.",'上层前方是驾驶舱  投弹控制在主驾驶席','flight','bridge']]:[]),
      ['herc.fwd','The escape pods are just behind the cockpit. Ship systems are one compartment farther aft.','逃生舱紧靠驾驶舱后方  往后一个舱段就是系统舱','flight','pods',['bridge','systems']],
      ['herc.lift','Both the lift and the ladder are on the port side. They lead down to the cargo deck.','主梯和爬梯都在左舷  往下通到货运甲板','flight','lift',['ladder']],
      civil?['herc.lounge','Bunks to starboard. The galley and lounge are across the passage to port.','宿舍在右舷  通廊对面的左舷是厨房和休息室','flight','hab',['port']]:
@@ -780,6 +807,7 @@
      ['herc.eng','Engineering sits aft, a few steps down. The quantum drive is to starboard.','往舰尾下几级台阶就是工程区  量子引擎在右舷','flight','eng',['drive']],
      bomb?['a2.rack','Cargo forward, bomb bays aft. Keep the center aisle clear. The forward grid holds two hundred and sixteen units.','前货格可装二百一十六个标准货运单位  弹舱在后  中央通道请留空','hold','hold',['bombs','rear']]:
       [key+'.grid','Ramps at both ends. The grids are rated for '+(civil?'six hundred and ninety-six':'five hundred and twenty-two')+' standard cargo units.','前后坡道都通货舱  额定容量'+(civil?'六百九十六':'五百二十二')+'个标准货运单位','hold','grid',['nose','rear']],
+     ...(bomb?[['a2.bombs','The standard load is four size ten Colossus bombs, two in each bay.','标配四枚 S10 巨像航弹  左右弹舱各两枚','hold','bombs']]:[]),
      ['herc.pilot','Two size five guns are under pilot control.','驾驶员控制两门 S5 舰炮','weapons','pilot'],
      [key+'.guns',civil?'Two remote turrets cover the belly and tail. Two size fours each.':bomb?'Seven remote stations. The heavy mounts carry size five guns.':'Three remote turrets, twin size fours on the nose, belly and tail.',civil?'机腹和机尾各一座双联 S4 遥控炮塔':bomb?'七个遥控炮位  重型炮位配备 S5 舰炮':'机首  机腹和机尾各一座双联 S4 遥控炮塔','weapons','remote',bomb?['heavy']:[]]
     ]
@@ -1042,20 +1070,119 @@
    })
   }
 
+    // Mk IV, updated bridge and VIP airlock. Length in metres, station positions
+  // are schematic. Edition IDs keep unique introductions but reuse common takes.
+  for(const [name,label,cn,code,legacy,spoken=label] of [
+   ['phoenix','Phoenix','凤凰座','phoenix-gs','phoenix'],
+   ['phoenixemerald','Phoenix Emerald','凤凰翡翠','phoenix-emerald','phoenixemerald'],
+   ['andromeda','Andromeda','仙女座','andromeda-gs','andromeda'],
+   ['aquila','Aquila','天鹰座','aquila-gs','aquila'],
+   ['taurus','Taurus','金牛座','taurus-gs','taurus'],
+   ['tauruswikelowarspecial','Taurus Wikelo War Special','金牛座 维科洛战争版','taurus-gs-military','taurusmilitary']
+  ]){
+   const id='constellationmkiv'+name,vip=name.startsWith('phoenix'),trader=name.startsWith('taurus'),explorer=name==='aquila'
+   const len=trader?69:62,extra=len-62,beam=trader?14.3:13.3,scu=vip?80:trader?174:96
+   registry[id]=['Constellation Mk IV '+label,'星座 '+cn,'RSI',vip?'Luxury Touring':trader?'Medium Freight':explorer?'Expedition':'Gunship',vip?'豪华客运':trader?'中型货运':explorer?'远征探索':'多用途炮艇',len,beam*2,16.3,scu,'4','rsi-constellation-'+code]
+   aliasTable[id]=['星座'+cn.replace(/ /g,''),cn.replace(/ /g,''), 'rsiconstellation'+legacy,'rsiconstellation'+code.replace(/-/g,''),'rsi'+id]
+   const bridgeTour=[
+    ['iv.helm','The pilot sits in the center. The new canopy gives you a clear view straight ahead.','驾驶席居中  新座舱盖移除了正前方的粗支柱  视野更开阔','bridge','bridge',['copilot']],
+    ['iv.crew','Just aft of the bridge, the crew lift opens beside the bunks and personal lockers.','舰桥后是舰员升降梯  旁边就是舰员床位和个人储物柜','bridge','crew',['lift','locker']]
+   ]
+   const aft=['iv.service','At the back, engineering gives you access to power, cooling and the quantum drive.','舰尾是工程区  从这里检修电源  冷却器和量子引擎','bridge','eng',['power','cool','drive']]
+   const merlin=['iv.snub','For a quick scouting run, the P fifty-two Merlin docks at the stern.','出去探路可以用舰尾停靠的 P-52 梅林','bridge','snub']
+   const pairS3=['iv.turrets','The upper and lower turrets each carry a pair of size three guns.','舰背和舰腹各有一座双联装 S3 载人炮塔','weapons','turrets']
+   const commonGuns=['iv.guns','You have four size five guns up front and twenty-four size two missiles.','驾驶员控制四门 S5 舰炮  另备二十四枚 S2 导弹','weapons','pilot',['missiles']]
+   const lines=[
+    ['iv.'+name+'.home','This is the R S I Constellation Mark Four '+spoken+'.','这里是罗伯茨太空工业的星座四型  '+cn],
+    vip?['iv.vip.size','Sixty-two meters from bow to stern, with berths for four crew and separate guest quarters.','全舰长六十二米  四个舰员床位  客房另设']:
+    trader?['iv.trade.size','The longer hull gives you a hundred and seventy-four cargo units across two holds.','加长舰体分设两处货舱  总容量一百七十四个标准货运单位']:
+    ['iv.size','Sixty-two meters overall, with room for four crew and ninety-six cargo units.','全舰长六十二米  编制四人  货舱容量九十六个标准货运单位'],
+    stack,
+    ...(explorer?[['iv.canopy','The Aquila has a rounded canopy. Take the center seat for a clear view on approach.','天鹰座用的是弧形座舱盖  居中的驾驶席便于观察进场方向','bridge','bridge',['copilot']],bridgeTour[1]]:bridgeTour),
+    ...(vip?[
+     ['iv.door','Meeting guests at the dock? The starboard airlock leads straight into the passenger area.','去接客人时  走右舷气闸就能直接进客舱','bridge','lock',['salon']],
+     ['iv.guests','There are two private guest cabins, one on either side of the passage.','走廊两侧各有一间独立的单人客房','bridge','guestP',['guestS']],
+     ['iv.drink','The bar is just a few steps away. For dinner, save a seat by the panoramic windows.','再走几步就是吧台  用餐时不妨挑个全景窗边的位子','bridge','bar',['dining']],
+     ['iv.saloon','After dinner, catch a show on Spectrum in the lounge.','餐后可以到休息区  看会儿光谱频道的节目','bridge','salon'],
+     ['iv.suite','Further aft, the main suite has a picture window all to itself.','再往后是主套房  整扇观景窗都留给了这里的客人','bridge','suite'],
+     ['iv.bath','Across the passage is the hot tub. A good spot to unwind after a long flight.','走廊对面是按摩浴池  长途飞行后可以在这里放松一下','bridge','spa'],
+     aft,['iv.arch','The P seventy-two Archimedes docks at the stern, ready for shorter trips.','短途出行可以用舰尾停靠的 P-72 阿基米德','bridge','snub'],
+     ['iv.vip.lift','Below the salon, the lift takes eighty cargo units, or a Lynx rover for trips ashore.','会客区下方的货梯可装八十个标准货运单位  也能带上山猫漫游车','cargo','hold'],
+     ['iv.vip.guns','The pilot has four size five guns and twenty-eight size one missiles on four racks.','驾驶员控制四门 S5 舰炮  四组挂架共备二十八枚 S1 导弹','weapons','pilot',['missiles']],
+     pairS3,['iv.pdc','An automatic point-defense cannon helps intercept incoming missiles.','另有一座自动近防炮  协助拦截来袭导弹','weapons','pdc']
+    ]:trader?[
+     aft,['iv.secure','Where the snub would normally dock, a shielded compartment takes six cargo units.','通常停靠子机的舰尾  改成了六个标准货运单位的屏蔽货舱','bridge','secure'],
+     ['iv.freight','The main lift takes the other hundred and sixty-eight cargo units. Guide the crates in with the tractor beam.','主货梯装其余一百六十八个单位  用下方的牵引光束把货箱送到位','cargo','hold',['tractor']],
+     commonGuns,['iv.trade.turret','A twin size three turret covers the top. The lower station is for the tractor beam.','舰背是一座双联装 S3 炮塔  舰腹工位负责牵引光束','weapons','turrets',['utility']]
+    ]:[
+     aft,merlin,
+     explorer?['iv.ursa','Heading down to the surface? The belly lift has room for an Ursa rover.','要到地表勘探  可以用舰腹货梯带上大熊座漫游车','cargo','hold']:
+     ['iv.bay','Your cargo rides on the belly lift. Leave room for a rover if you need one on the ground.','货物从舰腹升降平台进出  要带漫游车  记得提前留出车位','cargo','hold'],
+     ...(explorer?[commonGuns,['iv.scan','The upper mount carries a scanner. The twin size three gun turret sits underneath.','上方安装扫描仪  下方保留一座双联装 S3 炮塔','weapons','utility',['turrets']]]:
+     [['iv.and.guns','The pilot controls four size five guns, with twenty-four size twos and twenty-eight size ones in the missile racks.','驾驶员控制四门 S5 舰炮  另备二十四枚 S2 和二十八枚 S1 导弹','weapons','pilot',['missiles']],pairS3])
+    ])
+   ]
+   const bays=vip?[
+    ['+guest','hab',27.7,3.58,4.55,3.14,'单人客房/Guest cabin',98,sleep],
+    ['lock','lock',31.35,-4.7,2.1,2.04,'贵宾气闸/VIP airlock',101],
+    ['bar','mess',32.1,3.76,3.1,2.46,'吧台/Bar',82],
+    ['dining','mess',35.49,3.5,3.12,3.45,'全景餐区/Dining',96,rec],
+    ['salon','mess',35.52,-2.82,5.71,3.6,'休息区/Lounge',111,rec],
+    ['suite','hab',41.26,3.09,7.54,4.05,'主套房/Main suite',110,sleep],
+    ['spa','mess',41.78,-3.17,5.39,3.54,'按摩浴池/Hot tub',92,{fittings:'spa'}]
+   ]:[
+    ['+lock','lock',26.75,4.36,3.11,1.95,'气闸/Airlock',89],
+    ['+walk','pass',36.58+extra/2,4.36,16.34+extra,1.58,'舷侧通道/Catwalk',69]
+   ]
+   const turrets=[...side('P',1,35.8+extra,10.42,12.72,'主炮/Pilot gun','S5','pilot'),...side('P',3,42.72+extra,10.6,3.5,'主炮/Pilot gun','S5','pilot'),
+    ...(explorer?[arm('U1',10,0,13.6,'扫描仪/Scanner','SCAN','utility')]:[arm('M1',10,0,13.6,'舰背炮塔/Dorsal','2 × S3','turrets')]),
+    ...(trader?[arm('U2',10,0,3.05,'牵引光束/Tractor','S2','utility')]:[arm(explorer?'M1':'M2',10,0,3.05,'舰腹炮塔/Ventral','2 × S3','turrets')]),
+    ...side('K',1,31.7+extra,6.15,10.25,'侧挂导弹/Side missiles',vip?'14 × S1':'12 × S2','missiles'),
+    ...(!vip&&!trader&&!explorer?side('K',3,23.25,5.82,12.13,'弹架/Racks','14 × S1','missiles'):[]),
+    ...(vip?[arm('D1',30.36,0,3.06,'自动近防炮/PDC','1 × PDC','pdc')]:[])
+   ]
+   const pod=(x,z)=>[z,5.0,1,[[x,8.48],[x+2.3,7.35],[len-12,7.57],[len-.51,8.24],[len,11.94],[len-8.6,beam],[x+4.2,beam-.18],[x,11.52]]]
+   build(id,{
+    family:'connie4',frame:[[0,explorer?.72:1.7,9,6.7],[2.33,3.63,10.7,5.8],[6.1,4.54,11.7,4.86],[10.28,5.1,12.54,3.4],[15.1,5.37,12.86,3.14],[21.6,4.75,12.31,3.45],[25.8,5.74,11.97,2.28],[32,6.44,11.79,1.65],[43.55+extra,6.46,11.65,1.65],[46.93+extra,5.96,11.53,2.38],[51.37+extra,4.88,11.29,3.44],[55+extra,3,10.6,4.23],[58.8+extra,1.76,9.54,5.03]],
+    cap:[10,0,4.85,5.78],spine:[36.1+extra/2,0,18.6+extra,5.22],glass:[4.08,0,6.32,7.96,10.95],
+    fins:[[7.42,2.13,0,[[6.4,4.38],[8.8,8.14],[12.57,8.78],[18.21,7.58],[21.06,4.26],[13.8,4.18]]],
+     [6,4.6,0,[[28.3+extra,5.12],[36.3+extra,10.55],[45.25+extra,11.04],[54.4+extra,8.12],[50.45+extra,4.12],[40+extra,5.45]]],
+     pod(31+extra,11.26),pod(36.2+extra,.04)],
+    blocks:[[10,0,11.9,3.48,4.56,1.7],[10,0,2.58,3.48,4.56,1.68],[34.52+extra/2,0,1.24,17.2+extra,6.75,.94]],
+    drives:[[len-.11,10.12,4.2]],ducts:[[49.6+extra,len,10.14,13.72,2.32,2.4],[49.6+extra,len,10.14,2.57,2.29,2.4]],
+    vents:[[18,4,4.4,1.05],[46.48+extra,4.9,4.5,1.07]],
+    focus:1,summary:'4 × S5    /    '+(vip?'4 × S3   /   28 × S1   /   PDC':trader?'2 × S3   /   24 × S2   /   TRACTOR':explorer?'2 × S3   /   24 × S2   /   SCAN':'4 × S3   /   24 × S2   /   28 × S1'),
+    mounts:turrets,
+    floors:[
+     deck('cargo',3.35,'腹部货梯/Cargo lift','下层为升降货台  容量按出厂货格标注|Lower lift. Grid capacity as built.',[
+      ['hold','freight',34.45+extra/2,0,(trader?20.2:14.78),vip?8.71:7.1,'主货梯 · '+(trader?168:scu)+'/Lift · '+(trader?168:scu),112,{subgrids:[[0,0,...(trader?[14,4,3]:vip?[8,5,2]:[8,4,3])]]}],
+      ...(trader?[['tractor','console',10,0,3.13,3.82,'牵引工位/Tractor',97]]:[])
+     ]),
+     deck('bridge',8.7,vip?'舰桥与贵宾区/Bridge & VIP':'舰桥与工程区/Bridge & engineering',vip?'舰员住前舱  从右舷气闸可直达贵宾区|Crew forward. Board the guest section through the starboard airlock.':'前部舰员舱  工程区在舰尾|Crew forward, engineering aft.',[
+      ['bridge','bridge',6.18,0,6.71,3.02,'驾驶席/Pilot',114],
+      ['+copilot','console',7.26,2.68,3.54,1.59,'副驾/Copilot',76],
+      [explorer?'scan':'mUp',explorer?'station':'turret',11.33,2.7,2.4,1.9,explorer?'扫描位/Scan':'上炮位/Upper',84],
+      [trader?'tractor':'mDown',trader?'station':'turret',11.33,-2.7,2.4,1.9,trader?'牵引位/Tractor':'下炮位/Lower',84],
+      ['lift','lift',16.01,0,2.78,2.6,'舰员梯/Lift',95],
+      ['locker','rack',18.79,-3.1,5.76,1.86,'个人储物柜/Lockers',81],
+      ['crew','hab',19.08,2.89,6.24,2.17,'舰员宿舍/Crew bunks',107,sleep],
+      ...bays,
+      ['eng','console',46.69+extra,0,2.28,2.46,'工程区/Engineering',88],
+      ['power','power',49.21+extra,3.36,3.32,2.41,'电源/Power',75],
+      ['cool','cool',49.21+extra,-3.36,3.32,2.41,'冷却/Cooling',75],
+      ['drive','drive',49.7+extra,0,3.21,2.17,'量子引擎/Drive',72],
+      ...(trader?[['secure','freight',54.41+extra,0,4.92,4.12,'屏蔽舱 · 6/Shielded · 6',101,{subgrids:[[0,0,3,2,1]]}]]:[['snub','dock',54.82,0,4.88,3.45,vip?'阿基米德/P-72':'梅林/P-52',103]])
+     ],[[1.35,9.6,0,14.45,0],[1.29,17.5,0,23,0,45.37+extra,0],...(vip?[[1.25,31.35,-3.6,31.35,0]]:[])])
+    ],lines
+   })
+  }
+
   // live: constellationmkvcentaurus
   // Mk V carries a separate Skylark underneath the engineering section. The
   // two gunner seats are on the bridge, not inside the two S3 turret heads.
   build('constellationmkvcentaurus',{
-   frame:[[0,1.9,10.2,8],[3,4.85,12,6.2],[7,6.5,13.35,5.7],[13,7,14,5.6],[19,7.75,14.88,4.6],
-    [24,10.42,15.9,3.35],[29,12.1,15.9,3.2],[35,12.4,15,2],[43,13.9,14.4,1.6],
-    [48,13.1,14,1],[59.4,11.67,12.3,1],[63,11.4,11.65,2],[69,10.1,10.95,2.3],[74,8.4,10,4],[76.6,4.3,9,4.8]],
-   cap:[16.4,0,9.9,8.4],spine:[41,0,27.8,6.5],glass:[6.7,0,7,11.3,12],vents:[[29,8,7,1.4],[58,7.9,5,1.3]],
-   fins:[[6.4,4.8,0,[[17,6.8],[21,7],[29,13],[41,14],[63,10],[66,15],[42,21],[32,17],[24,14],[17,9]]],
-    [12.8,7.5,1,[[25,11.3],[34,12],[43,13],[53,14.3],[62,13.2],[81,13.7],[82.5,21.7],[68,21.7],[63,22.8],[47,20],[33,16.8]]],
-    [0,7.4,1,[[40,14.8],[50,16.4],[63,15.6],[82.2,15.8],[82.5,21.65],[71,22.1],[66,23.75],[55,21.6],[43.5,19]]]],
-   blocks:[[23,0,14.5,6,7,2.5],[23,0,1.3,6,7,2.5],[66,0,0,9.2,5,3.6]],
-   drives:[[82.3,18.1,6.8]],ducts:[[65.7,82.5,17.82,16.55,3.5,3.55],[64,82.5,18.3,3.7,3.6,3.68]],
-   focus:2,summary:'4 × S5    /    2 × 4 S3    /    32 × S2',
+   ...centaurusBody(),
+    focus:2,summary:'4 × S5    /    2 × 4 S3    /    32 × S2',
    mounts:[...side('P',1,21.4,8.55,9.54,'前机炮/Fore guns','S5','pilot'),...side('P',3,41.25,17.1,8.73,'侧机炮/Side guns','S5','pilot'),
     arm('R1',23,0,16.65,'舰背遥控炮/Dorsal remote','4 × S3','remote'),arm('R2',23,0,3.45,'舰腹遥控炮/Ventral remote','4 × S3','remote')],
    floors:[

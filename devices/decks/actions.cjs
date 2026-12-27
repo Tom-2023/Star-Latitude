@@ -12,7 +12,7 @@ const press = Object.freeze([
   'engineering.open', 'armory.open', 'contract.open', 'mineral.list', 'view.back',
   'gunner.open', 'walk.open', 'deck.up', 'deck.down', 'film.play.recent',
   'map.open', 'map.close', 'qt.time', 'qt.distance', 'medical.range',
-  'deck.next', 'deck.previous', 'mode.flight', 'mode.mining', 'mode.salvage',
+  'deck.next', 'deck.previous', 'mode.exitqt', 'mode.flight', 'mode.mining', 'mode.salvage',
   'mode.scan', 'power.on', 'power.off', 'engine.on', 'engine.off',
   'shield.on', 'shield.off', 'weapon.on', 'weapon.off', 'gsafe.on',
   'gsafe.off', 'esp.on', 'esp.off', 'assist.on', 'assist.off',
@@ -45,7 +45,12 @@ const press = Object.freeze([
   'deck.level.b5', 'deck.level.b6', 'deck.level.b7', 'deck.level.b8', 'deck.level.b9',
   'deck.level.b10', 'deck.level.b11', 'deck.level.b12', 'deck.level.b13', 'deck.level.b14',
   'deck.level.b15', 'deck.level.b16', 'deck.level.b17', 'deck.level.b18', 'deck.level.b19',
-  'deck.level.b20', 'none'
+  'deck.level.b20',
+  'panel.auto', 'panel.cruise', 'panel.quantum', 'panel.combat',
+  'panel.cargo', 'panel.mining', 'panel.salvage',
+  'app.reports', 'app.recorder', 'app.alerts', 'app.voice',
+  'app.displays', 'app.setup', 'app.connect', 'app.titles',
+  'none'
 ]);
 const turn = Object.freeze(['page.turn', 'view.turn', 'audio.turn', 'none']);
 const icons = Object.freeze([...press, ...turn.filter(key => key !== 'none')]);
