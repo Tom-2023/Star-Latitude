@@ -21,7 +21,9 @@ test('packaged bilingual property inspectors, 256–422 px, transient pairing, n
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
     page.on('request',r=>{if(!r.url().startsWith('file:'))network.push(r.url());});
-    const root=path.join(__dirname,'dist',family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
+    const dist=(family==='streamdock'?process.env.SL_QA_STREAMDOCK_DIST:process.env.SL_QA_STREAMDECK_DIST)||path.join(__dirname,'dist');
+    const root=path.join(dist,family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
+    const capture=process.env.SL_QA_CAPTURE||path.join(__dirname,'dist');
     const id='key-0',action=hardware(family)+'.key';
     const testData={family,paired:false,status:'unpaired',model:family==='streamdeck'?'Stream Deck +':'MiraBox N4 Pro',
       rows:2,cols:family==='streamdeck'?4:5,dials:4,page:0,pages:0,kind:'key',index:0};
@@ -50,7 +52,7 @@ test('packaged bilingual property inspectors, 256–422 px, transient pairing, n
       assert.deepEqual(overflow,[]);
     }
     await page.setViewportSize({width:336,height:466});
-    await page.screenshot({path:path.join(__dirname,'dist',family+'-'+lang+'-setup.png')});
+    await page.screenshot({path:path.join(capture,family+'-'+lang+'-setup.png')});
     await page.fill('#pin','12bad');
     assert.equal(await page.isDisabled('#submit'),true);
     await page.fill('#pin','123456');
@@ -63,7 +65,7 @@ test('packaged bilingual property inspectors, 256–422 px, transient pairing, n
     assert.equal(received[2].payload.type,'pair');
     assert.equal(received[2].payload.profile,'manual');
     await page.setViewportSize({width:336,height:278});
-    await page.screenshot({path:path.join(__dirname,'dist',family+'-'+lang+'-linked.png')});
+    await page.screenshot({path:path.join(capture,family+'-'+lang+'-linked.png')});
     assert.equal(await page.isVisible('#stripmode'),family==='streamdock');
     if(family==='streamdock'){
       for(const [i,mode] of ['icons','dynamic'].entries()){

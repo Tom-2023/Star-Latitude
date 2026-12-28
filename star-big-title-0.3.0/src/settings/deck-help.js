@@ -31,7 +31,7 @@ export const dockHelpHTML=`<div id="dk-mira" hidden>
  <div class="dk-verdict" hidden><div class="dk-results"></div><p></p></div>
 </div>`
 const hints={
- update:['检测到旧插件。先打开妙联宝，双击本版 .sdPlugin 更新到 1.0.5。等导入结束，在托盘退出并重开妙联宝，再用原来的星纬键重配。','Older plugin detected. Open Stream Dock and double-click this release’s .sdPlugin to install 1.0.5. Once imported, quit Stream Dock from the tray, reopen it and pair an existing key.'],
+ update:['检测到旧插件。先打开妙联宝，双击本版 .sdPlugin 更新到 1.0.6。等导入结束，在托盘退出并重开妙联宝，再用原来的星纬键重配。','Older plugin detected. Open Stream Dock and double-click this release’s .sdPlugin to install 1.0.6. Once imported, quit Stream Dock from the tray, reopen it and pair an existing key.'],
  old:['请先更新妙联宝，最低版本是 3.10.188.226。','Update Stream Dock to 3.10.188.226 or later.'],
  start:['先打开妙联宝，等主界面出来再检查。','Start Stream Dock, wait for the main window and check again.'],
  driver:['未检测到妙联宝。请先打开 Stream Dock。未安装可点上方①。','Open Stream Dock or choose ① above if it is not installed.'],
@@ -51,7 +51,7 @@ const hints={
 function olderDock(plugin){
  if(!/^\d+(?:\.\d+){1,3}$/.test(plugin||''))return false
  const [a,b,c=0]=plugin.split('.').map(Number)
- return a<1||a===1&&b===0&&c<5
+ return a<1||a===1&&b===0&&c<6
 }
 export function dockHelp(root,api,z){
  const area=root.querySelector('#dk-mira'),status=area.querySelector('#dk-progress'),run=area.querySelector('button'),
@@ -87,7 +87,7 @@ export function dockHelp(root,api,z){
   if(older&&!['old','wait'].includes(d.stage))d={...d,stage:d.bundle===false?'bundle':'update'}
   const got=d.phase&&d.phase!=='unknown',ok=z('已找到','Found'),na=z('未确认','Unknown')
   const stages=[
-   [z('星纬安装包','Bundled plugin'),typeof d.bundle!=='boolean'?na:d.bundle?'1.0.5':z('缺文件','Missing'),d.bundle],
+   [z('星纬安装包','Bundled plugin'),typeof d.bundle!=='boolean'?na:d.bundle?'1.0.6':z('缺文件','Missing'),d.bundle],
    ['Stream Dock',d.running?d.app||z('运行中','Running'):got?z('未运行','Not running'):na,d.running&&!['old','wait'].includes(d.stage)],
    [z('插件文件','Plugin files'),d.phase==='installed'?d.plugin||ok:d.phase==='installing'?z('导入中','Importing'):d.phase==='incomplete'?z('不完整','Incomplete'):got?z('未找到','Not found'):na,d.phase==='installed'&&!older],
    [z('厂商载入','Loaded'),d.loaded?z('已载入','Yes'):na,d.loaded],
@@ -107,7 +107,7 @@ export function dockHelp(root,api,z){
 }
 const steps=[
  ['打开文件夹','Open the folder','先启动妙联宝。点「打开目录并选中插件」，也能直接说「伊森，打开插件目录」。','Start Stream Dock. Select Show plugin in folder or ask Eason to open the plugin folder.'],
- ['安装或更新','Install or update','从 0.5.2 升级也要双击 .sdPlugin，更新到 1.0.5。请等导入完成，原来的星纬键不用重拖。','Upgrading from 0.5.2? Double-click .sdPlugin to install 1.0.5. Wait for the import. Keep existing keys in place.'],
+ ['安装或更新','Install or update','双击本版 .sdPlugin 升级到 1.0.6。等导入完成后重启妙联宝，用原来的星纬键重配。','Double-click .sdPlugin to install 1.0.6. Wait for the import. Keep existing keys in place.'],
  ['右上搜索','Use the search bar','回到妙联宝，右上选「按键」，搜「星纬」，展开「星纬 · Star Latitude」。','In Stream Dock select Keys at top right, search Star Latitude and expand its category.'],
  ['拖到软件里的虚拟键盘','Drag to the on-screen grid','只在空位添加新键。把带麦克风图标的「星纬按键 · Key」拖到妙联宝软件中间的虚拟键盘上。','For new keys only, drag the microphone row 星纬按键 · Key onto an empty slot in the Stream Dock app.'],
  ['填写配对码','Enter the code','在星纬点「生成配对码」。回妙联宝软件，选本台任一星纬键，在下方填六位数字。每台单独配对。','Get a new code in Star Latitude. Select any Star Latitude key in Stream Dock and enter the six digits below. Pair each device separately.'],

@@ -6,7 +6,7 @@
  const systems={stanton:['斯坦顿','Stanton'],pyro:['派罗','Pyro'],nyx:['尼克斯','Nyx']}
  const systemNames={
   'Area18':['A18','18区','18區','弧光星','ArcCorp'],'Orison':['奥迪森','奥利森','十字军','Crusader'],
-  'Lorville':['洛维尔市','赫斯顿','Hurston'],'Ruin Station':['废墟站'],'Checkmate':['死局站','死星站','死星空间站'],
+  'Lorville':['罗威尔市','洛维尔','洛维尔市','洛威尔','罗维尔','劳威尔','赫斯顿','Hurston'],'Ruin Station':['废墟站'],'Checkmate':['死局站','死星站','死星空间站'],
   'Levski':['列夫斯基站'],'New Babbage':['NB','微科','microTech'],'Baijini Point':['拜基尼站','白金尼'],
   'Port Tressler':['特港','特雷斯勒'],'Everus Harbor':['埃弗勒斯港'],
   'Seraphim Station':['赤天使','赤天使站','赤天使空间站','炽天使站','炽天使','Seraphim'],'Grim HEX':['格里姆海克斯','格里姆黑克斯','六角湾站']

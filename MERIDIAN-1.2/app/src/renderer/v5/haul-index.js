@@ -172,7 +172,7 @@ const SLHaulPlaces=[
 ["stanton","HDMS-Oparei","HDMS-奥派雷站","Hurston",12849900967,-72591,-828071,"Outpost","Outpost"],
 ["stanton","HDMS-Hadley","HDMS-哈德利站","Hurston",12851083260,-583971,-518485,"Outpost","Outpost"],
 ["stanton","HDMS-Edmond","HDMS-埃得蒙德站","Hurston",12850172613,-730502,620924,"Outpost","Outpost"],
-["stanton","Lorville","洛维尔","Hurston",12850128104,-752435,572120,"LandingZone","Landing Zone"],
+["stanton","Lorville","罗威尔","Hurston",12850128104,-752435,572120,"LandingZone","Landing Zone"],
 ["stanton","Broken Patch","破碎之地","Hurston",12849716943,-401507,-543923,"Outpost","Forward Operating Base"],
 ["stanton","Rico's Remains","里科遗迹","Hurston",12850338362,-23754,993786,"Outpost","Forward Operating Base"],
 ["stanton","Trilo","三曲镇","Hurston",12850878252,-901888,115085,"Outpost","Forward Operating Base"],

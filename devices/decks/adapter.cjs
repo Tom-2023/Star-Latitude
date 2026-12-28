@@ -306,6 +306,8 @@ class Controller {
       else if (icon==='tool.shield') style={shieldHealth:data?.shieldHealth};
     }
     if(ctx.stale&&kind==='key'&&(icon==='gear.toggle'||icon==='tool.gear'))style={lang};
+    if (!ctx.stale && kind==='key' && !enabled && slot.blocked && slot.blocked===binding?.action)
+      title=lang==='en'?'N/A':'不可用';
     const key=JSON.stringify([title,icon,color,active,enabled,page,lang,status,style]);
     if (slot.draw===key) return;
     const image=this.artwork(icon,color,active,enabled,status,style);
@@ -436,26 +438,50 @@ class Controller {
       case 'propertyInspectorDidDisappear': slot.inspected=false; return;
       case 'sendToPlugin': return this.inspector(slot,payload);
     }
-    if (!device || !payload || payload.isInMultiAction || payload.isInKeyLogicAction) return;
+    if (!device) return;
     const key=slot.kind==='key';
     if (event===(key?'keyUp':'dialUp')) {
+      // Some Stream Dock hosts omit payload entirely on release. A release
+      // without verifiable coordinates can clear a latch, never confirm a hold.
+      if (!payload && this.family!=='streamdock') return;
+      if (payload?.isInMultiAction || payload?.isInKeyLogicAction) return;
+      if (payload?.coordinates) {
+        const at=this.slotControl(slot,payload),expected=this.slotControl(slot);
+        if (!at || !expected || at.index!==expected.index || at.control!==expected.control) {
+          if (slot.hold) this.stopHold(slot);
+          return;
+        }
+      }
       slot.held=false;
-      if(key&&slot.hold)return this.releaseHold(slot,payload);
+      if (slot.blocked) {slot.blocked=null;this.show(slot);}
+      if(key&&slot.hold) {
+        if (!payload?.coordinates) {this.stopHold(slot);this.show(slot);return;}
+        return this.releaseHold(slot,payload);
+      }
       return;
     }
+    if (!payload || typeof payload!=='object' || Array.isArray(payload) ||
+        payload.isInMultiAction || payload.isInKeyLogicAction || payload.isRepeat || payload.repeat) return;
     const turn=event==='dialRotate' && !key;
     if (!turn && event!==(key?'keyDown':'dialDown')) return;
-    if (turn && (payload.pressed || slot.held || !Number.isSafeInteger(payload.ticks) || !payload.ticks)) return;
+    const ticks=this.family==='streamdock' && typeof payload.ticks==='string' &&
+      /^-?[1-9]\d{0,2}$/.test(payload.ticks)?Number(payload.ticks):payload.ticks;
+    if (turn && (payload.pressed || slot.held || !Number.isSafeInteger(ticks) || !ticks)) return;
     const {client}=slot.ctx;
     const expected=this.slotControl(slot);
-    const control=this.slotControl(slot,payload);
+    // Only use willAppear metadata for omitted coordinates on a known
+    // N4 Pro slot with the same vendor device, action and context. Never
+    // override coordinates actually reported by the host.
+    const cached=this.isN4Pro(slot.ctx) && !Object.hasOwn(payload,'coordinates');
+    const control=this.slotControl(slot,cached?{...payload,coordinates:slot.payload.coordinates}:payload);
     if (!client || !expected || !control || expected.index!==control.index ||
         expected.control!==control.control) return;
-    if (!turn) {
-      if (slot.held) return;
-      slot.held=true;
-    }
+    if (!turn && slot.held) return;
     if (!client.ready || this.now()-slot.last<75) return;
+    const phase=turn?'turn':'press';
+    const bound=client.binding(control.control,control.index,phase);
+    if (cached && guarded(bound)) return;
+    if (!turn) slot.held=true;
     slot.last=this.now();
     if(!key&&!turn&&control.index===3&&slot.stripDraw&&client.state?.strip?.mode==='systems'&&
         client.state.knobs[3]?.press==='none'&&client.state.knobs[3]?.turn==='page.turn'){
@@ -465,9 +491,17 @@ class Controller {
       this.show(slot);
       return;
     }
-    const input={...control,phase:turn?'turn':'press',...(turn?{step:Math.sign(payload.ticks)}:{})};
-    const bound=client.binding(control.control,control.index,input.phase);
-    if (!bound || typeof bound==='string'&&bound.startsWith('read.')) return;
+    const input={...control,phase,...(turn?{step:Math.sign(ticks)}:{})};
+    if (!bound || typeof bound==='string'&&bound.startsWith('read.')) {
+      const entry=key && client.state?.keys?.[control.index];
+      if(this.family==='streamdock' && entry?.action && !entry.enabled &&
+          entry.action!=='none' && !entry.action.startsWith('read.')) {
+        slot.blocked=entry.action;
+        this.show(slot);
+        this.send({event:'showAlert',context});
+      }
+      return;
+    }
     if (guarded(bound)) {
       if(key&&!turn)return this.beginHold(slot,control,bound);
       return;

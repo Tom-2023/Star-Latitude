@@ -43,11 +43,11 @@ const SLCabinBriefs=(()=>{
  ],['D02 左舷对接，右舷货舱。前后坡道连通车辆舱。D03 左舷待命，右舷舰桥与炮塔。','D02 has port docking, starboard freight and two vehicle ramps. D03 has port ready room and starboard command.'],1);
  // Tilted artificial gravity. The flight axis and the landed vertical axis differ.
  A('hyun','shield','Hyun',[
-  ['气闸层/Airlock',[['ramp',888,0,127,83],['lock',666,0,283,129],['locker',647,-99],['rack',589,99],['external',849,-145,204,74],['lift',440,0,71,77]]],
+  ['气闸层/Airlock',[['ramp',888,0,127,83],['lock',666,0,283,129],['locker',647,-99],['rack',589,99],['lift',440,0,71,77]]],
   ['工程层/Engineering',[['eng',572,0,388,164],['console',617,-114],['power',560,112],['lift',440,0,71,77]]],
-  ['生活层/Habitation',[['hab',421,0,356,156],['bunk',491,-105,162,46],['mess',602,96,111,59],['wc',334,101,67,56],['lift',440,0,71,77]]],
-  ['驾驶层/Cockpit',[['pilot',202,0,165,69],['scan',337,-65],['lift',440,0,71,77]]]
- ],['着陆时舰艏朝上，按气闸、工程、生活、驾驶层切换。尾部出料区兼作 32 SCU 货格。','When landed, start at the airlock and go up via engineering and living quarters. Rear output also accepts 32 SCU.']);
+  ['起居层/Habitation',[['hab',421,0,356,156],['bunk',491,-105,162,46],['mess',602,96,111,59],['wc',334,101,67,56],['lift',440,0,71,77]]],
+  ['驾驶舱/Cockpit',[['pilot',202,0,165,69],['scan',337,-65],['lift',440,0,71,77]]]
+ ],['升降梯连接气闸、工程、起居和驾驶舱。32 SCU 货架和四个独立矿袋在船外另一侧。','The lift runs from the airlock through engineering and habitation to the cockpit. A 32 SCU grid and four separate ore pods are outside, opposite the entrance.']);
  const origin=[corridor(180,756),['pilot',216,0,171,86],['ramp',394,97,85,64],['bunk',544,-65,171,53],['grid',699,0,124,104]];
  one('100i 125a','dart','100i',origin,'左侧坡道登舰，铺位与 2 SCU 货格位于驾驶席后方。','Board from the port ramp. Bunk and 2 SCU grid aft of the seat.');
  one('135c','dart','135c',[...origin,['hatch',903,0,79,77],['grid',805,0,73,105]],'后舱额外 4 SCU，连同舱内 2 SCU 共 6 SCU。','Rear 4 SCU hold plus the 2 SCU cabin grid.');

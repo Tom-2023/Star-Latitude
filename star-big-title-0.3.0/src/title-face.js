@@ -125,6 +125,7 @@ const TitleFace=(()=>{
     root.toggleAttribute('data-one-line',!data.subtitle);
   }
   if(style==='military'){
+    root.dataset.locale=lang;
     meta.replaceChildren();
     if(site)meta.append(el('span','title-route',site));
     meta.append(clock);
@@ -133,8 +134,8 @@ const TitleFace=(()=>{
   if(data.missionStep)return;
   const sameBrand=style==='military'&&owner&&maker&&((brand(owner)?.[3]||owner.trim().toLowerCase())===(brand(maker)?.[3]||maker.trim().toLowerCase()));
   if(sameBrand)intel.append(line(data.owner?'属地与本船':'阵营与本船',data.owner?'LOCAL + VESSEL':'FACTION + VESSEL',maker,lang,data.slogan||data.ownerSlogan));
-  else if(owner)intel.append(line(data.owner?'属地企业':'当地阵营',data.owner?'TERRITORY':'FACTION',owner,lang,data.ownerSlogan));
-  if(maker&&!sameBrand)intel.append(line('本船制造','VESSEL',maker,lang,data.slogan));
+  else if(owner)intel.append(line(data.owner?'属地企业':'当地阵营',data.owner?(style==='military'?'OPERATOR':'TERRITORY'):'FACTION',owner,lang,data.ownerSlogan));
+  if(maker&&!sameBrand)intel.append(style==='military'?line('舰船制造商','SHIPBUILDER',maker,lang,data.slogan):line('本船制造','VESSEL',maker,lang,data.slogan));
   const names=(data.brands||[]).map(v=>v.replaceAll('&apos;',"'"));
   if(names.length){
    const sale=el('div','intel-row ship-sales');

@@ -180,11 +180,20 @@ const news=require('./official-news.cjs').create({dir:profile,send:items=>{
 }});
 let deck
 const viewRelay=require('./voice-view-relay.cjs').create()
-function viewAction(id,value,source){
+// Physical shortcuts can leave a pinned display. Speech keeps its stricter
+// no-interruption policy. The transport, not a device message, selects this.
+function deckTarget(){
+ if(!deckActive||closing||demo)return null
+ if(localVisible()&&loaded)return 'desktopPage'
+ const displays=slots.filter(s=>s.host?.active&&!s.host.idle).map(s=>s.unit())
+ return displays.includes('desktop')?'desktopPage':displays.includes('phone')?'phonePage':null
+}
+function viewAction(id,value,source,fromDeck=false){
  if(!source||demo||closing||!deckActive||linkKind!=='connected'||source!==deck.voiceSeat()||evacuation())return 'blocked'
- const peers=[]
- if(localVisible()&&loaded)peers.push({key:win.webContents,send:packet=>send('voice-view',packet)})
- eachPhone(h=>{if(!h.idle&&h.peer)peers.push({key:h.peer,send:packet=>h.send('voice-view',packet)})})
+ const peers=[],message=packet=>fromDeck===true?{...packet,fromDeck:true}:packet
+ if(localVisible()&&loaded)peers.push({key:win.webContents,send:packet=>send('voice-view',message(packet))})
+ eachPhone(h=>{if(!h.idle&&h.peer)peers.push({key:h.peer,send:packet=>h.send('voice-view',message(packet))})})
+ if(fromDeck&&!peers.length)return 'no_display'
  return viewRelay.deliver(peers,id,value)
 }
 const voiceSnapshot=()=>{
@@ -968,9 +977,9 @@ else{
   if(!host&&!desktop&&!mobile&&!arg(launchArgs,'configure'))tray.displayBalloon?.({title:name,content:tr('两路输出已关闭。右键托盘图标可选择副屏或手机。','Outputs are off. Right-click the tray icon to choose displays.'),noSound:true});
   if(arg(launchArgs,'configure'))configure()
   deck=require('./deck-control.cjs').createDeckControl({
-   read:()=>deckActive&&host&&!demo&&!closing&&link&&linkKind==='connected'?latest:null,manual,viewAction
+   read:()=>deckActive&&host&&!demo&&!closing&&link&&linkKind==='connected'?latest:null,manual,viewAction:(id,value,source)=>viewAction(id,value,source,true)
   });
-  return {handle:handleSecond,refreshAudio:checkPrefs,refreshDisplay:checkPrefs,read:outputStatus,phoneMic,replayWatch,useDeck,deck,voiceState,viewAction,evacuationState,
+  return {handle:handleSecond,refreshAudio:checkPrefs,refreshDisplay:checkPrefs,read:outputStatus,phoneMic,replayWatch,useDeck,deck,deckTarget,voiceState,viewAction,evacuationState,
    boardingSpeech:(key,ms)=>{
     if(closing||demo||!['welcomeCaptain','welcomePilot','cabinPA','safetyHold'].includes(key)||!Number.isInteger(ms)||ms<0||ms>15000)return
     // No audio, hull identifiers or custom file names on the control channel.

@@ -40,7 +40,7 @@ def parent(n,s):
  return t if t and bodies[t][0]==s else ''
 zhExtra={
  'Daymar':'戴玛尔','Delamar':'德拉玛','Seraphim Station':'炽天使空间站','Levski':'列夫斯基','Grim HEX':'六角湾','QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Ruin Station':'废墟空间站','Area18':'十八区','Orison':'奥里森','Checkmate':'死局空间站',
- 'Orbituary':'轨道讣闻站','Solanki Platform':'索兰奇平台','Brushwood Platform':'布拉什伍德平台','Hartmoore Platform':'哈特莫尔平台','Admin Platform':'行政平台','Administration Platform':'行政平台','New Babbage':'新巴贝奇','Lorville':'洛维尔','Port Tressler':'特雷斯勒港','Security Post Kareah':'卡利亚安保站','Baijini Point':'拜基尼站','Everus Harbor':'埃弗勒斯港','Covalex Shipping Hub Gundo':'科瓦莱克冈多货运中心',
+ 'Orbituary':'轨道讣闻站','Solanki Platform':'索兰奇平台','Brushwood Platform':'布拉什伍德平台','Hartmoore Platform':'哈特莫尔平台','Admin Platform':'行政平台','Administration Platform':'行政平台','New Babbage':'新巴贝奇','Lorville':'罗威尔','Port Tressler':'特雷斯勒港','Security Post Kareah':'卡利亚安保站','Baijini Point':'拜基尼站','Everus Harbor':'埃弗勒斯港','Covalex Shipping Hub Gundo':'科瓦莱克冈多货运中心',
  "Shubin Complex FOE-759":"舒宾设施 FOE-759","Nam's Hub":'纳姆枢纽',"Dohm's Complex":'多姆综合设施',"Burchard's Main Site":'伯查德主基地','Covalex Complex U3QN17':'科瓦莱克设施 U3QN17',
 }
 for n,z in [('Lamina','拉米纳'),('Attritus','阿特里图斯'),('Ruptura','鲁普图拉'),('Vivere','维韦雷')]:

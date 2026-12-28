@@ -134,7 +134,7 @@ test('both receivers use identical art with separate wheel, foot and hinge slots
  for(const family of ['streamdeck','streamdock']){
   const events=[]
   const adapter={family,slotControl:slot=>({index:+slot.id}),artwork:read,send:e=>events.push(e)}
-  const state={keys:[{icon:'gear.toggle',label:'起落架',enabled:true,status:'on'},{icon:tile,label:'护盾',enabled:true,status:'on'}],
+  const state={keys:[{action:'gear.toggle',icon:'gear.toggle',label:'起落架',enabled:true,status:'on'},{action:tile,icon:tile,label:'护盾',enabled:true,status:'on'}],
     page:0,pages:2,lang:'zh',maker:'drak',gearKind:'wheel',shieldHealth:health}
   const ctx={client:{paired:true,state}}
   const slots=[{id:'0',ctx,kind:'key'},{id:'1',ctx,kind:'key'}]

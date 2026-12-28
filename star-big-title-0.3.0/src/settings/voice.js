@@ -639,12 +639,15 @@ export function voiceControls({api,z,flash}){
    const enhanced=state.prefs.continuous&&state.prefs.wakeBoost
    const running=state.live&&!bad&&!waiting&&!starting&&!testing
    const local=state.wakeInstalled===true
+   const needsModel=draft.continuous&&draft.wakeBoost&&!local&&!state.preparingWake
+   const retryModel=needsModel&&state.prefs.continuous&&state.prefs.wakeBoost&&!edited
    const files=local?z('增强组件已安装','Enhancement installed'):
     state.wakeInstalled===false?z('增强组件未装齐','Enhancement files missing'):z('增强组件待检查','Enhancement not checked')
    // Describe the active helper, never infer that a draft setting or merely
    // having files on disk means the optional name detector is running.
    $('engine').textContent=state.preparingWake?z('正在下载并校验增强组件  暂用 Windows','Downloading and verifying the model. Windows speech is active.'):
-    draft.continuous&&draft.wakeBoost&&!local&&(!state.prefs.wakeBoost||edited)?z('确认后下载本地增强组件  可取消勾选','Confirmation downloads the local model. Uncheck to skip.'):
+    retryModel?z('增强组件未就绪  点「确认设置」重试下载  也可取消增强使用 Windows 唤醒','Model unavailable. Select Review settings to try again or uncheck to use Windows wake words.'):
+    needsModel?z('确认后下载本地增强组件  取消勾选仍可用 Windows 喊醒','Confirm to download the local model or uncheck to keep using Windows wake words.'):
     running&&enhanced&&state.kws==='ready'?z('本地增强正在识别名字，Windows 识别指令。','Local wake detection is active. Windows handles commands.'):
     running&&enhanced&&state.kws==='unavailable'?(local?z('增强未能加载','Enhancement unavailable'):files)+z('，正在用 Windows 识别。','. Using Windows speech.'):
     starting&&enhanced&&state.kws==='loading'&&local?z('正在加载本地增强，请等语音就绪。','Loading local wake detection. Please wait.'):
@@ -662,7 +665,7 @@ export function voiceControls({api,z,flash}){
   $('installed').textContent=!known?z('仅核对本机语音包，不开启麦克风。','Checks installed speech packs without turning on your microphone.'):
    installed?z('已安装 · ','Installed · ')+installed:
     z('未找到语音包。点「语言包」，进入所选语言的语言选项并安装语音识别，再点「检查语音包」。','Speech pack missing. Open Language settings, select the language, then install Speech recognition under Language options. Select Check speech packs to try again.')
-  button('review').disabled=lock||blocked||!any||!hotkeys.valid(shortcut(draft))||on&&!edited&&!bad||!$('review').hidden
+  button('review').disabled=lock||blocked||!any||!hotkeys.valid(shortcut(draft))||on&&!edited&&!bad&&!needsModel||!$('review').hidden
   button('probe').disabled=lock
   button('apply').disabled=lock||blocked||!hotkeys.valid(shortcut(draft))
   button('wake').hidden=!state.manual||live||bad||testing
@@ -713,19 +716,27 @@ export function voiceControls({api,z,flash}){
   document.dispatchEvent(new CustomEvent('sl-voice-state',{detail:state}))
   if(last?.phase==='testing'&&next.phase==='testing'&&last.meter?.running&&next.meter?.running&&
      last.phone?.phase===next.phone?.phase&&last.phone?.reason===next.phone?.reason&&draft&&
-     !reset&&lang===z('zh','en')&&['lang','manual','shortcut','continuous','input','desktopSeconds'].every(k=>last.prefs[k]===next.prefs[k])){
+     !reset&&lang===z('zh','en')&&['lang','manual','shortcut','continuous','input','desktopSeconds','wakeBoost'].every(k=>last.prefs[k]===next.prefs[k])){
    meterPaint();return
   }
   if(connected()){
    phoneError=''
    if(!isTesting()&&['paused','offline','disconnected'].includes(micError))micError=''
   }
-  if(reset||!edited||!changed()){draft={...state.prefs,input:state.prefs.input||'default'};
-   if(draft.continuous&&draft.wakeBoost===undefined)draft.wakeBoost=true;edited=false;$('review').hidden=true}
+  // A recommended checkbox is only a draft. An unchanged, active Windows
+  // listener may still request model installation or retry after a failure.
+  // While the user is reading the consent text, ignore status-only refreshes.
+  const reviewing=draft&&!$('review').hidden&&last&&
+   ['lang','langMode','manual','continuous','input','shortcut','wakeBoost'].every(k=>last.prefs[k]===next.prefs[k])
+  if(reset||!draft||!reviewing&&(!edited||!changed())){
+   draft={...state.prefs,input:state.prefs.input||'default'}
+   if(draft.continuous&&draft.wakeBoost===undefined)draft.wakeBoost=true
+   edited=false;$('review').hidden=true
+  }
   paint()
  }
  function changed(){
-  return shortcut(draft)!==shortcut(state.prefs)||methods.some(k=>draft[k]!==state.prefs[k])||(draft.langMode||'interface')!==(state.prefs.langMode||'interface')||!!draft.wakeBoost!==!!state.prefs.wakeBoost||draft.input!==(state.prefs.input||'default')
+  return shortcut(draft)!==shortcut(state.prefs)||methods.some(k=>draft[k]!==state.prefs[k])||(draft.langMode||'interface')!==(state.prefs.langMode||'interface')||draft.wakeBoost!==state.prefs.wakeBoost||draft.input!==(state.prefs.input||'default')
  }
  function edit(){
   if(!draft.manual&&!hotkeys.valid(shortcut(draft)))draft.shortcut=shortcut(state.prefs)

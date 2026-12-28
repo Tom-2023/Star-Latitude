@@ -905,7 +905,7 @@ const Cockpit=(()=>{
    const pin=host.dataset.pin;
    if(!demo)window.SLStories?.tick(m,{dock:nodes.map,role:crew?.station,still,travel,urgent,gunner,specialist,pin,k});
    window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
-    expanded.update(s,k,(!ship&&!GroundNav.previewVehicle(m))||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap,m?.contract);
+    expanded.update(s,k,(!ship&&!GroundNav.previewVehicle(m))||urgent||gunner||specialist,pin==='map'&&!window.ShipAtlas?.visible?nodes.map:null,pages.unpinMap,m?.contract);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
@@ -943,7 +943,7 @@ const Cockpit=(()=>{
     document.activeElement?.matches('textarea,input,select,[contenteditable=true]')||
     displayed('dialog[open]:not(.sl-field)'+(replay?':not(.sl-mission-film)':'')+',[role=alertdialog],[role=dialog]:not(.map-detail,.sl-atlas,.sl-maint,.sl-walk-monitor,.job-detail,.mission-panel),.emergency-warning,.sl-hull-perimeter,.seat-transfer,.sl-fire')||!preview&&displayed('.sl-crew-console')
   }
-  function voiceView(id,value){
+  function voiceView(id,value,fromDeck=false){
    if(!localViews.has(id))return 'unavailable';
    if(id==='deck.level'){
     if(!(typeof value==='string'||Number.isSafeInteger(value))||!/^(?:0|-?(?:[1-9]|1[0-9]|20))$/.test(String(value)))return 'unavailable';
@@ -973,10 +973,21 @@ const Cockpit=(()=>{
     atlas.voice(id,last.ship,last.location?.map,value):'blocked';
    if(walk)return feet.voice(id,value);
    if(!last.ship||!last.flags?.hasVehicle||host.hidden||host.inert||!host.getClientRects().length)return 'unavailable';
-   if(last.context.role!=='PILOT'||host.dataset.page==='work')return 'blocked';
+   if(last.context.role!=='PILOT')return 'blocked';
+   if(fromDeck&&id==='view.back'&&!expanded.visible)return pages.backToFlight();
+   const deckSheet=fromDeck&&['ship.open','cargo.open','armory.open','medical.open','medical.range'].includes(id);
+   if(host.dataset.page==='work'&&!deckSheet)return 'blocked';
+   if(expanded.visible&&deckSheet){
+    if(!expanded.maySwitch())return 'blocked';
+    // Resolve the ship and the requested data first. A ship without freight
+    // data stays on the map. A pinned map returns after closing the atlas.
+    const result=atlas?.voice?.(id,last.ship,last.location?.map,value)||'unavailable';
+    if(result==='opened')expanded.close(true);
+    return result
+   }
    if(id.startsWith('map.')||expanded.visible&&id==='view.back'){
-    if(host.dataset.pin==='map'&&id!=='map.open')return 'blocked';
-    return expanded.voice(id,value,routeSlot.hidden?nodes.map:routeSlot)
+    if(host.dataset.pin==='map'&&id!=='map.open'&&!fromDeck)return 'blocked';
+    return expanded.voice(id,value,routeSlot.hidden?nodes.map:routeSlot,fromDeck)
    }
    if(expanded.visible)return 'blocked';
    if(id==='contract.open'||id==='engineering.open')return pages.voice(id);

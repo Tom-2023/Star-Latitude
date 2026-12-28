@@ -218,9 +218,13 @@ async function main(){
        assert.ok(await picker.isVisible())
        assert.deepEqual(await picker.locator('option').allTextContents(),lang==='zh'?['加力余量','护盾和船体']:['Boost reserve','Hull and shields'])
        await picker.selectOption('health')
-       assert.equal((await page.locator(key(2,'dial')).textContent()).split('—').length,3)
+       // The editor's local template has labelled sample values. The
+       // live disconnected receiver is separately required to show a dash.
+       const health=await page.locator(key(2,'dial')).textContent()
+       assert.ok(health.includes('96%')&&health.includes('76%'),health)
+       assert.match(await page.locator('#dk-strip-note').textContent(),lang==='zh'?/示例数值/:/Sample values/)
        await picker.selectOption('boost')
-       assert.ok((await page.locator(key(2,'dial')).textContent()).includes('—'))
+       assert.ok((await page.locator(key(2,'dial')).textContent()).includes('94%'))
        await click(button('undo'))
        await click(key(2,'dial'))
       }else assert.ok(await page.locator('#dk-third-mode').isHidden())

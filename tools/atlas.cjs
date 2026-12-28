@@ -6,7 +6,7 @@ const map=require('../local-inputs/map-points.json'),raw=require('../star-big-ti
 const ships=require(dir+'telemetry/ship-catalog.cjs');
 const minerals=require('../local-inputs/minerals.json');
 const dictionary=Object.fromEntries(Object.values(raw).filter(x=>x.zh).map(x=>[x.en,x.zh]));
-const names={...dictionary,'Area18':'十八区',Levski:'列夫斯基',Crusader:'十字军',microTech:'微科星',ArcCorp:'弧光星',Hurston:'赫斯顿',Orison:'奥里森',Lorville:'洛维尔','New Babbage':'新巴贝奇',Orbituary:'轨道讣闻站','Ruin Station':'废墟空间站',Checkmate:'死局空间站','Checkmate Station':'死局空间站',Delamar:'德拉玛','Seraphim Station':'炽天使空间站'};
+const names={...dictionary,'Area18':'十八区',Levski:'列夫斯基',Crusader:'十字军',microTech:'微科星',ArcCorp:'弧光星',Hurston:'赫斯顿',Orison:'奥里森',Lorville:'罗威尔','New Babbage':'新巴贝奇',Orbituary:'轨道讣闻站','Ruin Station':'废墟空间站',Checkmate:'死局空间站','Checkmate Station':'死局空间站',Delamar:'德拉玛','Seraphim Station':'炽天使空间站'};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const normPort=s=>norm(s).replace(/^(checkmate)station$/,'$1').replace(/(gateway)(stanton|pyro|nyx)$/,'$1');
 const zones={'Orison':['奥古斯特·邓洛太空港','August Dunlow Spaceport'],'Area18':['莱克纪念太空港','Riker Memorial Spaceport'],'Lorville':['蒂莎空港','Teasa Spaceport'],'New Babbage':['新巴贝奇星际太空港','New Babbage Interstellar Spaceport']};

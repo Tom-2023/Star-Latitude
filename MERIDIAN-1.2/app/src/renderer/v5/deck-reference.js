@@ -6,6 +6,48 @@ const SLDeckPlans=(()=>{
  const cap=(n,a,b)=>Math.min(b,Math.max(a,n));
  const extras=typeof SLCabinBriefs!=='undefined'?SLCabinBriefs:require('./cabin-briefs.js');
  const data={...SLDeckPoints,...extras.catalog};
+ // Hyūn: the pressurised, sloping stack is separate from both outside cargo systems.
+ // Schematic positions are for wayfinding only. Use the ship's own floor numbers.
+ const hyunRef={ref:'hyun',rocket:true,first:0,levels:[
+  ['气闸层/Airlock',[['ramp',0,2],['airlock',0,1],['modules',1,0],['rack',-1,1],['lift',0,-1]]],
+  ['工程层/Engineering',[['eng',-1,0],['panel',1,0],['fire',1,-1],['lift',0,-1]]],
+  ['起居层/Habitation',[['bunk',1,-1],['wc',1,1],['mess',-1,0],['window',0,1],['lift',0,-1]]],
+  ['驾驶舱/Cockpit',[['pilot',0,1],['canopy',0,2],['bay',-1,0],['lift',0,-1]]]
+ ]}
+ function hyunDeck(i,d){
+  d.rocket=true;d.hyun=true;d.level=i;d.catalog=true;d.info={};d.medics={};d.pois={}
+  d.levels=hyunRef.levels.map(([name])=>name.split('/'))
+  d.summary=[
+   ['从坡道进气闸。本层有防护服柜和武器架，上楼请搭升降梯。','Enter through the airlock. A suit locker and gun rack are on this deck. Take the lift up.'],
+   ['在二层检修主要组件。去驾驶舱请乘升降梯到四层。','Service ship components on L2. Take the lift to L4 for the cockpit.'],
+   ['三层是生活区，设有单人床、卫浴和备餐区。','On L3 you’ll find a recessed bunk, a washroom and a galley.'],
+   ['四层是单人驾驶舱，采矿和回收都在驾驶席操作。','The single pilot flies, mines and salvages from the top deck.']
+  ][i]
+  const parts={
+   ramp:['登船坡道','Ramp','exits','exit','从船外的坡道登舰，外部货架在另一侧。','Board via the ramp opposite the cargo rack.'],
+   airlock:['气闸','Airlock','exits','exit','穿过气闸进入一层。装卸货物需要离舰。','Pass through the airlock to L1. Leave the ship to reach the cargo rack.'],
+   rack:['武器架','Gun rack','systems','arm','面向出舱口，武器架在左侧。长枪和手枪分开存放。','Face the exit to find the gun rack on the left. Long guns and sidearms use separate slots.'],
+   modules:['检修舱','Access','systems','base','气闸层两侧设有检修舱，主要组件请去二层查看。','There are access panels on both sides. Most ship components are on L2.'],
+   fire:['灭火器','Extinguisher','systems','arm','从升降梯面向组件舱，灭火器装在舱壁立柱内。','The extinguisher is recessed in the column beside the component bays.'],
+   window:['景观窗','Window','systems','base','景观窗下方有一张小台面。','There is a small counter below the illuminated window.'],
+   bay:['设备柜','Modules','systems','base','驾驶席两侧的舱壁内也装有组件。','There are serviceable components in the side walls of the cockpit.'],
+   lift:['升降梯','Lift','exits','lift','一层气闸，二层工程，三层起居，四层驾驶舱。','L1 airlock, L2 engineering, L3 habitation, L4 cockpit.'],
+   eng:['主要组件','Components','systems','base','主要组件集中在二层，气闸层也有少量组件。','Most components are on L2. A few can also be accessed on L1.'],
+   panel:['检修盖板','Access','systems','base','通过舱壁上的检修盖板查看组件。','Open the service panels to inspect the components.'],
+   bunk:['单人床','Bunk','bunks','bed','床铺嵌在舱壁内，从过道一端进入。','The recessed sleeping berth opens onto the aisle.'],
+   wc:['卫浴间','Washroom','wash','base','卫浴间在起居层，门框旁有控制面板。','Use the door panel to enter the washroom on the living deck.'],
+   mess:['备餐区','Galley','stores','base','在三层起居区准备餐食。','Prepare meals in the galley on L3.'],
+   pilot:['驾驶席','Pilot','systems','helm','驾驶员在这里控制飞行、采矿和回收设备。','Fly the ship and operate its mining and salvage equipment from this seat.'],
+   canopy:['前舷窗','Canopy','systems','helm','驾驶席前方是折面舷窗，两侧是飞行仪表。','The faceted canopy sits ahead of the pilot, with instruments on either side.']
+  }
+  for(const [key,x,y] of hyunRef.levels[i][1]){
+   const [zh,en,topic,cls,cn,us]=parts[key]
+   d.rooms.push({k:key,kind:key,x,y,zh,en,cls})
+   d.tags[key]=topic;d.info[key]=[cn,us]
+  }
+  return d
+ }
+ data.hyun={...data.hyun,...hyunRef}
  // The imported Syulen markers are a longitudinal projection: repeated
  // lift dots there are not separate lifts. Index the interior from the pad.
  const syulen={
@@ -1011,6 +1053,7 @@ const SLDeckPlans=(()=>{
  }
  function layout(m,i){
   const deck=m.refPlan, [label,raw]=deck.levels[i],d=D.sheet(),id=m.base;
+  if(deck.ref==='hyun')return hyunDeck(i,d);
   if(deck.rocket)return syulenDeck(i,d);
   const {rooms,points,pass}=arrange(raw,m,i);
   d.bw=1200;d.bh=512;d.catalog=true;d.overview=deck.kind;d.shared=deck.shared;d.surfaceVehicle=m.ship.kind==='surface';d.info={};d.pois={};d.medics={};

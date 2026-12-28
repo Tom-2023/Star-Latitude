@@ -66,12 +66,46 @@ function shieldReading(defense){
    raw.length===2?[pct(raw[0]),null,pct(raw[1]),null]:[]
  return {total,faces:faces.some(v=>v!==null)?faces:[]}
 }
+// Forward only bounded receipt codes, never SDK text, seat tokens or errors.
+const receipts=new Set(['OK','MAP_INACTIVE','FILTERED','RATE_LIMITED','UNKNOWN_ACTION',
+ 'HOLD_NOT_ALLOWED','FAILED','UNAVAILABLE','STALE'])
 function createDeckControl({read,manual,viewAction,now=Date.now}){
- function frame(){
+ function sample(){
   const m=read()
+  if(!m||m.source==='demo'||m.source==='replay')return {reason:'OFFLINE'}
   const t=now()-m?.timestamp
-  if(!m||!Number.isFinite(t)||t<0||t>1050||m.source==='demo'||m.source==='replay')return null
-  return m
+  if(!Number.isFinite(t)||t<0||t>1050)return {reason:'STALE'}
+  return {m}
+ }
+ const frame=()=>sample().m||null
+ function block(m,view=false,key=''){
+  if(m.control?.locked)return 'LOCKED'
+  if(m.context?.game!=='IN_GAME'||m.context.menuOpen!==false)return 'MENU'
+  if(view)return ''
+  // The basic lights switch retains its original in-transit SDK exception.
+  if(m.quantum?.state==='TRAVELING'&&key!=='lights')return 'QUANTUM'
+  if(m.control?.powerPending)return 'POWER_PENDING'
+  if(!Array.isArray(m.control?.keys))return 'ACTIONS'
+  if(typeof m.control.token!=='string'||!/^\d+-\d+-\d+$/.test(m.control.token))return 'STALE'
+  return ''
+ }
+ function unavailable(m,key){
+  const x=m.context
+  if(key==='lock'&&(!['LOCKED','UNLOCKED'].includes(x.doorLock)||x.doorLock==='UNLOCKED'&&x.door!=='CLOSED')||
+     (key==='dooropen'||key==='doortoggle')&&x.doorLock!=='UNLOCKED'||
+     key.startsWith('door')&&['OPENING','CLOSING'].includes(x.door)||
+     ['DEPLOYING','RETRACTING'].includes(x[key])||
+     key==='power'&&typeof power.supply(m)!=='boolean'||
+     key==='engine'&&(typeof x.power?.engine!=='boolean'||power.standby(m))||
+     key==='coupled'&&m.flight?.ifcs?.canCouple===false)return 'STATE'
+  // An empty action menu can also be an unfinished capability query.
+  return m.control.keys.length?'UNSUPPORTED':'ACTIONS'
+ }
+ async function issue(key,token){
+  try{
+   const code=await manual(key,token,'deck')
+   return {ok:code==='OK',reason:receipts.has(code)?code:'UNAVAILABLE'}
+  }catch{return {ok:false,reason:'UNAVAILABLE'}}
  }
  function pilot(m){
   const c=m?.context
@@ -94,12 +128,27 @@ function createDeckControl({read,manual,viewAction,now=Date.now}){
     'door.open':c.door==='OPENED','door.close':c.door==='CLOSED','lock.toggle':c.doorLock==='LOCKED',
     'coupled.toggle':m.flight?.ifcs?.coupled===true}}
  }
- async function press(action){
-  const m=frame()
-  if(!Object.hasOwn(keys,action)||!pilot(m)||!m.control.keys.includes(keys[action]))return false
-  return await manual(keys[action],m.control.token,'deck')==='OK'
+ function check(action){
+  if(typeof action!=='string'||!Object.hasOwn(keys,action))return {reason:'UNSUPPORTED'}
+  const {m,reason}=sample()
+  const stop=reason||block(m,false,keys[action])
+  if(stop)return {reason:stop}
+  if(!pilot(m))return {reason:'SEAT'}
+  const key=keys[action]
+  if(!m.control.keys.includes(key))return {reason:unavailable(m,key)}
+  return {key,token:m.control.token}
  }
+ async function pressResult(action){
+  const {key,token,reason}=check(action)
+  return reason?{ok:false,reason}:issue(key,token)
+ }
+ const press=async action=>(await pressResult(action)).ok
  const guard=require('./voice-guard.cjs').create({frame,pilot,manual})
- return {state,press,...guard,...require('./deck-extra.cjs').create({frame,guard,manual,viewAction})}
+ const {blockedExtra,...extras}=require('./deck-extra.cjs').create({frame,sample,guard,issue,block,unavailable,viewAction})
+ // Disabled keys may only be inspected. Never request a ticket or dispatch to
+ // find out why the operator cannot press one now.
+ const blockedReason=action=>typeof action==='string'&&Object.hasOwn(keys,action)?
+  check(action).reason||'':blockedExtra(action)
+ return {state,press,pressResult,blockedReason,...guard,...extras}
 }
 module.exports={createDeckControl}

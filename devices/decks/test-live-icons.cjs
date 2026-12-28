@@ -43,7 +43,7 @@ for(const maker of ids){
 assert.equal(styles.size,20)
 for(const family of ['streamdock','streamdeck']){
  const events=[],adapter={family,slotControl:()=>({index:0}),artwork:read,send:packet=>events.push(packet)}
- const binding={icon:gear,label:'起落架',enabled:true,active:false,status:'off'}
+ const binding={action:gear,icon:gear,label:'起落架',enabled:true,active:false,status:'off'}
  const ctx={client:{paired:true,state:{keys:[binding],page:0,pages:2,maker:'rsi',lang:'zh'}}}
  const slot={id:'mock',ctx,kind:'key'}
  const fire=(state,stale=false)=>{

@@ -214,7 +214,7 @@ const Utility=(()=>{
   const cn=typeof zh==='string'&&/[\u3400-\u9fff]/.test(zh)?zh:'';
   if(window.StarDisplay?.en)return ref?.name||str||cn||'—';
   const body=typeof SiteGuide5!=='undefined'?SiteGuide5.bodies?.[SiteGuide5.bodyName(str)]?.[2]:'';
-  const builtins={stanton:'斯坦顿',pyro:'派罗',nyx:'尼克斯',crusader:'十字军',arccorp:'弧光星',microtech:'微科星',hurston:'赫斯顿',orison:'奥里森','area18':'十八区','new babbage':'新巴贝奇',lorville:'洛威尔',levski:'列夫斯基','grim hex':'六角湾','grimhex':'六角湾','seraphim station':'炽天使空间站'};
+  const builtins={stanton:'斯坦顿',pyro:'派罗',nyx:'尼克斯',crusader:'十字军',arccorp:'弧光星',microtech:'微科星',hurston:'赫斯顿',orison:'奥里森','area18':'十八区','new babbage':'新巴贝奇',lorville:'罗威尔',levski:'列夫斯基','grim hex':'六角湾','grimhex':'六角湾','seraphim station':'炽天使空间站'};
   const local=cn||ref?.zh||body||builtins[str.toLowerCase()];
   if(local)return local;
   if(typeof SiteGuide5!=='undefined'&&str&&str.length<=96){const extra=SiteGuide5.rows.find(row=>row.system===String(system).toLowerCase()&&row.name===str);if(extra?.zh)return extra.zh}

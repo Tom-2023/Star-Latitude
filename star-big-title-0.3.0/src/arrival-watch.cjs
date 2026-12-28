@@ -62,7 +62,7 @@ const airports=new Map()
 for(const [id,...forms] of [
  ['arrival-10','Stanton3_Area18','Area18','十八区','18区','Riker Memorial Spaceport','莱克纪念太空港','里克纪念空港'],
  ['arrival-11','Stanton2_Orison','Orison','奥里森','奥利森','August Dunlow Spaceport','奥古斯特·顿洛空港'],
- ['arrival-12','Stanton1_Lorville','Lorville','洛维尔','罗威尔','Teasa Spaceport','特萨空港'],
+ ['arrival-12','Stanton1_Lorville','Lorville','罗威尔','洛维尔','洛威尔','罗维尔','劳威尔','Teasa Spaceport','特萨空港'],
  ['arrival-13','Stanton4_NewBabbage','New Babbage','新巴贝奇','新巴贝基','New Babbage Interstellar Spaceport','新巴贝奇星际空港','NBIS']
 ])for(const name of forms)airports.set(norm(name),id)
 const radioAlias=new Map([['赤天使空间站','arrival-05'],['Seraphim','arrival-05']].map(([n,id])=>[norm(n),id]))

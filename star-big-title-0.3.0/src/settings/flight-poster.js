@@ -46,12 +46,13 @@ export function insignia(c,x,y,size,accent,ink,dot){
  c.fillStyle=ink;c.fill(new Path2D('M60 12L61 35L78 44L58 48L50 70L49 49L30 40L52 34Z'))
  c.fillStyle=dot;c.beginPath();c.arc(18,75,6,0,2*Math.PI);c.fill();c.restore()
 }
-function sheet(report,rows=[],number=1,total=1,style=captureLook()){
+function sheet(report,rows=[],number=1,total=1,style=captureLook(),display){
+ const W=1440,H=794+(report.fortune?86:0)+rows.length*59+(rows.length?32:0)
  if(typeof style==='object'&&Number.isFinite(style?.day)){
-  const night=sheet(report,rows,number,total,'graphite')
-  const sun=sheet(report,rows,number,total,'mist')
+  const night=sheet(report,rows,number,total,'graphite',display)
+  const sun=sheet(report,rows,number,total,'mist',display&&{...display,canvas:null})
   const c=night.getContext('2d'),mix=style.day
-  c.save();c.globalAlpha=mix;c.drawImage(sun,0,0);c.restore()
+  c.save();c.resetTransform();c.globalAlpha=mix;c.drawImage(sun,0,0);c.restore()
   sun.width=1
   // The quiet copper rim in the sky follows the home screen at twilight.
   const light=c.createRadialGradient(1130,256,2,1130,256,420)
@@ -66,10 +67,10 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
  const dawn=mode==='mist'
  const [base,deep,ink,dim,accent,fire]=dawn?['#a4ddf3','#87badf','#ffffff','#f2faff','#e8fcff','#3184ac']:modes[mode]
  const bright=['mist','light'].includes(mode),tac=mode==='briefing',glass=mode!=='orbit'&&!tac
- const canvas=document.createElement('canvas')
- const W=1440,H=794+(report.fortune?86:0)+rows.length*59+(rows.length?32:0)
- canvas.width=W;canvas.height=H
+ const canvas=display?.canvas||document.createElement('canvas')
+ canvas.width=display?.width||W;canvas.height=display?.height||H
  const c=canvas.getContext('2d'),cn=report.cn
+ if(display)c.scale(canvas.width/W,canvas.height/H)
  const z=(a,b)=>cn?a:b
  const brush=(x,y,size,col,fade=0)=>{
   const f=c.createRadialGradient(x,y,fade,x,y,size)
@@ -170,7 +171,7 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
  if(report.nickname)text((cn?'飞行员　':'Pilot    ')+report.nickname,638,58,24,ink,590,300)
  if(tac)for(let i=0;i<5;i++)line(570+i*13,40,562+i*13,58,accent,5)
  text(report.summary+'     '+String(number).padStart(2,'0')+' / '+String(total).padStart(2,'0'),1384,56,22,ink,550,437,'right')
- text(report.title,51,148,75,ink,650,720)
+ text(report.title,51,145,66,ink,620,720)
  text(report.span,55,198,28,dim,500,727)
  text(report.hull,55,247,26,accent,610,660)
  const panel=(x,y,w,h)=>{
@@ -201,7 +202,7 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
   else{c.fillStyle=bright?'#f5fcffea':base+'d6';c.beginPath();c.roundRect(817,108,580,154,tac?2:22);c.fill()}
   text(z(v.multiple?'最近一场余额':'最近余额',v.multiple?'Last session':'Balance')+'    /    aUEC',842,147,22,dim,530,300)
   text(v.time,1370,147,20,dim,540,232,'right',true)
-  text(v.last,842,206,45,ink,640,530)
+  text(v.last,842,204,38,ink,570,530)
   text(z('登录时　','Opening   ')+v.start,842,244,22,accent,580,530)
  }
  panel(40,292,1360,153)
@@ -216,7 +217,7 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
   }else{
    const step=1330/(report.metrics.length-4),x=64+(i-4)*step
    text(title,x,503,23,dim,500,step-18)
-   text(stat,x,558,42,ink,570,step-14)
+   text(stat,x,553,34,ink,530,step-14)
   }
  })
  c.restore()
@@ -287,3 +288,28 @@ export function sheets(r,full){
  return pages
 }
 export {sheet,palette,modes}
+
+// The poster has a fixed PNG size. Repaint its vectors at the physical size of
+// the screen preview instead of stretching that PNG when the window moves.
+export function watchReport(canvas,report,look){
+ const ratio=canvas.height/canvas.width
+ canvas.style.aspectRatio=canvas.width+' / '+canvas.height
+ const watcher=new ResizeObserver(([entry])=>{
+  if(!entry||!canvas.isConnected)return
+  const pixels=entry.devicePixelContentBoxSize?.[0]
+  // Chromium can expose CSS-sized devicePixelContentBoxSize when the device
+  // scale is emulated. Only use its snapped values within a pixel of CSS × DPR.
+  const physical=(value,actual)=>{
+   const expected=Math.round(value*(window.devicePixelRatio||1))
+   return Math.abs(actual-expected)<=1?actual:expected
+  }
+  const wide=physical(entry.contentRect.width,pixels?.inlineSize)
+  const tall=physical(entry.contentRect.height,pixels?.blockSize)
+  if(!wide||!tall)return
+  // Bound live memory even with two canvases during the dawn transition.
+  const width=Math.min(4096,wide),height=wide===width?tall:Math.round(width*ratio)
+  if(width!==canvas.width||height!==canvas.height)sheet(report,[],1,1,look,{canvas,width,height})
+ })
+ watcher.observe(canvas,{box:'device-pixel-content-box'})
+ return ()=>watcher.disconnect()
+}

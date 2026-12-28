@@ -10,7 +10,7 @@ const cities = {
  area18:['十八区','18区','Riker Memorial Spaceport'],
  orison:['奥里森','奥利森','August Dunlow Spaceport'],
  newbabbage:['新巴贝奇','新巴贝基','New Babbage Interstellar Spaceport','NBIS'],
- lorville:['洛维尔','罗威尔','Teasa Spaceport'],
+ lorville:['罗威尔','洛维尔','洛威尔','罗维尔','劳威尔','Teasa Spaceport'],
  levski:['列夫斯基','利夫斯基','利物斯基','Levski Spaceport']
 }
 // Match a gateway within its host system. A jump point, the system name

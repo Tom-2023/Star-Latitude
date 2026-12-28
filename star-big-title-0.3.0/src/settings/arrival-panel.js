@@ -8,7 +8,7 @@ const bySystem=new Map(systems.map(r=>[r.system,r]))
 const ports={
  'arrival-10':['十八区 · 里克纪念空港','Area18 · Riker Memorial Spaceport'],
  'arrival-11':['奥里森 · 奥古斯特顿洛空港','Orison · August Dunlow Spaceport'],
- 'arrival-12':['洛维尔 · 特萨空港','Lorville · Teasa Spaceport'],
+ 'arrival-12':['罗威尔 · 特萨空港','Lorville · Teasa Spaceport'],
  'arrival-13':['新巴贝奇 · 星际空港','New Babbage Interstellar Spaceport · NBIS']
 }
 const make=(t,s)=>{const el=document.createElement(t);if(s)el.textContent=s;return el}

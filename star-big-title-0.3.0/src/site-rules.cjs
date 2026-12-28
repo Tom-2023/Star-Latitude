@@ -2,7 +2,7 @@
 // Only names or stable keys, never raw object IDs from entity logs.
 const names=require('./data/locations.json')
 const clean=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ')
-const key=s=>clean(s).toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
+const key=s=>clean(s).replace(/^(?:洛维尔|洛威尔|罗维尔|劳威尔|罗威尔)市?$/,'罗威尔').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 // Curated, unambiguous display labels extend the shipped dictionary. They
 // cannot manufacture an actor, position or location id in the telemetry.
 const catalog=require('./data/sites-5.json')

@@ -11,13 +11,13 @@
 
 ## 地标
 
-奥里森采用 2021 年的外景，十八区采用 2019 年的 3.5 版航拍。另对照 [Star Docs 的 Alpha 4.1 四城俯视与斜视图](https://docs.sc/topics/navigation/find-spaceport/)。奥里森的输入图只覆盖多臂空港的一组支臂。十八区的辨识点是红白相间的宽甲板。新巴贝奇和洛维尔分别核对雪坡与冰湖的相对位置、泰莎太空港与赫斯顿高楼的前后关系。4.1 图仅用于核对，未输入生成工具。
+奥里森采用 2021 年的外景，十八区采用 2019 年的 3.5 版航拍。另对照 [Star Docs 的 Alpha 4.1 四城俯视与斜视图](https://docs.sc/topics/navigation/find-spaceport/)。奥里森的输入图只覆盖多臂空港的一组支臂。十八区的辨识点是红白相间的宽甲板。新巴贝奇和罗威尔分别核对雪坡与冰湖的相对位置、泰莎太空港与赫斯顿高楼的前后关系。4.1 图仅用于核对，未输入生成工具。
 
 | 所在地 | 参考 | 画面核对点 | 处理方式 |
 |---|---|---|---|
 | 奥里森 · 奥古斯特·邓洛太空港 | [图 1](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-01.jpg) · [图 2](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-02.jpg) · [图 3](https://starcitizen.tools/File:Crusader-orison-cloudview-exterior-01.jpg) | 偏置主楼、长廊、支臂与悬浮平台 | 首图作漫创图片输入。后两张仅参考 |
 | 十八区 · 莱克纪念太空港 | [图 1](https://starcitizen.tools/File:Arccorp-area18-spaceport-aerial01-3.5.jpg) · [图 2](https://starcitizen.tools/File:Riker_Memorial_Spaceport_Above.jpg) | 斜向红色机坪、长条甲板、两侧廊桥与城市天际线 | 首图作漫创图片输入。第二张仅参考 |
-| 洛维尔 · 泰莎太空港 | [图 1](https://starcitizen.tools/File:Lorville-TeasaSpaceport-Overview-Daytime-Alpha3.17.jpg) · [图 2](https://starcitizen.tools/File:Teasa_Spaceport,_Lorville,_Alpha_4.0.jpg) | 总部的梯形剪影与前方机坪、长廊和高架 | 矢量分层示意 |
+| 罗威尔 · 泰莎太空港 | [图 1](https://starcitizen.tools/File:Lorville-TeasaSpaceport-Overview-Daytime-Alpha3.17.jpg) · [图 2](https://starcitizen.tools/File:Teasa_Spaceport,_Lorville,_Alpha_4.0.jpg) | 总部的梯形剪影与前方机坪、长廊和高架 | 矢量分层示意 |
 | 新巴贝奇星际太空港 | [图 1](https://starcitizen.tools/File:Microtech-new-babbage-spaceport-03.jpg) | 积雪山脊、高台和盘顶塔楼 | 矢量分层示意 |
 | 列夫斯基 | [图 1](https://starcitizen.tools/File:Levski_-_Above_complex.jpg) · [图 2](https://starcitizen.tools/File:Levski_-_Low_view_with_murial_in_the_distance.jpg) | 不规则开挖地表、深坑和向外延伸的通道 | 矢量分层示意 |
 | 死局空间站 | [图 1](https://starcitizen.tools/File:Cutter_Approaching_Checkmate_Station.png) · [图 2](https://starcitizen.tools/File:Pyro-checkmate-station-exterior-4.0PTU.jpg) | 偏置主轴、暖色轮缘及断续桁架 | 矢量分层示意 |

@@ -48,7 +48,7 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | RSI | 云雀 / Skylark | 4.10.2 [Wiki](https://starcitizen.tools/Special:Search?search=Skylark) | 座舱出入 | 1 | 型号 | 3 | — | — | 不绘制步行路径。 |
 | ANVL | 解放者 / Liberator | 4.10.3 [Wiki](https://starcitizen.tools/Special:Search?search=Liberator) | 舱段示意 | 3 | 型号 | 8 | — | — | 工程、车辆、飞行三层。 |
 | DRAK | 掠袭者 / Marauder | 4.10.3 [Wiki](https://starcitizen.tools/Special:Search?search=Marauder) | 座舱出入 | 1 | 型号 | 7 | — | — | 不绘制步行路径。 |
-| GAMA | 混元 / Hyūn | 4.10.3 [Wiki](https://starcitizen.tools/Special:Search?search=Hyun) | 舱段示意 | 4 | 型号 | 4 | — | 1 | 着陆时舰艏朝上，四个功能层。 |
+| GAMA | 混元 / Hyūn | 4.10.3 [Wiki](https://starcitizen.tools/Special:Search?search=hyun) | 舱段示意 | 4 | 型号 | 4 | — | 1 | 着陆时舰艏朝上，四个功能层。 |
 | RSI | 银河 / Galaxy | 4.10.3 [Wiki](https://starcitizen.tools/Special:Search?search=Galaxy) | 甲板分区 | 2 | 型号 | 6 | — | — | 医疗左右三床可校准。精炼为概念图。 |
 | ANVL | HM6 辅助军 / HM6 Auxilia | 5.0.0 [Wiki](https://starcitizen.tools/Special:Search?search=Anvil%20Auxilia) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |
 | GRIN | 移动制造中心 / MFC | 5.0.0 [Wiki](https://starcitizen.tools/Special:Search?search=MFC) | 地面载具 | 1 | — | — | — | — | 仅标制造位置，容积待核。 |

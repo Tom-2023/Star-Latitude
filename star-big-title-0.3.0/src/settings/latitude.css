@@ -722,3 +722,8 @@ html[data-skin=briefing] #tip-sheet .tip-methods section,html[data-skin=briefing
 #alerts .aw-airbank[hidden],#alerts .aw-clip [hidden]{display:none!important}
 
 .sl-device-note{color:var(--ink);font-size:.96em;line-height:1.6;border-inline-start:3px solid var(--teal);background:color-mix(in srgb,var(--teal) 8%,transparent);padding:.75em 1em;margin:.5em 0 1.05em}
+#d-size:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+#d-size button{font:500 13px/1.25 system-ui;color:inherit;border:1px solid color-mix(in srgb,currentColor 36%,transparent);background:transparent;border-radius:999px;min-height:32px;padding:5px 13px;cursor:pointer}
+#d-size button[hidden]{display:none!important}
+#d-size button:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,currentColor 14%,transparent);border-color:currentColor}
+#d-size button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

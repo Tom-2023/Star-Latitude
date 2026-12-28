@@ -219,13 +219,13 @@ async function checkVoice(){
 }
 function shippedTracks(){
  const output=require('./mission-media.cjs').approved(),names=Object.keys(output.files)
- if(output.version==='0.6.0'){
+ if(output.version==='0.6.0'||output.version==='0.6.1'){
   const radio=Object.keys(require('./mission-media.cjs').supplements())
   ok(radio.length===71&&radio.filter(k=>k.endsWith('-radio16.mp3')).length===30,'arrival radio inventory')
   const signal=output.files['arrival-signal-b.mp3']
   ok(signal?.sha256==='ea4726b8a9eb1704aaf0cacfea471e4f7598cc956830e6e27e702277d408ed17'&&signal.bytes===4077&&signal.duration===0.272,'approved arrival radio cue')
  }
- ok(output.version===result.sections.inventory?.version&&names.length===({'0.6.0':168+71+1,'0.5.2':92,'0.5.1':78})[output.version]&&output.codec==='mp3','approved film manifest')
+ ok(output.version===result.sections.inventory?.version&&names.length===({'0.6.1':168+71+1,'0.6.0':168+71+1,'0.5.2':92,'0.5.1':78})[output.version]&&output.codec==='mp3','approved film manifest')
  only(files(v5,/\.mp3$/i),names,'film audio')
  let bytes=0,seconds=0
  for(const key of names){

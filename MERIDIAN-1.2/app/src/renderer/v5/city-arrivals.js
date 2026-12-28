@@ -2745,7 +2745,7 @@ function lorvilleFilm(){
   g.view(-17+25*p,35-13*p)
  }
  const tour=cityProgramme(gold,'#4e91b0',false,[
-  [['特萨空港','Teasa Spaceport'],['洛维尔','Lorville'],[
+  [['特萨空港','Teasa Spaceport'],['罗威尔','Lorville'],[
    [3.1,'看见城里那栋大楼了吗','See that tower over the city?'],
    [3.4,'那是赫斯顿总部　咱们先逛空港','That’s Hurston HQ. Let’s start at the port.']
   ],(g,s,k)=>airfield(g,k)],

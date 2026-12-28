@@ -2,7 +2,8 @@
 // Star Latitude. All dimensions are logical pixels of the target content area.
 // Placement is stored as a percentage of free travel, never the last monitor's pixels.
 const LatitudeLayout=(()=>{
- const maxCard=(style,opts,width)=>width*Math.min(opts.titleWidth/100,style==='original'?1:style==='cinematic'?.48:style==='military'?.46:.49);
+ const expandedD=opts=>opts.titleStyle==='engineering'&&opts.titleWidth>98;
+ const maxCard=(style,opts,width)=>width*Math.min(opts.titleWidth/100,style==='original'?1:style==='cinematic'?.48:style==='military'?.46:expandedD(opts)?Math.min(.94,.49+(opts.titleWidth-98)/400):.49);
  const horizontal=(opts,width,dx)=>{
   if(opts.customPlacement||opts.titleStyle==='original')return clamp(dx*opts.titleX/100,0,dx);
   const gutter=width*.065;
@@ -26,12 +27,13 @@ const LatitudeLayout=(()=>{
   try{
    let font=Math.min(height/50,width/84)*opts.titleWidth/85
    const maxWidth=maxCard('engineering',opts,width)
+   const wide=expandedD(opts)
    let w=0,h=0
    for(let i=0;i<5;i++){
     for(const item of cards){
      item.style.setProperty('font-size',font+'px','important')
      item.style.removeProperty('--film-indent')
-     item.style.gridTemplateColumns='max-content max-content'
+     item.style.gridTemplateColumns=wide?'':'max-content max-content'
      item.querySelector('.clock-caption').style.minWidth=''
     }
     const measures=cards.map(item=>{
@@ -44,7 +46,7 @@ const LatitudeLayout=(()=>{
     const digits=Math.max(...measures.map(m=>m[2]))+1
     for(const item of cards){
      item.querySelector('.clock-caption').style.minWidth=cap+'px'
-     item.style.gridTemplateColumns=[col,digits].map(n=>n+'px').join(' ')
+     if(!wide)item.style.gridTemplateColumns=[col,digits].map(n=>n+'px').join(' ')
      TitleFace.align(item)
     }
     w=Math.max(...cards.map(c=>Math.max(c.scrollWidth,c.offsetWidth)))
@@ -89,6 +91,7 @@ const LatitudeLayout=(()=>{
     for(const n of box.querySelectorAll('.location-main,.location-sub,.intel-label,.task-label'))n.style.removeProperty('--ink-align')
   }
   const maxWidth=maxCard(style,opts,width)
+  box.toggleAttribute('data-wide-d',expandedD(opts))
   box.style.removeProperty('--edge-start');box.style.removeProperty('--edge-end')
   box.dataset.long=String(!original&&(Array.from(title.textContent).length>17||Array.from(sub.textContent).length>10))
   box.style.maxWidth='none'

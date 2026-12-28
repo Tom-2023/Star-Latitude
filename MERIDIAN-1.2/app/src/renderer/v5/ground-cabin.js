@@ -228,7 +228,7 @@ function bilingual(map,place,location,shortPlace){
    if(typeof AtlasData!=='undefined')for(const {system,name,zh} of AtlasData.points||[])alias(system,name,zh)
    for(const [system,name,cn,...aliases] of [
     ['stanton','Orison','奥里森','奥利森','奥迪森'],['stanton','Area18','十八区','18区'],
-    ['stanton','New Babbage','新巴贝奇'],['stanton','Lorville','洛维尔','洛威尔'],
+    ['stanton','New Babbage','新巴贝奇'],['stanton','Lorville','罗威尔','洛维尔','洛威尔','罗维尔','劳威尔'],
     ['stanton','Grim HEX','六角湾','格里姆黑克斯'],['stanton','Seraphim Station','炽天使空间站','赤天使空间站'],
     ['nyx','Levski','列夫斯基','利夫斯基'],['stanton','Crusader','十字军'],
     ['stanton','Hurston','赫斯顿'],['stanton','ArcCorp','弧光星'],['stanton','microTech','微科星'],

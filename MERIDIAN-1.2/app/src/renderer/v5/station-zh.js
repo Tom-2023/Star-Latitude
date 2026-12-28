@@ -2788,7 +2788,7 @@ window.SLStationZh=(()=>{
   ["Live Fire Weapons","荷枪实弹武器店"],
   ["Live Fire Weapons- Nyx Gateway (Pyro)","荷枪实弹武器店 · 尼克斯星门站（派罗）"],
   ["Locker Room","更衣室"],
-  ["Lorville","洛维尔"],
+  ["Lorville","罗威尔"],
   ["MIC-L1","微-L1 浅边站"],
   ["MIC-L2","微-L2 长林站"],
   ["MIC-L3","微-L3 无尽漫游站"],

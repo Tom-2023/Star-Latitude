@@ -51,14 +51,22 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  // Explicit false is permanent. Existing consent can use an already
  // installed detector, never initiate a download on startup.
  if(prefs.continuous&&prefs.wakeBoost===undefined&&engine.wakeInstalled?.())prefs.wakeBoost=true
- function prepareWake(){
+ let wakeRequest,wakeReload=false
+ function prepareWake(confirmed){
+  if(confirmed!==true||closed||!powered)return
   if(preparingWake||!prefs.continuous||!prefs.wakeBoost||!engine.installWake||engine.wakeInstalled?.())return
   preparingWake=true;notify(true)
-  void engine.installWake().then(ok=>{
+  const request=wakeRequest=new AbortController()
+  void engine.installWake({confirmed,signal:request.signal}).then(ok=>{
+   if(request.signal.aborted)return
    if(!ok||closed||!prefs.continuous||!prefs.wakeBoost||!permitted())return
-   // Never interrupt an active turn or grant a new permission.
-   if(!busy&&!armedUntil&&listener&&phase==='standby'){end();status('waiting');checkLater(45)}
-  }).catch(()=>{}).finally(()=>{preparingWake=false;if(!closed)notify(true)})
+   // If installation finishes mid-sentence, reload on the next idle tick.
+   // An existing live turn or a pending response must never be cancelled.
+   if(listener&&kws!=='ready'){
+    wakeReload=true
+    if(!busy&&!armedUntil&&phase==='standby')checkLater(45)
+   }
+  }).catch(()=>{}).finally(()=>{wakeRequest=undefined;preparingWake=false;if(!closed)notify(true)})
  }
  let wakeMiss,missed=false,missVisibleAfter=0
  function clearMiss(){
@@ -315,7 +323,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   clearReturn()
   ++revision
   const old=listener
-  listener=null
+  listener=null;wakeReload=false
   armedUntil=0;armAfterStart=false;desktopQueue=false;awaitNext=false;followup=''
   unschedule(expiry);expiry=undefined
   old?.close();cutSource()
@@ -523,6 +531,12 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    awaitNext=false;origin=''
    status(listener?'standby':key?'ready':'waiting')
   }
+  if(wakeReload&&phase==='standby'&&listener&&!armedUntil){
+   wakeReload=false
+   if(prefs.continuous&&prefs.wakeBoost&&kws!=='ready'){
+    end();status('waiting');checkLater(45);return
+   }
+  }
   if(!listener&&phase!=='result'){
    seat=''
    if(key&&prefs.continuous){startProcess(key);return}
@@ -715,6 +729,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    if(wasTesting)stopTest()
    const revokeSession=wasTesting||arg==='continuous'||origin==='phone'||
     (arg==='manual'&&['key','panel','test'].includes(origin))
+   if(arg==='continuous')wakeRequest?.abort()
    prefs={...prefs,[arg]:false}
    if(!prefs.manual)prefs.remote=false
    if(!any(prefs)||revokeSession)end()
@@ -726,6 +741,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    return result(ok,ok?'':'storage')
   }
   if(action==='off'){
+   wakeRequest?.abort()
    batch++;stopTest();end();disconnect();suspended=false
    prefs={...defaults(),lang:prefs.lang,...languagePrefs(prefs),...desktopDuration(prefs),...(prefs.shortcut?{shortcut:prefs.shortcut}:{})}
    const ok=store.save(prefs)
@@ -765,9 +781,10 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
     return result(false,'storage')
    }
    end();if(next.input!=='phone')disconnect()
+   if(!next.continuous||!next.wakeBoost)wakeRequest?.abort()
    prefs=next;suspended=false
    await sync()
-   if(arg.wakeBoost===true&&prefs===next)prepareWake()
+   if(arg.wakeBoost===true&&prefs===next)prepareWake(arg.confirm)
    return result(true)
   }finally{selecting=false}
  }
@@ -783,11 +800,13 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(closed)return
   stopTest();disconnect(true);++batch
   if(!any(prefs)){end();status('off');return}
+  wakeRequest?.abort()
   suspended=true;end()
   void sync().catch(()=>fail('runtime'))
  }
  function close(){
   if(stopping)return
+  wakeRequest?.abort()
   win.removeListener?.('focus',refocus)
   win.removeListener?.('blur',blur)
   stopping=true;closed=true;releaseKey();++batch;unwatch?.();unwatch=null;stopTest();end();disconnect(true);observed=null
@@ -800,6 +819,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(closed||powered===v)return true
   powered=v===true
   if(!powered){
+   wakeRequest?.abort()
    ++batch;stopTest();end();disconnect(true);suspended=false
    unwatch?.();unwatch=null;observed=null
    prefs={...prefs,manual:false,continuous:false,remote:false}

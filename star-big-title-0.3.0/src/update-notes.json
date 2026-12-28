@@ -2,9 +2,75 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "edition": "Pilot 06",
   "history": [
+    {
+      "version": "0.6.1",
+      "date": "2026-12-29",
+      "changes": [
+        [
+          "fix",
+          "voice",
+          "从旧版升级后，已开启常驻唤醒的玩家也能在伊森里确认使用本地增强，或取消勾选继续用 Windows 唤醒。",
+          "If you already had always-on wake enabled, you can now confirm local enhancement in Eason or clear the checkbox to keep using Windows speech recognition."
+        ],
+        [
+          "fix",
+          "voice",
+          "确认后才会下载缺少的增强组件。取消勾选无需下载。下载失败时可重试，期间仍可用 Windows 唤醒伊森。",
+          "Eason downloads missing components only after you confirm. Leave the option unchecked to skip the download. If it fails, you can retry and keep using Windows wake in the meantime."
+        ],
+        [
+          "fix",
+          "decks",
+          "妙联宝插件升级到 1.0.6。更新电脑端后，在「实体控制台」导入本版 .sdPlugin，从托盘退出并重开妙联宝，用原来的星纬键重新配对。无需重排按键。",
+          "Update the MiraBox plugin to 1.0.6. Import the bundled .sdPlugin from Control Deck, quit Stream Dock from the tray and reopen it. Pair again using an existing key. Keep your layout."
+        ],
+        [
+          "fix",
+          "decks",
+          "解决固定星图时无法打开「配载舱图」和逐层返回的问题。仪表「返回」与实体键盘翻页分别生效。",
+          "On a pinned map you can open the cargo plan and step back through instrument panels. The Back action and physical page controls are separate."
+        ],
+        [
+          "fix",
+          "decks",
+          "实体控制台会提示按键不可用的原因。修复妙联宝在请求被拒后，后续按键仍无响应的问题。伊森键需要在「伊森助手」开启「按键唤醒」并确认。",
+          "The control deck explains unavailable actions. MiraBox keys recover after a rejected request. For the Eason key, enable Wake with a key in Eason and confirm."
+        ],
+        [
+          "new",
+          "title",
+          "D 款红线字卡新增「超大」预设。默认大小不变，放大后仍能拖动位置、调节滑条或恢复之前的尺寸。",
+          "The D time card has a reversible Extra large preset. The default size is unchanged. Drag to move, adjust the slider, or restore your previous size."
+        ],
+        [
+          "fix",
+          "title",
+          "Lorville 的中文地名统一为「罗威尔」。C 款战术简报用「舰船制造商 / SHIPBUILDER」标明厂商。",
+          "Chinese labels now use 罗威尔 for Lorville. The tactical card (C) identifies the shipbuilder in both languages."
+        ],
+        [
+          "change",
+          "display",
+          "五款玻璃主题统一了设置卡片的间距，拉开了标题、正文和操作按钮的层次。",
+          "All five glass themes now use consistent spacing and clearer typography for headings, instructions and controls."
+        ],
+        [
+          "fix",
+          "display",
+          "飞行报告预览按窗口和屏幕缩放重新绘制，减少大字放大后的锯齿。保存图片的尺寸保持不变。",
+          "Flight report previews redraw for the window size and display scale to reduce jagged edges on large text. Export dimensions stay the same."
+        ],
+        [
+          "change",
+          "decks",
+          "更新锐伦和缇律已有席位的全息模型。混元舱图重排为气闸、工程、起居和驾驶四层，外置货架和矿袋在舱外标注。",
+          "Updated Railen and Tyilui holograms for supported seats. The Hyūn plan separates the airlock, engineering, living quarters and flight deck, with cargo racks and mining bags outside."
+        ]
+      ]
+    },
     {
       "version": "0.6.0",
       "date": "2026-12-28",

@@ -6,7 +6,8 @@ const {once} = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const {spawnSync}=require('node:child_process');
+const {crc32}=require('node:zlib');
+const unzipper=require('../../star-big-title-0.3.0/node_modules/unzipper');
 const {setTimeout:wait} = require('node:timers/promises');
 const {identify,controlFrom}=require('./devices.cjs');
 const {hardware}=require('./adapter.cjs');
@@ -15,8 +16,10 @@ const {createDeckBridge}=require('../../star-big-title-0.3.0/src/deck-bridge.cjs
 const {manifest}=require('./manifest.cjs');
 const WebSocket=require(require.resolve('ws',{paths:[path.resolve(__dirname,'../../MERIDIAN-1.2/app')]}));
 const {argumentsFor}=require('./plugin.cjs');
-const dest=path.join(__dirname,'dist');
-const folder=family=>path.join(dest,family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
+// The desktop may ship a newer Stream Dock archive with a separately
+// verified Stream Deck archive. Both paths point to read-only build outputs.
+const distFor=family=>path.resolve((family==='streamdock'?process.env.SL_QA_STREAMDOCK_DIST:process.env.SL_QA_STREAMDECK_DIST)||path.join(__dirname,'dist'));
+const folder=family=>path.join(distFor(family),family==='streamdock'?'packed':'styled',hardware(family)+'.sdPlugin');
 const forbidden=/private-|user-name|supersecret|token|Authorization/i;
 const raw='private-vendor-id-only';
 const enabled=Object.fromEntries(press.map(a=>[a,true]));
@@ -81,7 +84,7 @@ test('manufacturer models, coherent coordinates and anonymous stable IDs',()=>{
 });
 
 test('0.6 plugin upgrade keeps the installed action UUIDs, title region and platform version format',()=>{
-  for (const [family,oldVersion,nextVersion] of [['streamdock','1.0.4','1.0.5'],['streamdeck','1.0.3.0','1.0.4.0']]){
+  for (const [family,oldVersion,nextVersion] of [['streamdock','1.0.5','1.0.6'],['streamdeck','1.0.3.0','1.0.4.0']]){
     const meta=manifest(family);
     const uuid='com.starlatitude.'+family;
     assert.equal(meta.UUID,uuid);
@@ -99,7 +102,7 @@ test('0.6 plugin upgrade keeps the installed action UUIDs, title region and plat
 });
 
 for (const family of ['streamdeck','streamdock']) {
-  test(family+' package, local images, DPI variants and archive contents',()=>{
+  test(family+' package, local images, DPI variants and archive contents',async()=>{
     const root=folder(family);
     const meta=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
     assert.deepEqual(meta,manifest(family));
@@ -107,9 +110,9 @@ for (const family of ['streamdeck','streamdock']) {
     const art=packaged.artReader(path.join(root,'keys'));
     const unpacked=family==='streamdock'?require('./plugin.cjs').artReader(path.join(folder('streamdeck'),'keys')):null;
     for (const id of icons) {
-      const local=fs.readFileSync(path.join(__dirname,'icons',id+'.png'));
+      const local=fs.readFileSync(path.join(distFor(family),'..','icons',id+'.png'));
       for (const offset of [16,20]) assert.equal(local.readUInt32BE(offset),144);
-      const svg=fs.readFileSync(path.join(__dirname,'icons',id+'.svg'),'utf8');
+      const svg=fs.readFileSync(path.join(distFor(family),'..','icons',id+'.svg'),'utf8');
       assert.doesNotMatch(svg,/href|<script|file:|url\(/i);
       const variants=new Set();
       for(const color of require('./brand-list.cjs').ids) {
@@ -133,24 +136,29 @@ for (const family of ['streamdeck','streamdock']) {
         assert.equal(png.readUInt32BE(16),base*scale);
       }
     }
-    const file=path.join(dest,hardware(family)+(family==='streamdeck'?'.streamDeckPlugin':'.sdPlugin'));
-    const python=spawnSync('python',['-I','-c',[
-      'from zipfile import ZipFile',
-      'from pathlib import Path',
-      'import sys,json',
-      'root=Path(sys.argv[1])',
-      'with ZipFile(sys.argv[2]) as z:',
-      '    assert z.testzip() is None',
-      '    if str(sys.argv[2]).endswith(".sdPlugin"): assert len(z.infolist()) < 150',
-      '    names={p.relative_to(root.parent).as_posix() for p in root.rglob("*") if p.is_file()}',
-      '    assert names == {p for p in z.namelist() if not p.endswith("/")}, len(names)',
-      '    for name in names:',
-      '        data=z.read(name)',
-      '        expected=(root.parent/name).read_bytes()',
-      '        if name.endswith("manifest.json"): assert json.loads(data)==json.loads(expected)',
-      '        else: assert data==expected,name'
-    ].join('\n'),root,file],{windowsHide:true,encoding:'utf8'});
-    assert.equal(python.status,0,python.stderr);
+    const file=path.join(distFor(family),hardware(family)+(family==='streamdeck'?'.streamDeckPlugin':'.sdPlugin'));
+    // Compare the complete local archive in memory without creating an extraction tree.
+    const archive=await unzipper.Open.buffer(fs.readFileSync(file));
+    if(family==='streamdock')assert.ok(archive.files.length<150);
+    const expected=new Set(fs.readdirSync(root,{recursive:true,withFileTypes:true})
+      .filter(f=>f.isFile()).map(f=>path.relative(path.dirname(root),path.join(f.parentPath,f.name)).split(path.sep).join('/')));
+    const unique=new Set();
+    for(const item of archive.files){
+      assert.ok(!unique.has(item.path),'duplicate archive member '+item.path);
+      unique.add(item.path);
+    }
+    const members=archive.files.filter(item=>item.type==='File');
+    assert.equal(members.length,expected.size);
+    for(let i=0;i<members.length;i+=10)await Promise.all(members.slice(i,i+10).map(async member=>{
+      const name=member.path;
+      assert.ok(expected.delete(name),'unexpected archive member '+name);
+      const data=await member.buffer(),local=fs.readFileSync(path.join(path.dirname(root),name));
+      assert.equal(data.length,member.uncompressedSize,name);
+      assert.equal(crc32(data)>>>0,member.crc32>>>0,name);
+      if(name.endsWith('manifest.json'))assert.deepEqual(JSON.parse(data),JSON.parse(local),name);
+      else assert.ok(data.equals(local),name);
+    }));
+    assert.equal(expected.size,0);
   });
 
   test(family+' packaged listener ↔ simulated vendor WebSocket ↔ isolated Star Latitude',async t=>{

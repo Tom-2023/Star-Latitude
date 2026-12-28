@@ -268,6 +268,188 @@ const DeckSurface=(()=>{
   syulenHull='<g data-sl-hull="syulen" data-bow="up" pointer-events="none">'+pad+body+'</g>'
   return syulenHull
  }
+ let hyunHull=''
+ function hyunSection(){
+  if(hyunHull)return hyunHull
+  const colors=['#3d6394','#9b8acb','#77e7f4','#ffc89a'],edges=['#8eb3dc','#cfb8fa','#b6ffff','#ffdcaa']
+  const co=Math.cos(-.21),si=Math.sin(-.21),pitch=.067
+  const project=([x,y,z])=>{
+   const a=x*co-y*si,b=y*co+x*si
+   return [207+10.5*a,410+10.5*(b*Math.sin(pitch)-z*Math.cos(pitch)),b*Math.cos(pitch)+z*Math.sin(pitch)]
+  }
+  let body=''
+  if(typeof SLArmPlot!=='undefined'&&SLArmPlot.hyunBody){
+   const faces=SLArmPlot.hyunBody().faces.map(({points,ink})=>{
+    const xyz=points.map(project)
+    return {xyz,ink,z:xyz.reduce((s,v)=>s+v[2],0)/xyz.length}
+   }).sort((a,b)=>a.z-b.z)
+   for(const {xyz,ink:k,z} of faces){
+    const shape='M'+xyz.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'
+    const edge=k>1?.77:z<0?.22:.51
+    body+='<path d="'+shape+'" fill="'+colors[k]+'" fill-opacity="'+(k===2?.47:k===3?.74:z<0?.155:.46)+'" stroke="'+edges[k]+'" stroke-width=".87" stroke-opacity="'+edge+'"/>'
+   }
+  }else{
+   body='<path d="M18 406L34 260 100 147 162 93 224 73 303 128 392 407H341L283 306 247 195 179 172 97 324 52 406Z" stroke="#cbb8ff" fill="#9175c159"/>'
+  }
+  const pad='<ellipse cx="207" cy="410" rx="203" ry="26" fill="none" stroke="#b9aaff80" stroke-dasharray="3 7"/>'+
+   '<ellipse cx="207" cy="410" rx="172" ry="19" fill="none" stroke="#84e7e755"/>'
+  hyunHull='<g data-sl-hull="hyun" data-bow="up" pointer-events="none">'+pad+body+'</g>'
+  return hyunHull
+ }
+  function hyunSheet(d,{en,portrait,topic,focus,width,height,clear,side}){
+  // The two sides have separate access. Deck controls follow the cabin side only.
+   const W=Math.max(1,(width||1200)-(side||0)),H=height||510,h=Math.max(1,H-(clear||0))
+   const say=(zh,us)=>en?us:zh,sel=d.level,names=d.levels,serial=i=>'L'+(i+1)
+   const ice='#8ceee7',violet='#c4baff',gold='#ffcf91',steel='#83a5c9',ink='#10213b',white='#f2f8ff'
+   const txt=(x,y,s,size,fill=white,anchor='middle',weight=620)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'">'+esc(s)+'</text>'
+   const path=(curve,c=steel,w=1.6,f='none',extra='')=>'<path d="'+curve+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+f+'" '+extra+'/>'
+   const rect=(x,y,w,h,r,color,line=steel,sw=1.4)=>path(square(x,y,w,h,r),line,sw,color)
+   const dot=(x,y,r,c,edge='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+edge+'" stroke-width="2"/>'
+   const grad=(key,a,b)=>'<linearGradient id="hyn-'+key+'" x2=".22" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'
+   const defs='<defs>'+grad('deck','#223958','#12233e')+grad('seat','#68548d','#342d50')+grad('window','#6bbfcb','#1a3e60')+
+    '<pattern id="hyn-floor" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H22V22" fill="none" stroke="#90c4d7" stroke-width="1.3" opacity=".13"/></pattern></defs>'
+   const heading=(s)=>path('M16 51H126M16 51h37',steel,1.2)+path('M16 51h33',ice,3.5)+txt(16,35,s,26,ice,'start')
+   const points=[[239,342],[261,283],[282,222],[306,154]]
+   const tag=i=>{
+    const [x,y]=points[i],active=sel===i,c=active?ice:'#8eabd1',text=active?'#0c2436':white
+    const ti=say(...names[i]),size=en&&ti.length>9?18:21
+    return '<g class="ds-room" role="button" tabindex="0" data-floor="'+serial(i)+'" data-sl="deck:'+i+'" aria-label="'+esc(serial(i)+' '+ti)+'" aria-pressed="'+active+'">'+
+     path('M174 '+y+'H'+(x-39),c,active?3:1.7)+
+     '<g transform="translate('+x+' '+y+') rotate(19.5)">'+rect(-38,-21,76,42,9,active?'#226478':'#183056',c,active?3:1.6)+
+     path('M-31 5H-15V-9H-27V2M31 5H15V-9H27V2M-29 12H28',c,1.7)+
+     '</g>'+rect(12,y-26,166,52,8,active?ice:'#132742',c,active?2:1.35)+
+     txt(35,y+8,serial(i),22,text)+txt(114,y+7,ti,size,text)+
+     '<path class="ds-space" d="'+square(12,y-26,166,52,8)+'" color="'+c+'"/><rect x="8" y="'+(y-29)+'" width="172" height="58" fill="transparent"/></g>'
+   }
+   const overview='<g data-section="vertical">'+heading(say('登船侧 · 四层剖面','CABIN  /  SECTION'))+
+     '<g transform="translate(152 0)" opacity=".76">'+hyunSection()+'</g>'+
+     [3,2,1,0].map(tag).join('')+
+     '<g pointer-events="none" data-shaft="L1 L2 L3 L4">'+
+     path('M236 352L310 143','#07162c',15)+path('M236 352L310 143',ice,2.5)+
+     points.map(([x,y],i)=>dot(x,y,sel===i?8:5.6,sel===i?ice:ink,ice)).join('')+
+     path('M309 132l-9 8m9 -8l2 11M232 359l-2 -10m2 10l10 -7',ice,3)+
+     path('M268 387L241 407H86',ice,2)+dot(268,387,5,ice)+txt(87,397,say('坡道入口','Board here'),21,ice,'start')+
+     '<g data-external="true">'+path('M493 292L545 329V404L526 423H338',gold,1.9)+dot(493,292,5,gold)+
+     rect(222,416,366,60,10,'#211f34',gold,1.3)+
+     txt(405,440,say('船外货架   32 SCU','EXTERNAL GRID   32 SCU'),20,gold)+
+     txt(405,465,say('独立矿袋   4 × 8 SCU','ORE PODS   4 × 8 SCU'),20,gold)+'</g>'+
+     txt(94,460,say('着陆姿态','LANDED'),20,steel)+'</g></g>'
+   // Local plan axes are fixed to the entrance, independent of lift travel.
+   const outline=[
+    'M312 135H408L480 175 508 222V326L460 380 415 394H305L260 380 212 326V222L240 175Z',
+    'M318 86H402L450 116 503 126 536 181V298L499 347 433 378 405 407H315L287 378 221 347 184 298V181L217 126 270 116Z',
+    'M319 80H401L487 113 535 183V301L485 358 406 402H314L235 358 185 301V183L233 113Z',
+    'M318 70H402L470 113 522 180 500 287 448 369 405 396H315L272 369 220 287 198 180 250 113Z'
+   ][sel]
+   const floor=path(outline,'#536792',2,'#0b1c34','transform="translate(0 8)"')+path(outline,steel,3,'url(#hyn-deck)')+
+     '<g transform="translate(360 249) scale(.947) translate(-360 -249)">'+path(outline,'#6a7ca6',1.5,'url(#hyn-floor)')+'</g>'+
+     path('M339 296H381L393 314H327ZM354 268l6 -6 6 6m-12 10 6 -6 6 6',ice,2.3,'#28465d')+
+     path('M314 382L270 360 243 320 M406 382L450 360 477 320','#597393',2)
+   const art={},pins={}
+   const box=(key,pin,hue,diagram)=>{art[key]=diagram;pins[key]=[...pin,hue]}
+   const lift=rect(302,309,116,86,22,'#193d54',ice,2.6)+rect(310,317,100,70,19,'#152c44',ice,1.5)+
+    many(5,i=>path('M324 '+(331+i*10)+'H396','#558a9f',1.3))+
+    path('M344 372V333l-11 11m11 -11 11 11 M376 333V372l-11 -11m11 11 11 -11',white,4)+path('M334 307H386',ice,5)
+   box('lift',[402,366],ice,lift)
+   if(sel===0){
+    box('ramp',[318,81],ice,
+     path('M302 126L320 60H400L418 126Z',ice,2.6,'#163652')+
+     many(7,i=>path('M'+(325-i*2.1)+' '+(64+9*i)+'h'+(70+4.2*i),'#9ddfef',3.4))+
+     path('M300 116L315 60M420 116L405 60',violet,2.5))
+    box('airlock',[305,148],ice,rect(292,119,136,66,14,'#112437',steel,2.3)+
+     rect(299,126,122,52,12,'#1a435b',ice,2.4)+
+     path('M360 126V178M305 146H339V159H305M415 146H381V159H415',ice,2.6)+
+     path('M432 142l14 8 -14 9Z',violet,1.5,'#926bf0')+path('M334 187H386',ice,4))
+    const panel=rect(224,222,62,85,9,'#263753',violet,2)+rect(231,229,48,70,8,'#1d2e4c',steel,1.3)+
+     many(3,i=>path('M240 '+(245+15*i)+'h29',steel,2.3))+path('M236 292H255',ice,3)
+    box('modules',[238,256],violet,panel+'<g transform="translate(720 0) scale(-1 1)">'+panel+'</g>')
+    art.service=rect(255,182,50,34,6,'#223450',steel)+
+     many(5,i=>path('M262 '+(188+i*5)+'h35',violet,1.4))
+    box('rack',[458,201],violet,rect(414,182,50,34,6,'#393064',violet,1.6)+
+     path('M424 190v19m9 -19v19m10 -19v19m11 -17v12',white,2.2)+path('M420 187H458M420 211H458','#b596fd',2))
+   }else if(sel===1){
+    const bank='<g>'+rect(209,160,88,143,15,'#303153',violet,2.3)+
+     many(3,i=>rect(217,168+i*44,72,39,6,'#19294a',violet,1.25)+
+      rect(224,175+i*44,43,25,5,'#384d76','#839cbc',1.6)+
+      many(3,j=>path('M'+(232+13*j)+' '+(180+i*44)+'v14',ice,2.3))+
+      dot(277,186+i*44,4,ice))+path('M207 242V212M250 300H276',ice,3.2)+'</g>'
+    box('eng',[211,221],violet,bank+'<g transform="translate(720 0) scale(-1 1)">'+bank+'</g>'+
+     rect(297,109,126,84,23,'#362f58',violet,2.5)+
+     rect(311,119,98,65,19,'#1a2747',violet,1.8)+
+     path('M316 146H404M316 165H404M316 133H404M333 155H386','#bb8ffa',2.2)+path('M221 274H284M221 283H284',gold,4)+
+     path('M316 204H404M322 211H398',steel,1.8))
+    box('panel',[502,314],ice,
+     path('M238 301H289L313 322 294 352 256 334ZM482 301H431L407 322 426 352 464 334Z',ice,2,'#214560')+
+     path('M260 310L287 335M276 309l18 15M460 310L433 335M444 309l-18 15',ice,2))
+    box('fire',[302,287],'#ffa28c',
+     rect(295,272,16,36,6,'#ab575c','#ffc4ad',1.6)+path('M298 265H310L314 269M298 282H310','#ffcfbc',2.4))
+   }else if(sel===2){
+    box('window',[390,133],ice,path('M318 113L336 94H384L402 113 392 150H328Z',ice,2.1,'url(#hyn-window)')+
+     path('M313 109L323 146H315ZM407 109L397 146H405Z',gold,1.2,'#f2be7d')+rect(329,152,61,14,4,'#8a6859',gold))
+    box('wc',[243,152],violet,rect(229,131,87,86,16,'#2d3054',violet,2.2)+
+     path('M236 183H305M276 144H296V157H276ZM281 161V170H293V161M275 213H302V189H275',violet,2.2)+
+     dot(286,158,9,'#12233c',violet)+dot(244,163,6,'#24364d',white)+path('M257 208H294','#b28bff',3.2))
+    box('bunk',[211,274],violet,rect(198,230,124,81,16,'#3c365c',violet,2.7)+
+     rect(205,237,109,67,12,'#8f8eb872','#cfc9f5',1.4)+rect(212,244,26,53,6,'#c8c9e4',white)+
+     path('M248 239L253 258 246 298H306L313 294V246L302 239Z',violet,1.5,'#5f648a')+
+     path('M260 244L263 266 256 295M318 246V294',white,1.6))
+    box('mess',[499,195],gold,rect(431,152,72,153,14,'#403446',gold,2)+
+     dot(455,171,8,'#aa8b78',gold)+dot(478,171,8,'#aa8b78',gold)+
+     rect(440,190,54,55,8,'#162741',gold,1.9)+path('M449 200H485V226H449ZM460 236H482',gold,2)+
+     rect(441,257,51,38,7,'#25334b',gold,1.5)+path('M466 265H483V280',gold,2))
+   }else{
+    box('canopy',[258,131],ice,
+     path('M218 181L265 116 320 81H400L455 116 502 181 450 173 405 131H315L270 173Z',ice,2.5,'url(#hyn-window)')+
+     path('M305 95L317 131M415 95L403 131M269 115L280 164M451 115L440 164','#18344c',4)+
+     path('M330 92H390M252 153l20 -26M468 153l-20 -26',white,2))
+    const screen=path('M243 207L299 178 317 230 276 278Z',violet,2.4,'#232b51')+
+     path('M254 210L295 189 304 224 278 257Z',ice,1.7,'#215067')+
+     many(4,i=>path('M'+(266+i*4)+' '+(213+7*i)+'l20 -10','#8ccdff',2))
+    box('bay',[265,217],violet,screen+'<g transform="translate(720 0) scale(-1 1)">'+screen+'</g>')
+    box('pilot',[398,241],gold,
+     dot(360,166,21,'#462f76',violet)+dot(360,166,12,'#293452',white)+
+     path('M360 140V155M336 166H348M372 166H384',violet,2)+
+     rect(318,196,84,87,20,'url(#hyn-seat)',white,2.5)+
+     rect(326,208,68,66,14,'#594962',gold,1.6)+rect(332,215,56,33,9,'#203454','#f3c590',1.7)+
+     path('M318 234H309V262H318M402 234H411V262H402M333 263H387',white,3)+
+     path('M360 285l14 9 -14 9 -14 -9Z',violet,1.8,'#7448bb'))
+   }
+   // All four plans are aligned to the boarding entrance at six o'clock.
+   const face=s=>'<g transform="rotate(180 360 240)">'+s+'</g>'
+   const labels=[
+    {ramp:[0,404],airlock:[1,354],modules:[1,204],rack:[0,280],lift:[0,122]},
+    {eng:[1,257],panel:[0,222],fire:[1,145],lift:[0,99]},
+    {bunk:[1,174],wc:[1,327],mess:[0,236],window:[0,370],lift:[0,110]},
+    {pilot:[0,245],canopy:[1,365],bay:[1,227],lift:[0,110]}
+   ][sel]
+   const room=q=>{
+    const k=q.k,[x0,y0,hue]=pins[k],[side,py]=labels[k],x=720-x0,y=480-y0
+    const active=focus===k||tagged(d,k,topic)
+    const c=active?white:hue,px=side?633:87,edge=side?552:168,sign=side?1:-1
+    const label=say(q.zh,q.en),caption=q.en.toUpperCase()
+    return '<g class="ds-room hy-room'+(active?' picked':'')+'" data-room="'+k+'" data-sl="room:'+k+'" role="button" tabindex="0" aria-label="'+esc(label)+'" aria-pressed="'+active+'" color="'+c+'">'+
+     '<title>'+esc(d.info[k][en?1:0])+'</title>'+face(art[k])+
+     path('M'+x+' '+y+'L'+(edge-11*sign)+' '+py+'H'+edge,'#091626',5.5)+
+     path('M'+x+' '+y+'L'+(edge-11*sign)+' '+py+'H'+edge,c,active?3.5:1.9)+
+     dot(x,y,active?7:5,ink,c)+
+     rect(px-81,py-31,162,62,8,active?'#225274':'#12213a',c,active?3.2:1.4)+
+     '<path class="ds-space" d="'+square(px-81,py-31,162,62,8)+'"/>'+
+     txt(px,py+(en?7:0),label,en&&label.length>9?19:en&&label.length>8?21:25,white)+
+     (en?'':txt(px,py+21,caption,17,c))+
+     '<rect data-hit="'+k+'" x="'+(px-82)+'" y="'+(py-39)+'" width="164" height="78" fill="transparent"/></g>'
+   }
+   const detail='<g data-section="cabin">'+heading(serial(sel)+'   /   '+say(...names[sel]))+
+    txt(705,34,say('舱内平面 · 示意','DECK PLAN'),21,steel,'end')+face(floor+(art.service||''))+d.rooms.map(room).join('')+
+    txt(360,468,say('各层同向   /   下方为一层登船侧','L1 ENTRANCE AT BOTTOM'),21,steel)+'</g>'
+   const fit=(s,x,y,w,h,bw,bh)=>{
+    const scale=Math.min(w/bw,h/bh)
+    return '<g transform="translate('+(x+(w-bw*scale)*.5)+' '+(y+(h-bh*scale)*.5)+') scale('+scale+')" stroke-linejoin="round">'+s+'</g>'
+   }
+   const sw=Math.min(W,h*2.82),x=(W-sw)*.5,part=portrait?h*.512:sw*.455
+   const panes=portrait?fit(overview,0,0,W,part,604,490)+fit(detail,0,part,W,h-part,720,490):
+     fit(overview,x,0,part,h,604,490)+fit(detail,x+part,0,sw-part,h,720,490)
+   return '<svg xmlns="http://www.w3.org/2000/svg" class="ds-plan ds-rocket" data-axis="'+(portrait?'vertical':'wide')+'" data-deck="'+serial(sel)+'" viewBox="0 0 '+(width||W)+' '+H+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="'+say('混元四层舱图','Hyūn deck plans')+'">'+defs+panes+'</svg>'
+  }
  function syulenSheet(d,{en,portrait,topic,focus,width,height,clear,side}){
   const W=(width||1200)-(side||0),H=height||510,h=H-(clear||0),stacked=portrait
   const say=(z,e)=>en?e:z
@@ -422,6 +604,7 @@ const DeckSurface=(()=>{
   return '<svg xmlns="http://www.w3.org/2000/svg" class="ds-plan ds-rocket" data-axis="'+(stacked?'vertical':'wide')+'" data-deck="'+serial(selected)+'" viewBox="0 0 '+(width||W)+' '+H+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="'+say('苏伦号竖向剖面','Syulen vertical section')+'">'+defs+panes+'</svg>'
  }
  function drawSheet(d,{en,portrait,topic,focus,width,height,clear,side:barInset}){
+  if(d.hyun)return hyunSheet(d,{en,portrait,topic,focus,width,height,clear,side:barInset})
   if(d.rocket)return syulenSheet(d,{en,portrait,topic,focus,width,height,clear,side:barInset})
   const local=(z,e)=>en?e:z;
   const w=d.bw,h=d.bh,flip=portrait;

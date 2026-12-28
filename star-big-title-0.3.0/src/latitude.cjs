@@ -35,7 +35,8 @@ function settings(dir,locale,prefs){
  const page=v=>['auto','cruise','quantum','combat','map','cargo','mining','salvage'].includes(v);
  const timing=n=>Number.isInteger(n)&&(n===0||n===-1||(n>=3&&n<=30));
  const valid=k=>Object.hasOwn(style,k);
- const layoutOk=l=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=b.max&&(n-b.min)%b.step===0});
+ const layoutOk=(l,kind)=>l&&layoutKeys.every(k=>{const n=l[k],b=bounds[k];return Number.isInteger(n)&&n>=b.min&&n<=(kind==='engineering'?b.engineeringMax??b.max:b.max)&&(n-b.min)%b.step===0});
+ const dWidth=n=>Number.isInteger(n)&&n>=bounds.titleWidth.min&&n<=bounds.titleWidth.engineeringMax;
  const layout=l=>Object.fromEntries(layoutKeys.map(k=>[k,l[k]]));
  const defaults=k=>({titleWidth:85,detailScale:100,...style[k]});
  // Detect upgrades before either settings file can be created by restore().
@@ -70,7 +71,7 @@ function standbyPrefs(s={}){
   if(s.entrances==='offer'||s.entrances==='seen')cfg.entrances=s.entrances;
   if(!s.custom&&oldProfile){
    const k=prefs.value.titleStyle,l=layout(prefs.value);
-   if(layoutOk(l)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
+   if(layoutOk(l,k)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
   }
   for(const k of ['briefingOutput','captainOutput','pilotOutput'])if(['follow','phone','computer','off'].includes(s[k]))cfg[k]=s[k];
   if(['orbit','glass','briefing'].includes(s.theme))cfg.theme=s.theme;
@@ -92,10 +93,12 @@ function standbyPrefs(s={}){
   cfg.pixelShift=s.pixelShift!==false;
   if(s.first===1)cfg.first=1;
   for(const k of Object.keys(style))if(k!=='original'&&['left','right'].includes(s.sides?.[k]))cfg.sides[k]=s.sides[k];
-  for(const k of Object.keys(style))if(layoutOk(s.custom?.[k]))cfg.custom[k]=layout(s.custom[k])
+  for(const k of Object.keys(style))if(layoutOk(s.custom?.[k],k))cfg.custom[k]=layout(s.custom[k])
+  if(dWidth(s.dPreviousWidth))cfg.dPreviousWidth=s.dPreviousWidth;
+  if(dWidth(s.dAutoWidth)&&!cfg.custom.engineering)cfg.dAutoWidth=s.dAutoWidth;
  }catch{
   const k=prefs.value.titleStyle,l=layout(prefs.value);
-  if(layoutOk(l)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
+  if(layoutOk(l,k)&&layoutKeys.some(f=>l[f]!==defaults(k)[f]))cfg.custom[k]=l;
   if(fs.existsSync(path.join(dir,'settings.json')))cfg.language=prefs.value.ui
  }
  function save(patch){
@@ -106,6 +109,7 @@ function standbyPrefs(s={}){
  function restore(k){
   const next={titleStyle:k,...(cfg.custom[k]||defaults(k))};
   if(k!=='original'&&!cfg.custom[k]){
+   if(k==='engineering'&&dWidth(cfg.dAutoWidth))next.titleWidth=cfg.dAutoWidth;
    const margin=k==='engineering'?2:7;
    next.titleX=cfg.sides[k]==='right'?100-margin:margin;
   }
@@ -164,11 +168,26 @@ function standbyPrefs(s={}){
    return save({sides,custom})&&restore(k)
   }
   if(key==='layout'||layoutKeys.includes(key)||key==='automatic'){
+   // Keep the automatic margin until the user actually moves the card.
+   // A size preset recalls just the width, even after moving or switching styles.
+   const extra={}
+   if(k==='engineering'){
+    if(key==='automatic')Object.assign(extra,{dPreviousWidth:null,dAutoWidth:null})
+    else if(key==='titleWidth'){
+     if(value==='previous'&&dWidth(cfg.dPreviousWidth)){
+      value=cfg.dPreviousWidth;extra.dPreviousWidth=null
+     }else if(value===bounds.titleWidth.engineeringMax&&prefs.value.titleWidth!==value){
+      extra.dPreviousWidth=prefs.value.titleWidth
+     }
+     if(!dWidth(value))return false
+     if(!cfg.custom[k])return save({...extra,dAutoWidth:value})&&prefs.patch({titleWidth:value})
+    }else extra.dAutoWidth=null
+   }
    const l=key==='automatic'?defaults(k):key==='layout'?value:{...layout(prefs.value),[key]:value};
-   if(!layoutOk(l))return false;
+   if(!layoutOk(l,k))return false;
    const next={...cfg.custom};
    if(key==='automatic')delete next[k];else next[k]=layout(l);
-   if(!save({custom:next}))return false;
+   if(!save({custom:next,...extra}))return false;
    return key==='automatic'?restore(k):prefs.patch(layout(l))
   }
   return prefs.set(key,value)
@@ -188,7 +207,7 @@ function standbyPrefs(s={}){
  }
  const read=()=>({...standbyPrefs(cfg),arrivalMuted:[...cfg.arrivalMuted],arrivalAuto:cfg.arrivalAuto,systemAuto:cfg.systemAuto,lowMemory:cfg.lowMemory,easonEnabled:cfg.easonEnabled,displayTune:normalizeTuning(cfg.displayTune),briefingOutput:cfg.briefingOutput,captainOutput:cfg.captainOutput,pilotOutput:cfg.pilotOutput,easonPlace:cfg.easonPlace,audioEnabled:cfg.audioEnabled,briefingVoice:cfg.briefingVoice,originBoot:cfg.originBoot,pilotControls:cfg.pilotControls,tourVoice:cfg.tourVoice,tourCaptions:cfg.tourCaptions,idleNews:cfg.idleNews,pilotTour:cfg.pilotTour,phoneBriefings:cfg.phoneBriefings,nyxBriefing:cfg.nyxBriefing,missionBriefings:cfg.missionBriefings,qvTrigger:cfg.qvTrigger,captainTour:cfg.captainTour,instruments:cfg.instruments,greeting:normalizeWelcome(cfg.greeting),theme:cfg.theme,glassTone:cfg.glassTone,titlesEnabled:cfg.titlesEnabled,offerEntrances:cfg.entrances==='offer',alerts:{...cfg.alerts},alertVolume:cfg.alertVolume,speechVolume:cfg.speechVolume,language:cfg.language,desktopPage:cfg.desktopPage,phonePage:cfg.phonePage,boot:cfg.boot,pixelShift:cfg.pixelShift,first:cfg.first!==1,custom:Object.keys(cfg.custom),titleSide:prefs.value.titleStyle==='original'?'center':cfg.sides[prefs.value.titleStyle]||'left',hasContact:!!links.report});
  save({});if(language()!==prefs.value.ui)prefs.patch({ui:language(),...(language()==='en'?{mode:'en'}:{})});restore(prefs.value.titleStyle);
- return {read,change,confirm,titlesEnabled:()=>cfg.titlesEnabled};
+ return {read:()=>({...read(),dPreviousWidth:cfg.dPreviousWidth??null}),change,confirm,titlesEnabled:()=>cfg.titlesEnabled};
 }
 const args={stopRight:['--stop-right'],stopPhone:['--stop-phone'],stopDual:['--stop-dual'],demo:['--desktop-only','--windowed','--demo','--tour'],dual:['--right','--dual','--screen','--live'],right:['--add-right','--right','--screen','--live'],phone:['--add-phone','--live'],configure:['--configure'],demoPair:['--right','--dual','--screen','--demo','--tour']};
 function panelArgs(which){

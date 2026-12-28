@@ -18,7 +18,7 @@ const FootRoutes=(()=>{
  network('orison','奥里森','ORISON',/orison|cloudview|providence|green circle|dunlow spaceport|奥[里利]森|云景|天意(?:工业)?平台|普罗维登斯|顿洛空港|邓洛太空港/i,
  [['绿环公寓','Green Circle'],['云景中心','Cloudview','Cloudview Center|云锦中心'],['云景站台','Cloudview Stop','Main Line|Cloudview Station'],['天意平台','Providence','Providence Platform|天意站|天意工业平台|普罗维登斯|工业平台'],['顿洛空港','August Dunlow','August Dunlow Spaceport|Dunlow Spaceport|奥古斯特·顿洛空港|奥古斯特·邓洛太空港|邓洛太空港|太空港|机场|空港'],['十字军展厅','CI Showroom','Crusader Industries Showroom']],
  [[0,1,'walk','从后门离开绿环公寓，进入云景中心'],[1,2,'walk','从公寓后门出来，朝前方偏右的穿梭机站走'],[2,3,'main','乘主线穿梭机，在天意平台下车'],[3,4,'lift','下车向右找电梯，选奥古斯特·顿洛空港'],[1,5,'walk','沿十字军展厅的标识走']],4);
- network('lor','洛维尔','LORVILLE',/lorville|teasa|leavsden|metro center|洛维尔|劳威尔|蒂莎空港|提萨太空港/i,
+ network('lor','罗威尔','LORVILLE',/lorville|teasa|leavsden|metro center|罗威尔|洛维尔|洛威尔|罗维尔|劳威尔|蒂莎空港|提萨太空港/i,
  [['工人区车站','Leavsden','Leavsden Station'],['中央商务区','Central','Central Station|Business District'],['蒂莎空港','Teasa','Teasa Spaceport|提萨太空港|太空港|空港|机场'],['机库大厅','Hangars','ASOP'],['地铁中心','Metro Center'],['工人区','Workers District']],
  [[0,1,'central','沿中央线前往中央商务区'],[1,2,'trade','转乘绿标商务线至蒂莎空港'],[2,3,'walk','出站后沿 Hangars 方向前往取船区'],[4,2,'space','乘蓝标太空港线直达 Teasa'],[5,4,'walk','跟随 Metro Center 指示。外围东线通往 01–03 门，西线通往 04–06 门'],[5,0,'walk','沿工人区通道前往 Leavsden 站']],2);
  network('nb','新巴贝奇','NEW BABBAGE',/new babbage|the nest|aspire grand|microtech.*commons|新巴贝奇|新巴贝吉/i,

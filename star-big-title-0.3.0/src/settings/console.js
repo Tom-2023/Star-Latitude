@@ -589,7 +589,10 @@ function editor(){
   previewStop(false);prefs.change(key,value)
  }
  $('auto').onclick=()=>{previewStop();prefs.change('automatic',true)}
- for(const k of ['titleWidth','titleX','titleY','detailScale'])$(k).addEventListener('input',()=>{position({...state,[k]:Number($(k).value),customPlacement:true})})
+ for(const k of ['titleWidth','titleX','titleY','detailScale'])$(k).addEventListener('input',()=>{
+  const dScale=k==='titleWidth'&&state.titleStyle==='engineering'
+  position({...state,[k]:Number($(k).value),customPlacement:dScale?state.custom.includes('engineering'):true})
+ })
  const sample=$('sample')
  sample.onpointerdown=e=>{
   if(!geometry||!e.isPrimary||e.button!==0||!e.target.closest('#grip,#sampleTitle'))return
@@ -605,7 +608,7 @@ function editor(){
   const pc=(v,max)=>Math.round(LatitudeLayout.clamp(100*v/Math.max(1,max),0,100))
   const next={detailScale:state.detailScale,titleX:pc(d.x+dx,d.dx),titleY:pc(d.y+dy,d.dy),titleWidth:d.scale}
   if(d.size){
-   next.titleWidth=Math.round(LatitudeLayout.clamp(d.scale*(1+(dx*d.w+dy*d.h)/Math.max(1,d.w*d.w+d.h*d.h)),20,98))
+   next.titleWidth=Math.round(LatitudeLayout.clamp(d.scale*(1+(dx*d.w+dy*d.h)/Math.max(1,d.w*d.w+d.h*d.h)),20,$('titleWidth').max))
    position({...state,...next,customPlacement:true})
    next.titleX=pc(d.x,geometry.dx);next.titleY=pc(d.y,geometry.dy)
   }
@@ -634,7 +637,7 @@ function editor(){
  $('grip').onkeydown=e=>{
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
   e.preventDefault();previewStop()
-  prefs.change('titleWidth',LatitudeLayout.clamp(state.titleWidth+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1)*(e.shiftKey?5:1),20,98))
+  prefs.change('titleWidth',LatitudeLayout.clamp(state.titleWidth+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1)*(e.shiftKey?5:1),20,$('titleWidth').max))
  }
 }
 // Keep a single button and keyboard target. Glass motion follows the displayed

@@ -53,7 +53,10 @@ const clean=s=>!JSON.stringify(s).match(/anonymous-sample|1-2-3|authorization|to
 if(require.main===module){
 test('XL explicit key binding rechecks permissions and rejects stale dashboard or unconfirmed responses',async t=>{
  const delivered=[],enabled=Object.create(null)
- const extra={availableExtras:()=>({enabled,active:{'ship.open':true}}),pressExtra:async id=>{delivered.push(id);return id!=='medical.open'}}
+ const extra={availableExtras:()=>({enabled,active:{'ship.open':true}}),pressExtraResult:async id=>{
+  delivered.push(id)
+  return id==='medical.open'?{ok:false,reason:'NO_DISPLAY'}:{ok:true}
+ }}
  const d=desk({extra});t.after(()=>d.instance.close())
  const xl=identify('streamdeck','desktop-xl-test',{type:2,name:'Stream Deck XL',size:{columns:8,rows:4}}).device
  const c=await pair(d,xl);t.after(()=>c.reset())

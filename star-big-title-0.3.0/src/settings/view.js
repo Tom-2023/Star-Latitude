@@ -186,8 +186,25 @@ function render(state) {
   $('titleStyle').setAttribute('aria-label',t.titleStyle)
   Array.from($('titleStyle').children).forEach((button,i)=>{button.textContent=t.styles[i];button.setAttribute('aria-pressed',String(button.dataset.value===state.titleStyle))})
   $('sample').ariaLabel = t.preview
+  const engineering=state.titleStyle==='engineering',zh=ui==='zh'
+  const max=engineering?titleOptions.titleWidth.engineeringMax:titleOptions.titleWidth.max
+  $('titleWidth').max=max
+  $('d-size').hidden=!engineering
+  if(engineering){
+    const last=state.dPreviousWidth,initial=defaultValue('titleWidth')
+    const caption=zh?'标题大小':'Title size'
+    document.querySelector('label[for=titleWidth]').textContent=caption
+    $('d-size').ariaLabel=caption
+    $('d-enlarge').setAttribute('aria-pressed',String(state.titleWidth===max))
+    $('d-enlarge').onclick=()=>api.change('titleWidth',max)
+    $('d-previous').hidden=!Number.isInteger(last)
+    $('d-previous').textContent=Number.isInteger(last)?(zh?'恢复之前的 ':'Restore ')+last+'%':''
+    $('d-previous').onclick=()=>api.change('titleWidth','previous')
+    $('d-default').textContent=(zh?'默认 ':'Default ')+initial+'%'
+    $('d-default').onclick=()=>api.change('titleWidth',initial)
+  }
   for (const key of Object.keys(titleOptions)) {
-    $(key).ariaLabel = t[key]
+    $(key).ariaLabel = key==='titleWidth'&&engineering?$('d-size').ariaLabel:t[key]
     if (previous?.[key] !== state[key] || error === 'settings') $(key).value = state[key]
     updateAdjustment(key,t)
   }

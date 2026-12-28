@@ -50,7 +50,7 @@ function verify(dist){
   safe(digest(read(base,name))===want,'Different upstream font '+name)
  }
  const reviewed=require('./mission-media.cjs').approved()
- safe(reviewed.version===cfg.extraMetadata.version&&Object.keys(reviewed.files).length===({'0.6.0':240,'0.5.2':92,'0.5.1':78})[reviewed.version],'Mission and tour audio inventory')
+ safe(reviewed.version===cfg.extraMetadata.version&&Object.keys(reviewed.files).length===({'0.6.1':240,'0.6.0':240,'0.5.2':92,'0.5.1':78})[reviewed.version],'Mission and tour audio inventory')
  for(const [file,info]of Object.entries(reviewed.files)){
   safe(/^[a-z0-9-]+\.mp3$/.test(file),'Unexpected audio filename')
   const key='src/renderer/v5/'+file

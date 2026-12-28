@@ -284,6 +284,18 @@ function create({dir,enabled,win,panels,read,change,receive,folder,openFolder,re
  let inspecting
  let closed=false,busy=false,live=false
  const permitted=()=>!closed&&enabled()
+ function displayTarget(p,display){
+  if(typeof p?.deckTarget==='function')return p.deckTarget()
+  return display?.right||display?.units?.includes('desktop')?'desktopPage':
+   display?.units?.includes('phone')?'phonePage':null
+ }
+ function blockedReason(action){
+  if(action==='voice.wake')return 'MIC'
+  if(action.startsWith('audio.'))return read().audioEnabled===false?'MUTED':'LIMIT'
+  if(Object.hasOwn(viewKeys,action)||action==='view.next'||action==='view.prev')return 'NO_DISPLAY'
+  if(deskKeys.includes(action))return 'DISABLED'
+  return panels()?.deck?.blockedReason?.(action)||'DISABLED'
+ }
  function snapshot(device){
   if(!permitted())return{}
   const p=panels()
@@ -292,8 +304,7 @@ function create({dir,enabled,win,panels,read,change,receive,folder,openFolder,re
   const display=p?.read?.()
   const settings=read()
   const volume=settings.alertVolume
-  const target=display?.right||display?.units?.includes('desktop')?'desktopPage':
-   display?.units?.includes('phone')?'phonePage':null
+  const target=displayTarget(p,display)
   const online=!!target&&display.link!=='demo'
   return{nativeRows:saved.nativeRows(device),maker:controls?.maker,lang:settings.ui==='en'?'en':'zh',
    follow:display?.link==='connected'?controls?.follow:undefined,status:display?.link==='connected'?controls?.status:undefined,
@@ -312,8 +323,9 @@ function create({dir,enabled,win,panels,read,change,receive,folder,openFolder,re
    active:{...access?.active,...controls?.active,'voice.wake':win.slVoiceListening===true,'audio.mute':settings.audioEnabled===false,...Object.fromEntries(Object.entries(viewKeys).map(([id,page])=>[id,online&&settings[target]===page]))}}
  }
  async function apply(action,holdContext,device){
-  if(!permitted()||!allowed(action,snapshot(device)))return false
-  if(action==='voice.wake')return (await win.slVoiceWake())!==false
+  if(!permitted())return false
+  if(!allowed(action,snapshot(device)))return {ok:false,reason:blockedReason(action)}
+  if(action==='voice.wake')return (await win.slVoiceWake())===false?{ok:false,reason:'MIC'}:true
   if(action.startsWith('audio.')){
    const state=read(),v=state.alertVolume
    if(action==='audio.mute')return change('audioEnabled',state.audioEnabled===false)===true
@@ -323,14 +335,22 @@ function create({dir,enabled,win,panels,read,change,receive,folder,openFolder,re
   }
   if(deskKeys.includes(action))return desktopReady()&&!!openPage&&await openPage(action.slice(4))===true
   if(Object.hasOwn(viewKeys,action)||action==='view.next'||action==='view.prev'){
-   const display=panels()?.read()
-   const key=display?.right||display?.units?.includes('desktop')?'desktopPage':'phonePage'
-   const n=views.indexOf(read()[key])
+   const p=panels(),key=displayTarget(p,p?.read())
+   if(!key)return {ok:false,reason:'NO_DISPLAY'}
+   const current=read()[key],n=views.indexOf(current)
+   // The local map can have been dismissed without changing the saved pin.
+   if(action==='map.show'&&current==='map'&&p?.deck?.pressExtraResult)
+    return await p.deck.pressExtraResult('map.open')
    return change(key,viewKeys[action]||views[(Math.max(0,n)+(action==='view.next'?1:-1)+views.length)%views.length])===true
   }
-  if(physicalOnly.includes(action))return await panels()?.deck?.pressExtra?.(action,holdContext)===true
-  if(extras.includes(action))return await panels()?.deck?.pressExtra?.(action)===true
-  return await panels()?.deck?.press?.(action)===true
+  const deck=panels()?.deck
+  if(physicalOnly.includes(action)||extras.includes(action)){
+   const held=physicalOnly.includes(action)?holdContext:undefined
+   if(deck?.pressExtraResult)return await deck.pressExtraResult(action,held)
+   return await deck?.pressExtra?.(action,held)===true
+  }
+  if(deck?.pressResult)return await deck.pressResult(action)
+  return await deck?.press?.(action)===true
  }
  function publish(data){
   const active=permitted()&&data.devices.some(d=>d.online)
@@ -350,9 +370,9 @@ function create({dir,enabled,win,panels,read,change,receive,folder,openFolder,re
   }
   if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('deck-changed',data)
  }
- const receiver=createDeckBridge({profiles:saved.get,details:saved.info,apply:async(action,_device,holdContext)=>{
+ const receiver=createDeckBridge({profiles:saved.get,details:saved.info,blockedReason,apply:async(action,_device,holdContext)=>{
   const ok=await apply(action,holdContext,_device)
-  if(ok&&action!=='voice.wake')try{usage?.({source:'deck',id:action})}catch{}
+  if((ok===true||ok?.ok===true)&&ok?.reason!=='UNCHANGED'&&action!=='voice.wake')try{usage?.({source:'deck',id:action})}catch{}
   return ok
  },readState:snapshot,onChange:publish,port})
  const error=reason=>({ok:false,reason})

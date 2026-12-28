@@ -9,7 +9,7 @@ const SLHaulRoutes=(()=>{
   'Checkmate':['死星空间站','死星站','死局站','死局','死星太空站','死局太空站','Checkmate Station'],
   'Orison':['奥利森','奥迪森'],'Seraphim Station':['炽天使','赤天使','赤天使站','炽天使站','赤天使空间站','炽天使太空站','赤天使太空站','Seraphim'],
   'Grim HEX':['六角湾','格里姆黑克斯','GrimHEX'],'Baijini Point':['拜基尼','拜基尼空间站'],
-  'New Babbage':['新巴贝奇市','新巴贝奇'],'Lorville':['罗威尔','洛维尔市'],'Levski':['列夫斯基'],
+  'New Babbage':['新巴贝奇市','新巴贝奇'],'Lorville':['罗威尔','罗威尔市','洛维尔','洛维尔市','洛威尔','罗维尔','劳威尔'],'Levski':['列夫斯基'],
   'Everus Harbor':['埃弗勒斯','埃弗勒斯港'],'Port Tressler':['特雷斯勒港'],'Ruin Station':['废墟站']
  }
  const norm=k=>String(k||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')

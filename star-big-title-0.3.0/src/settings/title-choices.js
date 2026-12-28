@@ -8,7 +8,7 @@ const formats=[
 ]
 const places=[
  ['ORISON','奥里森','Crusader','十字军','17:42','Crusader Industries'],
- ['LORVILLE','洛维尔','Hurston','赫斯顿','08:16','Hurston Dynamics']
+ ['LORVILLE','罗威尔','Hurston','赫斯顿','08:16','Hurston Dynamics']
 ]
 const duration=5500
 const label=key=>formats.find(row=>row[0]===key)?.[1]||''

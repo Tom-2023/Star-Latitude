@@ -37,7 +37,7 @@ export const draws=[
  ["十分钟一趟","他没骗你。飞十分钟，找箱子找了一个点。","Quick haul","Ten minutes flying. An hour looking for Box Number Six."],
  ["量子中","问他到哪了，他说马上。问还有多远，他把单位切成了 Gm。","Almost there","“That number looks way smaller in gigameters, doesn’t it?”"],
  ["谁的船","地上停了三架黑弯刀。哥几个分别上了三架。","Which Cutty?","Three Cutlass Blacks on the pad. Naturally, we’re in three separate ships."],
- ["等我一下","他是去倒杯水。我是去洛维尔给他买瓶水。","Water run","He meant the kitchen. I went all the way to Lorville."],
+ ["等我一下","他是去倒杯水。我是去罗威尔给他买瓶水。","Water run","He meant the kitchen. I went all the way to Lorville."],
  ["正常落地","正着还是反着，先说好，这个算不算落地？","Touchdown","Nobody said which side had to touch down first."],
  ["一人一半","「你拿钱，我拿啥？」「你拿第一人称素材。」","Even split","“You get the money. What do I get?” “Great footage.”"],
  ["有证人","队友说这次落地没毛病。然后问我录没录。","On the record","He swears the landing was perfect. Now he wants to know if I recorded it."],

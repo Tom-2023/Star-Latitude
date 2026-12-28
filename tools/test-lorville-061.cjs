@@ -1,0 +1,26 @@
+'use strict'
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {titleText}=require('../star-big-title-0.3.0/src/titles.cjs')
+const {translated}=require('../star-big-title-0.3.0/src/site-names.cjs')
+const {catalog}=require('../MERIDIAN-1.2/app/src/renderer/v5/haul-routes.js')
+const places=require('../MERIDIAN-1.2/app/src/renderer/v5/haul-index.js')
+const ground=require('../MERIDIAN-1.2/app/src/renderer/v5/ground-data.js')
+const voice=require('../MERIDIAN-1.2/app/src/renderer/v5/voice-sites.json')
+test('Lorville displays one name on the HUD and still resolves older names',()=>{
+ const net=catalog(places)
+ for(const display_name of ['罗威尔','洛维尔','洛威尔','罗维尔','劳威尔','Lorville']){
+  assert.equal(titleText({display_name},'zh').title,'罗威尔')
+  assert.equal(titleText({display_name},'en').title,'LORVILLE')
+  assert.equal(titleText({display_name},'both').subtitle,'罗威尔')
+  assert.equal(net.get('stanton',display_name).zh,'罗威尔')
+  assert.ok(ground.nets.lor.test.test(display_name))
+ }
+ assert.equal(ground.nets.lor.zh,'罗威尔')
+ assert.equal(titleText({id:'Stanton1_Lorville',display_name:'洛威尔'},'zh').title,'罗威尔')
+ assert.equal(translated('Lorville','Landing Zone','洛维尔'),'罗威尔')
+ assert.equal(translated('Lorville Outskirts'),'罗威尔郊区')
+ const entries=Object.values(voice).flat().filter(v=>/^lorville$/i.test(v.en))
+ assert.ok(entries.length>=2)
+ assert.ok(entries.every(v=>v.zh==='罗威尔'))
+})

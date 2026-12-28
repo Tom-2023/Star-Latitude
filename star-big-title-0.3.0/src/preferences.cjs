@@ -16,8 +16,8 @@ const valid = {
 }
 const timing=require('./title-motion.js')
 for(const key of timing.keys)valid[key]=timing.valid
-for (const [key,{min,max,step}] of Object.entries(titleOptions)) {
-  valid[key] = v => Number.isInteger(v) && v >= min && v <= max && (v - min) % step === 0
+for (const [key,{min,max,step,engineeringMax}] of Object.entries(titleOptions)) {
+  valid[key] = (v,style) => Number.isInteger(v) && v >= min && v <= (style==='engineering' ? engineeringMax??max : max) && (v - min) % step === 0
 }
 
 function preferences(folder, locale) {
@@ -38,7 +38,7 @@ function preferences(folder, locale) {
       saved.cooldownSeconds = Math.round(seconds / step) * step
     }
     for (const [key,accepts] of Object.entries(valid)) {
-      if (accepts(saved?.[key])) value[key] = saved[key]
+      if (accepts(saved?.[key],saved?.titleStyle)) value[key] = saved[key]
     }
     for (const key of ['titleX','titleY']) {
       if (!valid[key](saved?.[key])) value[key] = styleOptions[value.titleStyle][key]
@@ -46,10 +46,11 @@ function preferences(folder, locale) {
   } catch { /* New profile or damaged file: start with safe defaults. */ }
 
   function set(key, next) {
-    if (typeof key !== 'string' || !Object.hasOwn(valid,key) || !valid[key](next)) return false
+    if (typeof key !== 'string' || !Object.hasOwn(valid,key) || !valid[key](next,value.titleStyle)) return false
     if (value[key] === next) return true
     const updated = {...value,[key]:next}
     if (key === 'titleStyle') {
+      if (!valid.titleWidth(updated.titleWidth,next)) updated.titleWidth = styleOptions[next].titleWidth ?? titleOptions.titleWidth.default
       for (const axis of ['titleX','titleY']) {
         if (value[axis] === styleOptions[value.titleStyle][axis]) updated[axis] = styleOptions[next][axis]
       }
@@ -62,7 +63,9 @@ function preferences(folder, locale) {
     } catch { return false }
   }
   function patch(changes) {
-    if (!Object.entries(changes).every(([k,v])=>Object.hasOwn(valid,k)&&valid[k](v))) return false
+    const style=changes.titleStyle??value.titleStyle
+    if (!Object.entries(changes).every(([k,v])=>Object.hasOwn(valid,k)&&valid[k](v,style))) return false
+    if (!valid.titleWidth(changes.titleWidth??value.titleWidth,style)) return false
     if (Object.keys(changes).every(k=>value[k]===changes[k])) return true
     try {
       fs.writeFileSync(file + '.tmp', JSON.stringify({...value,...changes}) + '\n')

@@ -21,7 +21,8 @@ const fixture=async (t,{strip=false,plain=false}={})=>{
  const packet=(kind,n,event,group='a',extra={})=>({
   event,device,context:group+'-'+kind+'-'+n,action:hardware(family)+'.'+kind,
   payload:{controller:kind==='key'?'Keypad':'Knob',width:176,height:112,
-   coordinates:{column:kind==='key'?n%5:n,row:kind==='key'?Math.floor(n/5)+Number(strip):0},...extra}
+   coordinates:{column:kind==='key'?n%5:n,row:kind==='key'?
+     (plain?Math.floor(n/5):1-Math.floor(n/5)+Number(strip)):0},...extra}
  })
  const presence=async(group,event)=>{
   for(const kind of ['key','dial'])for(let i=0;i<(kind==='key'?client.device.rows*5:client.device.dials);++i)
@@ -128,8 +129,10 @@ test('desktop changes between plugin polls reject inputs for stale bindings',asy
  assert.equal(client.state.page,0)
  await key(0)
  assert.deepEqual(d.log,[])
- assert.equal(client.ready,false)
- await refresh();await check(1)
+ // Stream Dock rejected the old key. Only the new snapshot may arrive,
+ // and the new assignment still requires a separate physical press.
+ assert.equal(client.ready,true)
+ await check(1)
  await key(0)
  assert.deepEqual(d.log,[['desktopPage','combat']])
 })

@@ -64,6 +64,8 @@
 .location-group[data-style=military] .intel-row:not(.ship-sales) .text-brand{display:none}
 .location-group[data-style=military] .intel-row:not(.ship-sales){min-height:1.76em;gap:.74em;align-items:center}
 .location-group[data-style=military] .intel-row:not(.ship-sales) .intel-label{width:10.4em;white-space:nowrap}
+.location-group[data-style=military][data-locale=both] .intel-row:not(.ship-sales) .intel-label{width:13.4em;flex:none}
+.location-group[data-style=military][data-locale=zh] .intel-row:not(.ship-sales) .intel-label{width:5.6em;flex:none}
 .location-group[data-style=military] .title-intel{padding-top:.34em;margin-top:.34em;border-top:1px solid #b0ced332;row-gap:.28em}
 .location-group[data-style=military] .intel-row .motto{border:none;padding:0;margin:0;color:inherit;font-size:.93em}
 .location-group[data-style=military] .market-version{margin:0;color:white}
@@ -124,6 +126,30 @@
 .location-group[data-style=original][data-mission=site] .title-intel{display:flex;justify-content:center;border:0;margin:.56em auto .28em;padding:0;font-size:calc(1.36em * var(--details))}
 .location-group[data-style=engineering][data-mission=site] .title-intel{margin-top:.85em;border:0;padding:0 0 0 .7em;border-left:.36em solid var(--red);font-size:calc(1.05em * var(--details))}
 .location-group[data-style=engineering] .task-label{color:#fff}
+/* D above the legacy range: the SAME place, time and translation move
+   onto successive tracks. No duplicated title or scaled bitmap overlay. */
+.location-group[data-style=engineering][data-wide-d]{
+ --label-size:2.12em;
+ grid-template-areas:"meta meta" "zh zh" "caption digits" "english english" "gloss gloss" "details details";
+ grid-template-columns:min-content 1fr;grid-template-rows:repeat(6,auto);column-gap:.55em;
+ justify-items:start;text-align:left!important
+}
+.location-group[data-style=engineering][data-wide-d] :is(.location-sub,.clock-caption),
+.location-group[data-style=engineering][data-wide-d][data-bilingual=false] .location-main{
+ font-weight:400!important;text-align:left!important
+}
+.location-group[data-style=engineering][data-wide-d] .clock-caption{justify-self:start;padding-left:.31em!important}
+.location-group[data-style=engineering][data-wide-d] .clock-caption::before{left:.03em;width:.099em}
+.location-group[data-style=engineering][data-wide-d] .clock-digits{
+ font-size:2.56em;letter-spacing:-.014em;width:max-content;transform:none;line-height:.98
+}
+.location-group[data-style=engineering][data-wide-d] .clock-digits:has(.gate-zone){font-size:2.46em}
+.location-group[data-style=engineering][data-wide-d][data-bilingual=true] :is(.location-main,.clock-gloss){
+ font-size:calc(1.04em * var(--details))!important;margin-left:calc(.66em / var(--details))!important
+}
+.location-group[data-style=engineering][data-wide-d][data-bilingual=true] .clock-caption::before{
+ bottom:calc(-.03em - 1.07em * var(--details))
+}
 .location-group[data-style=military][data-mission=site] .task-line{margin-top:.36em}
 /* Keep the eye line clear of chat. Text remains in its native reading order. */
 .location-group[data-style=cinematic][data-long=true] .location-main{

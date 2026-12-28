@@ -396,7 +396,7 @@ const SiteGuide5=(()=>{
 ["stanton","Hurston","HDSF-Tamar","HDSF-塔玛站","Underground Facility","surface",7,1,"known",null,null,1,true],
 ["stanton","Hurston","HDSF-Tompkins","HDSF-汤普金斯站","Underground Facility","surface",7,1,"known",null,null,1,true],
 ["stanton","Hurston","HDSF-Zacharias","HDSF-撒加利亚站","Underground Facility","surface",7,1,"known",null,null,1,true],
-["stanton","Hurston","Lorville","洛维尔","Landing Zone","surface",7,1,"known",null,null,1,true],
+["stanton","Hurston","Lorville","罗威尔","Landing Zone","surface",7,1,"known",null,null,1,true],
 ["stanton","Hurston","Lowdown","实信镇","Forward Operating Base","surface",5,1,"known",null,null,1,true],
 ["stanton","Hurston","Ludlow","勒德洛镇","Outpost","surface",6,1,"known",null,null,0,true],
 ["stanton","Hurston","Maker's Point","制造点","Derelict Settlement","surface",7,1,"known",null,null,1,true],

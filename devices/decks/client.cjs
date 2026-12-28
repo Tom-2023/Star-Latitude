@@ -227,6 +227,14 @@ class DeckClient extends EventEmitter {
       return false;
     }
     if (!data?.ok) {
+      // Rejection, stale page or short inter-key interval: refresh only
+      // the authenticated snapshot. Never repeat or queue a physical input.
+      // A failure of this single read keeps the normal offline/expiry path.
+      if (route==='input' && this.device.family==='streamdock' && (status===409 || status===429)) {
+        this.#lastRead = -Infinity;
+        await this.refresh();
+        return false;
+      }
       this.#set(status === 429 ? 'limited' : result ? 'denied' : 'offline');
       return false;
     }

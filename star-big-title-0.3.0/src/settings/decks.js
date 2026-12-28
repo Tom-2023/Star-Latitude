@@ -9,6 +9,36 @@ import graphics from '../../../devices/decks/brand-art.cjs'
 const {models,labels,descriptions,actions,turns,defaultProfile,deckModel,locked}=layout
 // Same Chinese maker labels as the live cockpit. Keep the English brand
 // alongside the label when matching the preview to a physical panel.
+const feedback={"OK":["游戏已接收，请看回传状态","Game accepted. Check the actual state."],
+ "OPENED":["已在仪表打开","Opened on the display"],
+ "UNCHANGED":["已是当前状态","Already in this state"],
+ "VIEW_BLOCKED":["当前画面忙或正在编辑，请先完成操作","View busy. Finish editing or close the active panel."],
+ "VIEW_UNAVAILABLE":["当前没有可用画面或资料","View or data unavailable"],
+ "NO_DISPLAY":["请先打开电脑副屏或连接手机仪表","Open a second display or connect a phone first"],
+ "MAP_INACTIVE":["游戏当前没有启用这组操作","Action map inactive in game"],
+ "FILTERED":["游戏暂时拦截了这项操作","Filtered by the game"],
+ "RATE_LIMITED":["按键过快，稍后再按","Pressed too quickly. Try again shortly."],
+ "UNKNOWN_ACTION":["游戏未识别此操作","Unknown action in game"],
+ "HOLD_NOT_ALLOWED":["该操作不支持长按","Hold not supported"],
+ "FAILED":["操作未执行，请检查游戏状态","Not executed. Check the game."],
+ "UNAVAILABLE":["暂不可用，请检查遥测与当前席位","Check telemetry and seat"],
+ "STALE":["遥测已过期，请等待读数刷新","Stale telemetry. Wait for fresh data."],
+ "OFFLINE":["请先连接游戏遥测","Connect game telemetry first"],
+ "LOCKED":["游戏操作已锁定，请检查遥测操作权限","Controls locked. Check telemetry permissions."],
+ "MENU":["请先关闭游戏菜单","Close the game menu first"],
+ "SEAT":["当前席位不支持此操作","Unavailable at this seat"],
+ "QUANTUM":["量子中禁止使用","Unavailable during quantum travel"],
+ "POWER_PENDING":["正在等待电源状态回传","Waiting for power status"],
+ "STATE":["游戏状态尚未确认","Game state unconfirmed"],
+ "UNSUPPORTED":["当前舰型或模式没有开放此操作","Not supported in this ship or mode"],
+ "ACTIONS":["请在游戏设置里启用遥测操作","Enable telemetry actions in the game"],
+ "MIC":["在伊森助手勾选「按键唤醒」，确认设置并检查麦克风","Enable Wake with a key in Eason, confirm settings and check your microphone"],
+ "MUTED":["已静音，请先取消静音","Unmute alerts first"],
+ "LIMIT":["已到音量边界","Volume limit reached"],
+ "HOLD":["请按住约 2 秒后松开，操作已取消","Canceled. Hold for about 2 s then release."],
+ "BUSY":["上一次操作尚未完成，未发送本次指令","Busy. This input was not sent."],
+ "CHANGED":["布局已切换，请核对当前按键","Layout changed. Check the current key."],
+ "DISABLED":["当前不可用","Unavailable right now"]}
 const makerNames={
  default:'星纬',rsi:'罗伯茨太空工业',crus:'十字军工业',misc:'武藏工业',drak:'德雷克星际',
  orig:'起源跃动',anvl:'铁砧航天',aegs:'圣盾动力',argo:'阿尔戈航天',cnou:'联合外域',
@@ -54,7 +84,7 @@ export function deckControls({api,z,flash}){
    <ol>
     <li data-dt="在运行星纬的电脑上安装厂商软件。妙联宝用 Stream Dock 3.10.188.226 或更高版，Elgato 用 Stream Deck 7.1 或更高版。|Install the vendor app on this PC. Use Stream Dock 3.10.188.226 or later for MiraBox, or Stream Deck 7.1 or later for Elgato."></li>
     <li data-dt="选择设备型号，再点②。也可到 Star Latitude.exe 旁的 resources/decks，妙联宝双击 com.starlatitude.streamdock.sdPlugin，Elgato 双击 com.starlatitude.streamdeck.streamDeckPlugin。|Select the model and click ②. Or open resources/decks next to Star Latitude.exe. Use com.starlatitude.streamdock.sdPlugin for MiraBox or com.starlatitude.streamdeck.streamDeckPlugin for Elgato."></li>
-    <li data-dt="从星纬 0.5.2 升级的妙联宝用户，请一并更新星纬插件到 1.0.5。导入完成后，从托盘退出再打开妙联宝，原有星纬键不用重拖。|Upgrading from Star Latitude 0.5.2? Update the MiraBox plugin to 1.0.5 too. After import, quit Stream Dock from the tray and reopen it. Keep existing keys in place."></li>
+    <li data-dt="妙联宝请导入本版 .sdPlugin 更新到 1.0.6。从托盘退出并重开妙联宝，用已有星纬键重新配对，保留原位置。|Import the MiraBox 1.0.6 .sdPlugin. Restart Stream Dock from the tray, then pair again using an existing key. Keep your layout."></li>
     <li data-dt="Elgato 可直接导入整页布局。手动添加新键时，在厂商软件右上搜「星纬」，把「星纬按键 · Key」拖到软件的虚拟键盘空格，给旋钮添加「星纬旋钮」。N4 Pro 飞行双页用最右旋钮翻页。|Elgato supports importing a full layout. To add keys by hand, search for Star Latitude in the vendor app and drag Key or Dial onto an empty on-screen slot. For N4 Pro Flight pair, turn the rightmost dial to change pages."></li>
     <li data-dt="点生成配对码，在厂商软件选中一个星纬键，输入六位数字。型号有误时手动选择。只连接本机，重启或 12 小时后需重新配对。|Get a code, select one Star Latitude Key in the vendor app and enter the six digits. Correct the model if needed. Local sessions last up to 12 hours or until restart."></li>
     <li data-dt="每台设备单独配对，选中后可以改名。「新建预设」保存全部页面，「应用到本台」只切换所选设备的布局。离线编辑区仍按型号保存。|Pair each device separately. Select a device to rename it. New preset saves all pages. Apply to device switches only the selected keypad. Offline templates are still saved by model."></li>
@@ -104,7 +134,7 @@ ${dockHelpHTML}</div>
     </div>
     <div class="dk-scroll"><div id="dk-keys" class="dk-grid"></div><div id="dk-knobs" class="dk-grid"></div></div>
     <p id="dk-strip-note" hidden></p>
-    <p id="dk-input" aria-live="polite"></p>
+    <p id="dk-input" role="status" aria-live="polite"></p>
    </div>
    <div class="dk-assign">
     <h3 id="dk-slot"></h3><p id="dk-desc"></p>
@@ -206,8 +236,8 @@ ${dockHelpHTML}</div>
   button('profile').setAttribute('aria-expanded','false')
   if(!mira)button('profile').removeAttribute('aria-expanded')
   const note=!match?z('请先选相符的布局型号。','Choose a matching model first.'):
-   mira?z('妙联宝用 .sdPlugin。星纬 0.5.2 用户也请点②更新到 1.0.5，原键不用重拖。点③查看安装位置和版本。',
-    'Use .sdPlugin for MiraBox. Coming from 0.5.2? Use ② to update to 1.0.5 and keep existing keys. See ③ for the file and version.'):
+   mira?z('点②更新妙联宝 .sdPlugin 至 1.0.6。重启妙联宝，用原键重配即可。点③核对版本。',
+    'Use ② for MiraBox .sdPlugin 1.0.6. Restart Stream Dock, then pair with an existing key. Check the version with ③.'):
    (['studio','plusxl'].includes(match.id)?z('试验布局 · ','Experimental · '):'')+
     z('导入会添加独立配置。在新页选任一星纬键，输入上方生成的配对码。','Import adds a separate profile. Select a Star Latitude key there and enter the code from above.')
   $('#dk-follow').textContent=note
@@ -399,8 +429,14 @@ ${dockHelpHTML}</div>
   const last=dev?.lastInput
   const label=id=>labels[id]?.[lang]||'—'
   const loc=(type,n)=>type==='key'?z('第 '+(Math.floor(n/m.cols)+1)+' 行 · 第 '+(n%m.cols+1)+' 列','Row '+(Math.floor(n/m.cols)+1)+' · Col '+(n%m.cols+1)):z('旋钮 '+(n+1),'Dial '+(n+1))
+  const reason=(action,code)=>{
+   if(code==='VIEW_UNAVAILABLE'&&action==='cargo.open')return z('当前没有可用的舰船货格资料或仪表画面','No supported cargo grid or active display')
+   if(code==='UNCHANGED'&&action==='view.back')return z('已在顶层仪表','Already on the main panel')
+   return feedback[code]?z(...feedback[code]):''
+  }
+  const disabled=action=>matched?reason(action,dev?.disabled?.[action]):''
   const recent=last?z('上次输入','Last input')+' · '+pad(last.page+1)+' / '+loc(last.control,last.index)+
-   (last.phase==='turn'?(last.step>0?' ↻':' ↺'):'')+' · '+label(last.action)+' · '+(last.ok?z('已响应','Accepted'):z('未执行','Not executed')):''
+   (last.phase==='turn'?(last.step>0?' ↻':' ↺'):'')+' · '+label(last.action)+' · '+(reason(last.action,last.reason)||(last.ok?z('已响应','Accepted'):z('未执行','Not executed'))):''
   const tip=m.dialOnly?z('用最右旋钮翻页 · 10 键可编辑','Turn the rightmost dial · 10 editable keys'):m.dials?z('底行 ◀ ▶ 或最右旋钮翻页','Use ◀ ▶ or turn the rightmost dial'):z('底行两端固定翻页','Bottom corners are reserved for paging')
   $('#dk-input').textContent=recent||tip
   $('#dk-help').textContent=dirty?
@@ -481,7 +517,8 @@ ${dockHelpHTML}</div>
    const status=(!d||enabled)&&(action==='tool.exitseat'||action==='tool.eject')?z('长按 2 秒','Hold 2s'):indication==='pending'?z('处理中','Pending'):indication==='on'?z('已开启','On'):indication==='off'?z('已关闭','Off'):generic
    const signature=!knob&&(graphics.flightKey(action)||indication!=='unknown')
    const face=signature?'<svg class="dk-status-art" aria-hidden="true" viewBox="0 0 96 72">'+graphics.face(action,brand.id,active,!d||!!enabled,indication,{lang,shieldHealth:matched?live?.shieldHealth:null,gearKind:matched?live?.gearKind:null})+'</svg>':draw(action,brand.id)
-   const title=loc(type,i)+' · '+label(action)+' · '+status+(extra?' · '+label(extra):'')
+   const why=disabled(action)
+   const title=[loc(type,i),label(action),status,extra?label(extra):'',descriptions[action]?.[lang],why].filter(Boolean).join(' · ').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')
    const number=knob?'D'+(i+1):(Math.floor(i/m.cols)+1)+'·'+(i%m.cols+1)
    return `<button type="button" class="dk-cap" data-kind="${type}" data-index="${i}" data-flight="${signature}" data-mark="${state}" data-status="${indication}" title="${title}" aria-label="${title}">
     <i aria-hidden="true"><svg viewBox="0 0 96 30" fill="none" stroke="currentColor" stroke-width="2" preserveAspectRatio="none"><path d="${brand.rail}"/></svg></i><span>${number}</span>${face}<b>${label(action)}</b><small>${status}</small></button>`
@@ -521,6 +558,7 @@ ${dockHelpHTML}</div>
     section.panel==='display'?z('亮度仅可在厂商软件调整，旋转此钮翻页。','Set brightness in Stream Dock. Turn this dial to change pages.'):
     action==='none'?z('只读仪表。分配操作后改为显示操作。','Read-only. Assign a command to replace the readout.'):detail(action))
   }
+  if(disabled(action))$('#dk-desc').textContent+='　·　'+disabled(action)
   showBindings(focus.control+i,action,!!locked(m,focus.control,i))
   button('browse').disabled=press.disabled
   turn.parentElement.hidden=!knob
@@ -652,7 +690,7 @@ ${dockHelpHTML}</div>
    if(await revealPlugin())return z('双击选中的插件','Double-click the plugin')
   }
   return z(...({
-   update:['请更新星纬插件到 1.0.5','Update the plugin to 1.0.5'],
+   update:['请更新星纬插件到 1.0.6','Update the plugin to 1.0.6'],
    wait:['正在导入　请稍候','Import in progress'],ready:['右上搜星纬　拖麦克风那行','Search Star Latitude in Keys'],
    online:['已配对　可以改键位','Paired and ready'],driver:['请先打开妙联宝','Start Stream Dock'],
    start:['请先打开妙联宝','Start Stream Dock'],old:['请更新妙联宝','Update Stream Dock']

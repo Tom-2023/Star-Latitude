@@ -9,6 +9,29 @@ html[data-skin=glass] #console {
  & #workspace #reports :is(.fl-periods,.fl-card,.fl-card canvas,.fl-export,.fl-metadata){inline-size:100%}
  & #workspace #displays #qvTrigger:lang(en){flex:none;min-inline-size:min(100%,16em)}
  & #workspace #displays .sl-oled:has(#qvTrigger)>div{min-width:0;flex:1}
+ & #workspace #displays{
+  --display-gap:16px;
+  --display-inset:clamp(16px,1.8vw,22px);
+  &>.display-grid{gap:var(--display-gap);margin-block:0}
+  &>.display-grid>section,&>section{
+   padding:18px var(--display-inset);min-width:0;
+  }
+  &>section{margin-block:var(--display-gap) 0}
+  & :is(.sl-oled,.pair-help,.ref-heading){column-gap:20px}
+  & :is(.sl-oled,.pair-help,.ref-heading)>div:first-child{min-width:0;flex:1 1 auto}
+  & #references .ref-heading>div:first-child{flex-basis:240px}
+  & #references .ref-options>label:first-child{flex:none;flex-wrap:nowrap;max-width:100%}
+  & #references .ref-options :is(select,.sl-choice):lang(en){min-inline-size:min(100%,11.2em)}
+  & :is(.sl-oled,.pair-help,.ref-heading)>div:first-child>h2{margin:0}
+  & :is(.sl-oled,.pair-help,.ref-heading)>div:first-child>p{margin:4px 0 0}
+  & .sl-oled>:is(button,md-switch,select,.sl-choice){flex:none;margin-inline:0}
+  & .pair-help>div:last-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+  & .pair-help>div:last-child>button{margin-inline:0}
+  @media(max-width:960px){
+   & .pair-help{display:grid;grid-template-columns:minmax(0,1fr);row-gap:12px}
+   & .pair-help>div:last-child{margin-top:0}
+  }
+ }
  @media(max-height:850px){
   & #rail .rail-bottom{gap:3px;padding-top:4px}
  }

@@ -305,7 +305,7 @@ const SectorChart=(()=>{
  // a navigation target or a quantum lock is not evidence that we arrived.
  const clusters={
   Crusader:['十字军','Orison','奥里森','Seraphim Station','炽天使空间站',/^(?:seraphim(?: station)?|[炽赤]天使(?:空间站)?|orison|奥[里利]森)$/i],
-  Hurston:['赫斯顿','Lorville','洛威尔','Everus Harbor','埃弗勒斯港',/^(?:everus harbo[u]?r|埃弗[勒鲁]斯港|lorville|洛威尔)$/i],
+  Hurston:['赫斯顿','Lorville','罗威尔','Everus Harbor','埃弗勒斯港',/^(?:everus harbo[u]?r|埃弗[勒鲁]斯港|lorville|罗威尔|洛维尔|洛威尔|罗维尔|劳威尔)$/i],
   ArcCorp:['弧光星','Area18','十八区','Baijini Point','拜基尼角',/^(?:baijini point|拜基尼角|area ?18|十八区|18区)$/i],
   microTech:['微科星','New Babbage','新巴贝奇','Port Tressler','特雷斯勒港',/^(?:port tressler|特雷斯勒港|new babbage|新巴贝奇)$/i]
  };

@@ -294,14 +294,13 @@ function windowsEngine(packaged){
   p.once('close',code=>end(code===0?'':'device'))
   return {close}
  }
- async function installWake(){
-  if(!packaged||process.platform!=='win32'||process.arch!=='x64')return false
-  const root=helperDir(),script=path.join(root,'Get-WakeModel.ps1')
-  if(!fs.lstatSync(script).isFile()||crypto.createHash('sha256').update(fs.readFileSync(script)).digest('hex')!=='2d86d8b7de6a14dbf7bd217212b95bba38d50a0d63a1a189b9c370949fdbc800')return false
-  const shell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
-  return new Promise(done=>execFile(shell,['-NoProfile','-NonInteractive','-File',script,'-OutputParent',root,'-Download'],{windowsHide:true,timeout:390000,maxBuffer:65536},err=>{
-   wakeChecked=0;done(!err&&wakeInstalled())
-  }))
+ async function installWake({confirmed,signal}={}){
+  if(!packaged||confirmed!==true||process.platform!=='win32'||process.arch!=='x64')return false
+  try{
+   const ok=await require('./voice-wake-model.cjs').installWakeModel({confirmed,signal})
+   wakeChecked=0
+   return ok&&!signal?.aborted&&wakeInstalled()
+  }catch{return false}
  }
  return {probe,listen,inspect,selected,devices,meter,wakeInstalled,installWake}
 }

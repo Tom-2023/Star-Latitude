@@ -1,20 +1,36 @@
 # 星纬 · Star Latitude
 
-**星纬 QQ 群　981910367**　有更好的建议，想一起把星纬做得更好，或者就想找几个人组队开船、聊聊新点子，都欢迎来。
+《星际公民》玩家制作的免费 Windows 多屏仪表与进港导览。手机看航线，副屏查货位，进港时听空管和站务带路。
 
-**[▶ 星纬 0.5.0 宣传片 · 3 分 23 秒](https://www.bilibili.com/video/BV1AjS7zFEst/)**　·　[41 个分 P 目录](docs/pilot-05-video.md)　·　[尼克斯一](https://www.bilibili.com/video/BV1AjS7zFEst/?p=2)　·　[围攻奥里森](https://www.bilibili.com/video/BV1AjS7zFEst/?p=3)
+**[下载 Windows x64](https://github.com/Tom-2023/Star-Latitude/releases/latest)**　·　**[国内下载](https://cnb.cool/star-latitude/app/-/releases/latest)**　·　[星纬展示站](https://tom-2023.github.io/Star-Latitude/)　·　[安装与回退](docs/UPDATES.md)　·　[更新记录](CHANGELOG.md)　·　[English](#english)
 
-**星纬 0.6.0 正式版**　[资源开销与测试配置](docs/PERFORMANCE-060.md) · [伊森游戏语音](docs/EASON-IN-GAME-060.md)
+[![星纬 0.6 × 星际公民　今晚，谁陪你飞？点击播放宣传片](docs/showcase-06/media/trailer.webp)](https://www.bilibili.com/video/BV1Ba2WzaEKG/)
 
-主副屏各 4K，另模拟 926 × 428 手机。9950X3D 与 RTX 5090 开发机未开游戏，石墨轻量巡航显存从 1,149 MiB 降到 545 MiB。其他场景降幅不同。建议留 4 GiB 磁盘用于更新和回退。分辨率较低的设备可能更省资源。切换轻量后重启可应用全部图形优化。
+**[宣传片　02:29](https://www.bilibili.com/video/BV1Ba2WzaEKG/)**　·　**[实机演示　01:59](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38)**　·　[18 艘舰船的舰长与驾驶员导览](docs/pilot-06-video.md)
 
-**0.6.0 performance tests**  [Resource use and test conditions](docs/PERFORMANCE-060.md) · [In-game voice commands](docs/EASON-IN-GAME-060.md). Tested with two 4K displays and a simulated 926 × 428 phone. Allow 4 GiB for installation and rollback. Restart after switching to Lightweight mode for all graphics changes.
+> **0.6.1 热修**　伊森可重新确认或取消本地增强。妙联宝用户请从「实体控制台」导入本版 `.sdPlugin` 更新到 1.0.6，退出并重启妙联宝，用原键重新配对。原有布局可以保留。还改了报告文字、玻璃主题间距、D 款字卡、锐伦与缇律全息模型和混元四层舱图。
 
-**0.6.0 正式版 · Windows x64 · 免费的《星际公民》多屏仪表与地点标题工具**
+## 从出发到返航
 
-> **0.6.0 · 货运、抵达导览与伊森。** 货运面板可以按合约和站点排箱，抵达导览可以逐站开关。操作演示已更新至 r2，可在「帮助」重看。开启伊森常驻唤醒时，已安装本地增强的电脑会预选增强，未安装时可继续使用系统识别。Windows 包只附 Get-WakeModel.ps1，主动选择增强并确认后才下载所需文件。
->
-> [GitHub 下载](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.6.0)　·　[国内下载](https://cnb.cool/star-latitude/app/-/releases/tag/v0.6.0)　·　[这回改了什么](CHANGELOG.md)　·　[安装、校验与回退](docs/UPDATES.md)　·　[为星纬充电](#为星纬充电)
+| 进港听空管和站务交接 | 登舰看舱内设施 | 货运按站点排箱 |
+| :--- | :--- | :--- |
+| [![炽天使空间站进港](docs/showcase-06/media/hero.webp)](docs/showcase-06/media/hero.webp) | [![400i 舰船导览](docs/showcase-06/media/ship.webp)](docs/showcase-06/media/ship.webp) | [![任务与配载舱图](docs/showcase-06/media/cargo.webp)](docs/showcase-06/media/cargo.webp) |
+| **查矿物与商店** | **设实体按键** | **分享飞行报告** |
+| [![矿物与商店查询](docs/showcase-06/media/market.webp)](docs/showcase-06/media/market.webp) | [![妙联宝按键预设](docs/showcase-06/media/deck.webp)](docs/showcase-06/media/deck.webp) | [![飞行报告](docs/showcase-06/media/report.webp)](docs/showcase-06/media/report.webp) |
+
+点图放大。截图采用演示数据。更多画面可在[展示站](https://tom-2023.github.io/Star-Latitude/)查看。
+
+## 写给第一次用星纬的朋友
+
+我最初想做几段导览 PV，带新人认一认机库、商店和站内设施，顺便讲讲进港要注意的事。跑一趟货也能听到空管交接，希望这点声音能让旅途更有意思。现在框架先搭到这里。个人精力有限，我会优先修问题、调触发时机，也可能精简一些琐碎功能。大家的建议我会看，有些想法还要等游戏开放更多数据。
+
+- **空管和导航**　目前拿不到可靠的实时距站距离、精确位置和服务器各片区人数。在识别到站区后，从星纬呼叫空管就可能播放导览。能否进港、停在哪儿，等游戏里的许可。
+- **矿表、商店和货位**　第三方数据可能滞后，电脑联网同步和我的补丁也未必及时。请核对资料日期和游戏终端。只有总 SCU 时会估算箱型，部分舰船舱图和小站外观还要校对。
+- **还需要复测**　噪声下的伊森唤醒、部分 iPad 重连、iPhone 全屏边距、N4 Pro 不同固件的按键与条屏、高缩放下的报告字体。模拟测试无法覆盖每一台设备。
+
+[我的完整手记、12 组功能和测试范围](docs/NOTE-06.md)　·　[伊森游戏语音](docs/EASON-IN-GAME-060.md)　·　[反馈问题](https://github.com/Tom-2023/Star-Latitude/issues)　·　[为星纬充电](#为星纬充电)
+
+**星纬 QQ 群　981910367**　欢迎来聊建议、反馈问题或组队开船。特别感谢两位原作者 [GrakePCH](https://space.bilibili.com/1020137) 和 [喵5厨 · NoctiluxM5](https://space.bilibili.com/481932)，感谢 [PinkNekoPunch](https://space.bilibili.com/28030578) 提供中文战机告警音效。
 
 ## 设备建议与实测占用
 
@@ -36,7 +52,7 @@
 | --- | --- |
 | 安卓手机、平板 | 建议 Android 12 及以上、6 GB 内存，更新系统 WebView。最低 API 26。可直接传输电脑完整包里的安卓 APK，也可在「使用教程 → 安卓」扫码下载。配套接收器为 0.2.1-beta.14。 |
 | iPhone、iPad | 建议 iPhone 12、iPad mini 6 同级或更新设备，iOS 或 iPadOS 17 以上，用 Safari 扫码。iPhone 有真机配对记录，iPad mini 7 的 1133 × 744 横屏和竖屏做过模拟布局检查。听告警先在仪表上点「启用告警声音」，可通过 Safari「分享 → 添加到主屏幕」创建图标。普通网页请用电脑麦，网页收音须另配受信 HTTPS 并主动授权，主屏流程仍待真机复核。 |
-| 鸿蒙 | 鸿蒙 6 / 7 请用系统相机扫网页配对码，在系统浏览器打开，语音用电脑麦克风。原生 0.1.6 仅有指定设备的签名调试版，最低 6.0（API 20）。鸿蒙 5 及以上通过卓易通运行安卓 APK 取决于兼容环境，星纬尚未验证。 |
+| 鸿蒙 | 鸿蒙 6 / 7 请用系统相机扫网页配对码，在系统浏览器打开，语音用电脑麦克风。原生 0.1.8 已在两台云测手机上通过自定义测试，最低 6.0（API 20）。目前未上架。鸿蒙 5 及以上通过卓易通运行安卓 APK 取决于兼容环境，星纬尚未验证。 |
 | 另一台电脑 | 闲置 Windows 或 Mac 可用浏览器打开「副屏布局」的配对地址。电脑和接收设备须在同一可信局域网。 |
 
 已用模拟窗口核过 16∶9、约 19.5∶9 的手机、4∶3 和 16∶10 平板、接近方形的折叠屏以及 2560 × 1080 宽屏。机型举例用于选设备，模拟布局仅检查显示，不能保证每台真机都达到相同帧率。
@@ -105,7 +121,7 @@
 
 **iPhone、iPad 首次听告警**　用 Safari 配对「手机仪表盘」。电脑端「音频设置」把对应告警选为「手机」，再点仪表顶部「启用告警声音」。按钮没了，点「•••」看状态。保持仪表在前台，在电脑点「试听」。要喊伊森，请选电脑麦。
 
-**已在用 0.4.5 至 0.5.2**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
+**已在用 0.4.5 至 0.6.0**　退出游戏和星纬，先备份个人设置。重新打开电脑端，点右上角版本栏 →「检查更新」。看到目标版本后选「更新并重启」。星纬会校验下载内容、原位换版并保留旧程序。[先看怎样备份、回退和复核旧预设](docs/UPDATES.md)。
 
 **从 0.4.6 起**　新版本公告会在控制台空闲时弹出。选「本次不更新」后，当次不会反复弹窗，重新启动或关到托盘再打开会再次提醒。更新可自动选源，也可指定 GitHub 或国内 CNB。安卓版本以电脑端「使用教程 → 安卓」提供的配套安装包为准。
 
@@ -126,6 +142,8 @@
 点击图片可看原图。请在支付应用内核对收款方与金额。电脑端首页右上角也可以打开「为星纬充电」。
 
 ## 0.5.0 动态预览
+
+以下是旧版演示，最新影片见 [0.6 视频目录](docs/pilot-06-video.md)。
 
 [![星纬 0.5.0 多屏驾驶舱](docs/showcase/pilot-05/star-latitude.jpg)](https://www.bilibili.com/video/BV1AjS7zFEst/)
 
@@ -282,7 +300,7 @@ python tools/assemble.py
 
 iPhone 和 iPad 用 Safari。安卓建议使用 0.2.1-beta.14。系统相机扫「使用教程 → 安卓」的下载码，装过旧版选「更新」。打开应用后可跳过麦克风授权。要用手机收音，请选「手机仪表盘」，用应用扫一次电脑的普通配对码，在电脑允许触控，再到「语音控制」选择输入并确认。试麦只传电平。iPhone、iPad、浏览器和「作为副屏」布局使用电脑麦克风。仪表连接只用于可信私人网络，请勿向公网转发端口。
 
-[闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。鸿蒙 0.1.6 已在一台指定设备上实测扫码配对和语音开关星图。调试包不能在其他设备通用。
+[闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。鸿蒙 0.1.6 已在一台指定设备上实测扫码配对和语音开关星图。该调试包不能在其他设备通用。0.1.8 已在 Mate 60 Pro 和 Mate 80 Pro 上通过云端自定义测试，尚未验证平板配对。
 
 构建 APK 需要已完成上方桌面依赖与 `build:ui` 步骤、JDK 17 或兼容版本、Android SDK Platform 36、Build Tools 36.0.0 及 [ZXing core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/)。将 `JAVA_HOME`、`ANDROID_HOME`、`ZXING_CORE` 分别指向 JDK 根目录、SDK 根目录和原始 JAR 文件。若目录布局不同，使用 `ANDROID_TOOLS` 与 `ANDROID_JAR` 覆盖工具目录和平台文件。
 
@@ -321,7 +339,7 @@ node tools/test-station-index.cjs
 
 ## English
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.6.0 adds cargo planning by contract and stop, arrival tours and configurable alerts. Open Route planner from Cruise, Cargo or the cargo grid on your phone or second display. Wake Eason on the desktop and say “Flight details” or “Audio settings”. In game, try “What ships are sold at Orison?” for offline listings. You can select Chinese alerts by PinkNekoPunch individually. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.5.2, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.14 with 0.6.0 or open the dashboard in a browser. On iPhone and iPad, use Safari. See the [Android pairing guide](docs/RECEIVERS.md#pairing-and-optional-audio) and [local build instructions](docs/UPDATES.md#local-build-and-startup-check). The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
+Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.6.1 fixes legacy wake settings and physical deck controls. MiraBox users should import the supplied 1.0.6 plugin and pair again. [Watch the new demo](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38) or see [test coverage and limits](docs/NOTE-06.md#english). Version 0.6.0 adds cargo planning by contract and stop, arrival tours and configurable alerts. Open Route planner from Cruise, Cargo or the cargo grid on your phone or second display. Wake Eason on the desktop and say “Flight details” or “Audio settings”. In game, try “What ships are sold at Orison?” for offline listings. You can select Chinese alerts by PinkNekoPunch individually. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.6.0, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.14 with 0.6.1 or open the dashboard in a browser. On iPhone and iPad, use Safari. See the [Android pairing guide](docs/RECEIVERS.md#pairing-and-optional-audio) and [local build instructions](docs/UPDATES.md#local-build-and-startup-check). The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
 Supported ships have separate pilot and captain tours on the secondary display. Pilot tours are on by default and captain tours are opt-in. Siege of Orison, Onyx (17 contract and 3 overview tracks), Hathor and QV include English narration and bilingual captions. By default a briefing can start on foot or in flight 45 to 60 seconds after the app first sees the matching tracked contract. If a conflict lasts through that window, open the tracked contract and choose Play briefing or Replay briefing once clear. A manual start on the same screen takes the place of that timed start. Mission playback on phones is opt-in under Settings → Displays → Allow briefings on phones.
 
@@ -329,11 +347,11 @@ The gunner panel shows only reported shield faces or a total. On an Idris, the t
 
 Quantum music is optional. In Settings → Audio settings → Quantum music, choose a local audio file. No music is bundled or uploaded. Fade in and fade out can each be disabled or set to 1, 2 or 3 seconds. Even when alerts play on a phone, the PC lowers music for warnings such as incoming missiles and stops it for quantum exit or evacuation cues. A future preview will cover this feature.
 
-Transfer the Android APK from the full PC package or scan the Android setup QR. On HarmonyOS, open the pairing link in the system browser and use the PC mic. The native 0.1.6 debug app is signed only for designated devices. Android APK support via Zhuoyitong on HarmonyOS 5 or later is unverified.
+Transfer the Android APK from the full PC package or scan the Android setup QR. On HarmonyOS, open the pairing link in the system browser and use the PC mic. The native 0.1.8 build passed a custom cloud test on two phones. Native tablet pairing is unverified. Android APK support via Zhuoyitong on HarmonyOS 5 or later is unverified.
 
 Built-in audio is on by default. Voice control and wake-word listening are off. On Android beta.14 you can skip mic access. Select Remember this device on the PC for display reconnection. Scan again to use the phone microphone after an app restart. To use it later, scan the regular phone dashboard pairing code in the app, allow touch on the PC and grant mic access on the phone. Choose the phone in **Eason** and confirm before listening. Tests send levels only. The HarmonyOS 0.1.6 debug client passed QR pairing and voice commands to open and close the star map on one designated device. Browsers, iPhone, iPad and display-only clients use the PC microphone.
 
-Replay the r2 walkthrough in Help. When you enable always-on wake, Eason preselects local enhancement if installed. Otherwise you can use Windows speech recognition. The Windows package includes Get-WakeModel.ps1. Additional model files are downloaded only after you select enhancement and confirm.
+**0.6.1 · Eason wake fix.** If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. The Windows package still includes Get-WakeModel.ps1.
 
 Before installing, review the [data guide](docs/USAGE.md#privacy). Dashboard traffic uses an unencrypted LAN connection. Authorized native phone audio uses a separate encrypted link to the paired Windows PC for local recognition. Keep pairing links, OBS source URLs and recording files private. Release checks, optional reference sync and idle news use external services that can see request metadata such as your IP address. Logs rotate by size. Preferences and presets persist until you clear app and site storage. Clear local history in the app and forget saved credentials under Connect. [Support and privacy contact](https://message.bilibili.com/#/whisper/mid395248170).
 

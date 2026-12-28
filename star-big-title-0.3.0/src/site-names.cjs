@@ -29,7 +29,7 @@ const exact={
  'QV Extraction Station':'QV 提取站','QV Logistics Station':'QV 物流站','QV Breaker Station':'QV 破碎站','Daymar':'戴玛尔','Delamar':'德拉玛','Onyx Facility':'玛瑙设施',
  'XGR - Snake Pit':'XGR 蛇坑','Caplan Circuit':'卡普兰赛道','Prospect Point':'展望角',
  'CP Betty DR2026':'贝蒂检查点 DR2026','Hospice':'临终关怀院','Wailing Rock':'哀嚎岩',
- 'Whistlers Crypt':'吹哨人墓穴','Yadar Valley':'雅达尔谷','Echo Isle':'回声岛','Lorville Outskirts':'洛维尔郊区',
+ 'Whistlers Crypt':'吹哨人墓穴','Yadar Valley':'雅达尔谷','Echo Isle':'回声岛','Lorville':'罗威尔','Lorville Outskirts':'罗威尔郊区',
  'Ludlow (GarageTown)':'勒德洛（车库镇）','Zephyr (Windmill)':'和风（风车）','Shady Glen':'荫蔽幽谷',
  'BloodShot Ridge':'血眸岭','INS Jericho':'杰里科号','Moreland Hills':'莫兰丘陵',"Razor's Edge":'刀锋',
  'River Rapids Run Finish':'激流赛道终点','Lamina GAP':'拉米纳地面激活平台',"Cutter's Rig (Ocean Forge)":'卡特钻井台（海洋熔炉）',

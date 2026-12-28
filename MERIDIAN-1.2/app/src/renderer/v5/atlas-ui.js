@@ -460,10 +460,15 @@ const AtlasPanel=(()=>{
     if(!space&&maker!=='drak')unfold?.(large,s,80,1380,maker);
    }
   }
-  function voice(id,value,origin){
+  // A hardware shortcut may switch a clean map. Never discard a route
+  // draft or search, even when focus moved to a different control.
+  function maySwitch(){
+   return !closing&&!haul?.visible&&!input.value&&!el.querySelector('input:not(.atlas-search):focus,textarea:focus')
+  }
+  function voice(id,value,origin,fromDeck=false){
    if(closing)return 'blocked';
    if(id==='map.open'&&!el.hidden)return 'unchanged';
-   if(!el.hidden&&(pinned||input.value||el.querySelector('input:not(.atlas-search):focus,textarea:focus')))return 'blocked';
+   if(!el.hidden&&(!maySwitch()||pinned&&!(fromDeck&&(id==='view.back'||id==='map.close'))))return 'blocked';
    if(id==='map.close'||id==='view.back'){
     if(el.hidden)return 'unchanged';
     if(id==='view.back'&&(selection||mode!=='index'))select(null);
@@ -506,7 +511,7 @@ const AtlasPanel=(()=>{
    }
    return 'opened'
   }
-  return {open,close,update,voice,launchPlan,nextStop:()=>haul?.next()||null,get visible(){return !el.hidden}};
+  return {open,close,update,voice,maySwitch,launchPlan,nextStop:()=>haul?.next()||null,get visible(){return !el.hidden}};
  }
  return {mount};
 })();

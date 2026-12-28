@@ -313,7 +313,7 @@
  "普罗维登斯": "Providence",
  "邓洛太空港": "August Dunlow",
  "十字军展厅": "CI Showroom",
- "洛维尔": "LORVILLE",
+ "罗威尔": "LORVILLE",
  "工人区车站": "Leavsden",
  "中央商务区": "Central",
  "提萨太空港": "Teasa",

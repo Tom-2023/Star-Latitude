@@ -25,7 +25,7 @@ const health=structuredClone(profile);health.pages[0].stripMode='health'
 const make=(strip=numbers,lang='zh',maker='drak',p=profile,page=0)=>layout.deckState(n4,p,page,{lang,maker,strip,enabled})
 const img=(state,i,focus=false)=>pic.svg(pic.cell(state,i,focus))
 const unsafe=/(?:<script|<image|href=|file:|__proto__|private|nickname|authorization|token|passphrase|requestId)/i
-const folder=path.join(__dirname,'dist/packed/com.starlatitude.streamdock.sdPlugin')
+const folder=path.join(process.env.SL_QA_STREAMDOCK_DIST||path.join(__dirname,'dist'),'packed/com.starlatitude.streamdock.sdPlugin')
 const packet=(i,e='willAppear',ext={})=>({
  action:'com.starlatitude.streamdock.dial',context:'dial-'+i,device:'not-a-real-device',event:e,
  payload:{controller:'Knob',width:176,height:112,coordinates:{row:0,column:i},...ext}

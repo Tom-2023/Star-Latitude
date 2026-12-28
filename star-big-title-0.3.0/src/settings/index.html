@@ -131,10 +131,15 @@
       <div class="title-edit"><div class="canvas-column">
        <div class="row"><b id="display-size"></b><button class="ref" id="auto" data-zh="恢复自动适配" data-en="Restore auto fit"></button></div>
        <div class="screen-bed">      <div id="sample" aria-live="polite">
-        <div id="sampleTitle" class="location-group" data-style="original"><strong id="primary" class="location-main"></strong><div id="secondary" class="location-sub" lang="zh-CN"></div><span class="sample-time title-clock" data-zh="17:42 · 参考时间" data-en="17:42 · Reference time">17:42 · 参考时间</span></div>
+        <div id="sampleTitle" class="location-group" data-style="original"><strong id="primary" class="location-main"></strong><div id="secondary" class="location-sub" lang="zh-CN"></div><span class="sample-time title-clock"></span></div>
         <button id="grip" type="button" aria-label="Resize" hidden></button><span id="centre-x"></span><span id="centre-y"></span></div>
 </div>
        <div class="row edit-desc"><span id="editTip"></span><span id="layout-size"></span></div>
+       <div id="d-size" role="group" hidden>
+        <button id="d-enlarge" type="button" data-zh="超大" data-en="Extra large"></button>
+        <button id="d-previous" type="button"></button>
+        <button id="d-default" type="button"></button>
+       </div>
              <div class="adjustments">
         <label for="titleWidth" data-text="titleWidth"></label>
         <md-slider id="titleWidth"></md-slider>

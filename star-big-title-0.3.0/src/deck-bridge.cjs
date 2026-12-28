@@ -72,7 +72,14 @@ function validEvent(x,now) {
     x.phase==='turn' && x.control==='dial' && (x.step===1||x.step===-1);
 }
 
-function createDeckBridge({apply, onChange, readState, profiles={}, details, port=PORT}={}) {
+// Local diagnostics only. Reasons never enter the plugin protocol. Never
+// pass raw SDK messages, peer data, tokens or exceptions to the editor.
+const feedbackCodes=new Set('OK OPENED UNCHANGED VIEW_BLOCKED VIEW_UNAVAILABLE NO_DISPLAY MAP_INACTIVE FILTERED RATE_LIMITED UNKNOWN_ACTION HOLD_NOT_ALLOWED FAILED UNAVAILABLE STALE OFFLINE LOCKED MENU SEAT QUANTUM POWER_PENDING STATE UNSUPPORTED ACTIONS MIC MUTED LIMIT HOLD BUSY CHANGED DISABLED'.split(' '));
+function createDeckBridge({apply, onChange, readState, profiles={}, details, blockedReason, port=PORT}={}) {
+  const why=action=>{
+    try{const reason=blockedReason?.(action);if(feedbackCodes.has(reason))return reason}catch{}
+    return 'DISABLED';
+  };
   // Tests bind an OS-assigned ephemeral port. No caller or plugin can change
   // the bind address, choose a network interface or open an arbitrary port.
   if (port!==0 && port!==PORT) throw new TypeError('Reserved local port');
@@ -126,7 +133,13 @@ function createDeckBridge({apply, onChange, readState, profiles={}, details, por
     const now=Date.now(); expire(now);
     const devices=Array.from(sessions.values(),item=>{
       const state=effective(item);
+      const disabled={};
+      if(blockedReason){
+        for(const k of state.keys)if(!k.enabled&&k.action!=='none'&&!model.isMeter(k.action))disabled[k.action]??=why(k.action);
+        for(const k of state.knobs)if(!k.pressEnabled&&k.press!=='none')disabled[k.press]??=why(k.press);
+      }
       return {
+        ...(blockedReason?{disabled}:{}),
         ...details?.(item.device),...item.device,paired:true,online:now-item.seen<4200,page:state.page,pages:state.pages,
         revision:state.revision,profile:normalizeProfile(item.device,item.profile),
         lastInput:item.lastInput?{...item.lastInput}:null,state
@@ -217,13 +230,24 @@ function createDeckBridge({apply, onChange, readState, profiles={}, details, por
     }
     const raw=control==='key'?state.keys[index]?.action:state.knobs[index]?.[phase];
     if (!raw || raw==='none') return respond(res,409,'unassigned');
-    if ((Object.hasOwn(data,'action')||item.profile.pages.some(row=>row.follow)) && data.action!==raw) return respond(res,409,'changed');
     const action=phase==='turn'?resolveTurn(raw,step):raw;
+    const record=(ok,reason,page=state.page)=>{
+      item.lastInput={control,index,phase,action,page,at:now,ok,
+        ...(feedbackCodes.has(reason)?{reason}:{}),
+        ...(phase==='turn'?{step}:{}),
+        ...(control==='key'?{row:Math.floor(index/state.cols),column:index%state.cols}:{})};
+      changedSoon();
+    };
+    function refuse(status,code,reason,body){
+      record(false,reason);
+      return respond(res,status,code,body);
+    }
+    if ((Object.hasOwn(data,'action')||item.profile.pages.some(row=>row.follow)) && data.action!==raw) return refuse(409,'changed','CHANGED');
     const protectedKey=guarded(action);
     if (protectedKey && (control!=='key' || data.action!==action ||
-        !context.holdContext || typeof context.holdContext!=='object')) return respond(res,409,'disabled',{state});
+        !context.holdContext || typeof context.holdContext!=='object')) return refuse(409,'disabled',why(action),{state});
     if (protectedKey) {item.seq=data.seq;item.ids.set(eventId,now);}
-    if (!allowed(action,context)) return respond(res,409,'disabled',{state});
+    if (!allowed(action,context)) return refuse(409,'disabled',why(action),{state});
     if (phase==='hold') {
       if (!protectedKey) return respond(res,400,'invalid');
       item.hold={context:context.holdContext,page:item.page,index,action,start:performance.now()};
@@ -231,21 +255,21 @@ function createDeckBridge({apply, onChange, readState, profiles={}, details, por
     }
     if (protectedKey) {
       if (!held || held.index!==index || held.action!==action || held.page!==item.page ||
-          held.context!==context.holdContext) return respond(res,409,'hold_required',{state});
+          held.context!==context.holdContext) return refuse(409,'hold_required','HOLD',{state});
       const elapsed=performance.now()-held.start;
-      if (elapsed<MIN_HOLD_MS) return respond(res,409,'hold_short',{state});
-      if (elapsed>MAX_HOLD_MS) return respond(res,409,'hold_expired',{state});
+      if (elapsed<MIN_HOLD_MS) return refuse(409,'hold_short','HOLD',{state});
+      if (elapsed>MAX_HOLD_MS) return refuse(409,'hold_expired','HOLD',{state});
     }
     // Paging one physical surface never consumes another surface's dispatch
     // slot. Game inputs keep the global guard; nothing is queued or replayed.
     const local=action==='page.next' || action==='page.prev';
-    if (now-item.lastAction<70 || !local && (applying || now-lastDispatch<35)) return respond(res,429,'busy');
+    if (now-item.lastAction<70 || !local && (applying || now-lastDispatch<35)) return refuse(429,'busy','BUSY');
     item.seq=data.seq;
     item.ids.set(eventId,now);
     item.lastAction=now;
     if (!local) lastDispatch=now;
     const page=item.page;
-    let success=true;
+    let success=true,reason;
     if (local) {
       item.page=(page+(action==='page.next'?1:-1)+state.pages)%state.pages;
     } else {
@@ -254,14 +278,12 @@ function createDeckBridge({apply, onChange, readState, profiles={}, details, por
       try {
         const result=await apply(action,item.device,protectedKey?held.context:undefined);
         success=result!==false && result?.ok!==false;
+        reason=result?.reason;
       } catch { success=false; }
       finally { applying=false; }
     }
     if (sessions.get(item.device.id)!==item) return respond(res,401,'ended');
-    item.lastInput={control,index,phase,action,page,at:now,ok:success,
-      ...(phase==='turn'?{step}:{}),
-      ...(control==='key'?{row:Math.floor(index/state.cols),column:index%state.cols}:{})};
-    changedSoon();
+    record(success,reason,page);
     respond(res,success?200:409,success?'ok':'rejected',{state:effective(item)});
   }
   async function handle(req,res) {

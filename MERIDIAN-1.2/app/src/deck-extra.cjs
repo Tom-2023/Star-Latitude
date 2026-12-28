@@ -20,7 +20,7 @@ function permitted(m,k){
  if(k.startsWith('fc'))return m.weapons?.available!==false
  return m.context.role==='PILOT'&&!m.context.turret&&m.context.op!=='TURRET'
 }
-function create({frame,guard,manual,viewAction}){
+function create({frame,sample,guard,issue,block,unavailable,viewAction}){
  function availableExtras(){
   const m=frame(),enabled={},active={}
   let holdContext
@@ -42,28 +42,60 @@ function create({frame,guard,manual,viewAction}){
   }
   return {enabled,active,...(holdContext?{holdContext}:{})}
  }
- async function pressExtra(id,holdContext){
-  if(typeof id!=='string'||id.length>48)return false
-  const m=frame(),source=guard.voiceSeat()
-  if(!m||!source)return false
-  if(pages.has(id)){
-   if(typeof viewAction!=='function')return false
-   const [action,value]=pages.get(id)
-   return ['opened','unchanged'].includes(await viewAction(action,value,source))
+ function check(id){
+  if(typeof id!=='string'||id.length>48)return {reason:'UNSUPPORTED'}
+  const {m,reason}=sample()
+  const view=pages.has(id),stop=reason||block(m,view)
+  if(stop)return {reason:stop}
+  const source=guard.voiceSeat()
+  if(!source)return {reason:'SEAT'}
+  if(view)return typeof viewAction==='function'?{source}:{reason:'NO_DISPLAY'}
+  if(!ready(m))return {reason:'UNAVAILABLE'}
+  if(id.startsWith('tool.')){
+   const key=id.slice(5)
+   if(permitted(m,key)){
+    // This is "enter scan mode", not a toggle. An already selected mode
+    // needs no second SDK request and is not a new command receipt.
+    if(key==='scan'&&m.context.op==='SCANNING')return {reason:'UNCHANGED'}
+    return {key,m}
+   }
+   if(deckBindings(m)?.keys.includes(key))return {key,m,physical:true}
+   if(Object.hasOwn(gestures,key)?!m.flags?.onFoot:!rules.eligible(m)||
+      !key.startsWith('fc')&&(m.context.role!=='PILOT'||m.context.turret||m.context.op==='TURRET'))return {reason:'SEAT'}
+   return {reason:unavailable(m,key)}
   }
-  if(!ready(m))return false
+  if(!Object.hasOwn(rules.table,id))return {reason:'UNSUPPORTED'}
+  const r=rules.check(m,id)
+  if(r.key&&m.control.keys.includes(r.key))return {key:r.key,m}
+  if(r.status==='unchanged')return {reason:'UNCHANGED'}
+  if(r.status==='unknown')return {reason:'STATE'}
+  if(!rules.eligible(m)||!rules.table[id].gun&&m.context.role!=='PILOT')return {reason:'SEAT'}
+  return {reason:unavailable(m,rules.table[id].key)}
+ }
+ const blockedExtra=id=>check(id).reason||''
+ async function pressExtraResult(id,holdContext){
+  const {key,m,physical,source,reason}=check(id)
+  if(reason)return {ok:reason==='UNCHANGED'&&id==='tool.scan',reason}
+  if(source){
+   const [action,value]=pages.get(id)
+   try{
+    const r=await viewAction(action,value,source)
+    if(r==='opened'||r==='unchanged')return {ok:true,reason:r==='opened'?'OPENED':'UNCHANGED'}
+    if(r==='blocked')return {ok:false,reason:'VIEW_BLOCKED'}
+    if(r==='no_display')return {ok:false,reason:'NO_DISPLAY'}
+   }catch{}
+   return {ok:false,reason:'VIEW_UNAVAILABLE'}
+  }
   // The bridge grants a one-shot, in-process ticket. A normal display
   // stamp, a dial press or a replayed JSON object cannot produce one.
-  if(id.startsWith('tool.')&&!permitted(m,id.slice(5))){
-   const name=id.slice(5),ticket=forDeck(m,name,holdContext)
-   if(!ticket)return false
-   return await manual(name,ticket,'deck')==='OK'
+  if(physical){
+   const ticket=forDeck(m,key,holdContext)
+   if(!ticket)return {ok:false,reason:'STATE'}
+   return issue(key,ticket)
   }
-  const key=id.startsWith('tool.')&&permitted(m,id.slice(5))?id.slice(5):
-    Object.hasOwn(rules.table,id)?rules.check(m,id).key:null
-  if(!key||!m.control.keys.includes(key))return false
-  return await manual(key,m.control.token,'deck')==='OK'
+  return issue(key,m.control.token)
  }
- return {availableExtras,pressExtra}
+ const pressExtra=async(id,holdContext)=>(await pressExtraResult(id,holdContext)).ok
+ return {availableExtras,pressExtra,pressExtraResult,blockedExtra}
 }
 module.exports={create}

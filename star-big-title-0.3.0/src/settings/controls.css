@@ -232,3 +232,73 @@ html[data-skin=glass] #console #workspace #reports .fl-actions.fl-periods{
   & .fl-tabs:first-child{flex-basis:100%;justify-content:space-evenly}
  }
 }
+
+/* Desktop reading hierarchy. Scope type to the settings chrome and copy,
+   never to a title specimen, a device preview or the report bitmap. */
+html[data-skin] #console {
+ --sl-reading:15px;
+ --sl-caption-size:14px;
+ --sl-copy-spacing:normal;
+ --sl-copy-weight:400;
+ &:lang(zh){
+  --sl-copy-spacing:.025em;
+  --sl-reading:14px;
+ }
+ @media(max-width:1050px){
+  --sl-reading:14px;
+ }
+ & #rail #pages>button>span{
+  font-size:14px;font-weight:500;line-height:1.4;letter-spacing:var(--sl-copy-spacing)
+ }
+ & #rail #pages #section-tabs button>span{
+  font-size:13px;font-weight:var(--sl-copy-weight);line-height:1.42;
+ }
+ & #rail #pages button[aria-current=true]>span{font-weight:620}
+ @media(min-width:1170px) and (min-height:750px){
+  &:lang(zh) #rail #pages>button>span{font-size:15px}
+  &:lang(zh) #rail #pages #section-tabs button>span{font-size:14px}
+ }
+ @media(max-width:1300px){
+  &:lang(en) #rail #pages #section-tabs button>span{font-size:12px}
+ }
+ & #workspace>.page-head #headline{
+  font-weight:620;letter-spacing:var(--sl-copy-spacing)
+ }
+ & #workspace>.page-head #edition{font-weight:500;letter-spacing:.115em}
+ & #workspace :is(#displays>section,#alerts,#voice,#decks,#diagnose,#compatibility,#calibration,#connect .connect-card,#connect .outputs) h2{
+  font-size:18px;font-weight:600;line-height:1.42;letter-spacing:var(--sl-copy-spacing)
+ }
+ & #workspace :is(#displays>section,#alerts,#voice,#decks,#diagnose,#compatibility,#calibration,#connect .connect-card,#connect .outputs,#topic,#credits) p{
+  font-size:var(--sl-caption-size);font-weight:var(--sl-copy-weight);
+  line-height:1.65;letter-spacing:var(--sl-copy-spacing);text-wrap:pretty
+ }
+ & #workspace :is(#displays>section,#alerts,#voice,#diagnose,#compatibility,#topic) :is(h2+p,.ref-detail,#pairHelp){
+  font-size:var(--sl-reading);
+ }
+ & #workspace #displays :is(#pairHelp,.ref-detail){text-wrap:balance}
+ &:lang(zh) #workspace #displays :is(#pairHelp,.ref-detail){letter-spacing:.045em;line-height:1.76}
+ & #workspace #displays>section :is(.ref-options label,summary,button.ref,button.secondary){
+  font-size:var(--sl-caption-size);font-weight:500;letter-spacing:var(--sl-copy-spacing)
+ }
+ & #workspace #displays>section button.hot{font-size:14px;font-weight:600}
+ & #workspace #reports .fl-actions.fl-periods button:not([aria-pressed=true]){
+  font-weight:500
+ }
+ & #workspace #reports .fl-actions.fl-periods button[aria-pressed=true]{font-weight:620}
+}
+
+/* One close edge on pale glass instead of stacked halos. Deeper finishes
+   keep their native contrast, with a little more ink in explanatory copy. */
+@media(forced-colors:none){
+ html[data-skin=glass] #console #workspace #displays>section :is(h2+p,.ref-detail,#pairHelp){
+  color:color-mix(in srgb,var(--dim),var(--ink) 38%)
+ }
+ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto],[data-glass-choice=planet]) #console {
+  & #workspace>.page-head :is(#headline,#edition),
+  & #rail #pages button span,
+  & #workspace #reports .fl-actions.fl-periods button,
+  & #workspace :is(#displays>section,#alerts,#voice,#decks,#diagnose,#compatibility,#calibration,#connect .connect-card,#connect .outputs,#topic,#credits) :is(h2,h3,p,label,summary){
+   text-shadow:0 1px 1.5px #112b44aa!important
+  }
+ }
+}

@@ -459,7 +459,12 @@ const FlightPages=(()=>{
    showContract();spokenContract=!detail.panel.hidden;
    return spokenContract?'opened':'unavailable'
   }
-  return {update,voice,engineering,tabs,hideMenu(){showTabs(false);circuits.close()},unpinMap(){if(previousPin==='map')override=true}};
+  function backToFlight(){
+   if(!tabs.hidden){showTabs(false);return 'opened'}
+   if(page==='home'&&(previousPin==='auto'||override))return 'unchanged';
+   view('home');return 'opened'
+  }
+  return {update,voice,backToFlight,engineering,tabs,hideMenu(){showTabs(false);circuits.close()},unpinMap(){if(previousPin==='map')override=true}};
  }
  return {mount,phases};
 })();

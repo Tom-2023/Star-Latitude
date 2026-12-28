@@ -76,18 +76,20 @@ function controlFrom(reg, kind, payload) {
   if (!reg || !payload || payload.isInMultiAction || payload.isInKeyLogicAction) return null;
   const { device, rowOffset } = reg;
   const { coordinates, controller } = payload;
+  const number=v=>device.family==='streamdock' && typeof v==='string' && /^(?:0|[1-9]\d?)$/.test(v)?Number(v):v;
+  const column=number(coordinates?.column),nativeRow=number(coordinates?.row);
   // The event type must agree with the action the user placed. A missing
   // controller is allowed because several Stream Dock callbacks omit it.
-  if (!coordinates || !bounded(coordinates.row, 16) || !bounded(coordinates.column, 15)) return null;
+  if (!coordinates || !bounded(nativeRow, 16) || !bounded(column, 15)) return null;
   if (kind === 'dial') {
     if (controller && controller !== 'Encoder' && !(device.family === 'streamdock' && controller === 'Knob')) return null;
-    if (coordinates.row !== 0 || coordinates.column >= device.dials) return null;
-    return {control:'dial', index:coordinates.column};
+    if (nativeRow !== 0 || column >= device.dials) return null;
+    return {control:'dial', index:column};
   }
   if (kind !== 'key' || controller && controller !== 'Keypad') return null;
-  const row = coordinates.row - rowOffset;
-  if (row < 0 || row >= device.rows || coordinates.column >= device.cols) return null;
-  return {control:'key', index:row * device.cols + coordinates.column};
+  const row = nativeRow - rowOffset;
+  if (row < 0 || row >= device.rows || column >= device.cols) return null;
+  return {control:'key', index:row * device.cols + column};
 }
 
 module.exports = { validId, identify, controlFrom };

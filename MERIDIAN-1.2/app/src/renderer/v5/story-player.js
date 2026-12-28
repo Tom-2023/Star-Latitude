@@ -366,7 +366,7 @@ function mapFilm(map){
   if(!k)continue
   if(system==='nyx'&&/^(?:nyx(?:1|i|one)|尼克斯(?:1|i|一|壹)(?:号|号星)?)$/.test(k)&&!detail)return 'nyx'
   if(system==='stanton'){
-   const city=[['area18','十八区','rikermemorialspaceport','里克纪念空港'],['orison','奥里森','augustdunlowspaceport','奥古斯特顿洛空港'],['lorville','洛维尔','teasaspaceport','特萨空港'],['newbabbage','新巴贝奇','newbabbageinterstellarspaceport','nbis']].findIndex(group=>group.includes(k))
+   const city=[['area18','十八区','rikermemorialspaceport','里克纪念空港'],['orison','奥里森','augustdunlowspaceport','奥古斯特顿洛空港'],['lorville','罗威尔','洛维尔','洛威尔','罗维尔','劳威尔','teasaspaceport','特萨空港'],['newbabbage','新巴贝奇','newbabbageinterstellarspaceport','nbis']].findIndex(group=>group.includes(k))
    if(city!==-1)return 'arrival-'+(city+10)
   }
   const found=rows.filter(r=>{

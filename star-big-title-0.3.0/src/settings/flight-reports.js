@@ -4,7 +4,7 @@ import {signatureState} from './flight-signature.js'
 import {operation,totals} from './flight-usage.js'
 import {journey} from './flight-atlas.js'
 import format from './flight-totals.js'
-import {sheet,sheets,palette,captureLook} from './flight-poster.js'
+import {sheet,sheets,palette,captureLook,watchReport} from './flight-poster.js'
 
 export function flightHistory({api,z,flash}){
  const root=document.getElementById('reports')
@@ -30,10 +30,11 @@ export function flightHistory({api,z,flash}){
   root.querySelector('[data-unit="'+who+'"]')?.focus({preventScroll:true})
  }
  const selected=view=>root.dispatchEvent(new CustomEvent('sl-report-selected',{detail:view}))
- let atlas
+ let atlas,unwatch
  function exit(){selected(full?'detail':'summary');atlas?.close();atlas=null;draw();document.getElementById('workspace').scrollTop=0;void reload()}
  function openAtlas(){
   if(atlas)return
+  unwatch?.()
   selected('atlas');serial++;atlas=journey({signature,oracle,sharing,root,z,el,button,select,list,date,block,flash,api,exit,initial:{range,id}})
  }
  let hideBalance=false,refreshTimer,filter='all'
@@ -43,7 +44,7 @@ export function flightHistory({api,z,flash}){
   const n=++serial
   const response=await api.flightReports('read',{range,id}).catch(()=>null)
   if(n!==serial||posting())return
-  if(!response?.ok){root.replaceChildren(el('p',z('暂无可用飞行记录　请稍后重试','Flight reports unavailable. Try again.')));return}
+  if(!response?.ok){unwatch?.();root.replaceChildren(el('p',z('暂无可用飞行记录　请稍后重试','Flight reports unavailable. Try again.')));return}
   packet=response;draw()
   if(pendingView){const view=pendingView;pendingView="";shortcut(view)}
  }
@@ -189,6 +190,7 @@ export function flightHistory({api,z,flash}){
   advance();box.append(more);return box
  }
  function draw(){
+  unwatch?.()
   const cn=z(true,false)
   lang=cn;tone=palette();lastDraw=Date.now()
   const {rows,issue,partial,options}=packet
@@ -235,16 +237,18 @@ export function flightHistory({api,z,flash}){
   const bar=el('div',null,'fl-actions fl-export'),caption=el('div')
   caption.append(el('b',rows[0].live?z('正在记录','Live'):z('本机记录','On this PC')),el('small',r.summary+'　'+date(rows[0].end)))
   const txt=button(z('导出文本','Export text'),()=>download('txt'))
-  const pic=button(full?z('保存详细图','Save details'):z('保存图片','Save image'),()=>full?download('image'):sharing.save('report',card))
+  const look=captureLook(),summary=()=>sheet(r,[],1,1,look)
+  const pic=button(full?z('保存详细图','Save details'):z('保存图片','Save image'),()=>full?download('image'):sharing.save('report',summary()))
   txt.dataset.export='txt';pic.dataset.export='image'
   const privacy=button(hideBalance?z('显示余额','Show balance'):z('隐藏余额','Hide balance'),()=>{hideBalance=!hideBalance;draw();root.querySelector('[data-balance]').focus({preventScroll:true})})
   privacy.dataset.balance='';privacy.setAttribute('aria-pressed',String(hideBalance))
   privacy.title=z('同时控制文本和图片导出中的账户余额','Also controls balance visibility in exported images and text')
   const box=el('div',null,'fl-card')
-  let card=sheet(r)
+  let card=summary()
   box.append(card)
+  unwatch=watchReport(card,r,look)
   const share=button(z('分享报告','Share report'),()=>sharing.open({
-   kind:'report',canvas:card,title:z('分享飞行报告','Share flight report'),
+   kind:'report',canvas:summary(),title:z('分享飞行报告','Share flight report'),
    note:z('只分享预览中的摘要，请先核对昵称和余额。'+(full?'要保留明细，请点「保存详细图」。':''),'Only this summary is shared. Check your name and balance.'+(full?' Choose Save details for the full report.':''))
   }),'hot')
   share.dataset.share='report'
@@ -252,8 +256,10 @@ export function flightHistory({api,z,flash}){
   bar.append(caption,privacy,button(z('刷新','Refresh'),()=>reload()),txt,pic)
   const config=signature.field(z,()=>{
    r.nickname=signature.name()
-   const fresh=sheet(r);fresh.ariaLabel=format.lines(r,false);fresh.setAttribute('role','img')
+   const fresh=summary();fresh.ariaLabel=format.lines(r,false);fresh.setAttribute('role','img')
+   unwatch?.()
    card.replaceWith(fresh);card=fresh
+   unwatch=watchReport(card,r,look)
   })
   const unitLabel=key=>key==='gm'?z('量子航程　切换为','Quantum distance   Switch to ')+(units.gm?'km':'GM'):z('平均和最高速度　切换为','Mean and peak speed   Switch to ')+(units.mach?'km/h':'Mach')
   for(const [key,num] of [['gm',3],['mach',9]]){
@@ -368,6 +374,7 @@ export function flightHistory({api,z,flash}){
  root.addEventListener('sl-report-view',e=>shortcut(e.detail))
  return ready=>{
   if(!ready||posting()){
+   if(!ready||root.hidden)unwatch?.()
    if(!ready||root.hidden){active=false;sharing.close();signature.reset();oracle.reset();atlas?.close();atlas=null;clearInterval(refreshTimer);refreshTimer=null;serial++}
    return
   }
