@@ -89,7 +89,10 @@
     const r = modal.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close();
   });
-  modal.addEventListener('close', () => stage.replaceChildren());
+  modal.addEventListener('close', () => {
+    // A queued close event may run after the next preview has already opened.
+    if (!modal.open) stage.replaceChildren();
+  });
 
   const clean = s => s.normalize('NFKC').toLowerCase().replace(/[\s-]/g, '');
   const filter = () => {
