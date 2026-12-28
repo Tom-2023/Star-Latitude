@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08161e">
+<meta name="description" content="星纬是玩家制作的免费《星际公民》多屏仪表。查看到站导览、舰船介绍、货运和航程回顾，观看 38 段演示，下载 Windows 版。">
+<meta property="og:title" content="星纬 · Star Latitude">
+<meta property="og:description" content="从第一次进港，到每一次返航。《星际公民》玩家制作的多屏仪表与进港导览。">
+<meta property="og:image" content="https://tom-2023.github.io/Star-Latitude/media/trailer.webp">
+<title>星纬 Star Latitude · 多屏仪表与进港导览</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script defer src="videos.js"></script><script defer src="site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到主要内容</a>
+<header><div class="wrap mast">
+ <a class="brand" href="#top"><img src="mark.svg" width="42" height="42" alt=""><b>星纬</b><span>STAR LATITUDE</span></a>
+ <nav aria-label="主页导航"><a href="#screens">功能画面</a><a href="#films">舰船导览</a><a href="#install">安装</a><a href="#notes">开发者手记</a></nav>
+ <a class="source" href="https://github.com/Tom-2023/Star-Latitude">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main">
+<section class="cover" aria-labelledby="title">
+ <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+ <div class="wrap hero">
+  <div class="intro">
+   <p class="kicker"><i></i> PILOT 06 <span>/</span> 星际公民玩家作品</p>
+   <h1 id="title">星纬<span>多屏仪表与进港导览</span></h1>
+   <p class="lead">第一次到站，听空管和站务带你认路。<br>把飞行数据放到手边，让主屏留给舷窗外的风景。</p>
+   <div class="actions"><a class="button solid" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg>下载 Windows 版</a>
+    <a class="button ghost watch" data-part="38" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38"><span class="triangle"></span>操作实演 <small>01:59</small></a>
+   </div>
+   <p class="fine hero-note">免费使用　·　Windows x64　·　手机 / 平板 / 副屏</p>
+  </div>
+  <figure class="trailer">
+   <a class="poster watch" data-part="1" aria-label="播放宣传片《今晚，谁陪你飞？》，2 分 29 秒" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/"><img src="media/trailer.webp" fetchpriority="high" alt="星纬 0.6 宣传片封面，展示桌面、副屏与手机"><span class="play"><span class="triangle"></span></span></a>
+   <figcaption><span><b>星纬 0.6 宣传片</b>　今晚，谁陪你飞？</span><time>02:29</time></figcaption>
+  </figure>
+ </div>
+</section>
+<section id="screens" class="wrap section">
+ <div class="section-head"><div><p class="eyebrow">01　/　ON BOARD</p><h2>从起飞到进港</h2></div><p>点开图片查看细节。画面使用演示数据。</p></div>
+ <div class="showcase">
+  <div class="viewer">
+   <a href="media/hero.webp" id="zoom" aria-label="放大当前画面"><img id="screen" src="media/hero.webp" alt="炽天使空间站进港导览"><span class="expand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M20 15v5h-5"/></svg></span></a>
+   <div class="player-bar"><span id="counter">01　/　15</span><span class="hair"></span><button data-dir="-1" aria-label="上一张">←</button><button data-dir="1" aria-label="下一张">→</button></div>
+  </div>
+  <div class="captions"><div id="copy" aria-live="polite" aria-atomic="true"><p id="tag" class="tag">进港导览</p><h3 id="topic">先听空管，再跟站务走</h3><p id="description">到达站点区域后，从星纬发出空管申请即可播放导览。能否降落，请听游戏内空管的指令。</p></div>
+  <div class="choices" role="group" aria-label="选择功能画面"><a href="media/hero.webp" data-key="hero" aria-current="true">进港导览</a>
+<a href="media/arrival.webp" data-key="arrival">泊位介绍</a>
+<a href="media/ship.webp" data-key="ship">舰船导览</a>
+<a href="media/flight.webp" data-key="flight">飞行仪表</a>
+<a href="media/quantum.webp" data-key="quantum">量子航行</a>
+<a href="media/phone.webp" data-key="phone">手机竖屏</a>
+<a href="media/cargo.webp" data-key="cargo">货运配载</a>
+<a href="media/market.webp" data-key="market">矿物与商店</a>
+<a href="media/ground.webp" data-key="ground">地面载具</a>
+<a href="media/titles.webp" data-key="titles">地点大字</a>
+<a href="media/eason.webp" data-key="eason">伊森助手</a>
+<a href="media/deck.webp" data-key="deck">实体控制台</a>
+<a href="media/idle.webp" data-key="idle">待机画面</a>
+<a href="media/report.webp" data-key="report">飞行报告</a>
+<a href="media/share.webp" data-key="share">分享航程</a></div></div>
+ </div>
+</section>
+<section id="films" class="section cinema">
+ <div class="wrap">
+ <div class="section-head"><div><p class="eyebrow">02　/　FLIGHT DECK</p><h2>坐哪个席位，听哪段介绍</h2></div><p>18 艘舰船　·　舰长与驾驶员各一段</p></div>
+ <div class="film-top"><label for="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="find" placeholder="找舰船，例如 400i" aria-label="按船名查找"></label><span id="total" aria-live="polite">18 艘</span><a href="https://www.bilibili.com/video/BV1Ba2WzaEKG/" class="link">在 B 站看全部 38 段 ↗</a></div>
+ <ul class="ships"><li data-search="A2 大力神 A2 Hercules"><span>A2 大力神</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=2" data-part="2" aria-label="A2 大力神 舰长 01:04">舰长 <small>01:04</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=3" data-part="3" aria-label="A2 大力神 驾驶员 01:04">驾驶员 <small>01:04</small></a></li>
+<li data-search="星际枪骑兵 TAC Starlancer TAC"><span>星际枪骑兵 TAC</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=4" data-part="4" aria-label="星际枪骑兵 TAC 舰长 01:02">舰长 <small>01:02</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=5" data-part="5" aria-label="星际枪骑兵 TAC 驾驶员 01:02">驾驶员 <small>01:02</small></a></li>
+<li data-search="星际枪骑兵 MAX Starlancer MAX"><span>星际枪骑兵 MAX</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=6" data-part="6" aria-label="星际枪骑兵 MAX 舰长 01:00">舰长 <small>01:00</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=7" data-part="7" aria-label="星际枪骑兵 MAX 驾驶员 01:00">驾驶员 <small>01:00</small></a></li>
+<li data-search="星际远航者 Starfarer"><span>星际远航者</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=8" data-part="8" aria-label="星际远航者 舰长 00:59">舰长 <small>00:59</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=9" data-part="9" aria-label="星际远航者 驾驶员 01:00">驾驶员 <small>01:00</small></a></li>
+<li data-search="星际远航者双子座 Starfarer Gemini"><span>星际远航者双子座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=10" data-part="10" aria-label="星际远航者双子座 舰长 00:58">舰长 <small>00:58</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=11" data-part="11" aria-label="星际远航者双子座 驾驶员 00:57">驾驶员 <small>00:57</small></a></li>
+<li data-search="600i 探索型 600i Explorer"><span>600i 探索型</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=12" data-part="12" aria-label="600i 探索型 舰长 01:01">舰长 <small>01:01</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=13" data-part="13" aria-label="600i 探索型 驾驶员 00:57">驾驶员 <small>00:57</small></a></li>
+<li data-search="600i 旅行型 600i Touring"><span>600i 旅行型</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=14" data-part="14" aria-label="600i 旅行型 舰长 01:02">舰长 <small>01:02</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=15" data-part="15" aria-label="600i 旅行型 驾驶员 00:58">驾驶员 <small>00:58</small></a></li>
+<li data-search="货轮 C Hull C 货C"><span>货轮 C</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=16" data-part="16" aria-label="货轮 C 舰长 00:49">舰长 <small>00:49</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=17" data-part="17" aria-label="货轮 C 驾驶员 00:49">驾驶员 <small>00:49</small></a></li>
+<li data-search="星座 Mk IV 凤凰座 Constellation Phoenix"><span>星座 Mk IV 凤凰座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=18" data-part="18" aria-label="星座 Mk IV 凤凰座 舰长 01:39">舰长 <small>01:39</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=19" data-part="19" aria-label="星座 Mk IV 凤凰座 驾驶员 01:40">驾驶员 <small>01:40</small></a></li>
+<li data-search="星座 Mk IV 凤凰翡翠 Constellation Phoenix Emerald"><span>星座 Mk IV 凤凰翡翠</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=20" data-part="20" aria-label="星座 Mk IV 凤凰翡翠 舰长 01:41">舰长 <small>01:41</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=21" data-part="21" aria-label="星座 Mk IV 凤凰翡翠 驾驶员 01:42">驾驶员 <small>01:42</small></a></li>
+<li data-search="星座 Mk IV 仙女座 Constellation Andromeda"><span>星座 Mk IV 仙女座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=22" data-part="22" aria-label="星座 Mk IV 仙女座 舰长 00:58">舰长 <small>00:58</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=23" data-part="23" aria-label="星座 Mk IV 仙女座 驾驶员 00:58">驾驶员 <small>00:58</small></a></li>
+<li data-search="星座 Mk IV 天鹰座 Constellation Aquila"><span>星座 Mk IV 天鹰座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=24" data-part="24" aria-label="星座 Mk IV 天鹰座 舰长 00:56">舰长 <small>00:56</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=25" data-part="25" aria-label="星座 Mk IV 天鹰座 驾驶员 00:57">驾驶员 <small>00:57</small></a></li>
+<li data-search="星座 Mk IV 金牛座 Constellation Taurus"><span>星座 Mk IV 金牛座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=26" data-part="26" aria-label="星座 Mk IV 金牛座 舰长 00:59">舰长 <small>00:59</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=27" data-part="27" aria-label="星座 Mk IV 金牛座 驾驶员 00:59">驾驶员 <small>00:59</small></a></li>
+<li data-search="星座 Mk IV 金牛座 维科洛战争版 Constellation Taurus"><span>星座 Mk IV 金牛座 维科洛战争版</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=28" data-part="28" aria-label="星座 Mk IV 金牛座 维科洛战争版 舰长 01:01">舰长 <small>01:01</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=29" data-part="29" aria-label="星座 Mk IV 金牛座 维科洛战争版 驾驶员 01:02">驾驶员 <small>01:02</small></a></li>
+<li data-search="星座 Mk V 半人马座 Constellation Centaurus"><span>星座 Mk V 半人马座</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=30" data-part="30" aria-label="星座 Mk V 半人马座 舰长 00:56">舰长 <small>00:56</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=31" data-part="31" aria-label="星座 Mk V 半人马座 驾驶员 00:57">驾驶员 <small>00:57</small></a></li>
+<li data-search="阿斯加德 Anvil Asgard"><span>阿斯加德</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=32" data-part="32" aria-label="阿斯加德 舰长 00:53">舰长 <small>00:53</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=33" data-part="33" aria-label="阿斯加德 驾驶员 00:52">驾驶员 <small>00:52</small></a></li>
+<li data-search="400i Origin 400i"><span>400i</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=34" data-part="34" aria-label="400i 舰长 00:51">舰长 <small>00:51</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=35" data-part="35" aria-label="400i 驾驶员 00:51">驾驶员 <small>00:51</small></a></li>
+<li data-search="毛虫 Caterpillar"><span>毛虫</span><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=36" data-part="36" aria-label="毛虫 舰长 01:07">舰长 <small>01:07</small></a><a class="watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=37" data-part="37" aria-label="毛虫 驾驶员 01:06">驾驶员 <small>01:06</small></a></li></ul>
+ <p id="no-results" hidden>没找到这艘船，试试用型号或部分船名搜索。</p>
+ <p class="fine">点击影片后才会加载哔哩哔哩播放器。若页面内无法播放，请用播放器下方的链接在 B 站打开。</p>
+ </div>
+</section>
+<section class="wrap section" id="install">
+ <div class="section-head"><div><p class="eyebrow">03　/　PREFLIGHT</p><h2>出发前的三步</h2></div><a class="link" href="https://github.com/Tom-2023/Star-Latitude/blob/main/docs/UPDATES.md">安装、校验与回退 ↗</a></div>
+ <div class="guide">
+  <div><span class="index">01</span><h3>在电脑上安装</h3><p>从任一发布页下载文件名以 <code>win-x64.zip</code> 结尾的完整包。解压到新文件夹，再启动 <code>Star Latitude.exe</code>。升级前先备份设置和按键布局。</p><div class="actions"><a class="button solid" href="https://cnb.cool/star-latitude/app/-/releases/latest">国内下载 ↗</a><a class="button ghost" href="https://github.com/Tom-2023/Star-Latitude/releases/latest">GitHub ↗</a></div></div>
+  <div><span class="index">02</span><h3>在游戏里开启遥测</h3><p>按电脑端教程打开游戏遥测。需要操作按钮和服务器读数时，也要分别打开遥测操作与调试信息。没有可用数据时，读数可能显示为横线。</p><a class="link watch" href="https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38" data-part="38">看操作实演　01:59</a></div>
+  <div><span class="index">03</span><h3>配对身边的设备</h3><p>让手机或平板与电脑接入同一个可信局域网。选择「手机仪表盘」或「作为副屏」，扫描对应二维码，按需要授权触控。请勿把配对码发到群里。</p><a class="link" href="https://github.com/Tom-2023/Star-Latitude#安装前请先看">查看设备说明 ↗</a></div>
+ </div>
+ <aside class="update"><strong>0.6.1 热修</strong><p>修复伊森唤醒和固定星图下的仪表返回。妙联宝请导入 1.0.6 插件再配对。调整报告字体与玻璃主题，新增 D 款超大字卡，更新锐伦、缇律全息图与混元舱图。</p><a href="https://github.com/Tom-2023/Star-Latitude/blob/main/CHANGELOG.md" class="link">更新记录 ↗</a></aside>
+</section>
+<section class="section journal" id="notes">
+ <div class="wrap columns">
+  <article><p class="eyebrow">04　/　PILOT'S LOG</p><h2>我为什么做星纬</h2>
+  <p>我第一次到陌生的空间站时，最想知道的是机库在哪儿、下船往哪儿走、去哪儿买装备。做星纬的起点，就是想给新玩家做几段这样的导览。空管说完，站务接过话筒，哪怕只是跑一趟货，也像真的到了一个地方。</p>
+  <p>目前的框架先搭到这里。个人精力有限，接下来我会把时间放在触发时机、设备适配和已知问题上，也可能精简一些琐碎的功能。大家提的点子我会认真看。等 CIG 开放更多数据，再看看哪些功能能补齐。</p>
+  <a class="link" href="https://github.com/Tom-2023/Star-Latitude/blob/main/docs/NOTE-06.md">读完整手记与测试说明 ↗</a></article>
+  <div class="limits"><h3>使用前想和你说明的事</h3>
+  <details open><summary>精确导航、人数和进港许可</summary><p>现有接口没有提供可靠的精确定位、距站实时距离和服务器各片区人数。进港导览按区域与呼叫动作触发。游戏里的空管才会分配机库和泊位。</p></details>
+  <details><summary>矿表、商店和货运估价</summary><p>第三方数据和本机同步都可能延迟，补丁也未必赶得上。请先看资料日期，价格、库存和实际箱型以游戏内终端为准。</p></details>
+  <details><summary>语音、多屏与实体按键</summary><p>麦克风、背景音和语言包会影响唤醒。部分 iPad 的重连、妙联宝 N4 Pro 的条屏和按键顺序尚未逐台实测。遇到问题请附上型号、系统版本和复现步骤。</p></details>
+  <details><summary>舱图、外观和演示数据</summary><p>舰船和空间站导览用来辨认方向，局部比例和通道可能与当前版本有差异。舱图不能定位玩家。页面示例里的货价、性能和飞行记录均为演示。</p></details>
+  </div>
+ </div>
+</section>
+</main>
+<footer><div class="wrap">
+ <div class="foot-top"><a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><b>星纬</b><span>STAR LATITUDE</span></a><span>星纬 QQ 群　981910367</span><a href="#top">回到顶部 ↑</a></div>
+ <p>感谢 <a href="https://space.bilibili.com/1020137">GrakePCH《Star Big Title》</a>、<a href="https://space.bilibili.com/481932">喵5厨《MERIDIAN》</a> 两位原作者，感谢 <a href="https://space.bilibili.com/28030578">PinkNekoPunch</a> 提供中文战机告警音效。</p>
+ <p>本项目由玩家独立开发，未获 Cloud Imperium Games 官方背书。　<a href="https://github.com/Tom-2023/Star-Latitude/blob/main/SOURCES.md">资料与致谢</a>　<a href="https://github.com/Tom-2023/Star-Latitude/blob/main/LICENSE">组件许可</a></p>
+</div></footer>
+<dialog id="lightbox" aria-labelledby="media-title">
+ <div class="modal-title"><strong id="media-title"></strong><button id="close" aria-label="关闭" autofocus>×</button></div>
+ <div id="stage"></div><div class="modal-foot"><div id="arrows"><button data-dir="-1" aria-label="上一张">←</button><button data-dir="1" aria-label="下一张">→</button></div><a id="external" class="link" target="_blank" rel="noopener"></a></div>
+</dialog>
+</body></html>
