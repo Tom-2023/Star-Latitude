@@ -8,6 +8,7 @@
   'lock.on':['锁定舱门','Lock the doors'],'lock.off':['解锁舱门','Unlock the doors'],
   'door.open':['打开舱门','Open the doors'],'door.close':['关闭舱门','Close the doors'],
   'atc.request':['呼叫塔台','Call the tower'],
+  'cargo.request':['申请装卸区','Loading area'],
   'map.open':['打开星图','Star map'],'map.close':['关闭星图','Close map'],'view.back':['返回仪表','Go back'],
   'qt.toggle':['切换量子单位','Quantum units'],'qt.time':['量子倒计时','Quantum time'],'qt.distance':['量子距离','Quantum distance'],
   'gunner.open':['炮手面板','Gunner panel'],'ship.open':['舰内导航','Deck plan'],'cargo.open':['查看货舱','Cargo hold'],'medical.open':['医疗舱','Med bay'],'medical.range':['医疗复活范围','Respawn range'],
@@ -58,9 +59,13 @@
  }
  function message(state,en){
   const index=en?1:0
+  if(state?.action==='cargo.request'){
+   if(state.status==='sent')return en?'Request sent · check in game':'装卸申请已发 · 请核对游戏分配'
+   if(state.status==='blocked')return en?'Unavailable · F11 or Comms MFD':'装卸申请不可用 · F11 或通讯 MFD'
+  }
   if(state?.status==='unavailable'){
    if(state.action==='film.play')return en?'No matching briefing available':'当前没有可播放的对应简报'
-   if(state.action==='tour.play')return en?'Check your seat and desktop tour settings':'请核对座席和副屏导览设置'
+   if(state.action==='tour.play')return en?'Check your seat and tour playback settings':'请核对座席和导览播放设置'
   }
   const pick=(group,key)=>Object.hasOwn(group,key)?group[key][index]:''
   const label=pick(actions,state?.action)

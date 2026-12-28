@@ -39,10 +39,11 @@ function create({BrowserWindow,screen,gameRect,desk}){
    })
   }
  }
- function show(cues,started=Date.now()){
+ function show(cues,started=Date.now(),speaker){
   if(!Array.isArray(cues)||!cues.length||!cues.every(x=>typeof x.zh==='string'&&typeof x.en==='string'&&Number.isFinite(x.at)&&Number.isFinite(x.until)&&x.at>=0&&x.until>x.at&&x.until<600000))return
   epoch++
-  line={cues,started,nameZh:'伊森',nameEn:'Eason'}
+  line={cues,started,nameZh:speaker?.nameZh||'伊森',nameEn:speaker?.nameEn||'Eason',
+   color:/^#[0-9a-f]{6}$/i.test(speaker?.color)?speaker.color:'#ffda83',maker:!!speaker}
   hideAt=started+Math.max(...cues.map(x=>x.until))
   desk?.caption(line)
   clearInterval(follow);follow=setInterval(track,128);follow.unref?.()

@@ -12,6 +12,7 @@ function applyDisplay(prefs){
  if(!prefs)return;
  const oldAudio=window.latitudePrefs;
  window.latitudePrefs=prefs;
+ window.SLNarration?.setSpeechVolume?.(prefs.speechVolume)
  if(['briefingOutput','captainOutput','pilotOutput'].some(k=>prefs[k]!==oldAudio?.[k])||(oldAudio?.audioEnabled!==false)!==(prefs.audioEnabled!==false)||(oldAudio?.briefingVoice!==false)!==(prefs.briefingVoice!==false))window.dispatchEvent?.(new Event('sl-audio-prefs'));
  if(!showcase||!window.slTryingEdition)document.documentElement.dataset.instruments=prefs.instruments==='simple'?'simple':'plus';
  if(showcase)return;
@@ -19,12 +20,13 @@ function applyDisplay(prefs){
  if(instrumentRoot.dataset.desktopPage!==next){instrumentRoot.dataset.desktopPage=next;lastPanel=-Infinity}
 }
 window.displaySettings?.listen(applyDisplay);
+window.monitor?.onMarketUpdated?.(()=>window.dispatchEvent(new Event('sl-market-updated')));
 function instruments(view,ms){
  const {model:m,stale}=view.v;
- const active=!!(m?.ship&&m?.flags?.hasVehicle&&!stale);
+ const active=!!(!stale&&m?.ship&&(m.flags?.hasVehicle||GroundNav.previewVehicle(m)));
  // Flush the cockpit at the boundary, including open work panels. Never
  // show the old canvas in the gap between losing the seat and walking.
- if(instrumentRoot.hidden===active||ms-lastPanel>=50){
+ if(instrumentRoot.hidden===active||ms-lastPanel>=(window.latitudePrefs?.lowMemory===true?78:50)){
    displayPanel.update(m,stale,noFlash||quiet);lastPanel=ms;
  }
  instrumentRoot.hidden=!active;
@@ -43,6 +45,8 @@ function modelEvent(m){
  if(!m.flight)m={...m,flight:{}};
  const now=performance.now();
  try{
+   window.SLCargoPlan?.frame?.(m);
+   m=GroundNav.forDisplay(m);
    engine.step(m,now);
    if(engine.router.last===now)frameSample(m,now)
  }catch(err){displayError(err)}
@@ -52,6 +56,7 @@ function statusEvent(s){
  if(s.kind!=='connecting')signals.previous=s.kind;
  signals.status=s.kind;Departure.status(s);
  if(s.kind!=='connected'){
+   window.SLCargoPlan?.reset?.();
    if(engine.router.page||engine.router.seq!=null){engine.router.reset();engine.step(null,performance.now())}
    signals.phase='';signals.frames.length=0;signals.last=-Infinity;
  }
@@ -83,7 +88,8 @@ function draw(){
  schedule();
  const ms=performance.now();
  const resting=engine.active==='clock'&&ms-engine.started>1000&&!showcase;
- const interval=resting?1000/10:1000/60;
+ const compact=window.latitudePrefs?.lowMemory===true;
+ const interval=resting?1000/10:compact?1000/24:1000/60;
  if(ms-frameAt<interval-1.1)return;
  frameAt=ms;timebase??=ms;
  try{
@@ -106,10 +112,11 @@ function draw(){
  }catch(err){displayError(err)}
 }
 if(mon){
- mon.onHardware(sampleHardware);
+ mon.onHardware(s=>{sampleHardware(s);IdleInstrument.hardware(s)});
+ mon.onIdleMedia?.(IdleInstrument.media);
  mon.onControl(e=>{
   if(!showcase&&e.boarding)window.SLStories?.speech?.(e.boarding)
-  if(e.visible===false){window.SLVoiceCatalog?.close();window.SLStories?.leave()}
+  if(e.visible===false){IdleInstrument.pause();window.SLVoiceCatalog?.close();window.SLStories?.leave()}
   if('news' in e){window.slNewsSnapshot=e.news;window.SLIdleNews?.set(e.news)}if(!showcase&&e.brief)window.SLStories?.queue(e.brief);if(e.displayPrefs){applyDisplay(e.displayPrefs);window.StarDisplay?.apply(e.displayPrefs)}if(e.visible==null&&e.steady==null)return;visible=e.visible!==false;if(!visible){cancelAnimationFrame(animation);animation=0}else schedule();if(typeof e.steady==="boolean")noFlash=e.steady});
  if(!showcase){
   mon.onTelemetryStatus(statusEvent);

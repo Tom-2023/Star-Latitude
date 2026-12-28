@@ -112,7 +112,7 @@ async function check(browser,phone){
   await wait(450)
   const extra=process.env.SL_LOCAL_SUITE
   if(extra){
-   const suites={makerqa:'check-maker-contrast',voiceviews:'check-voice-views',foldcrew:'check-fold-crew',mini7:'check-redmi',redmi:'check-redmi',fold3:'check-fold3',prices:'check-prices',stories:'check-stories',matrix:'check-qt-matrix',ejection:'check-ejection',quantum:'check-quantum',devices:'check-devices',crew:'check-crew',boot:'check-boot',map:'check-map',missions:'check-pv',contracts:'check-contracts',freight:'check-freight',news:'check-news',route:'check-route'}
+   const suites={makerqa:'check-maker-contrast',voiceviews:'check-voice-views',foldcrew:'check-fold-crew',mini7:'check-redmi',redmi:'check-redmi',fold3:'check-fold3',prices:'check-prices',stories:'check-stories',matrix:'check-qt-matrix',ejection:'check-ejection',quantum:'check-quantum',devices:'check-devices',crew:'check-crew',boot:'check-boot',map:'check-map',missions:'check-pv',contracts:'check-contracts',freight:'check-freight',cargo:'check-cargo',news:'check-news',route:'check-route'}
    assert.ok(Object.hasOwn(suites,extra))
    await require('./'+suites[extra]+'.cjs')({page,phone,host,flight,walk,set,wait,tap,visible,snap,events,pin})
    assert.deepEqual(errors,[]);assert.deepEqual(events,[]);assert.deepEqual(await page.evaluate(()=>act),[])

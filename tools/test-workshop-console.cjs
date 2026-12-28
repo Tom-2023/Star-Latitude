@@ -10,11 +10,24 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {test}=require('node:test')
 const root=path.resolve('star-big-title-0.3.0/src/settings')
 const proof=path.join(out,'workshop'),story=require('./community/example-story.json')
-test('isolated console -> preload -> release -> sound settings and live HUD',async t=>{
+test('release workshop boundary, plus sound settings and live HUD if the workshop is enabled',async t=>{
  fs.mkdirSync(proof,{recursive:true})
  const qa=mainFixture(t)
  await qa.start()
  const {settings,latitude}=qa.settings
+ // As in test-workshop-release, a paused workshop must be absent at every
+ // public boundary. Keep the full interactive test below for workshop builds.
+ if(!('workshop' in settings)){
+  assert.equal(qa.handlers.has('workshop'),false)
+  assert.equal('workshop' in latitude,false)
+  for(const name of ['index.html','console.js','view.js']){
+   const file=fs.readFileSync(path.join(root,name),'utf8')
+   assert.doesNotMatch(file,/data-(?:page|topic)=["']workshop|src=["'][^"']*workshop|(?:import|require).*workshop[.-]/i,name)
+  }
+  assert.equal(typeof settings.change,'function')
+  assert.ok(await settings.state())
+  return
+ }
  assert.equal(await latitude.proceed('本软件完全免费'),true)
  await settings.change('titlesEnabled',false);await settings.change('boot',0)
  await settings.change('pilotTour',false);await settings.change('alertVolume',0)

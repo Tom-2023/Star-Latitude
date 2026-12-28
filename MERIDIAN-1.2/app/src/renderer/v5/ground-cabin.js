@@ -9,6 +9,7 @@ const GroundCabin=(()=>{
  const size=(e,w,h)=>{e.style.width=w+'px';e.style.height=h+'px'}
  const tr=(el,x,y,s=1,o=1,angle=0)=>{el.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+s+') rotate('+angle+'deg)';el.style.opacity=String(o)}
  const z=(a,b)=>window.StarDisplay?.en?b:a
+ const dragonfly=id=>['dragonflyblack','dragonflyyellowjacket','dragonflystarkitten'].includes(id)
  const brands={rsi:'Roberts Space Industries',tmbl:'Tumbril Land Systems',drak:'Drake Interplanetary',grin:'Greycat Industrial',anvl:'Anvil Aerospace',argo:'Argo Astronautics',cnou:'Consolidated Outland',orig:'Origin Jumpworks',misc:'MISC',mrai:'Mirai',xnaa:'Aopoa'}
  let active=false
  function mat(c,tint,style){
@@ -243,6 +244,7 @@ function bilingual(map,place,location,shortPlace){
  return pair
 }
  function mount(host,{desktop,atlas}){
+  let fromFoot=false
   let optic,tint,trimColor,dispatch,quiet=false,root,els,safe,draw,monitor,snapshot,car,key='',seat='',start=0,duration=0,raf=0,t=1,layout,geometry='',lastQuery='',lastShape=''
   const nodes={},actions=new Map(),local=new Map(),instrument=host.querySelector('.instrument')
   const el=(tag,cls,parent,text)=>{
@@ -270,7 +272,7 @@ function bilingual(map,place,location,shortPlace){
    menu.setAttribute('aria-label',z('显示选项','Display options'))
    menu.innerHTML='<svg viewBox="0 0 48 24"><circle r="4" cx="9" cy="12"/><circle r="4" cx="24" cy="12"/><circle r="4" cx="39" cy="12"/></svg>'
    menu.hidden=!!instrument.querySelector('[data-menu]')?.hidden
-   const guide=nodes.guide=div('guide',els,z('查看选项  ↗','Options  ↗'))
+   const guide=nodes.guide=div('guide',els,z('查看选项  ↗︎','Options  ↗︎'))
    guide.hidden=menu.hidden||window.__groundOptionsSeen===true
    menu.addEventListener('click',()=>{guide.hidden=true})
    guide.onanimationend=()=>{guide.hidden=true;window.__groundOptionsSeen=true}
@@ -379,7 +381,7 @@ function bilingual(map,place,location,shortPlace){
    txt(nodes.logo,logo?'':brand[2]||'SL')
    txt(nodes.make.firstElementChild,en?brand[2]||'VEHICLE':brand[1]||'地面载具')
    txt(nodes.make.lastElementChild,(brands[maker]||m.ship.manufacturer||'Star Latitude').toUpperCase())
-   const role=seat==='gunner'?['炮手','Gunner']:seat==='engineer'?['工程师','Engineer']:mech?['操作员','Operator']:['驾驶员','Driver']
+   const role=seat==='gunner'?['炮手','Gunner']:seat==='engineer'?['工程师','Engineer']:seat==='rider'?['乘员','Crew']:mech?['操作员','Operator']:['驾驶员','Driver']
    txt(nodes.badge.lastElementChild,(en?'':role[0]+' / ')+role[1].toUpperCase())
    txt(nodes.type,mech?z('动力机甲','POWERED SUIT'):z('地面载具','SURFACE VEHICLE'))
    txt(nodes.cn,en?car.en:car.label)
@@ -418,6 +420,58 @@ function bilingual(map,place,location,shortPlace){
    window.SLContractCard.update(taskSheet,snapshot)
    taskSheet.panel.querySelector('header button').focus({preventScroll:true})
   }
+  // Only Dragonfly variants get this second dial. Keep its frame, heading
+  // and numbers mounted so a noisy contact sensor can't restart an animation.
+  function hoverDial(dial){
+   const height=el('span','agl',dial)
+   const meter=el('small','meters',dial,'m')
+   const force=el('span','force',dial)
+   const altitude=el('small','agl-label',dial,z('离地高度\nAGL','HEIGHT\nAGL'))
+   force.title=z('当前过载','Current G-load')
+   nodes.heading.title=z('航向','Heading')
+   const home=z('航向','HEADING')
+   let current='ground',pending='',since=0,lastFrame=null,lastAt=-1
+   dial.dataset.hover=current
+   return function paintDial(m){
+    const f=m.flight||{},r=f.radarAltitude
+    // Sea-level altitude, the peak accelerometer and local gravity are NOT
+    // substitutes for a missing terrain or current G sample. Zero is valid.
+    const agl=Number.isFinite(r)&&r>=0&&r<1e9?r:null
+    const contact=m.context?.landedKnown===true&&typeof m.flags?.landed==='boolean'?m.flags.landed:null
+    const now=performance.now(),stamp=m.frameSeq??m.timestamp??m
+    if(stamp!==lastFrame){
+     if(lastAt<0||now-lastAt>680)pending=''
+     lastAt=now;lastFrame=stamp
+     // The known game flag wins. If absent, engage by terrain clearance
+     // only outside the 0.3–0.8 m deadband. Confirm on fresh data only.
+     const wanted=contact===true?'ground':agl===null?'blind':
+       contact===false||agl>=.8?'air':agl<=.3?'ground':current==='air'?'air':'ground'
+     if(wanted===current)pending=''
+     else if(wanted!==pending){pending=wanted;since=now}
+     else if(now-since>=(wanted==='air'?300:wanted==='blind'?220:440)){
+      current=wanted;pending='';dial.dataset.hover=current
+     }
+    }
+    const airborne=current==='air',showG=airborne||current==='blind'&&contact===false
+    const value=agl==null?'—':agl<100?(Math.round(agl*10)/10).toFixed(1):String(Math.round(agl))
+    const scale=value.length>6?'long':value.length>4?'medium':'normal'
+    if(height.dataset.size!==scale)height.dataset.size=scale
+    txt(height,value)
+    const gText=FlightStatus.gLoad(f.gForce)
+    txt(force,gText)
+    const narrow=gText.length>6?'yes':'no'
+    if(force.dataset.compact!==narrow)force.dataset.compact=narrow
+    if(dial.dataset.force!==String(showG))dial.dataset.force=String(showG)
+    txt(nodes.dialTitle,current==='blind'?z('航向\n离地无数据','HEADING\nNO AGL'):home)
+    // Keep CSS, accessibility and the instantaneous numeric sample in sync.
+    if(altitude.ariaHidden!==String(!airborne)){
+     for(const n of [height,meter,altitude])n.ariaHidden=String(!airborne)
+     for(const n of [nodes.dialTitle,nodes.dialUnit])n.ariaHidden=String(airborne)
+    }
+    if(force.ariaHidden!==String(!showG))force.ariaHidden=String(!showG)
+    return airborne
+   }
+  }
   function buildLive(mech,theme){
    const {drive,act}=nodes
    if(dispatch){nodes.live.prepend(drive);dispatch.close();dispatch=null}
@@ -428,7 +482,7 @@ function bilingual(map,place,location,shortPlace){
      el('small','',cell,({where:z('当前位置   /   AREA','AREA'),order:z('追踪合约   /   MISSION','TRACKED MISSION'),next:z('下一站   /   NEXT STOP','NEXT STOP')})[k])
      if(k==='order'){
       cell.setAttribute('role','button');cell.setAttribute('aria-haspopup','dialog');cell.tabIndex=0
-      cell.firstChild.textContent+='  ↗'
+      cell.firstChild.textContent+='  ↗︎'
       cell.onclick=openTask
       cell.onkeydown=event=>{
        if(['Enter',' '].includes(event.key)){event.preventDefault();openTask()}
@@ -439,8 +493,17 @@ function bilingual(map,place,location,shortPlace){
 
    }else{
     const read=div('read',drive),speed=div('speed',read),dial=div('dial',read)
-    el('small','',speed,z('速度   /   km/h','SPEED   /   km/h'));nodes.speed=el('b','',speed)
-    el('small','',dial,z('航向   /   HDG','HEADING'));nodes.heading=el('b','',dial);nodes.ruler=div('ticks',dial)
+    const drake=car.maker==='drak'
+    if(drake)read.dataset.layout='drake'
+    el('small','',speed,drake?z('速度\nVELOCITY','SPEED'):z('速度   /   km/h','SPEED   /   km/h'))
+    nodes.speed=el('b','',speed)
+    if(drake)el('small','unit',speed,'km/h')
+    nodes.dialTitle=el('small','',dial,z('航向   /   HDG','HEADING'))
+    nodes.heading=el('b','',dial)
+    nodes.dialUnit=drake?el('small','unit',dial,'HDG'):null
+    nodes.hover=drake&&dragonfly(car.id)?hoverDial(dial):null
+    if(drake)txt(nodes.dialTitle,z('航向','HEADING'))
+    nodes.ruler=div('ticks',dial)
     const cells=div('cells',drive)
     for(const k of ['hull','shield']){
      const cell=div('',cells)
@@ -449,7 +512,12 @@ function bilingual(map,place,location,shortPlace){
     }
     const where=div('place',drive)
     nodes.zone=el('small','',where);nodes.where=el('b','',where)
+    // The control feed can contain generic vehicle keys. Do not attach any
+    // door gesture to an open suit or a known doorless Dragonfly. Do not
+    // infer that every other ground or gravlev model shares this layout.
+    const noDoors=mech||dragonfly(car.id)
     for(const [k,a,b] of [['lights','灯光','Lights'],['dooropen','开门','Open'],['doorclose','关门','Close'],['ping','探测','Ping'],['scan','扫描','Scan'],['lock','门锁','Lock']]){
+     if(noDoors&&['dooropen','doorclose','lock'].includes(k))continue
      const n=el('button','',act,z(a,b));n.type='button';n.dataset.action=k
      if(typeof FlightDeck!=='undefined'){
       FlightDeck.guardGesture(n,k)
@@ -467,13 +535,15 @@ function bilingual(map,place,location,shortPlace){
    }
   }
   function data(m){
-   const map=m.location?.map||{},x=m.context||{},f=m.flight||{}
+   // The desktop motion smoother can retain the last known heading.
+   // It does not belong to a new identity awaiting vehicle telemetry.
+   const map=m.location?.map||{},x=m.context||{},f=root.dataset.readonly==='true'?{}:m.flight||{}
    const place=map.place||map.city||map.site||map.body,system=map.system||''
    const location=place&&typeof Utility!=='undefined'&&Utility.placeName?Utility.placeName(system,place,map.place?(map.placeZh||map.zh):map.bodyZh):place
    const shortPlace=typeof location==='string'&&location.includes(' / ')?location.split(' / ')[window.StarDisplay?.en?1:0]:location
    const named=bilingual(map,place,location,shortPlace)
    const join=({zh,en})=>[zh,en].filter(Boolean).join(' / ')
-   const label=join(named)||z('等待位置数据','Waiting for location')
+   const label=(!desktop&&window.StarDisplay?.en&&named.en?named.en:join(named))||z('等待位置数据','Waiting for location')
    dispatch.update(m,car,named,quiet||t<.8)
    if(taskSheet&&!taskSheet.panel.hidden){
     if(active||FlightStatus.threat(m)||!(m.contract?.title||m.contract?.objective))taskSheet.close()
@@ -481,9 +551,18 @@ function bilingual(map,place,location,shortPlace){
    }
    // Keep outgoing telemetry until the activity fades.
    if(desktop&&!(m.contract?.title||m.contract?.objective)){local.get('map').disabled=!system;return}
-   txt(nodes.where,label)
+   // Keep the location and its site suffix together on the phone. Reserve
+   // the second line for a long translation instead of clipping the suffix.
+   if(nodes.where.textContent!==label){
+    if(!desktop&&named.zh&&named.en&&label.length>26&&!window.StarDisplay?.en){
+     txt(nodes.where,named.zh)
+     el('span','',nodes.where,' / ').hidden=true
+     el('span','translation',nodes.where,named.en)
+    }else txt(nodes.where,label)
+   }
    if(nodes.where.title!==label)nodes.where.title=label
-   nodes.where.dataset.long=label.length>33?'yes':'no'
+   const long=label.length>33?'yes':'no'
+   if(nodes.where.dataset.long!==long)nodes.where.dataset.long=long
    if(desktop){
     const step=atlas.nextStop(),p=step?.point,task=m.contract||{}
     const state=x.armistice===true?z('禁火区内','Armistice zone'):x.armistice===false?z('禁火区外','Outside armistice'):''
@@ -495,10 +574,11 @@ function bilingual(map,place,location,shortPlace){
     txt(nodes.nextSub,step?step.role+'   ·   '+step.legs+z(' 段航程',' legs'):z('从航线规划添加途经点','Add a stop in the route planner'))
    }else{
     txt(nodes.speed,Number.isFinite(f.speedMps)?Math.round(Math.abs(f.speedMps)*3.6):'—')
-    const angle=Number.isFinite(f.heading)?(Math.round(f.heading)%360+360)%360:null
+    const angle=Number.isFinite(f.heading)&&(!nodes.dialUnit||Math.abs(f.heading)<1e9)?(Math.round(f.heading)%360+360)%360:null
+    const air=nodes.hover?.(m)
     txt(nodes.heading,angle==null?'—':String(angle).padStart(3,'0')+'°')
     nodes.ruler.hidden=angle==null
-    if(angle!=null)nodes.ruler.style.setProperty('--g-compass',(-angle*1.1%55)+'px')
+    if(!air&&angle!=null)nodes.ruler.style.setProperty('--g-compass',(-angle*1.1%55)+'px')
     for(const k of ['hull','shield']){
      const val=m.defense?.[k],known=Number.isFinite(val)&&val>=0
      const num=known?Math.round(Math.min(100,val)):0
@@ -509,7 +589,7 @@ function bilingual(map,place,location,shortPlace){
     txt(nodes.zone,x.armistice===true?z('禁火区内   /   ARMISTICE','ARMISTICE ZONE'):x.armistice===false?z('禁火区外   /   OUTSIDE','OUTSIDE ARMISTICE'):z('当前位置   /   AREA','AREA'))
     let used=0
     for(const [key,n] of actions){
-     const show=!(car.body==='mech'&&['dooropen','doorclose','lock'].includes(key))&&typeof FlightDeck!=='undefined'&&m.control?.keys?.includes(key)&&used<3
+     const show=typeof FlightDeck!=='undefined'&&m.control?.keys?.includes(key)&&used<3
      n.hidden=!show
      if(!show)continue
      used++
@@ -641,11 +721,23 @@ function bilingual(map,place,location,shortPlace){
    if(reset)key=''
   }
   function update(m,stale,still){
+   const preview=typeof GroundNav!=='undefined'&&GroundNav.previewVehicle?.(m)
    const ship=m?.flags?.hasVehicle&&m.ship
-   const current=ship&&GroundRoster.lookup(ship,m.context?.kind)
-   if(!current||stale){leave(!stale);return}
+   const current=preview||ship&&GroundRoster.lookup(ship,m.context?.kind)
+   if(!current||stale){
+    // Only a continuous, observed walk -> driver transition can override
+    // an old boot timestamp. Late joins and reconnections stay on live data.
+    if(stale||!m||ship||m.context?.game!=='IN_GAME')fromFoot=false
+    else if(m.context.motion==='ON_FOOT'&&m.flags?.onFoot)fromFoot=true
+    else if(typeof GroundNav==='undefined'||!GroundNav.waitingForVehicle?.(m))fromFoot=false
+    leave(!stale);return
+   }
+   const boarded=fromFoot&&!m.flags?.onFoot&&typeof GroundNav!=='undefined'&&GroundNav.driverSeat?.(m)
+   fromFoot=false
    if(!root)init()
-   const job=typeof CrewStation!=='undefined'?CrewStation.role(m):''
+   const pilot=typeof GroundNav!=='undefined'&&GroundNav.driverSeat?.(m)
+   const job=(typeof CrewStation!=='undefined'&&CrewStation.role(m))||
+     (m.context?.motion==='SEATED'&&!pilot?'rider':'pilot')
    const label=current.maker+'/'+current.id+'/'+(job||'pilot')
    const ui=label+'/'+!!window.StarDisplay?.en
    const isNew=key!==label,first=root.hidden
@@ -654,7 +746,7 @@ function bilingual(map,place,location,shortPlace){
    snapshot=m;quiet=blocked
    if(first||isNew||lastQuery!==ui){
     taskSheet?.close()
-    const replay=isNew&&!blocked&&(!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900)
+    const replay=isNew&&!blocked&&(boarded||!m.bootAt||!m.timestamp||m.timestamp-m.bootAt<=1900)
     car=current;seat=job;key=label;lastQuery=ui
     host.dataset.ground='true';root.hidden=false;instrument.inert=true
     identify(m)
@@ -667,6 +759,10 @@ function bilingual(map,place,location,shortPlace){
     }
     resize()
     if(active&&(first||isNew)){start=performance.now();raf=requestAnimationFrame(tick)}
+   }
+   if(root.dataset.readonly!==String(!!preview)){
+    root.dataset.readonly=String(!!preview)
+    txt(nodes.hello.lastElementChild,preview?z('等待遥测','WAITING FOR DATA'):'TELEMETRY LINK')
    }
    if(active&&blocked)finish()
    data(m)

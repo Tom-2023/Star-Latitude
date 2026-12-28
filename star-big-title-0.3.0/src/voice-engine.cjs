@@ -35,18 +35,24 @@ function winRTWords(lang,continuous,library){
   // Otherwise a large synonym table can push ship, mineral and site lookups
   // out of the fixed WinRT list. The PCM grammar already composes these.
   const primary=zh?'伊森':'Eason'
+  // PC grammar includes thousands of numeric timeline positions. Reserve
+  // everyday wake-and-ask forms before single-shot numeric expansions.
+  if(library.desktop){
+   const quick=zh?/^(?:打开|查看)?(?:设置|声音设置|音频设置|所有记录|全部记录|飞行报告|详细记录|简洁版|详细版|航程回顾|本次|近一天|近三天|近七天|近一月|近一个月|今日航签|切换皮肤|换个皮肤|切换主题|切换到石墨|切换到暮紫|切换到雾蓝|切换到昼夜|连接苹果手机|连接安卓手机)$/:/^(?:open )?(?:settings|audio settings|flight report|all records|history|journey|trip recap|last three days|last week|last month|change theme|switch themes|switch to (?:mist|violet|graphite))$/i
+   for(const row of commands)if(quick.test(row.text))for(const name of zh?['伊森','嗨伊森','你好伊森','你好 Eason','嗨 Eason','Hi Eason','Hey Eason','Eason']:['Eason','Hi Eason','Hey Eason','Hello Eason'])prompt(name,row)
+   const everyday=zh?/^(?:(?:打开|查看)?(?:飞行报告|详细记录|报告概览|记录设置|今日航签|声音设置|音频设置|航程回顾|船厂播报设置|星系介绍|地点介绍|播报频率)|如何连接(?:苹果|安卓)手机|连接手机|尼克斯一(?:pv)?怎么开|船厂播报换成(?:中文|英文)|(?:开启|关闭)(?:护盾播报|船体播报|操作回应|安全提醒|星门广播|主屏双语字幕|地点自动播放|星系自动播放))$/i:null
+   for(const row of commands)if(zh?everyday.test(row.text):!['desk.seek','desk.number'].includes(row.id))prompt(primary,row)
+  }
+  if(library.desktop){
+   const tone=zh?/^(?:换个?|切换到)(?:雾蓝|木兰|木子|暮紫|石墨|昼夜|尼克斯一)(?:皮肤)?$/:/^(?:switch to |use )(?:mist|violet|graphite|day and night|nyx one)$/i
+   for(const row of commands)if(row.id==='desk.skin'&&tone.test(row.text))prompt(primary,row)
+  }
   const unique=new Set()
   for(const row of commands){
    const id=row.id+'/'+row.value
    if(!unique.has(id)){unique.add(id);prompt(primary,row)}
   }
   if(library.desktop){
-   // Keep the everyday report, settings and pairing questions ahead of
-   // numeric time/percentage permutations. A second utterance always gets
-   // the full dictionary, including those numeric variants.
-   const shortcuts=new Set(['reports','jump-summary','jump-detail','jump-atlas','jump-draw','jump-storage','alerts','nyxBriefing','ios','android','choose'])
-   for(const row of commands)if(shortcuts.has(row.value)&&
-     (!zh||row.text.length<=6||/^(?:打开|进入|如何连接|连接)|怎么开$/u.test(row.text)))prompt(primary,row)
    const types=new Set()
    for(const row of commands){
     if(row.id==='desk.seek'||row.id==='desk.number'||types.has(row.id+'/'+row.value))continue
@@ -69,12 +75,18 @@ function winRTWords(lang,continuous,library){
    prompt(name,row)
    prompt(name+join+(zh?'请':'please'),row)
   }
+  // Keep one-breath commands for common landing calls on flat recognizers.
+  const landing=zh?/^(?:帮我)?(?:打开起落架|收起起落架|起落架(?:放下|升起|打开|收起|收起起落架)|放下起落架|升起起落架|把起落架(?:放下来|收起来))$/:
+    /^(?:(?:can you |please )?(?:raise|retract|lower|deploy|extend) the landing gear|(?:landing )?gear (?:up|down))$/i
+  for(const row of direct)if(landing.test(row.text))for(const name of zh?['伊森','你好伊森','嗨伊森','Eason','你好 Eason','嗨 Eason']:['Eason','Hi Eason','Hey Eason'])prompt(name,row)
   const media=commands.filter(row=>row.id==='film.play'||row.id==='tour.play')
   const commonMedia=zh?/^(?:打开|播放|重播)(?:(?:驾驶员|舰长)(?:的)?(?:导览|欢迎语)|(?:当前)?任务|任务PV|地点|地点介绍|尼克斯一介绍|导览|简报|PV)$/i:
     /^(?:open|play|replay) (?:the )?(?:(?:pilot|captain)s? (?:tour|welcome)|(?:current )?mission|mission (?:briefing|pv)|location|location introduction|briefing|tour)$/i
   const commonReplay=zh?/^(?:打开|播放|重播)(?:(?:驾驶员|舰长|飞行员|船长)的?(?:导演|引导|导引|导览|欢迎语)|当前任务简报|当前地点介绍|.+的PV|.+导览|欢迎语)$/i:
     /^(?:open|play|replay) the (?:captains? tour|pilots? welcome|ship tour|.+ introduction|current location briefing)$/i
-  for(const row of media)if(commonReplay.test(row.text)||commonMedia.test(row.text))prompt(primary,row)
+  for(const row of media){
+   if(commonReplay.test(row.text)||commonMedia.test(row.text)||row.id==='tour.play'&&row.value==='current')prompt(primary,row)
+  }
   const quickShop=zh?/卖什么(?:船|配件)$/:/^(?:ships|parts) at /i
   const services=zh?/^查[^一]|(?:有什么服务|怎么走|在哪儿)$/:/^(?:services at|what services|how do I get to|where is) /i
   for(const row of commands){
@@ -122,13 +134,36 @@ function winRTWords(lang,continuous,library){
  }
  return rows
 }
+// This is a presence check for Settings only. The speech helper owns the
+// actual hash and compatibility checks before it loads any of these files.
+const wakeParts=[
+ 'onnxruntime.dll','sherpa-onnx-c-api.dll',
+ 'encoder-epoch-13-avg-2-chunk-8-left-64.int8.onnx',
+ 'decoder-epoch-13-avg-2-chunk-8-left-64.onnx',
+ 'joiner-epoch-13-avg-2-chunk-8-left-64.int8.onnx','tokens.txt'
+]
 function windowsEngine(packaged){
  let pcm={}
  function selected(input,lang){return validInput(input)&&!!pcm[lang]}
  function inspect(){return {...pcm}}
+ const helperDir=()=>packaged?process.resourcesPath:path.resolve(__dirname,'../build/generated')
+ let wakeChecked=0,wakePresent=false
+ function wakeInstalled(){
+  const now=Date.now()
+  if(now>=wakeChecked&&now-wakeChecked<2000&&wakeChecked)return wakePresent
+  wakeChecked=now;wakePresent=false
+  try{
+   const dir=path.join(helperDir(),'wake-kws')
+   if(!fs.lstatSync(dir).isDirectory())return false
+   wakePresent=wakeParts.every(name=>{
+    const entry=fs.lstatSync(path.join(dir,name))
+    return entry.isFile()&&entry.size>0
+   })
+   return wakePresent
+  }catch{return false}
+ }
  function binary(){
-  const dir=packaged?process.resourcesPath:path.resolve(__dirname,'../build/generated')
-  const runner=path.join(dir,'StarLatitude.Voice.exe')
+  const runner=path.join(helperDir(),'StarLatitude.Voice.exe')
   if(packaged){
    const hash=crypto.createHash('sha256').update(fs.readFileSync(runner)).digest('hex')
    if(require('../build/generated/runner.json').voiceSha256!==hash)throw new Error('helper')
@@ -147,12 +182,13 @@ function windowsEngine(packaged){
    })
   })
  }
- function listen({lang,locale,continuous,input='default',emit,desktop=false}){
+ function listen({lang,locale,continuous,input='default',emit,desktop=false,wakeBoost=false}){
   const use=selected(input,lang)
   const library=require('./voice-library.cjs').build(lang,desktop)
-  const words=use?library.items:winRTWords(lang,continuous,library)
+  const words=use?(library.pcmItems||library.items):winRTWords(lang,continuous,library)
   if(!use&&input!=='default')throw new Error('language')
-  const proc=spawn(binary(),use?['--input',pcm[lang],input]:['--listen',locale],{stdio:['pipe','pipe','ignore'],windowsHide:true})
+  const enhanced=wakeBoost&&continuous
+  const proc=spawn(binary(),use?['--input',pcm[lang],input,...(enhanced?['--kws']:[])]:['--listen',locale],{stdio:['pipe','pipe','ignore'],windowsHide:true})
   let closed=false,buffer='',ready=false
   function close(){
    if(closed)return
@@ -167,7 +203,8 @@ function windowsEngine(packaged){
   }
   function message(line){
    if(closed)return
-   if(line==='READY'&&!ready){ready=true;emit('ready');return}
+   if(enhanced&&use&&(line==='KWS ready'||line==='KWS unavailable')){emit('kws',line==='KWS ready');return}
+   if(line==='READY'&&!ready){ready=true;if(enhanced&&!use)emit('kws',false);emit('ready');return}
    if(line==='TIMEOUT'){close();emit('timeout');return}
    if(line==='REJECT'&&ready){emit('reject');return}
    if(line.startsWith('ERROR ')){error(line.slice(6));return}
@@ -257,6 +294,15 @@ function windowsEngine(packaged){
   p.once('close',code=>end(code===0?'':'device'))
   return {close}
  }
- return {probe,listen,inspect,selected,devices,meter}
+ async function installWake(){
+  if(!packaged||process.platform!=='win32'||process.arch!=='x64')return false
+  const root=helperDir(),script=path.join(root,'Get-WakeModel.ps1')
+  if(!fs.lstatSync(script).isFile()||crypto.createHash('sha256').update(fs.readFileSync(script)).digest('hex')!=='2d86d8b7de6a14dbf7bd217212b95bba38d50a0d63a1a189b9c370949fdbc800')return false
+  const shell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
+  return new Promise(done=>execFile(shell,['-NoProfile','-NonInteractive','-File',script,'-OutputParent',root,'-Download'],{windowsHide:true,timeout:390000,maxBuffer:65536},err=>{
+   wakeChecked=0;done(!err&&wakeInstalled())
+  }))
+ }
+ return {probe,listen,inspect,selected,devices,meter,wakeInstalled,installWake}
 }
 module.exports={windowsEngine,parseLanguages,validInput,winRTWords}

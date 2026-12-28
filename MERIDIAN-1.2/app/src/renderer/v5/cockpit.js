@@ -580,7 +580,7 @@ const Cockpit=(()=>{
    shortcut.setAttribute('aria-haspopup','dialog');
    shortcut.title=english()?'Decks, cargo and weapons':'舰内导览 · 配载与武备';
    shortcut.setAttribute('aria-label',shortcut.title);
-   shortcut.innerHTML='<span aria-hidden="true">'+(english()?'DECK':'舰内')+' ↗</span>';
+   shortcut.innerHTML='<span aria-hidden="true">'+(english()?'DECK':'舰内')+'</span>';
    shortcut.onclick=e=>{
     e.stopPropagation();
     if(last?.ship)window.ShipAtlas.open(last.ship,{map:last.location?.map,fromHelm:true})
@@ -598,7 +598,7 @@ const Cockpit=(()=>{
    identity.body.replaceChildren(...lines.filter(Boolean).map((line,i)=>Object.assign(document.createElement(i?'div':'strong'),{textContent:line})));
    if(window.ShipAtlas){
     const open=document.createElement('button');
-    open.type='button';open.className='sl-from-helm';open.textContent=en?'Decks & weapons  ↗':'舰内导览与武备  ↗';
+    open.type='button';open.className='sl-from-helm';open.textContent=en?'Decks & weapons':'舰内导览与武备';
     open.onclick=()=>{identity.close();window.ShipAtlas.open(s,{map:last?.location?.map,fromHelm:true})};
     identity.body.append(open)
    }
@@ -774,6 +774,7 @@ const Cockpit=(()=>{
    }
   }
   function update(input,stale=false,still=false){
+   still=still||window.latitudePrefs?.lowMemory===true;
    steadyFrame=still;motion.steady(still);last=stale?null:input;
    const gunner=!!fire?.update(last,code(last?.ship),still);
    const specialist=!!crew?.update(last,code(last?.ship),still);
@@ -904,7 +905,7 @@ const Cockpit=(()=>{
    const pin=host.dataset.pin;
    if(!demo)window.SLStories?.tick(m,{dock:nodes.map,role:crew?.station,still,travel,urgent,gunner,specialist,pin,k});
    window.StrikeBrief?.tick(nodes.map,m,!ship||urgent||gunner||specialist||travel||pin==='map',still);
-    expanded.update(s,k,!ship||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap,m?.contract);
+    expanded.update(s,k,(!ship&&!GroundNav.previewVehicle(m))||urgent||gunner||specialist,pin==='map'?nodes.map:null,pages.unpinMap,m?.contract);
    if(pin==='quantum')set('mode','量子导航 / QNAV');
    if(pin==='cruise')set('mode','巡航 / NAV');
    if(arrived&&!local){
@@ -914,15 +915,15 @@ const Cockpit=(()=>{
    damageFeedback(m,ship,faces,still,travel);
    service(m?.location?.service,ship);
    ports.update(m,travel,combat);
-   cash.update(m,combat||!ship||urgent||gunner||specialist);
+   cash.update(m,combat||!ship||urgent||gunner||specialist,!!ship&&!urgent&&!gunner&&!specialist);
    if(!['home','work'].includes(host.dataset.page))set('mode',({flight:'飞行 / FLT',combat:'战斗 / SCM',cargo:'货运 / CARGO',work:'作业 / OPS'})[host.dataset.page]||mode);
-   const stats=Number.isFinite(m?.telemetry?.serverFps)&&Number.isFinite(m?.telemetry?.ping);
+   const netHint=Utility.netHint(m);
    const z=m?.context?.armistice;
    set('zone',z===true?'禁火区内 / ARMISTICE':z===false?'禁火区外 / OUTSIDE':'');
    nodes.zone.dataset.inside=String(z===true);
    set('land',m?.context?.landedKnown?(m.flags.landed?'已着陆 / LANDED':'飞行中 / IN FLIGHT'):'');
    groundPanel?.update(input,stale,still);
-   set('status',demo?'演示 / DEMO':stale||!m?'等待游戏遥测 / NO SIGNAL':!ship?'请进入飞船驾驶座 / AWAITING PILOT':!stats?'调试统计未就绪 / DEBUG STATS UNAVAILABLE':'遥测在线 / TELEMETRY LIVE');
+   set('status',demo?'演示 / DEMO':stale||!m?'等待游戏遥测 / NO SIGNAL':!ship?'请进入飞船驾驶座 / AWAITING PILOT':netHint||'遥测在线 / TELEMETRY LIVE');
   }
   // A read-only display entry point. Use the same local view models as the
   // controls; never dispatch input events, press a game control or change pins.

@@ -9,15 +9,15 @@ export function warnings(root,prefs,z,flash){
    ['eject','紧急弹射 · 循环警铃','Ejection · loop','船体 ≤ 10% 响，修复至 15% 停。点全屏只收画面，本次静音可点喇叭或右键托盘。不会代你弹射。','Starts at 10%, clears at 15%. Dismiss to keep the alarm, or mute from the speaker or tray. No auto-eject.'],
    ['ejectVoice','全员撤离 · 口令','Abandon ship · voice','各席位共用，默认连播三遍，随后只响警铃。口令和警铃可分别选择输出、调音量或换音。','All seats. Three calls by default, then the alarm alone. Set voice and alarm levels, routes and samples independently.'],
    ['mamba','Mamba Out · 严重受损','Mamba Out · critical','自选音频。完整度从 1% 以上降至 1% 及以下时单独响一次。不能据此判定爆炸。','Import audio. Once on crossing 1% hull from above. Not a confirmed explosion.'],
-   ['terrain','低高度','Low terrain','离地 ≤ 120 米，下降 ≥ 12 米/秒。','At most 120 m AGL, descending at 12 m/s or faster.'],
-   ['sink','下降过快','Sink rate','离地 ≤ 500 米，下降 ≥ 20 米/秒。','At most 500 m AGL, descending at 20 m/s or faster.'],
+   ['terrain','低高度','Low terrain','离地低于 500 米，下降速度达到 12 米/秒。','Below 500 m AGL, descending at 12 m/s or faster.'],
+   ['sink','下降过快','Sink rate','离地 ≤ 5,000 米，下降速度达到 20 米/秒。','At or below 5,000 m AGL, descending at 20 m/s or faster.'],
    ['pull','拉起','Pull up','下降 ≥ 12 米/秒时按离地高度推算，预计触地前约 11～20 秒提醒。急降或晚收到数据时可能更晚。','Estimated 11–20 s to ground when descending at least 12 m/s. Sudden dives or late data shorten the warning.'],
    ['gearCheck','近地未放起落架','Gear up near ground','仅近地下降时提醒。','Only while descending near the ground.'],
    ['traffic','接近警示 · 语音','Traffic','跟随游戏接近灯，无法判断前方障碍物距离或方向。语音优先于铃声。','Proximity voice cue only, without object identification or directions. Supersedes the chime.'],
    ['proximity','接近提示铃','Proximity chime','可自选铃声。未选音频时只保留接近语音。','Optional audio file. Traffic voice has priority.']
   ]],
   ['量子与广播','Travel & cabin',[
-   ['easonAck','伊森 · 唤醒应答','Eason · wake reply','唤醒后回应「随时待命」。沿用当前舰船音色，连续说出指令时直接执行。','Replies “Standing by.” in the ship’s voice. No extra reply when the command is in the wake phrase.'],
+   ['easonAck','伊森 · 唤醒应答','Eason · wake reply','液态玻璃沿用专属提示音。经典和战术简报保留原唤醒声，执行后回应「Copy that」。游戏内应答跟随舰长导览音色。','Liquid Glass uses its own chimes. Classic and Tactical Briefing keep their original wake sound and reply “Copy that” after a command. In flight, Eason uses the captain’s tour voice.'],
    ['cabinPA','登舰 30 秒 · 客舱广播','Cabin announcement · 30 s','仅旅游客运船。落座满 30 秒且主电稳定后播放，前后双铃。警报优先。','Touring and passenger ships. 30 s seated with stable main power. Bookended by chimes. Alerts take priority.'],
    ...[['Pilot','驾驶员','Pilot'],['Captain','舰长','Captain'],['Gunner','炮手','Gunner'],['Engineer','工程师','Engineer'],['Torpedo','鱼雷操控员','Torpedo officer']].map(([id,cn,en])=>['welcome'+id,'登舰 · '+cn,'Welcome · '+en,'落座且主电开启 3 秒后播报，昵称不读。','After 3 seconds seated with main power on. No nickname spoken.']),
    ['qtDisconnect','退出前奏','Disconnect','预计剩余约 6.8 秒时播放。旅游船用空客提示，其余用运输机提示。','At about 6.8 s remaining. An Airbus cue for tourers, a transport cue for other ships.'],
@@ -94,14 +94,15 @@ export function warnings(root,prefs,z,flash){
    (k==='qtTicks'?z('选一声，最长 0.9 秒，倒计时自动响三次。','One tick up to 0.9 s. The countdown repeats it three times.'):k==='cabinPA'?z('干声最长 5.55 秒。','Dry voice up to 5.55 s. '):z('最长 10 秒。','Up to 10 seconds. '))+
    (titleKeys.has(k)?z('仅在电脑播放。','Plays on PC only.'):z('保存到本机。仅选手机输出时传给已配对手机。','Stored locally. Sent to the paired phone only for phone output.'))+'</small><small class="aw-result" role="status"></small></div>'
  }
- const defaultVoice={evacMode:'three',evacBalance:50,voice:'factory',effect:'auto',subtitles:false,tour:false}
+ const defaultVoice={evacMode:'three',evacBalance:50,voice:'factory',effect:'auto',subtitles:true,tour:false}
  function speechMenu(){
   const select=(id,label,values)=>'<label><span>'+label+'</span><select '+(id==='hull'?'id="aw-hull"':'data-speech="'+id+'"')+'>'+values.map(([k,a,b])=>'<option value="'+k+'">'+z(a,b)+'</option>').join('')+'</select></label>'
   return '<div class="aw-bridge" hidden><div><b>'+z('舰内广播','Ship announcements')+'</b><small>'+z('小型战机用对讲，中大型船用广播。专用工业和海盗声线保持男声。自选音频优先。','Radio on small fighters, PA on larger ships. Dedicated industrial and pirate voices stay male. Imports override presets.')+'</small></div><div class="aw-bank">'+
     select('voice',z('声音','Voice'),[['factory','跟随船厂','By manufacturer'],['male','自动 · 男声','Auto · male'],['female','自动 · 女声','Auto · female'],['anchor','Anchor · 军用男','Anchor'],['precision','Precision · 军用女','Precision'],['horizon','Horizon · 民用男','Horizon'],['nourish','Nourish · 民用女','Nourish']])+
     select('effect',z('通道','Effect'),[['auto','跟随船型','By ship size'],['radio','对讲机','Radio'],['pa','舰内广播','PA']])+
     select('hull',z('试听舰型','Audition ship'),[['rsi','RSI 北极星','RSI Polaris'],['combat','短剑 · 单座','Gladius'],['aegis','伊德里斯','Idris'],['drake','德雷克 铁甲','Drake Ironclad'],['heavy','回收者','Reclaimer'],['hauler','货 C','Hull C'],['civil','起源 600i','Origin 600i'],['liner','起源 890 Jump','Origin 890 Jump'],['carrack','克拉克','Carrack'],['galaxy','银河','Galaxy']])+
-    '<label class="aw-check"><input type="checkbox" data-speech="subtitles" role="switch"><span>'+z('主屏中英字幕','Bilingual captions')+'</span></label></div>'+
+    '<label class="aw-check"><input type="checkbox" data-speech="subtitles" role="switch"><span>'+z('主屏欢迎字幕','Welcome captions')+'</span></label></div>'+
+    '<small class="aw-caption-help">'+z('主屏欢迎字幕默认开启。关闭后，游戏主屏不再显示登舰欢迎语、客舱广播和撤离口令的中英字幕，声音不变。安全提醒字幕请在「船厂播报」中设置。','Welcome captions are on by default. Turn them off to hide bilingual captions for greetings, cabin announcements and evacuation calls on the game screen. Audio stays on. For safety captions, see Flight announcements.')+'</small>'+
     '<div class="aw-incident"><label>'+z('撤离播放','Evacuation')+'<select data-speech="evacMode">'+
      [['three','口令三遍，警铃持续','Three calls, continuous alarm'],['loop','口令和警铃都循环','Loop voice and alarm'],['40s','口令三遍，警铃共 40 秒','Three calls, stop at 40 seconds']].map(([id,cn,en])=>'<option value="'+id+'">'+z(cn,en)+'</option>').join('')+'</select></label>'+
      '<small>'+z('跟随舰型时，旅游和客运船用客舱双铃，北极星用 B 型脉冲，其他船用连续起伏声。离舰、切换场景或丢失船只状态时停止。','By ship uses a chime on passenger ships, the B pulse on Polaris and a rising siren elsewhere. Stops on exit, scene change or signal loss.')+'</small>'+
@@ -112,7 +113,12 @@ export function warnings(root,prefs,z,flash){
  }
  // An audition gets a separate, short-lived player. It never broadcasts a
  // game event to other screens and cannot displace an incoming warning.
- let audition=null,mixToken=0,mixPlayer
+ let audition=null,mixToken=0,mixPlayer,speechVolume=100
+ function setSpeechVolume(value){
+  speechVolume=value
+  desk.setSpeechVolume(value)
+  mixPlayer?.setSpeechVolume(value)
+ }
  const slider=()=>root.querySelector('[data-speech="evacBalance"]')
  function showMix(){
   const f=slider()
@@ -143,7 +149,7 @@ export function warnings(root,prefs,z,flash){
   if(audition)return stopMix()
   if(!volume){flash(z('请先调高告警音量。','Raise the volume first.'));return}
   const id=++mixToken
-  mixPlayer??=tones.player()
+  if(!mixPlayer){mixPlayer=tones.player();mixPlayer.setSpeechVolume(speechVolume)}
   if(!await mixPlayer.enable()||id!==mixToken)return
   try{
    const parts=await prefs.tryAlert('evacMix',root.querySelector('#aw-hull').value)
@@ -289,7 +295,7 @@ export function warnings(root,prefs,z,flash){
  }
  function globalControls(){
   const toggles=[['audioEnabled','声音总开关','Master audio'],['briefingVoice','任务简报旁白','Mission narration'],['tourVoice','舰船导览语音','Ship tour narration']]
-  return '<div class="aw-global">'+toggles.map(([key,cn,en])=>'<button type="button" role="switch" data-output="'+key+'" aria-label="'+z(cn,en)+'"><b>'+z(cn,en)+'</b><span></span><i></i></button>').join('')+'<p role="status"></p></div>'
+  return '<div class="aw-global">'+toggles.map(([key,cn,en])=>'<button type="button" role="switch" data-output="'+key+'" aria-label="'+z(cn,en)+'"><b>'+z(cn,en)+'</b><span></span><i></i></button>').join('')+'<p role="status"></p><div id="aw-master"></div></div>'
  }
  function fill(){
   const muted=!outputs.audioEnabled
@@ -394,7 +400,7 @@ export function warnings(root,prefs,z,flash){
   else if(key==='atcCall'&&!soundBank[key]?.custom)flash(({unknown:z('未读到船型，按单音试听','Unknown hull. Single chime preview.'),short:z('单音 · 中小型','One chime'),double:z('双音 · 大型','Two chimes'),triple:z('三音 · 旗舰级','Three chimes')})[sent]||z('仅试听','Preview only'))
   else if(states[key]==='phone')flash(z('已发至仪表盘。没听到时点仪表上的「•••」检查声音状态。','Sent. Check audio in the dashboard ••• menu if silent.'))
  })
- return view=>{
+ function update(view){
   const cn=view.ui==='zh'
   if(outputs.audioEnabled&&view.audioEnabled===false){stopMix();desk.hear(null)}
   outputs={audioEnabled:view.audioEnabled!==false,briefingVoice:view.briefingVoice!==false,tourVoice:view.tourVoice!==false}
@@ -404,4 +410,6 @@ export function warnings(root,prefs,z,flash){
   if(document.activeElement!==root.querySelector('.aw-desc input'))volume=view.alertVolume??55
   fill()
  }
+ update.setSpeechVolume=setSpeechVolume
+ return update
 }

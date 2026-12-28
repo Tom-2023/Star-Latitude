@@ -11,7 +11,7 @@ const root=path.resolve(__dirname,'../MERIDIAN-1.2/app/src')
 const moduleFile=path.join(root,'mobile-host.cjs')
 const {MobileHost}=require(moduleFile)
 const {WebSocket}=createRequire(moduleFile)('ws')
-const {version,files}=require('./mission-media.cjs').approved()
+const {version,files}=require('./mission-media.cjs').approved(process.argv.includes('--candidate-060')?'0.6.0':undefined)
 const list=Object.keys(files).sort()
 const digest=b=>createHash('sha256').update(b).digest('hex')
 const agent=new http.Agent({keepAlive:true,maxSockets:3})
@@ -71,8 +71,8 @@ async function get(name){
  result.invalid416++
 }
 async function main(){
- assert.equal(list.length,version==='0.5.2'?92:78)
- if(version==='0.5.2'){
+ assert.equal(list.length,{'0.5.1':78,'0.5.2':92,'0.6.0':169+(version==='0.6.0'?Object.keys(require('./mission-media.cjs').supplements()).length:0)}[version])
+ if(version==='0.5.2'||version==='0.6.0'){
   const {declared,media}=require(path.join(root,'narration.cjs'))
   const expected=list.map(n=>'/v5/'+n)
   assert.deepEqual(declared.slice().sort(),expected)
@@ -95,7 +95,8 @@ async function main(){
   const [msg]=await welcome
   assert.equal(JSON.parse(String(msg))[0],'hello')
   assert(host.active&&!host.ticket())
-  for(const name of ['onyx-00.mp3','onyx-21.mp3','command-tour-missing.mp3','orison-voice.mp3.bak','missing.mp3'])await guarded(name)
+  for(const name of ['onyx-00.mp3','onyx-21.mp3','command-tour-missing.mp3','orison-voice.mp3.bak','missing.mp3',
+     'arrival-00.mp3','arrival-46.mp3','arrival-61.mp3','arrival-71.mp3','arrival-80.mp3','arrival-01.mp3.bak','arrival-stanton.mp3','arrival-46-full.mp3','arrival-14-full.mp3','arrival-00-full.mp3','arrival-05-full.mp3.bak','arrival-nyx-full.mp3.tmp','arrival-01-full.mp3','arrival-05-full.mp3','arrival-03-radio16.mp3','arrival-42-radio16.mp3','arrival-nyx-radio16.mp3','arrival-05-radio16.mp3.tmp'])await guarded(name)
   await guarded(list[0],'0-15',{Origin:'https://invalid.example'})
   for(const name of list)await get(name)
   const closed=once(socket,'close',{signal:AbortSignal.timeout(4500)})

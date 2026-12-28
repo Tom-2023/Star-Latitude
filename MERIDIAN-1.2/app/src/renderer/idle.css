@@ -115,6 +115,8 @@ body .departure[data-idle=glass][data-glass=planet] article{text-shadow:0 2px 12
 .departure[data-idle=glass] footer{padding-top:0;gap:1.35cqw}
 .departure[data-idle=glass] footer>div{
  border-radius:3.1cqmin;padding:2.33cqh 2.4cqw;
+}
+.departure[data-idle=glass] :is(footer>div,.idle-surface){
  background:linear-gradient(144deg,var(--glass-bend),transparent 60%),var(--glass-face);
  box-shadow:.5em 1em 2.4em var(--glass-dim),inset .17em .16em .5em var(--glass-bend),inset 0 -.15em .62em var(--glass-dim)
 }
@@ -459,7 +461,7 @@ body .departure[data-idle=glass][data-idle-flow] :is(.idle-mark,.idle-entry-logo
 body .departure[data-idle=glass][data-idle-flow] .idle-mark{filter:drop-shadow(0 1px 4px #31547775)}
 body .departure[data-idle=glass][data-idle-flow] .idle-maker img{filter:brightness(0) invert(1)}
 body .departure[data-idle=glass][data-idle-flow] .depart-time{text-shadow:0 .023em .12em rgb(42 74 111 / calc(.04 + .20 * var(--sl-sky-amount)))}
-body .departure[data-idle=glass][data-glass][data-idle-flow] :is(footer>div,.idle-news .news-cover){
+body .departure[data-idle=glass][data-glass][data-idle-flow] :is(footer>div,.idle-surface,.idle-news .news-cover){
  background:linear-gradient(146deg,var(--glass-bend),transparent 14%,transparent 76%,#f2faff17),
   radial-gradient(ellipse 87% 197% at 7% 66%,rgb(49 91 124 / calc(.13 + .52 * var(--sl-sky-amount) + .35 * var(--sl-sky-dusk))),transparent 98%),var(--glass-face)
 }
@@ -511,8 +513,8 @@ html[data-sl-back] body .departure[data-idle=glass][data-glass][data-idle-flow]{
 @property --sl-glint-y{syntax:"<length>";inherits:true;initial-value:0px}
 @property --sl-glint-alpha{syntax:"<number>";inherits:false;initial-value:0}
 .departure[data-idle-optics] :is(header span,#idle-press button){position:relative}
-.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button){isolation:isolate}
-.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button)::after{
+.departure[data-idle-optics] :is(header span,footer>div,.idle-surface,.news-cover,#idle-press,#idle-press button){isolation:isolate}
+.departure[data-idle-optics] :is(header span,footer>div,.idle-surface,.news-cover,#idle-press,#idle-press button)::after{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
  border-radius:inherit;padding:clamp(1px,.18cqmin,2.5px);box-sizing:border-box;
  --sl-hot:var(--sl-glint-x) var(--sl-glint-y);
@@ -530,7 +532,274 @@ html[data-sl-back] body .departure[data-idle=glass][data-glass][data-idle-flow]{
  -webkit-mask-composite:xor;mask-composite:exclude;
  transition:--sl-glint-x 120ms ease-out,--sl-glint-y 120ms ease-out,--sl-glint-alpha 340ms ease-out
 }
-.departure[data-idle-optics] :is(header span,footer>div,.news-cover,#idle-press,#idle-press button)[data-idle-shine]::after{
+.departure[data-idle-optics] :is(header span,footer>div,.idle-surface,.news-cover,#idle-press,#idle-press button)[data-idle-shine]::after{
  --sl-glint-alpha:1;
  transition-duration:105ms,105ms,150ms
+}
+
+/* Freeze decorative surfaces only. Never suppress a warning, readout or control. */
+html[data-low-memory=on] :is(.departure,.cockpit) :is(section,div,header,button,article,aside,span,i,footer,nav),
+html[data-low-memory=on] :is(.departure,.cockpit),
+html[data-low-memory=on] :is(.departure,.cockpit) *::before,
+html[data-low-memory=on] :is(.departure,.cockpit) *::after{backdrop-filter:none!important;will-change:auto!important}
+html[data-low-memory=on] .departure *,
+html[data-low-memory=on] .departure *::after,
+html[data-low-memory=on] .departure *::before,
+html[data-low-memory=on] .cockpit :is(.instrument,.meter,.shield-scan,.battle-data) :is(.scan,.noise,.beam,.grit,.sweep,.reflection,.glow){animation:none!important}
+html[data-low-memory=on] .cockpit :is(.instrument,.meter) :is(.bar,em,b,svg,.fill,.scale,.dial,.ring,.needle){transition:none!important}
+html[data-low-memory=on] :is(.sl-crt,.sl-idle-flow){display:none!important}
+
+
+/* A local picture stays behind the unchanged instrument grid. Preserve a dark
+   reading zone even with a nearly white photo or a bright video frame. */
+.departure .idle-wall{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict;background:#0b1425}
+.departure[data-idle-wall] .idle-bed{visibility:hidden}
+.departure[data-idle-wall] .depart-grid::before{
+ content:"";position:absolute;inset:-20cqh -20cqw;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#020d23c9 10%,#06122985 41%,#03112740 67%,#020b1a78),
+  linear-gradient(0deg,#031228dd 12%,transparent 40%,transparent 68%,#081126ac 85%)
+}
+.departure[data-idle-wall] .depart-grid{isolation:isolate}
+body .departure[data-idle][data-idle-wall]{
+ --idle-ink:#fff;--idle-muted:#e3efff;--sl-native-idle-ink:#fff;--sl-native-idle-muted:#e3efff;
+ text-shadow:0 1px 4px #020e2499
+}
+body .departure[data-idle=glass][data-glass][data-idle-wall]{
+ --idle-accent:#fff;--idle-on:#91ffd9;--idle-gold:#ffd492;
+ --glass-face:#1d314b77;--glass-bend:#f7faff2c;--glass-dim:#0209183b
+}
+body .departure[data-idle=glass][data-idle-wall] :is(.idle-mark,.idle-entry-logo)>circle{fill:#fff}
+body .departure[data-idle=glass][data-idle-wall] .idle-maker img{filter:brightness(0) invert(1)}
+body .departure.has-news[data-idle=glass][data-glass][data-idle-wall] :is(.idle-news,#idle-press){
+ --news-shade:#192a41f0;--news-color:#bed3e520;--news-hover:#bed3e53c
+}
+@container (aspect-ratio < 1/1){
+ .departure[data-idle-wall] .depart-grid::before{
+  background:linear-gradient(0deg,#021125eb 10%,#04142b95 46%,#03102740 66%,#051325b3 90%)
+ }
+}
+
+/* Adaptive computer readouts. The strip is numeric first. Dials are only
+   filled for actual percentage readings, never for watts or temperatures. */
+.departure[data-idle-stats] article{margin-top:0}
+.departure[data-idle-stats] .depart-time{margin-block:.94cqh 1.27cqh;font-size:min(17.5cqw,22cqh)}
+.departure[data-idle=glass][data-idle-stats] .depart-time{font-size:min(15.48cqw,21cqh)}
+.departure[data-idle-stats] .idle-maker{margin-top:1.4cqh;font-size:clamp(9px,1.6cqmin,22px)}
+.departure .idle-machine{
+ --readout:clamp(9px,min(1.01cqw,1.92cqh),26px);
+ --panel-ink:var(--idle-accent);
+ --panel-edge:color-mix(in srgb,var(--idle-accent) 22%,transparent);
+ position:relative;display:flex;flex-wrap:wrap;row-gap:.48em;margin-top:1.8cqh;
+ width:min(100%,80cqh,40cqw);font:500 var(--readout)/1.16 B,"Microsoft YaHei UI","PingFang SC",sans-serif;
+ letter-spacing:0;font-variant-numeric:tabular-nums;text-align:left;color:var(--idle-ink);
+}
+.departure .idle-reading{
+ min-width:0;position:relative;display:grid;align-content:start;align-items:center;
+ grid-template-columns:auto minmax(0,1fr);column-gap:.4em;row-gap:.3em;
+ flex:1 0 19%;padding:.72em .43em 1.23em;white-space:nowrap
+}
+.departure .idle-reading span{color:var(--idle-ink);font-size:1em;font-weight:600;letter-spacing:.025em}
+.departure .idle-reading b{grid-column:1/-1;font:600 1.95em/1.05 I,B,sans-serif;letter-spacing:-.04em}
+.departure .idle-reading em{grid-column:1/-1;font-style:normal;font-size:.9em;color:var(--idle-muted)}
+.departure .idle-reading em:empty{display:none}
+.departure .idle-reading i,.departure[data-idle-stats=strip] .idle-reading::after{
+ position:absolute;left:.8em;right:.8em;bottom:.7em;height:max(2px,.19em);border-radius:4px;
+ background:var(--panel-ink);transform-origin:0 50%
+}
+.departure .idle-gauge{display:grid;place-items:center;width:1.22em;height:1.22em;color:var(--panel-ink)}
+.departure .idle-gauge svg{width:100%;height:100%;grid-area:1/1;fill:none;stroke:currentColor;stroke-width:1.72;stroke-linecap:round;stroke-linejoin:round}
+.departure .idle-gauge svg:first-child{display:none;stroke-width:2.65;stroke-linecap:butt;transform:rotate(-90deg)}
+.departure .idle-gauge circle:first-child{stroke:currentColor;opacity:.22}
+.departure .idle-gauge circle:last-child{stroke-dasharray:100}
+.departure[data-idle-quiet=false] .idle-machine i{transition:transform .62s cubic-bezier(.23,.83,.24,1)}
+.departure[data-idle-quiet=false] .idle-machine circle:last-child{transition:stroke-dashoffset .62s cubic-bezier(.23,.83,.24,1)}
+.departure .idle-reading:is([data-missing],[data-absolute]) :is(i,circle:last-child){visibility:hidden;transition:none}
+.departure .idle-reading[data-absolute] circle:first-child{stroke-dasharray:1 3;opacity:.66}
+.departure .idle-surface{position:relative;border-radius:1.25em}
+/* Classic and tactical use the same open field and status edge as their footer. */
+.departure:is([data-idle=orbit],[data-idle=briefing]) .idle-surface{
+ border-radius:0;box-shadow:inset clamp(2px,.22cqw,5px) 0 var(--idle-accent)
+}
+.departure[data-idle=briefing] .idle-surface{
+ box-shadow:inset clamp(2px,.22cqw,5px) 0 var(--idle-gold),inset 0 1px var(--panel-edge)
+}
+.departure[data-idle-stats=strip] .idle-reading+.idle-reading::before{
+ content:"";position:absolute;inset:15% auto 15% 0;border-left:1px solid var(--panel-edge)
+}
+.departure[data-idle-stats=strip] .idle-reading::after{content:"";background:var(--panel-edge)}
+.departure[data-idle-stats=strip] .idle-reading[data-absolute]::after{
+ background:repeating-linear-gradient(105deg,var(--panel-ink) 0 1px,transparent 1px 4px);opacity:.56
+}
+.departure[data-idle=glass] .idle-machine{--panel-ink:#c1f6ff;--panel-edge:#ecfaff3b}
+.departure[data-idle=glass][data-glass=graphite] .idle-machine{--panel-ink:#bfd6ff}
+.departure[data-idle=glass][data-idle-auto=true] .idle-machine{
+ --panel-ink:color-mix(in srgb,#c1f6ff calc(100% * var(--sl-sky-amount,1)),#bfd6ff)
+}
+.departure[data-idle=glass][data-glass=planet] .idle-machine{--panel-ink:#ffdfa9}
+.departure[data-idle=glass][data-glass=violet] .idle-machine{--panel-ink:#efd5ff}
+.departure[data-idle=briefing] .idle-reading i{mask:repeating-linear-gradient(115deg,#000 0 .47em,transparent .47em .61em)}
+.departure[data-idle=briefing] .idle-gauge circle:first-child{stroke-dasharray:3 1}
+.departure[data-idle-stats=tiles] .idle-machine{gap:.44em;margin-top:1.8cqh}
+.departure[data-idle-stats=tiles] .idle-reading{flex-basis:31%;align-content:center;column-gap:.62em;row-gap:.2em;grid-template-columns:auto minmax(0,1fr);padding:.55em .54em}
+.departure[data-idle-stats=tiles] .idle-gauge{width:3.32em;height:3.32em;grid-row:1/4}
+.departure[data-idle-stats=tiles] .idle-gauge svg:first-child{display:block}
+.departure[data-idle-stats=tiles] .idle-gauge svg:last-child{width:51%;height:51%}
+.departure[data-idle-stats=tiles] .idle-reading b{grid-column:2;grid-row:2;font-size:1.73em}
+.departure[data-idle-stats=tiles] .idle-reading em{grid-column:2}
+.departure[data-idle-stats=tiles] .idle-reading i{display:none}
+.departure[data-idle-stats] .idle-machine.dense{margin-top:1.74cqh;row-gap:.34em}
+.departure[data-idle-stats] .dense .idle-reading{padding-block:.39em;row-gap:.21em}
+.departure[data-idle-stats=strip] .dense .idle-reading{padding-bottom:1em;align-content:start}
+.departure[data-idle-stats=strip] .dense .idle-reading i,.departure[data-idle-stats=strip] .dense .idle-reading::after{bottom:.39em}
+.departure[data-idle-stats=strip] .idle-reading:nth-child(6)::before{display:none}
+.departure[data-idle-stats] .dense .idle-reading b{font-size:1.67em}
+.departure[data-idle-stats=tiles] .dense .idle-gauge{width:2.86em;height:2.86em}
+.departure[data-idle-stats]:has(.dense) .depart-time{font-size:min(15.1cqw,18cqh);margin-block:.8cqh}
+@container (aspect-ratio < 1/1){
+ .departure[data-idle-stats] .depart-grid article{padding:1.2cqh 0 2.1cqh}
+ .departure[data-idle-stats] .depart-time,.departure[data-idle=glass][data-idle-stats] .depart-time{
+  font-size:min(24cqw,14cqh);margin-block:1cqh 1.3cqh
+ }
+ .departure[data-idle-stats] .idle-machine{--readout:clamp(9px,min(2.8cqw,1.54cqh),29px);width:96%;margin:1.6cqh auto 0}
+}
+@container (max-width:810px) and (min-aspect-ratio:1/1) {
+ .departure[data-idle-stats] .idle-machine{width:100%;--readout:clamp(8px,1.18cqw,10px)}
+ .departure[data-idle-stats=strip] .idle-gauge{display:none}
+ .departure[data-idle-stats=strip] .idle-reading span{grid-column:1/-1}
+ .departure[data-idle-stats=tiles] .idle-gauge{width:2.6em;height:2.6em}
+ .departure[data-idle-stats] .idle-reading{padding-inline:.54em;column-gap:.48em}
+ .departure[data-idle-stats] .idle-reading b{font-size:1.6em}
+ .departure[data-idle-stats] .idle-reading em{font-size:.83em}
+}
+@container (aspect-ratio < 1/1) or (max-width:680px) {
+ .departure[data-idle-stats] .idle-machine .idle-reading{flex-basis:46%;align-content:center;column-gap:.58em;row-gap:.13em}
+ .departure[data-idle-stats=strip] .idle-machine{row-gap:.26em;padding:.43em .38em}
+ .departure[data-idle-stats=strip] .idle-machine .idle-reading{
+  padding:.38em .76em .83em;grid-template-columns:auto minmax(0,1fr) auto;align-content:center
+ }
+ .departure[data-idle-stats=strip] .idle-reading span{grid-column:auto}
+ .departure[data-idle-stats] .idle-machine .idle-reading b{grid-column:3;grid-row:1/3;font-size:1.62em}
+ .departure[data-idle-stats=strip] .idle-reading em{grid-column:1/3;font-size:.94em}
+ .departure[data-idle-stats=strip] .idle-reading:nth-child(odd)::before{display:none}
+ .departure[data-idle-stats=strip] .idle-reading:nth-child(even)::before{display:block}
+ .departure[data-idle-stats=strip] .idle-reading i,.departure[data-idle-stats=strip] .idle-machine .idle-reading::after{bottom:.32em}
+ .departure[data-idle-stats=tiles] .idle-machine .idle-reading{grid-template-columns:auto minmax(0,1fr) auto;padding:.58em .69em}
+ .departure[data-idle-stats=tiles] .idle-machine .idle-gauge{width:2.7em;height:2.7em;grid-row:1/3}
+}
+@container (min-aspect-ratio:1/1) and (max-width:680px){
+ .departure[data-idle-stats] .idle-machine{width:100%;gap:.22em;margin-top:1.2cqh}
+ .departure[data-idle-stats] .idle-machine .idle-reading b{font-size:1.38em}
+ .departure[data-idle-stats=tiles] .idle-machine .idle-gauge{width:2.1em;height:2.1em}
+ .departure[data-idle-stats] .idle-machine .idle-reading{padding-block:.34em}
+ .departure[data-idle-stats=strip] .idle-reading span{grid-column:1/3}
+ .departure[data-idle-stats=strip] .idle-machine .idle-reading{padding-bottom:.75em}
+}
+@container (min-aspect-ratio:1/1) and (max-width:550px){
+ .departure[data-idle-stats] .idle-reading em,.departure[data-idle-stats=tiles] .idle-machine .idle-gauge{display:none}
+ .departure[data-idle-stats] .idle-reading span{letter-spacing:0;grid-column:1/3;font-size:.94em}
+ .departure[data-idle-stats] .idle-machine .idle-reading b{font-size:1.2em}
+ .departure[data-idle-stats] .idle-machine .idle-reading{padding-inline:.42em}
+}
+@container (max-width:375px) or ((min-aspect-ratio:1/1) and (max-height:360px)){
+ .departure[data-idle-stats] .idle-maker{display:none}
+}
+
+/* Align each instrument as a single unit. The last row can have more
+   room than the first, especially the two wider cards below three. */
+@container (min-aspect-ratio:1/1) and (width > 680px){
+ .departure[data-idle-stats] .idle-reading{
+  justify-content:center;grid-template-columns:max-content max-content;text-align:center
+ }
+ .departure[data-idle-stats=tiles] .idle-reading{
+  grid-template-columns:max-content max-content;justify-items:center;column-gap:.64em
+ }
+ .departure[data-idle-stats=strip] .idle-reading b{justify-self:center}
+ .departure[data-idle-stats=strip] .idle-reading span{justify-self:center}
+ .departure[data-idle-stats=strip] .idle-gauge{justify-self:end}
+ .departure[data-idle-stats=strip] .idle-machine[data-count="6"] .idle-reading{flex-basis:31%}
+ .departure[data-idle-stats=strip] .idle-machine:is([data-count="7"],[data-count="8"]) .idle-reading{flex-basis:24%}
+ .departure[data-idle-stats=strip] .idle-machine[data-count="6"] .idle-reading:nth-child(4)::before,
+ .departure[data-idle-stats=strip] .idle-machine:is([data-count="7"],[data-count="8"]) .idle-reading:nth-child(5)::before{display:none}
+ .departure[data-idle-stats=strip] .idle-machine:is([data-count="6"],[data-count="7"],[data-count="8"]) .idle-reading:nth-child(6)::before{display:block}
+ .departure[data-idle-stats=tiles] .idle-machine[data-count="4"] .idle-reading,
+ .departure[data-idle-stats=tiles] .idle-machine[data-count="7"] .idle-reading:nth-child(n+4){flex-basis:45%}
+}
+@container (aspect-ratio < 1/1) or (max-width:680px){
+ .departure[data-idle-stats]:not([data-idle-stats=rings]) .idle-machine .idle-reading:last-child:nth-child(odd){
+  grid-template-columns:max-content max-content max-content;justify-content:center;column-gap:.85em
+ }
+ .departure[data-idle-stats]:not([data-idle-stats=rings]) .idle-machine .idle-reading:last-child:nth-child(odd) b{margin-inline-start:.54em}
+}
+
+/* Value first. Only real percentages fill an arc. Power and temperature
+   get fixed tick marks, with no made-up maximum or "safe" sector. */
+.departure[data-idle-stats=rings] .idle-machine{
+ --dial:5em;row-gap:.62em;justify-content:space-evenly
+}
+.departure[data-idle-stats=rings] .idle-machine .idle-reading{
+ padding:0;justify-items:center;justify-content:center;text-align:center;
+ flex:1 0 19%;grid-template-columns:100%;grid-template-rows:var(--dial) auto auto;
+ row-gap:.19em;align-content:start
+}
+.departure[data-idle-stats=rings] .idle-machine .idle-gauge{
+ width:var(--dial);height:var(--dial);grid-area:1/1;border-radius:50%
+}
+.departure[data-idle-stats=rings] .idle-gauge svg:first-child{display:block;stroke-width:1.52}
+.departure[data-idle-stats=rings] .idle-gauge svg:last-child,.departure[data-idle-stats=rings] .idle-reading i{display:none}
+.departure[data-idle-stats=rings] .idle-machine .idle-reading b{
+ grid-area:1/1;position:relative;z-index:1;font-size:1.31em;margin:0
+}
+.departure[data-idle-stats=rings] .idle-machine .idle-reading span{grid-area:2/1;font-size:.95em}
+.departure[data-idle-stats=rings] .idle-machine .idle-reading em{grid-area:3/1;font-size:.86em}
+.departure[data-idle-stats=rings]:is([data-idle=orbit],[data-idle=briefing]) .idle-gauge{
+ box-shadow:inset 0 0 0 1px var(--panel-edge)
+}
+.departure[data-idle-stats=rings][data-idle=briefing] .idle-gauge svg:first-child{
+ mask:repeating-conic-gradient(#000 0 10deg,transparent 10deg 12deg);stroke-width:2.5
+}
+.departure[data-idle-stats=rings] .idle-machine[data-count="6"] .idle-reading{flex-basis:31%}
+.departure[data-idle-stats=rings] .idle-machine:is([data-count="7"],[data-count="8"]) .idle-reading{flex-basis:24%}
+@container (min-aspect-ratio:1/1) and (width > 680px){
+ .departure[data-idle-stats] .idle-machine[data-count="1"]{max-width:13em}
+ .departure[data-idle-stats] .idle-machine[data-count="2"]{max-width:26em}
+ .departure[data-idle-stats]:is([data-idle-stats=rings],[data-idle-stats=strip]) .idle-machine[data-count="3"]{max-width:31em}
+}
+@container (aspect-ratio < 1/1){
+ .departure[data-idle-stats=rings] .idle-machine{--dial:5.65em;row-gap:.82em}
+ .departure[data-idle-stats=rings] .idle-machine[data-count] .idle-reading{flex-basis:31%}
+ .departure[data-idle-stats=rings] .idle-machine[data-count="4"] .idle-reading{flex-basis:45%}
+ .departure[data-idle-stats=rings] .idle-machine .idle-reading b{font-size:1.5em}
+ /* Leave the globe its own row when seven or more dials run to three rows. */
+ .departure[data-idle-stats=rings] .idle-machine.dense{--dial:4.1em;row-gap:.43em}
+ .departure[data-idle-stats=rings] .idle-machine.dense .idle-reading b{font-size:1.08em}
+ .departure[data-idle-stats=rings] .idle-machine.dense .idle-reading{row-gap:.12em}
+}
+@container (min-aspect-ratio:1/1) and ((max-width:680px) or (max-height:360px)){
+ .departure[data-idle-stats=rings] .idle-machine{--dial:4.45em;gap:.23em 0}
+ .departure[data-idle-stats=rings] .idle-machine .idle-reading b{font-size:1.16em}
+ .departure[data-idle-stats=rings] .idle-machine .idle-reading em{display:none}
+}
+
+/* Let the first and last values clear the curved rim without shrinking type.
+   Reserve the same two end gutters on every skin. */
+@container (width > 680px) and (min-aspect-ratio:1/1){
+ .departure[data-idle-stats] .idle-machine{
+  width:min(100%,calc(min(80cqh,40cqw) + clamp(14px,2.54em,24px)))
+ }
+ .departure[data-idle-stats=strip] .idle-machine{
+  padding:clamp(3px,.42em,5px) clamp(8px,1em,12px)
+ }
+ .departure[data-idle-stats=strip] .idle-reading{row-gap:.39em}
+ .departure[data-idle-stats=strip] .dense .idle-reading{row-gap:.32em}
+ .departure[data-idle-stats=tiles] .idle-machine .idle-reading{
+  padding-block:.73em;row-gap:.27em
+ }
+ .departure[data-idle-stats=tiles] .idle-machine.dense .idle-reading{
+  padding-block:.53em;row-gap:.24em
+ }
+ .departure[data-idle-stats=rings] .idle-machine{--dial:5.38em}
+}
+@container (aspect-ratio < 1/1){
+ .departure[data-idle-stats=strip] .idle-machine{width:98%;padding:.61em .66em}
+ .departure[data-idle-stats=tiles] .idle-machine .idle-reading{padding-inline:.8em}
 }

@@ -24,7 +24,9 @@ ICON = SRC / 'harmony/AppScope/resources/base/media/app_icon.png'
 HARMONY = (
     '.gitignore', 'README.md', 'build-profile.json5', 'hvigorfile.ts', 'oh-package.json5',
     'hvigor/hvigor-config.json5', 'AppScope/app.json5', 'AppScope/resources/base/element/string.json',
-    'AppScope/resources/base/media/app_icon.png', 'entry/build-profile.json5', 'entry/hvigorfile.ts',
+    'AppScope/resources/base/media/app_icon.png', 'AppScope/resources/base/media/layered_image.json',
+    'AppScope/resources/base/media/latitude_foreground.png', 'AppScope/resources/base/media/latitude_background.png',
+    'entry/build-profile.json5', 'entry/hvigorfile.ts',
     'entry/oh-package.json5', 'entry/src/main/module.json5', 'entry/src/main/ets/entryability/EntryAbility.ets',
     'entry/src/main/ets/pages/Index.ets', 'entry/src/main/ets/receiver/Origin.ets',
     'entry/src/main/ets/receiver/Security.ets', 'entry/src/main/ets/receiver/Identity.ets',
@@ -85,13 +87,20 @@ def sources():
     assert 'signingConfigs' not in profile and 'signingConfig' not in profile['products'][0]
     assert profile['products'][0]['compatibleSdkVersion'] == '6.0.0(20)'
     assert application['bundleName'] == 'app.starlatitude.receiver'
-    assert application['versionName'] == '0.1.6' and application['versionCode'] == 7
+    assert application['versionName'] == '0.1.8' and application['versionCode'] == 9
+    assert application['icon'] == '$media:layered_image'
+    assert read(base / 'entry/src/main/module.json5')['module']['abilities'][0]['icon'] == application['icon']
+    layers = read(ICON.parent / 'layered_image.json')['layered-image']
+    assert layers == {'background': '$media:latitude_background', 'foreground': '$media:latitude_foreground'}
+    for layer in layers.keys():
+        png = ICON.with_name('latitude_' + layer + '.png').read_bytes()
+        assert struct.unpack('>II', png[16:24]) == (1024, 1024)
     for relative in HARMONY:
         if relative.endswith(('.ts', '.ets', '.json5', '.json')):
             code = (base / relative).read_text(encoding='utf-8').lower()
             assert not any(x in code for x in ('127.0.0.1', 'localhost', 'signingconfigs', 'storepassword', 'keypassword'))
     assert ICON.read_bytes() == (SRC / 'macOS/Display.icns').read_bytes()[16:]
-    harmony = source_pack('harmony', HARMONY, 'StarLatitude-Dashboard-Harmony-0.1.6-source.zip')
+    harmony = source_pack('harmony', HARMONY, 'StarLatitude-Dashboard-Harmony-0.1.8-source.zip')
     report('source-release', {'file': harmony.name, 'files': len(HARMONY), 'sha256': digest(harmony),
                               'debugPackageIncluded': False, 'credentialsIncluded': False, 'icon': digest(ICON)})
     return harmony
@@ -222,7 +231,7 @@ def build_harmony(archive, deveco):
     node = deveco / 'tools/node/node.exe'
     cli = deveco / 'tools/hvigor/bin/hvigorw.js'
     # hvigor rejects non-ASCII project roots, even for a valid source tree.
-    # Only the 18 listed, unsigned files go to a fresh temporary directory.
+    # Only the allowlisted unsigned files go to a fresh temporary directory.
     work_parent = OUT if str(OUT).isascii() else Path(tempfile.gettempdir())
     if not str(work_parent).isascii():
         raise ValueError('Set TEMP and TMP to an ASCII-only local temporary directory for hvigor')
@@ -258,7 +267,7 @@ def build_harmony(archive, deveco):
             assert hap.testzip() is None
             data = json.loads(hap.read('module.json'))
             app = data['app']
-            assert app['versionName'] == '0.1.6' and app['versionCode'] == 7
+            assert app['versionName'] == '0.1.8' and app['versionCode'] == 9
             assert app['bundleName'] == 'app.starlatitude.receiver'
             assert app['minAPIVersion'] == 60000020
             assert [perm['name'] for perm in data['module']['requestPermissions']] == ['ohos.permission.INTERNET', 'ohos.permission.MICROPHONE']

@@ -40,7 +40,7 @@ public class Fixture{
    foreach(string outside in new string[]{@"D:\\GamesX\\app",@"D:\\Games\\..\\app",@"E:\\Games\\app",@"D:\\Games"}){
     if((bool)below.Invoke(null,new object[]{@"D:\\Games",outside}))return 8;
    }
-   var info=new ProcessStartInfo(Path.Combine(work,"runner.exe"),Process.GetCurrentProcess().Id+" 0.4.3 0.4.4 "+args[1]+" "+args[2]);
+   var info=new ProcessStartInfo(Path.Combine(work,"runner.exe"),Process.GetCurrentProcess().Id+(args.Length>3?" 0.4.4 0.4.4 ":" 0.4.3 0.4.4 ")+args[1]+" "+args[2]+(args.Length>3?" repair":""));
    info.UseShellExecute=false;info.WorkingDirectory=work;
    var child=Process.Start(info);
    for(int i=0;i<400&&!child.HasExited;i++){
@@ -65,8 +65,15 @@ async function fake(name,want){
  const dir=path.join(base,name),old=path.join(dir,'星纬 Beta & Test'),src=path.join(dir,'Star-Latitude-0.4.4-win-x64'),work=path.join(dir,'.sl-stage-'+crypto.randomBytes(16).toString('hex'))
  fs.mkdirSync(work,{recursive:true})
  const r='1'.repeat(40)
- tree(old,'0.4.3','old','0'.repeat(40));tree(src,'0.4.4',name,r)
- if(name==='foreign')write(path.join(old,'用户自己的.txt'),'must keep')
+ const repair=name.startsWith('repair')
+ tree(old,repair?'0.4.4':'0.4.3','old',repair&&name!=='repair-wrong'?r:'0'.repeat(40));tree(src,'0.4.4',name,r)
+ if(repair){
+  fs.unlinkSync(path.join(old,'说明 & Readme.txt'))
+  fs.unlinkSync(path.join(old,'resources/StarLatitude.Update.exe'))
+  fs.unlinkSync(path.join(old,'SHA256.txt'))
+  write(path.join(old,'resources/app.asar'),'bad')
+ }
+ if(name==='foreign'||name==='repair-foreign')write(path.join(old,'用户自己的.txt'),'must keep')
  if(name==='corrupt')write(path.join(src,'test.cfg'),'corrupt data')
  if(name==='unlisted')write(path.join(src,'extra.file'),'unauthorized')
  const zip=path.join(work,'release.zip')
@@ -76,7 +83,7 @@ async function fake(name,want){
  const digest=name==='digest'?'2'.repeat(64):hash(fs.readFileSync(zip))
  const exe=path.join(old,name==='renamed'?'Custom.exe':'Star Latitude.exe')
  if(name==='renamed')fs.copyFileSync(path.join(old,'Star Latitude.exe'),exe)
- const started=child.spawnSync(exe,[work,digest,r],{cwd:old,stdio:'ignore',timeout:33000,windowsHide:true})
+ const started=child.spawnSync(exe,[work,digest,r,...(repair?['repair']:[])],{cwd:old,stdio:'ignore',timeout:33000,windowsHide:true})
  const read=p=>{try{return fs.readFileSync(p,'utf8')}catch{return ''}}
  const status=()=>read(path.join(work,'status'))
  for(let i=0;i<350;i++){
@@ -91,10 +98,15 @@ async function fake(name,want){
  assert.equal(backups.length,want==='installed'?1:0)
  if(backups.length)assert.equal(read(path.join(dir,backups[0],'test.cfg')),'old')
  if(name==='break')assert.equal(read(path.join(old,'restored.txt')),'ran')
- if(name==='foreign')assert.equal(read(path.join(old,'用户自己的.txt')),'must keep')
+ if(repair&&want==='installed'){
+  assert.equal(read(path.join(old,'resources/app.asar')),'foo')
+  assert.equal(read(path.join(old,'说明 & Readme.txt')),'0.4.4')
+  assert.equal(read(path.join(dir,backups[0],'resources/app.asar')),'bad')
+ }
+ if(name==='foreign'||name==='repair-foreign')assert.equal(read(path.join(old,'用户自己的.txt')),'must keep')
  assert.equal(fs.existsSync(path.join(work,'escape.txt')),false)
 }
 ;(async()=>{
- for(const [name,want] of [['renamed','install-name'],['digest','package'],['foreign','folder'],['unlisted','package'],['unsafe','package'],['corrupt','package'],['break','restored'],['success','installed']])await fake(name,want)
- console.log('8 release scenarios plus root directory checks passed')
+ for(const [name,want] of [['renamed','install-name'],['digest','package'],['foreign','folder'],['unlisted','package'],['unsafe','package'],['corrupt','package'],['break','restored'],['success','installed'],['repair-wrong','folder'],['repair-foreign','folder'],['repair-good','installed']])await fake(name,want)
+ console.log('11 release scenarios plus root directory checks passed')
 })().catch(e=>{console.error(e.message,base);process.exitCode=1})

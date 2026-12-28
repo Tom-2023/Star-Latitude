@@ -60,9 +60,9 @@ async function inspect(browser){
   window.compareBuild=(state,extra={})=>sendState({...msg,state,latest:'v'+version,checked:Date.now(),
     current:'1111111',releaseCommit:state==='matched'?'1111111':'2222222',source:'different',...extra})
   if(window.readAlerts)Object.assign(window.settings,{alertClips:window.readAlerts,setAlertClip:window.writeAlert,tryAlert:window.audition})
-  Object.assign(window.latitude,{onUpdate:f=>window.sendState=f,onUpdateReopen:f=>window.reopenUpdates=f,updateState:async()=>msg,ready:async()=>true,
+  Object.assign(window.latitude,{onUpdate:f=>window.sendState=x=>{window.lastUpdate=x;f(x)},onUpdateReopen:f=>window.reopenUpdates=f,updateState:async()=>msg,ready:async()=>true,
    updateSeen:async k=>true,external:async k=>{events.push(k);return true},updateInstall:async(...x)=>{events.push(x);return window.decline?'later':true},
-   updatePolicy:async allowMirror=>({...msg,allowMirror}),updateCheck:async()=>msg})
+   updateSource:async channel=>{msg.channel=channel;return {...(window.lastUpdate||msg),channel}},updatePolicy:async allowMirror=>({...msg,allowMirror}),updateCheck:async()=>msg})
   window.offer=(tag=offers[0],state='available',other={})=>sendState({...msg,state,latest:tag,
     manifest:{tag,version:tag.slice(1),date:'本地演示',changes:[['new','fly','从导航面板查看舱图和武备','Open decks and loadout'],['fix','balance','账单示例与剪贴板说明','Statement examples']]},...other})
  },{version,apk:companion.versionName,offers,history:notes.history})
@@ -75,7 +75,7 @@ async function inspect(browser){
  assert.ok(await page.locator('#intro [data-open=featureVideo]').isVisible()||await page.waitForSelector('#intro [data-open=featureVideo]'))
  const versionLabels=async v=>{
   await page.waitForFunction(expected=>document.querySelector('#revision small').textContent==='v'+expected,v)
-  assert.equal((await page.textContent('.release-code')).replace(/\s+/g,' '),'SL '+v+' / PILOT 05')
+  assert.equal((await page.textContent('.release-code')).replace(/\s+/g,' '),'SL '+v+' / PILOT 06')
  }
  const checkHistory=async lang=>{
   const index=lang==='en'?3:2
@@ -124,9 +124,10 @@ async function inspect(browser){
  assert.match(await text('#setup'),/Game Telemetry Passphrase/)
  const settings=await page.locator('.game-options .game-option').allTextContents()
  assert.equal(settings.length,5)
- assert.match(settings[0],/本地服务访问.*Local Services Access.*外部.*External/)
+ assert.match(settings[0],/本地服务访问.*Local Services Access.*仅本机.*Local Only/)
  assert.match(settings[1],/游戏遥测.*Game Telemetry.*是.*Yes/)
  assert.match(settings[2],/游戏遥测操作.*Game Telemetry Actions.*是.*Yes/)
+ assert.match(settings[3],/游戏遥测调试信息.*Game Telemetry Debug Info.*是.*Yes/)
  assert.match(settings[4],/游戏遥测访问口令.*Game Telemetry Passphrase/)
  await snap('guide-telemetry')
  await tap('0');await tap('android');await tap('apk');await page.waitForSelector('[data-apk-version]');assert.equal((await page.textContent('[data-apk-version]')).replace(/\s+/g,' '),'Android · '+versionName);await tap('next');await tap('pair')
@@ -163,8 +164,8 @@ async function inspect(browser){
  await tap('next');await tap('next');await tap('next')
  await page.waitForSelector('.statement-demo')
  for(const [choice,welcome,details] of [
-  ['harmony',/鸿蒙 6 \/ 7/,/手机仪表盘.*作为副屏/s],
-  ['laptop',/Windows 或 Mac/,/副屏布局.*连接并全屏/s]
+  ['harmony',/鸿蒙先用系统浏览器/,/网页配对码.*系统相机扫码.*安卓 APK 不是鸿蒙安装包/s],
+  ['laptop',/把另一台电脑当副屏/,/副屏布局.*Windows 或 Mac.*连接并全屏/s]
  ]){
   await tap('0');await tap(choice)
   assert.match(await text('#setup'),welcome)
@@ -280,6 +281,17 @@ async function inspect(browser){
  await versionLabels(version)
  assert.match(await text('#up-label'),new RegExp(offers[0].replace(/\./g,'\\.')))
  await snap('update-offer')
+ await page.evaluate(()=>offer(undefined,'available',{channel:'auto',busy:true,switchable:true,progress:{channel:'GitHub',step:'downloading',percent:45,speed:124000,received:190117957,bytes:422484349}}))
+ await page.click('.update-routes [data-channel="CNB"]')
+ assert.equal(await page.locator('.update-routes [data-channel="CNB"]').getAttribute('aria-pressed'),'true')
+ await page.evaluate(()=>offer(undefined,'available',{channel:'CNB',busy:true,switchable:true,progress:{channel:'CNB',step:'cnb-download',percent:48,speed:7515000,received:202700000,bytes:422484349,resumed:true}}))
+ assert.match(await text('#up-bytes'),/CNB.*续传/)
+ await snap('update-transfer')
+ await page.evaluate(()=>offer(undefined,'available',{channel:'auto',integrity:{state:'damaged',missing:1,changed:1,unreadable:0,canRepair:true,examples:[{name:'resources/app.asar',kind:'changed'}]}}))
+ assert.ok(await page.locator('#up-repair').isVisible())
+ await page.locator('#up-issues summary').click()
+ await snap('update-repair')
+ await page.evaluate(()=>offer())
  await page.click('#up-later');await page.evaluate(()=>offer())
  assert.ok(!await page.locator('#update-sheet').isVisible())
  assert.deepEqual(await page.evaluate(()=>window.events),['featureVideo'])
@@ -293,7 +305,7 @@ async function inspect(browser){
  assert.ok(!await page.locator('#update-sheet').isVisible())
  await page.click('#revision')
  for(const value of ['CNB','GitHub','auto']){
-  await page.selectOption('#up-source',value);await page.click('#up-install')
+  await page.click('.update-routes [data-channel="'+value+'"]');await page.click('#up-install')
   assert.deepEqual(await page.evaluate(()=>events.at(-1)),[value,offers[0]])
  }
  await page.click('#up-close')
@@ -326,12 +338,16 @@ async function inspect(browser){
     await versionLabels(version)
     if(key==='-1'){
      const values=await page.locator('.game-options .game-option strong').allTextContents()
-     assert.match(values[0],/External/);assert.match(values[0],/外部/)
-     assert.match(values[1],/Yes/);assert.match(values[2],/Yes/)
+     assert.match(values[0],/Local Only/);if(lang==='zh')assert.match(values[0],/仅本机/);else assert.doesNotMatch(values[0],/[\u4e00-\u9fff]/)
+     for(const i of [1,2,3])assert.match(values[i],/Yes/)
+     const warning=await text('.game-warning')
+     assert.match(warning,lang==='zh'?/帧率.*延迟/:/FPS and ping/)
+     assert.match(warning,lang==='zh'?/只响应/:/only/)
+     if(key==='-1'&&out)await snap('telemetry-'+lang+'-'+page.viewportSize().width)
     }
     if(key==='harmony'||key==='laptop'){
      const body=await text('#setup')
-     assert.match(body,key==='harmony'?/(?:鸿蒙 6 \/ 7|HarmonyOS 6 or 7)/:/Windows (?:或|PC or) Mac/)
+     assert.match(body,key==='harmony'?/(?:鸿蒙先用系统浏览器|HarmonyOS web setup)/:/Windows (?:或|PC or) Mac/)
      if(width===920)await snap('small-'+key+'-'+lang)
     }
     if(width===920&&key==='4')await snap('small-guidance-'+lang)

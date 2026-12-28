@@ -40,7 +40,7 @@ async function verify(){
   const source=fs.readFileSync(path.resolve(__dirname,'../star-big-title-0.3.0/src/release.cjs'),'utf8')
   const code=source.slice(source.indexOf("const alertPolicy=require('./alert-policy.cjs')"),source.indexOf('function watchWarnings('))
   const env={bank,require:name=>{assert.equal(name,'./alert-policy.cjs');return policy},observedHull:{className:'RSI_Polaris'},
-   approved:true,quitting:false,tray:null,win:null,Buffer,clearTimeout,performance,
+   approved:true,quitting:false,shipCaption:null,tray:null,win:null,Buffer,clearTimeout,performance,
    instruments:{read:()=>({units:['phone']}),alertPhone:cue=>{
     sent.push({key:cue.key,sha:sha(Buffer.from(cue.pcm,'base64'))})
     host.send('flight-alert',cue);return true

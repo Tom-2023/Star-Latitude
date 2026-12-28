@@ -1,5 +1,5 @@
 'use strict'
-const {entry,label}=require('./site-rules.cjs')
+const {entry,label,nyxPlanet}=require('./site-rules.cjs')
 const {solarReading}=require('./solar-time.cjs')
 const {table:clock}=require('./clock-library.cjs')
 const dict=require('./data/locations.json')
@@ -53,8 +53,13 @@ function arrivalFilm(place,frame={},exit=null){
  if(name==='ASD · Onyx Facility')return 'onyx'
  if(name==='Siege of Orison')return 'orison'
  const p=entry(place),key=String(p?.id||place.id||''),en=label(place)
- if(/^Nyx1$/i.test(key)||/^Nyx (?:I|1)$/i.test(en))return 'nyx'
+ if(nyxPlanet(place))return 'nyx'
  if(/^Orison$/i.test(en)||/^Stanton2_Orison$/i.test(key))return 'orison'
  return null
 }
-module.exports={missionCards,profile,arrivalFilm}
+function destinationFilm(place,frame,exit){
+ const old=arrivalFilm(place,frame,exit)
+ if(old==='nyx'||old==='tsg')return old
+ return require('./arrival-watch.cjs').resolve(place,frame,exit)||old
+}
+module.exports={missionCards,profile,arrivalFilm,destinationFilm}

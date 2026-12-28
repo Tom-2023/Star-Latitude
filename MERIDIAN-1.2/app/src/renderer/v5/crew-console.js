@@ -91,10 +91,10 @@ const CrewConsole=(()=>{
   const header=el(root,'header','sl-station-head'),badge=el(header,'div','sl-position');
   let shipSummary=null;
   const renderShip=CrewStation.stationHeader(header),hint=el(header,'small');
-  const exit=el(header,'button','sl-exit',t('仪表 ↗','Panel ↗'));
+  const exit=el(header,'button','sl-exit',t('仪表 ↗︎','Panel ↗︎'));
   const tabs=el(root,'nav','sl-station-tabs'),body=el(root,'div','sl-station-main');
-  const footer=el(root,'footer'),info=el(footer,'span'),plan=el(footer,'button','',t('甲板与武备 ↗','Deck plan ↗'));
-  const order=el(footer,'button','sl-crew-contract',t('任务简报 ↗','Briefing ↗'))
+  const footer=el(root,'footer'),info=el(footer,'span'),plan=el(footer,'button','',t('甲板与武备 ↗︎','Deck plan ↗︎'));
+  const order=el(footer,'button','sl-crew-contract',t('任务简报 ↗︎','Briefing ↗︎'))
   order.type='button';order.hidden=true;order.setAttribute('aria-haspopup','dialog')
   footer.insertBefore(order,plan)
   let task
@@ -140,7 +140,7 @@ const CrewConsole=(()=>{
   // 600i engineering view. Both deck variants share the rounded canopy and
   // swept nacelles. Derive the moving sweep's clipping path from the same skin.
   function originSixGauge(uid){
-   const skin='M78 240C78 216 106 185 159 166C275 124 380 91 468 69C526 55 528 13 591 7C634 3 698 22 758 43C819 65 850 85 872 122C898 167 922 210 922 240C922 270 898 313 872 358C850 395 819 415 758 437C698 458 634 477 591 473C528 467 526 425 468 411C380 389 275 356 159 314C106 295 78 264 78 240Z';
+   const skin=(typeof SLArmPlot!=='undefined'&&SLArmPlot.compactHull?.(model))||'M78 240C78 216 106 185 159 166C275 124 380 91 468 69C526 55 528 13 591 7C634 3 698 22 758 43C819 65 850 85 872 122C898 167 922 210 922 240C922 270 898 313 872 358C850 395 819 415 758 437C698 458 634 477 591 473C528 467 526 425 468 411C380 389 275 356 159 314C106 295 78 264 78 240Z';
    const roof='M177 240C177 209 371 144 522 143C655 142 744 166 744 240C744 314 655 338 522 337C371 336 177 271 177 240Z';
    const lens='M472 240C472 199 519 185 583 185C645 185 685 194 685 240C685 286 645 295 583 295C519 295 472 281 472 240Z';
    const rim='M91 240C104 192 210 163 348 132C500 98 656 82 762 171C785 190 796 211 798 240';
@@ -165,7 +165,8 @@ const CrewConsole=(()=>{
     '<path d="'+roof+'" class="sl-six-roof" fill="url(#'+uid+'Pearl)" stroke-width="4.5" stroke-opacity=".82"/>'+
     '<path d="'+lens+'" class="sl-six-window" fill="var(--base)" fill-opacity=".76" stroke-width="5.5"/>'+
     '<path d="M495 240C495 213 526 205 582 205C641 205 669 213 669 240C669 267 641 275 582 275C526 275 495 267 495 240Z" stroke-width="3.4" opacity=".54"/>'+
-    '<path d="M220 240C246 239 282 219 319 219C354 219 360 227 360 240C360 253 354 261 319 261C282 261 246 241 220 240Z" fill="currentColor" fill-opacity=".18" stroke-width="3.4"/>'+
+    (model?.base==='600itouring'?'<path d="M234 240C237 179 425 161 437 240C425 319 237 301 234 240Z" fill="currentColor" fill-opacity=".15" stroke-width="3.4"/>':
+    '<path d="M220 240C246 239 282 219 319 219C354 219 360 227 360 240C360 253 354 261 319 261C282 261 246 241 220 240Z" fill="currentColor" fill-opacity=".18" stroke-width="3.4"/>')+
     '</g>'
   }
   function diagram(parent,stations=true){
@@ -177,7 +178,14 @@ const CrewConsole=(()=>{
    // The clip must stay in hull coordinates. Moving the clipped element itself
    // would move the clip with the sweep and light up empty space outside.
    const mask='slCommandOutline'+(++scanSerial),beam=mask+'Beam';
-   const figure=plot.classList.contains('sl-clean-600')?originSixGauge(mask):model&&typeof SLArmPlot!=='undefined'?SLArmPlot.shape(model,false,mask):'';
+   const plotter=model&&typeof SLArmPlot!=='undefined'?SLArmPlot:null;
+   // Only the captain's shield plot uses the same projection as the gunner.
+   // Always place the existing interactive stations in that projection.
+   const upright=!!plotter?.vertical?.(model),order=upright?[3,2,0,1]:[0,1,2,3];
+   if(upright)plot.dataset.bow='up';
+   const guard=stations&&plotter?.guardShape?.(model,mask);
+   const locate=guard&&plotter.guardProject||plotter?.project;
+   const figure=plot.classList.contains('sl-clean-600')?originSixGauge(mask):guard||plotter?.shape(model,false,mask)||'';
    const wave=figure?'<defs><linearGradient id="'+beam+'" x1="0" y1="0" x2="1" y2="0">'+
     '<stop stop-color="currentColor" stop-opacity="0"/><stop offset=".62" stop-color="currentColor" stop-opacity=".07"/>'+
     '<stop offset=".88" stop-color="currentColor" stop-opacity=".215"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>'+
@@ -187,9 +195,9 @@ const CrewConsole=(()=>{
    plot.innerHTML='<svg viewBox="-130 -111 1260 702" aria-hidden="true">'+
     '<defs><pattern id="sl-cm-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="currentColor" opacity=".34"/></pattern></defs>'+
     '<g fill="none" stroke="currentColor" opacity=".21"><path d="M-100 240H1100M500 -90V570" stroke-dasharray="8 11" stroke-width="2"/><ellipse cx="500" cy="240" rx="568" ry="289" stroke-dasharray="3 6"/><ellipse class="sl-ping" cx="500" cy="240" rx="534" ry="270" stroke-width="2"/></g>'+
-    '<g class="sl-sectors">'+['M-72 341Q-134 240 -72 139','M1072 341Q1134 240 1072 139','M-16 401Q500 688 1016 401','M-16 79Q500 -208 1016 79'].map((d,i)=>'<path d="'+d+'" data-face="'+i+'"/>').join('')+'</g>'+
+    '<g class="sl-sectors">'+['M-72 341Q-134 240 -72 139','M1072 341Q1134 240 1072 139','M-16 401Q500 688 1016 401','M-16 79Q500 -208 1016 79'].map((d,i)=>'<path d="'+d+'" data-face="'+order.indexOf(i)+'"/>').join('')+'</g>'+
     (figure||'')+wave+
-    parts.map(x=>{const [px,py]=typeof SLArmPlot!=='undefined'&&SLArmPlot.project?SLArmPlot.project(model,x):[x.pos[0]*10,(100-x.pos[1])*4.8];
+    parts.map(x=>{const [px,py]=locate?locate(model,x):[x.pos[0]*10,(100-x.pos[1])*4.8];
      return '<circle class="sl-post-dot" fill="currentColor" data-point="'+x.code+'" cx="'+px+'" cy="'+py+'" r="12"/>'}).join('')+'</svg>';
    const svg=plot.querySelector('svg');
    if(parts.length){
@@ -216,7 +224,7 @@ const CrewConsole=(()=>{
    }
    const labels=[['前','FWD'],['后','AFT'],['左','PORT'],['右','STBD']];
    labels.forEach(([cn,us],i)=>{
-    const node=el(plot,'span','sl-sector-num');node.dataset.index=i;
+    const node=el(plot,'span','sl-sector-num');node.dataset.index=order[i];node.dataset.protocol=i;
     el(node,'small','',t(cn,us));el(node,'b').dataset.read='quad'+i
    });
    // Keep the hull gauge out of the shield and turret hit area, at every aspect ratio.
@@ -224,7 +232,7 @@ const CrewConsole=(()=>{
    el(hull,'small','',t('船体完整度','HULL'));
    const rail=el(hull,'progress','sl-hull-track');rail.max=100;rail.value=0;rail.setAttribute('aria-hidden','true');
    el(hull,'b').dataset.read='hull';
-   const ttl=el(plot,'em','sl-ship-scan',parts.length?t('点选炮位','TURRETS ↗'):model?t('轮廓示意','HULL PROFILE'):t('仅显示护盾分区','SHIELD SECTORS'));
+   const ttl=el(plot,'em','sl-ship-scan',upright?t('△ 舰艏向上','△ BOW UP'):parts.length?t('点选炮位','TURRETS ↗︎'):model?t('轮廓示意','HULL PROFILE'):t('仅显示护盾分区','SHIELD SECTORS'));
    if(model)ttl.title=t('请以实际舰船为准','Illustrative position only');
    return plot
   }
@@ -355,7 +363,7 @@ const CrewConsole=(()=>{
     const c=el(right,'div','sl-command-ship');
     fact(c,t('装甲阈值 · 实弹','Physical threshold'),safe(stockInfo?.[1]));
     fact(c,t('装甲阈值 · 能量','Energy threshold'),safe(stockInfo?.[2]));
-    const action=el(right,'button','sl-scope',t('展开星图 ↗','Star map ↗'));
+    const action=el(right,'button','sl-scope',t('展开星图 ↗︎','Star map ↗︎'));
     action.onclick=()=>{
      const map=host.querySelector('#phone-map,.phone-map');
      if(!map)return;
@@ -442,7 +450,7 @@ const CrewConsole=(()=>{
    };
    const quads=m.defense?.faces||[];
    for(const n of body.querySelectorAll('.sl-sector-num')){
-    const i=Number(n.dataset.index),val=quads[i];
+    const i=Number(n.dataset.protocol??n.dataset.index),val=quads[i];
     n.hidden=!((quads.length===2||quads.length===4)&&i<quads.length);
     n.classList.toggle('sl-weak',Number.isFinite(val)&&val<=15);
     fields['quad'+i]=pct(val)
@@ -489,7 +497,7 @@ const CrewConsole=(()=>{
   function update(m,k,still){
    quiet=!!still;last=m;
    const ctx=m?.context;
-   const identity=m?.ship&&m?.flags?.hasVehicle&&CrewStation.seated(m)?[k,m.ship.className||m.ship.nameEn||m.ship.name].join('/'):'';
+   const identity=m?.ship&&m?.flags?.hasVehicle&&CrewStation.seated(m)?[k,m.ship.className||m.ship.class_name||m.ship.nameEn||m.ship.name||m.ship.nameZh||m.ship.id].join('/'):'';
    let next=CrewStation.role(m);
    const label=String(ctx?.seatName||ctx?.stationKind||ctx?.specialist||'').trim().toLowerCase(),same=!!identity&&identity===shipKey;
    // A change of flight mode can send a sparse CREW packet. Keep the confirmed
@@ -522,7 +530,7 @@ const CrewConsole=(()=>{
    if(displayKey!==id){
     task?.close();displayKey=id;job=target;sub=group[job];cache='';
     pages.hideMenu();host.inert=true;root.hidden=false;root.dataset.maker=k;root.dataset.quiet=String(quiet);
-    const row=DeckIndex.identify(m.ship);model=row?DeckIndex.profile(row):null;db=SLArms.open(model);stockInfo=stock(row,m.ship);
+    const row=DeckIndex.identify(m.ship)||DeckIndex.byId?.get(m.ship.id);model=row?DeckIndex.profile(row):null;db=SLArms.open(model);stockInfo=stock(row,m.ship);
     badge.innerHTML=CrewStation.badge(job,en());
     txt(hint,manual?t('席位预览','PREVIEW'):t('席位识别','DETECTED'));
     txt(info,job==='engineer'?t('本机时间  ·  状态以回传为准','Local time  ·  Reported status'):job==='torpedo'?t('本机配装参考','Local loadout')+(stockInfo?'  /  CSG 5.0':''):t('未返回在位人数  ·  武备为本地预设','Occupancy unavailable  ·  Reference loadouts')+(stockInfo?'  /  CSG 5.0':''));
@@ -531,7 +539,7 @@ const CrewConsole=(()=>{
    const tracked=!!(m.contract?.title||m.contract?.objective)
    order.hidden=!tracked||!window.SLContractCard
    if(!order.hidden){
-    txt(order,t('任务简报 ↗','Briefing ↗'))
+    txt(order,t('任务简报 ↗︎','Briefing ↗︎'))
     order.disabled=FlightStatus.threat(m)
    }
    if(task&&!task.panel.hidden){

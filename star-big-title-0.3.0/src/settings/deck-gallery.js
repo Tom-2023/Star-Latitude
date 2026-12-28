@@ -1,13 +1,15 @@
 // The same catalog and manufacturer art are used for the physical key preview.
 // Picking an icon edits the local draft. It cannot run the selected command.
 const topics=[
- ['pinned','常用','Favorites'],['panel','仪表','Views'],['desktop','主程序','Desktop'],
+ ['pinned','常用','Favorites'],['meters','显示参数','Readouts'],['panel','仪表','Views'],['desktop','主程序','Desktop'],
  ['flight','飞行','Flight'],['systems','动力','Power'],['weapons','战斗','Combat'],
  ['jobs','工业','Industry'],['nav','导航','Navigation'],['deck','楼层','Decks'],
  ['pv','简报','Briefings'],['emote','表情','Emotes'],['all','全部','All']
 ]
 const quick='voice.wake map.show gear.toggle atc.request coupled.toggle door.open door.close cargo.open panel.combat panel.mining medical.open none'.split(' ')
 export function category(key){
+ if(key.startsWith('read.'))return 'meters'
+ if(/^tool\.(portlock|exitseat|transform|eject|turret1)$/.test(key))return 'flight'
  if(/^panel\.|^(view|page)\.|^(medical|armory|engineering|gunner|contract|cargo)\.open$/.test(key))return 'panel'
  if(/^app\.|^audio\.|^voice\.|^none$/.test(key))return 'desktop'
  if(/^deck\./.test(key))return 'deck'
@@ -32,7 +34,7 @@ export function initGallery({root,z,draw,searchable,aliases,labels,descriptions}
  let topic='pinned',page=0,context
  function show(){
   const {action,brand,lang}=context
-  const list=listFor(topic),count=Math.ceil(list.length/12)
+  const list=listFor(topic).filter(k=>context.accept(k)),count=Math.ceil(list.length/12)
   page=Math.max(0,Math.min(page,count-1))
   for(const b of $('.dk-cats').children)b.setAttribute('aria-pressed',String(b.dataset.dkTopic===topic))
   $('.dk-pool').replaceChildren(...list.slice(page*12,page*12+12).map(key=>{
@@ -72,7 +74,7 @@ export function initGallery({root,z,draw,searchable,aliases,labels,descriptions}
   }
  })
  return data=>{
-  context=data
+  context={accept:()=>true,...data}
   const {action,slot}=data
   $('#dk-catalog-title').textContent=slot+z('　选择功能',' · Pick an action')
   $('[data-close]').textContent=z('取消','Cancel')
@@ -80,7 +82,7 @@ export function initGallery({root,z,draw,searchable,aliases,labels,descriptions}
   $('[data-shift="1"]').ariaLabel=z('下一页','Next page')
   topic=quick.includes(action)?'pinned':category(action)
   page=Math.floor(listFor(topic).indexOf(action)/12)
-  $('.dk-cats').replaceChildren(...topics.map(([id,zh,en])=>{
+  $('.dk-cats').replaceChildren(...topics.filter(([id])=>id!=='meters'||context.accept('read.speed')).map(([id,zh,en])=>{
     const el=document.createElement('button')
     el.dataset.dkTopic=id
     el.textContent=z(zh,en)

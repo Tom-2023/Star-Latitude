@@ -56,7 +56,7 @@ module.exports=async({page,phone,host,flight,walk,set,wait,tap,visible,snap,pin}
  await card().waitFor()
  if(unit==='phone'){
   assert.equal(await film().count(),0)
-  assert.match(await card().innerText(),conf.language==='en'?/Settings → Displays.*Allow briefings on phones/:/副屏与动画.*允许手机播放任务和地点简报/)
+  assert.match(await card().innerText(),conf.language==='en'?/Settings → Displays.*Autoplay ship tours, mission briefings and location guides on mobile/:/副屏与动画.*允许手机自动播放舰船导览、任务简报和地点介绍/)
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
    await page.setViewportSize({width,height});await wait(220)
    if(!await card().isVisible())await tap('.cargo-job')

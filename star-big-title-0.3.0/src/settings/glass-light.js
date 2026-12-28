@@ -6,6 +6,13 @@ const nodes='button:not(:disabled),md-switch,md-slider,select,input,summary,.ea-
 const controls='button,md-filled-button,md-outlined-button,md-text-button,md-icon-button,md-switch,md-slider,select,input:not([type=hidden]),textarea,summary,a[href],[role=button],[role=switch],.sl-switch'
 const shells='#hero,.connect-card,.outputs,.vc-section,.fl-block,#sl-rec,.deck-preview,.dk-face,#rail,.display-grid>section,.aw-global,.aw-list,.title-column,.walk-stage,dialog,.sl-plate'
 const clamp=(n,l,h)=>Math.min(h,Math.max(l,n))
+// The rear orbit crosses the planetary limb over a small illuminated
+// crescent. Use the same penumbra for the point, its trail and its reflection.
+export function orbitLight(x,y,radius){
+ if(y>=0)return 1
+ const a=clamp((Math.hypot(x,y)-radius+3)/17,0,1)
+ return a*a*(3-2*a)
+}
 let engine
 export function emitWave(canvas,shift,v,tint){
  engine?.wave(canvas,shift,v,tint)
@@ -13,31 +20,59 @@ export function emitWave(canvas,shift,v,tint){
 export function opticalLight(){
  if(engine)return engine
  const html=document.documentElement
- const eligible=()=>html.dataset.skin==='glass'&&!moving.matches&&!document.hidden
+ const eligible=()=>html.dataset.lowMemory!=='on'&&html.dataset.skin==='glass'&&!moving.matches&&!document.hidden
  const patches=[]
  function patch(key,width,height){
   const canvas=document.createElement('canvas')
   canvas.ariaHidden='true';canvas.className='sl-reflected';canvas.dataset.source=key
   const ctx=canvas.getContext('2d')
-  let x0,y0,ratio=0,parent,open=false,clip,until=0
+  let x0,y0,ratio=0,drawWidth,drawHeight,parent,open=false,clip,until=0
   function start(x,y,owner){
-   const host=owner?.closest('dialog[open]')||document.body
+   const dialog=owner?.closest('dialog[open]')
+   // The orbit and voice sources share the article's native scroll transform.
+   // The pointer stays in viewport coordinates and is cleared on scroll.
+   const article=!dialog&&key!=='pointer'&&owner?.closest('#workspace')
+   const host=dialog||article||document.body
    if(host!==parent){
     parent=host;parent.append(canvas)
+    canvas.style.removeProperty('transform')
+    canvas.style.removeProperty('left');canvas.style.removeProperty('top')
    }
    const win=host===document.body?null:host.getBoundingClientRect()
-   const d=Math.min(devicePixelRatio,1.5)
-   if(ratio!==d){
-    ratio=d;canvas.width=width*d;canvas.height=height*d
-    canvas.style.width=width+'px';canvas.style.height=height+'px'
+   const d=Math.min(devicePixelRatio,document.documentElement.dataset.lowMemory==='on'?.80:1.5)
+   const w=article?Math.min(width,article.clientWidth):width
+   const h=article?Math.min(height,article.clientHeight):height
+   if(ratio!==d||w!==drawWidth||h!==drawHeight){
+    ratio=d;drawWidth=w;drawHeight=h;canvas.width=w*d;canvas.height=h*d
+    canvas.style.width=w+'px';canvas.style.height=h+'px'
    }
-   x0=Math.round(x-width*.5);y0=Math.round(y-height*.5)
-   canvas.style.transform='translate3d('+(x0-(win?.left||0))+'px,'+(y0-(win?.top||0))+'px,0)'
+   // Round once in content coordinates, even at fractional display scaling.
+   const left=article?win.left+article.clientLeft-article.scrollLeft:win?.left||0
+   const top=article?win.top+article.clientTop-article.scrollTop:win?.top||0
+   let dx=Math.round(x-left-w*.5),dy=Math.round(y-top-h*.5)
+   if(article){
+    // Shift the patch inwards, never extend the workspace's scroll range.
+    dx=clamp(dx,0,article.clientWidth-w)
+    if(dy+h>article.clientHeight){
+     const pane=owner.closest('.scene')
+     const bottom=pane?Math.max(article.clientHeight,Math.floor(pane.getBoundingClientRect().bottom-top)):article.clientHeight
+     dy=Math.min(dy,bottom-h)
+    }
+   }
+   x0=left+dx;y0=top+dy
+   if(article){
+    // Native view timelines track layout coordinates, not translated pixels.
+    // Clamp in CSS too: the viewport can shrink between two planet frames.
+    canvas.style.left='clamp(0px,'+dx+'px,100% - '+w+'px)'
+    canvas.style.top=dy+'px'
+   }else canvas.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
    if(!open){open=true;canvas.hidden=false}
    ctx.setTransform(d,0,0,d,0,0)
    ctx.clearRect(0,0,width,height)
    ctx.translate(-x0,-y0)
-   clip=owner?.closest('#workspace,#rail')
+   // Let the scrollport clip its own children. A painted viewport clip would
+   // leave a blank strip when a previously hidden edge comes back into view.
+   clip=!article&&owner?.closest('#workspace,#rail')
    if(clip){
     const b=clip.getBoundingClientRect()
     ctx.save();ctx.beginPath();ctx.rect(b.left,b.top,b.width,b.height);ctx.clip()
@@ -56,12 +91,13 @@ export function opticalLight(){
     const nearX=clamp(x,l,r),nearY=clamp(y,t,b)
     const d=Math.hypot(x-nearX,y-nearY)
     if(d>=size)continue
-    const power=strength*(1-d/size)**1.27
+    const power=strength
     if(power<.012)continue
     const inside=d===0,dx=(x-(l+r)*.5)/Math.max(w,1),dy=(y-(t+b)*.5)/Math.max(h,1)
     const widthSpot=point?34:clamp(size*.54,49,130)
-    const normals=inside?[[l,nearY,1,0],[r,nearY,-1,0],[nearX,t,0,1],[nearX,b,0,-1]]:
-     [[nearX,nearY,-Math.sign(x-nearX),-Math.sign(y-nearY)]]
+    // Evaluate the same four edges on both sides of a crossing. Switching
+    // normals exactly at the boundary made the other three highlights pop.
+    const normals=[[l,nearY,1,0],[r,nearY,-1,0],[nearX,t,0,1],[nearX,b,0,-1]]
     ctx.save();ctx.beginPath();ctx.roundRect(l+.65,t+.65,w-1.3,h-1.3,Math.min(rad,h*.5,w*.5));ctx.clip()
     const edge=(px,py,hue,weight,thick)=>{
      const g=ctx.createRadialGradient(px,py,0,px,py,widthSpot)
@@ -70,8 +106,8 @@ export function opticalLight(){
     }
     for(const [px,py,u,v]of normals){
      const delta=Math.hypot(px-x,py-y)
-     const amp=inside?Math.max(0,1-delta/(point?64:size*1.26)):1
-     if(!amp)continue
+     const amp=Math.max(0,1-delta/(point?64:size))**1.27
+     if(amp*power<.003)continue
      const a=px-u*2+dx*5,c=py-v*2+dy*5
      // An inner coloured return offset from the outer specular reflection.
      edge(a+u*5,c+v*5,tone,amp*.26,8)
@@ -97,9 +133,8 @@ export function opticalLight(){
   patches.push(api)
   return api
  }
- const sphere=patch('orbit',544,380),assistant=patch('voice',616,250),cursor=patch('pointer',166,158)
- const rect=e=>{
-  const b=e.getBoundingClientRect()
+ const sphere=patch('orbit',626,492),assistant=patch('voice',616,250),cursor=patch('pointer',166,158)
+ const rect=(e,b=e.getBoundingClientRect())=>{
   const style=getComputedStyle(e)
   return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height,
    rad:e.matches('md-switch,.sl-switch,md-slider,input[type=range]')?b.height*.5:parseFloat(style.borderTopLeftRadius)||0}
@@ -109,63 +144,63 @@ export function opticalLight(){
   return [r.x+(r.width-w*scale)/2,r.y+(r.height-h*scale)/2,scale]
  }
  let pointer,over,alpha=0,pressed=0,target=0,anim=0,stamp=0
- let orbStamp=0,glintStamp=0,expiry,waveTimer
+ let glintStamp=0
  const wash=()=>html.dataset.glassChoice==='violet'?'#dbc4ff':html.dataset.glassChoice==='planet'?'#ffd9a8':html.dataset.tone==='graphite'?'#d0e5ff':'#b0f4ff'
  const edges=(scene,x,y,radius)=>{
   const rows=[]
-  const from=scene.closest('#workspace,.page-head')||scene
-  const roots=[document.querySelector('.page-head')]
-  const sceneBody=document.querySelector('#workspace>.scene:not([hidden])')
+  const article=scene.closest('#workspace')
+  const roots=article?[article.querySelector(':scope>.page-head')]:[scene.closest('dialog[open]')||scene]
+  const sceneBody=article?.querySelector(':scope>.scene:not([hidden])')
   if(sceneBody?.id==='connect')roots.push(sceneBody)
-  if(!from.closest('#workspace'))roots.push(from)
+  // Do not paint a fixed or sticky header onto the scrolling pane.
   for(const host of roots){
-   if(!host)continue
+   if(!host||['fixed','sticky'].includes(getComputedStyle(host).position))continue
    for(const el of host.querySelectorAll(nodes+','+shells)){
     if(el.classList.contains('ea-wake')||el.closest('[hidden]'))continue
     const r=el.getBoundingClientRect()
-    if(!r.width||r.top>innerHeight||r.bottom<0||x-r.right>radius||r.left-x>radius||y-r.bottom>radius||r.top-y>radius)continue
-    rows.push(rect(el))
+    if(!r.width||x-r.right>radius||r.left-x>radius||y-r.bottom>radius||r.top-y>radius)continue
+    rows.push(rect(el,r))
     if(rows.length>30)break
    }
   }
   return rows
  }
  function orbit(layer,t){
-  const now=performance.now()
+  // Follow the already capped planet clock. A second, incommensurate
+  // throttle used to miss every other animation frame (about 10 Hz).
   if(!eligible()||!layer.closest('#connect:not([hidden])')){sphere.clear();return}
-  if(now-orbStamp<58)return
-  orbStamp=now
   const [l,top,k]=sourceBox(layer,540,280)
   if(!k){sphere.clear();return}
-  const a=.4*t+3.63
-  const x=l+(278+89*Math.cos(a))*k,y=top+(148+84*Math.sin(a))*k
-  const boxes=edges(layer,x,y,250)
-  sphere.start(x,y,layer)
+  const a=.4*t+3.63,cx=l+278*k,cy=top+148*k
+  const x=cx+67*Math.cos(a)*k,y=cy+62*Math.sin(a)*k
+  // Anchor the patch to the planet rather than the moving sun; otherwise
+  // either satellite can leave the patch before its highlight has faded.
+  const boxes=edges(layer,cx,cy,313)
+  sphere.start(cx,cy,layer)
   sphere.light(x,y,205,.98,wash(),boxes)
   // Use the same orbit, inclination and occlusion as the two satellites.
   for(let i=0;i<2;i++){
    const angle=i?2.54-t*.21:-.58+t*.38
    const u=(i?199:217)*Math.cos(angle),v=(i?51:60)*Math.sin(angle)
-   if(v<0&&u*u+v*v<12100)continue
+   const gain=orbitLight(u,v,110)
+   if(!gain)continue
    const px=l+(278+u*.9336+v*.35836)*k,py=top+(148-u*.35836+v*.9336)*k
-   sphere.light(px,py,105,.89,i?'#ffc788':'#dbfaff',boxes)
+   sphere.light(px,py,105,.89*gain,i?'#ffc788':'#dbfaff',boxes)
   }
   sphere.finish()
-  clearTimeout(expiry);expiry=setTimeout(sphere.clear,270)
  }
  function wave(el,shift,level,tint){
-  if(!eligible()||level<=.02){assistant.clear();return}
+  if(!eligible()||level<=.006){assistant.clear();return}
   const now=performance.now()
   if(now-glintStamp<49)return
   glintStamp=now
   const r=el.getBoundingClientRect()
-  if(!r.width)return
+  if(!r.width){assistant.clear();return}
   const y=r.y+r.height*.52,x=r.x+r.width*.5
   const boxes=edges(el,x,y,345)
   assistant.start(x,y,el)
-  for(const [i,u] of [[0,-.32],[2,0],[4,.32]])assistant.light(x+(u+shift)*r.width,y,127,.48+level*.37,tint[i],boxes)
+  for(const [i,u] of [[0,-.32],[2,0],[4,.32]])assistant.light(x+(u+shift)*r.width,y,127,(.48+level*.37)*Math.min(1,level*8),tint[i],boxes)
   assistant.finish()
-  clearTimeout(waveTimer);waveTimer=setTimeout(assistant.clear,215)
  }
  function stopCursor(){
   if(anim)cancelAnimationFrame(anim)
@@ -206,8 +241,13 @@ export function opticalLight(){
  document.documentElement.addEventListener('pointerleave',leave)
  window.addEventListener('blur',stopCursor)
  document.addEventListener('visibilitychange',clear)
- document.addEventListener('scroll',clear,{passive:true,capture:true})
+ document.addEventListener('scroll',stopCursor,{passive:true,capture:true})
  moving.addEventListener('change',clear)
- new MutationObserver(clear).observe(html,{attributes:true,attributeFilter:['data-skin','data-tone','data-glass-choice']})
- return engine={orbit,wave}
+ // A preference refresh can reassign an unchanged data attribute. Keep
+ // continuous reflections alive, and re-tint the current control in place.
+ new MutationObserver(()=>{
+  if(!eligible())clear()
+  else if(pointer&&target)next()
+ }).observe(html,{attributes:true,attributeFilter:['data-skin','data-tone','data-glass-choice','data-low-memory']})
+ return engine={orbit,wave,leaveOrbit:sphere.clear}
 }

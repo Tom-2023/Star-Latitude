@@ -413,6 +413,6 @@ function createPhoneMic({read,clock=Date.now,loopbackTest=false}={}){
   finally{material?.pfx?.fill(0)}
   return status()
  }
- return Object.freeze({open,close,status,listen,test,discover,watch})
+ return require('./browser-mic.cjs')({open,close,status,listen,test,discover,watch},read,clock)
 }
 module.exports={createPhoneMic,nativeBuild,nativeInvite,rememberMicPair,makeReadableQr}

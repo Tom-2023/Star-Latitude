@@ -93,7 +93,7 @@ function snapshot(raw, device) {
         icon:action!=='none' && icons.includes(key?.icon) ? key.icon : action,
         status:statusOf(key?.status),
         active:key?.active === true,
-        enabled:action !== 'none' && key?.enabled === true
+        enabled:action !== 'none' && !action.startsWith('read.') && key?.enabled === true
       });
     }),
     knobs:(raw.knobs || []).map(knob => Object.freeze({
@@ -101,6 +101,19 @@ function snapshot(raw, device) {
       pressEnabled:knob?.pressEnabled!==false,turnEnabled:knob?.turnEnabled!==false
     }))
   };
+  if(safe.keys.some(k=>k.action.startsWith('read.'))){
+    const from=raw.meters;
+    const meters={phase:['unseated','live'].includes(from?.phase)?from.phase:'waiting'};
+    if(meters.phase==='live')for(const k of safe.keys){
+      if(!k.action.startsWith('read.'))continue;
+      const name=k.action.slice(5),value=from[name];
+      const min=name==='altitude'?-1000000:0;
+      const max={heading:359,speed:1e6,altitude:1e8,radarAltitude:1e8}[name]??100;
+      meters[name]=Number.isSafeInteger(value)&&value>=min&&value<=max?value:null;
+    }
+    safe.meters=Object.freeze(meters);
+  }
+  if(device.family==='streamdock' && safe.model==='MiraBox N4 Pro' && raw.nativeRows===true)safe.nativeRows=true;
   if (device.family==='streamdock'&&raw.strip?.v===1) {
     const strip=require('./n4-strip.cjs').clean(raw.strip,safe,device);
     if (strip) safe.strip=strip;
@@ -239,12 +252,13 @@ class DeckClient extends EventEmitter {
     if (!state) return '';
     if (control === 'key') {
       const entry = state.keys[index];
-      return phase === 'press' && entry?.enabled ? entry.action : '';
+      const safeHold=(phase==='hold'||phase==='cancel')&&['tool.exitseat','tool.eject'].includes(entry?.action);
+      return (phase==='press'||safeHold) && entry?.enabled ? entry.action : '';
     }
     if (control !== 'dial' || phase !== 'press' && phase !== 'turn') return '';
     const knob=state.knobs[index];
     const command = knob?.[phase+'Enabled'] ? knob[phase] : '';
-    return command && command !== 'none' ? command : '';
+    return command && !command.startsWith('read.') && !['none','tool.exitseat','tool.eject'].includes(command) ? command : '';
   }
 }
 

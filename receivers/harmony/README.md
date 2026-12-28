@@ -1,4 +1,4 @@
-# 星纬仪表盘 · HarmonyOS 0.1.6
+# 星纬仪表盘 · HarmonyOS 0.1.8
 
 在同一可信局域网内，用鸿蒙手机或平板连接 Windows 电脑上的星纬。默认使用「手机仪表盘」，也能选「作为副屏」。本目录是未签名源码。没有适合本机的签名包时，可在系统浏览器输入电脑显示的局域网地址，用浏览器查看仪表并使用电脑麦克风。
 
@@ -19,7 +19,7 @@
 
 ## 复现和验收
 
-- 在 DevEco Studio 打开含 build-profile.json5、hvigorfile.ts、AppScope、hvigor 和 entry 的工程目录。版本 0.1.6，版本号 7，最低 HarmonyOS 6.0.0（API 20）。通过默认产品的 entry 模块做未签名构建。真机联调需开发者另行配置对应设备的调试签名，勿分发个人证书、签名包或设备标识。
+- 在 DevEco Studio 打开含 build-profile.json5、hvigorfile.ts、AppScope、hvigor 和 entry 的工程目录。版本 0.1.8，版本号 9，最低 HarmonyOS 6.0.0（API 20）。通过默认产品的 entry 模块做未签名构建。真机联调需开发者另行配置对应设备的调试签名，勿分发个人证书、签名包或设备标识。
 - 原生界面与扫码在 pages/Index.ets。Origin.ets 限制局域网地址，Identity.ets 负责设备签名，Security.ets 和 Peer.ets 负责派生校验与证书核验，PhoneMic.ets、Wire.ets、Capture.ets 分别负责前台会话、分帧和收音。网页与过场由电脑端更新。
 - 回到星纬仓库根目录，执行 `node --test tools/test-harmony-mic.cjs`、`node --test --test-name-pattern=Harmony tools/test-receivers.cjs` 和 `python -X utf8 -B tools/verify-receiver-builds.py --harmony`。最后一步需本地 DevEco 与构建缓存。生成供审查的无签名源码包，调试 HAP 只做编译核查。
 - 回环测试使用模拟权限、签名器和音频。还需在真机确认扫码服务、系统密钥、前台录音授权、证书校验、缩放与横竖屏、分屏、折叠、断网重试，以及不同 HarmonyOS 6.x 和 7.x 机型表现。没有安装 APK 的步骤。

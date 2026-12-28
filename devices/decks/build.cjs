@@ -80,10 +80,11 @@ function writeBundle(family,graphics) {
   const json=manifest(family);
   files.set('manifest.json',Buffer.from(JSON.stringify(json,null,2)+'\n','utf8'));
   for(const f of ['inspector.html','inspector.css','inspector.js']) files.set(f,read(f));
-  for(const f of ['state-keys.cjs','shield-health.cjs','shield-paint.cjs','actions.cjs','brand-list.cjs','devices.cjs','client.cjs','adapter.cjs','plugin.cjs']) files.set('plugin/'+f,read(f));
+  for(const f of ['state-keys.cjs','shield-health.cjs','shield-paint.cjs','actions.cjs','brand-list.cjs','devices.cjs','client.cjs','adapter.cjs','readouts.cjs','plugin.cjs']) files.set('plugin/'+f,read(f));
+  files.set('plugin/brand-art.cjs',read('brand-art.cjs'));
+  files.set('plugin/eason.cjs',Buffer.from("'use strict';\nmodule.exports=Object.freeze("+JSON.stringify(require('./eason.cjs'))+");\n"));
   if(family==='streamdock'){
-    for(const f of ['n4-strip.cjs','brand-art.cjs']) files.set('plugin/'+f,read(f));
-    files.set('plugin/eason.cjs',Buffer.from("'use strict';\nmodule.exports=Object.freeze("+JSON.stringify(require('./eason.cjs'))+");\n"));
+    files.set('plugin/n4-strip.cjs',read('n4-strip.cjs'));
     // No runtime dependency on the desktop app or its installation path.
     files.set('plugin/strip-labels.cjs',Buffer.from("'use strict';\nmodule.exports=Object.freeze("+JSON.stringify(require('./strip-labels.cjs'))+");\n"));
   }

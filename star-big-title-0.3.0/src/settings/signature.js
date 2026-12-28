@@ -1,5 +1,5 @@
 import {currentGlass} from './flow-field.js'
-import {opticalLight} from './glass-light.js'
+import {opticalLight,orbitLight} from './glass-light.js'
 import {startup} from './chrome-theme.js'
 // Window-only art. No bridge to the game, no real or invented numeric readouts.
 const tau = 2*Math.PI
@@ -40,7 +40,7 @@ function landscape(){
  const ctx=canvas.getContext('2d',{alpha:false})
  let key=''
  return dark=>{
-  const scale=Math.min(1.35,devicePixelRatio,1920/innerWidth)
+  const scale=Math.min(1.35,devicePixelRatio,(document.documentElement.dataset.lowMemory==='on'?1060:1920)/innerWidth)
   const w=Math.round(scale*innerWidth),h=Math.round(scale*innerHeight),sig=[w,h,dark].join('/')
   if(!w||!h||sig===key)return
   key=sig;canvas.width=w;canvas.height=h
@@ -99,7 +99,11 @@ function optics(plate){
  const invalidate=()=>{cancelAnimationFrame(task);task=requestAnimationFrame(update)}
  const observer=new ResizeObserver(()=>{clearTimeout(defer);defer=setTimeout(invalidate,60)})
  const update=()=>{
-  if(!glass())return
+  if(!glass()||document.documentElement.dataset.lowMemory==='on'){
+   for(const [el,entry] of table){entry.filter.remove();observer.unobserve(el);el.style.removeProperty('--sl-lens')}
+   table.clear()
+   return
+  }
   const dark=document.documentElement.dataset.tone==='graphite'
   if(!document.documentElement.classList.contains('sl-flow-on'))paint(dark)
   const boxes=[plate,...document.querySelectorAll('#rail,#workspace .scene:not([hidden]) :is(#hero,section:not(.aw-list section),.aw-desc,.author,.walk-stage)')]
@@ -217,13 +221,14 @@ function instruments(hero){
    const rx=i?(glass?199:183):glass?217:220
    const ry=i?(glass?51:63):glass?60:56
    const x=rx*Math.cos(p),y=ry*Math.sin(p)
-   if(y<0&&x*x+y*y<radius*radius)continue
+   const gain=orbitLight(x,y,radius)
    for(let j=1;j<22;j++){
     const q=p-j*(i?-.016:.016),a=rx*Math.cos(q),b=ry*Math.sin(q)
-    if(b<0&&a*a+b*b<radius*radius)break
-    c.globalAlpha=.54-j*.024;dot(a,b,i?.95:1.1,glass?'#fbffff':'#98e9f1')
+    const fade=orbitLight(a,b,radius)
+    if(!fade)continue
+    c.globalAlpha=fade*(.54-j*.024);dot(a,b,i?.95:1.1,glass?'#fbffff':'#98e9f1')
    }
-   c.globalAlpha=1;point(x,y,glass?3.6:2.3,i?'#ffc783':glass?'#fbffff':'#94fffb')
+   c.globalAlpha=gain;point(x,y,glass?3.6:2.3,i?'#ffc783':glass?'#fbffff':'#94fffb')
   }
   c.restore()
   if(glass){
@@ -258,9 +263,15 @@ function instruments(hero){
  }
  const schedule=()=>{
   cancelAnimationFrame(raf)
-  stamp=-100;on=!motion.matches;raf=requestAnimationFrame(run)
+  stamp=-100;on=!motion.matches&&document.documentElement.dataset.lowMemory!=='on';raf=requestAnimationFrame(run)
  }
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()}).observe(hero)
+ // Clear only when the source leaves. A slow frame is not a hidden pane.
+ new IntersectionObserver(([e])=>{
+  visible=e.isIntersecting
+  if(!visible)opticalLight().leaveOrbit()
+  schedule()
+ }).observe(hero)
+ new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-low-memory']})
  document.addEventListener('visibilitychange',schedule)
  for(const target of [motion,contrast])target.addEventListener('change',schedule)
  return k=>{if(phase&&kind===k)return;phase++;kind=k;clock=0;schedule()}
@@ -271,6 +282,7 @@ export function signature(plate){
  const update=optics(plate),show=instruments(css('hero')),begin=startup()
  const adaptive=()=>{if(document.documentElement.dataset.skin==='glass')update()}
  reduce.addEventListener('change',adaptive)
+ new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['data-low-memory','data-skin']})
  let dayTimer
  const timeTone=()=>{const h=new Date().getHours();return h<7||h>=19?'graphite':'mist'}
  const refreshClock=()=>{
@@ -293,10 +305,11 @@ export function signature(plate){
  return {set(mode,tone,zh){
   const root=document.documentElement
   const tracking=mode==='glass'&&tone==='auto'&&root.dataset.glassChoice==='auto'
-  root.dataset.glassChoice=tone
+  if(root.dataset.glassChoice!==tone)root.dataset.glassChoice=tone
   if(tracking)refreshClock()
   else{
-   root.dataset.tone=tone==='auto'?timeTone():tone==='mist'?'mist':'graphite'
+   const nextTone=tone==='auto'?timeTone():tone==='mist'?'mist':'graphite'
+   if(root.dataset.tone!==nextTone)root.dataset.tone=nextTone
   }
   const choice=css('sl-colors')
   choice.hidden=mode!=='glass'

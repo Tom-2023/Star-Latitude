@@ -34,6 +34,11 @@ contextBridge.exposeInMainWorld('monitor', {
     ipcRenderer.on('control', handler);
     return () => ipcRenderer.removeListener('control', handler);
   },
+  onIdleMedia(callback) {
+    const handler = (_event, packet) => callback(packet);
+    ipcRenderer.on('idle-media', handler);
+    return () => ipcRenderer.removeListener('idle-media', handler);
+  },
   onHardware(callback) {
     const handler = (_event, sample) => callback(sample);
     ipcRenderer.on('hardware', handler);
@@ -51,9 +56,11 @@ contextBridge.exposeInMainWorld('monitor', {
   },
   walletHistory(){return ipcRenderer.invoke('panel-history')},
   pinView(key){return ipcRenderer.invoke('pin-view',key)},
+  cargoPlan(row){return ipcRenderer.invoke('cargo-plan',row)},
   mineLog(row){return ipcRenderer.invoke('mine-log',row)},
   armsCatalog(stamp=''){return ipcRenderer.invoke('arms-index',stamp)},
   siteCatalog(stamp=''){return ipcRenderer.invoke('site-index',stamp)},
+  onMarketUpdated(cb){ipcRenderer.on('market-updated',()=>cb())},
   stationQuotes(site,refresh=false){return ipcRenderer.invoke('station-quotes',site,refresh===true)},
   miningData(refresh=false){return ipcRenderer.invoke('mining-data',refresh===true)},
   press(key,stamp){return ipcRenderer.invoke('manual-control',key,stamp)},

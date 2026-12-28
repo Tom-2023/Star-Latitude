@@ -39,10 +39,12 @@ const Departure=(()=>{
   const en=window.StarDisplay?.en,fmt=(a,b)=>en?b:a;
   // The optical field above runs continuously. Only refresh the displayed
   // minute when that minute or the actual connection information changes.
-  const key=[Math.floor(time.getTime()/60000),time.getTimezoneOffset(),link,paired,en,!!model,model?.context?.game,phone&&window.latitudeUnit].join('/');
+  const waiting=link==='connected'&&typeof GroundNav!=='undefined'&&GroundNav.waitingForVehicle?.(model);
+  const key=[Math.floor(time.getTime()/60000),time.getTimezoneOffset(),link,paired,en,!!model,model?.context?.game,phone&&window.latitudeUnit,waiting].join('/');
   if(key===signature)return true;signature=key;
   const live=link==='connected',present=!!model&&live;
   const values=[present?(model?.context?.game==='IN_GAME'?fmt('已接收遥测','Receiving data'):fmt('等待进入宇宙','Waiting for universe')):(name[link]||name.idle)[en?1:0],phone||paired?fmt('已配对','Paired'):fmt('未配对','Not paired')];
+  if(waiting)values[0]=fmt('等待载具信息','Waiting for vehicle data');
   show(q('header span'),phone?window.latitudeUnit==='desktop'?fmt('移动副屏　/　PANEL','PANEL'):fmt('移动仪表　/　MOBILE','MOBILE'):fmt('出航准备　/　PREFLIGHT','PREFLIGHT'));
   show(q('article small'),fmt('本地时间　 /　LOCAL TIME','LOCAL TIME'));
   const pad=n=>String(n).padStart(2,'0');

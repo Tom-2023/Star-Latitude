@@ -79,6 +79,8 @@ export function currentGlass(){
  el.className='sl-flow-field';el.ariaHidden='true'
  const quiet=matchMedia('(prefers-reduced-motion:reduce)'),contrast=matchMedia('(forced-colors:active)'),solid=matchMedia('(prefers-reduced-transparency:reduce)')
  let g,program,vars,raf=0,timer=0,step=-1,active=false,fail=false,limited=(navigator.hardwareConcurrency<=4||!!navigator.connection?.saveData),mode='',wasSkin='',previous=-1,ink=null,base=null,started=0,lastTime=0,queued=false
+ const limitedDevice=limited
+ const saving=()=>html.dataset.lowMemory==='on'
  const cycle=42000
  function init(){
   try{
@@ -98,7 +100,7 @@ export function currentGlass(){
  }
  function frame(ms,clock=new Date()){
   if(!active)return
-  const s=Math.min(limited?.59:1,devicePixelRatio,Math.sqrt((limited?265000:695000)/Math.max(1,innerHeight*innerWidth)))
+  const s=Math.min(limited?.59:1,devicePixelRatio,Math.sqrt((saving()?158000:limited?265000:695000)/Math.max(1,innerHeight*innerWidth)))
   const w=Math.max(2,Math.round(innerWidth*s)),h=Math.max(2,Math.round(innerHeight*s))
   if(el.width!==w||el.height!==h){el.width=w;el.height=h;g.viewport(0,0,w,h)}
   const target=mode==='auto'?daylight(clock):mode==='mist'?1:0
@@ -122,9 +124,9 @@ export function currentGlass(){
  function run(now){
   if(!active||document.hidden)return
   if(!quiet.matches){
-   if(step<0||now-step>=1000/(limited?15:24)){
+   if(step<0||now-step>=1000/(saving()?12:limited?15:24)){
     const dt=now-step
-    step=step<0?now:now-dt%(1000/(limited?15:24))
+    step=step<0?now:now-dt%(1000/(saving()?12:limited?15:24))
     frame(now)
    }
    raf=requestAnimationFrame(run)
@@ -138,10 +140,19 @@ export function currentGlass(){
   if(mode&&mode!==html.dataset.glassChoice)queued=true
   mode=html.dataset.glassChoice;wasSkin=html.dataset.skin
   active=html.dataset.skin==='glass'&&mode!=='planet'&&!document.hidden&&!solid.matches&&!contrast.matches
+  if(active&&saving()){
+   // A static, themed backdrop needs no WebGL loop. Update the clock tint only.
+   active=false;step=-1;previous=-1;ink=base=null;queued=false;started=-1
+   if(mode==='auto'){
+    html.style.setProperty('--sl-dawn',String(daylight()*100)+'%')
+    timer=setTimeout(sync,30000)
+   }
+  }
   if(active&&!g&&!fail){document.body.prepend(el);fail=!init()}
   if(fail)active=false
   html.classList.toggle('sl-flow-on',active)
   el.hidden=!active;step=-1;previous=-1
+  if(!active&&g&&saving()&&el.width>2){el.width=el.height=2}
   if(active)run(performance.now())
   else if(mode==='planet'||wasSkin!=='glass'){ink=null;queued=false}
  }
@@ -150,7 +161,12 @@ export function currentGlass(){
  for(const mq of [quiet,contrast,solid])mq.addEventListener('change',sync)
  document.addEventListener('visibilitychange',sync)
  window.addEventListener('resize',sync)
- new MutationObserver(()=>{if(mode!==html.dataset.glassChoice||wasSkin!==html.dataset.skin)sync()}).observe(html,{attributes:true,attributeFilter:['data-skin','data-glass-choice']})
+ new MutationObserver(changes=>{
+  const changed=changes.some(v=>v.attributeName==='data-low-memory')
+  if(changed)limited=limitedDevice||saving()
+  if(changed||mode!==html.dataset.glassChoice||wasSkin!==html.dataset.skin)sync()
+ }).observe(html,{attributes:true,attributeFilter:['data-skin','data-glass-choice','data-low-memory']})
+ limited=limitedDevice||saving()
  sync()
  return {frame,refresh:sync,cycle,lowPower(value){limited=!!value;sync()}}
 }

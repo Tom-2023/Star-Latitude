@@ -85,3 +85,13 @@ test('live edit reaches the panel and both remote roles once without touching au
  a(current.change('displayTune',custom())); refresh();refresh()
  a.deepEqual(events,['local','phone','desktop'].map(k=>[k,'display-prefs',custom()]))
 })
+
+test('reduced memory rendering defaults off, validates and persists for both display roles',t=>{
+ const {current,load,read}=fixture(t,{lowMemory:'true'})
+ a.equal(current.read().lowMemory,false);a.equal(read().lowMemory,false)
+ for(const bad of [1,'on',null,['true'],{}])a.equal(current.change('lowMemory',bad),false)
+ a.equal(current.change('lowMemory',true),true)
+ a.equal(load().read().lowMemory,true);a.equal(read().lowMemory,true)
+ a.equal(current.change('lowMemory',false),true)
+ a.equal(load().read().lowMemory,false);a.equal(read().lowMemory,false)
+})

@@ -12,7 +12,7 @@ class LiveService {
     this.options = options || {};
     this.boot=require('../renderer/v5/boot-timing.js').session();
     this.ledger=this.options.cashBook||require('./ledger.cjs').ledger(this.options.makeStore?.());
-    this.commands=require('./commands.cjs').commands(()=>this.link,Date.now,this.options.onCapabilities);
+    this.commands=require('./commands.cjs').commands(()=>this.link,Date.now,this.options.onCapabilities,this.options.atcIssued);
     this.route=require('./star-map.cjs').trackRoute();
     this.timeContract=require('./contract-timing.cjs').trackingClock();
     this.port=require('./port-context.cjs').portContext();
@@ -60,7 +60,7 @@ class LiveService {
           this.commands.frame(model);
           model.reports=this.reports.read(model,raw,now);
           this.frames++;
-          if (this.options.onFrame) this.options.onFrame(model,raw.game?.debug);
+          if (this.options.onFrame) this.options.onFrame(model,raw.game?.debug,raw.actor?.state?.playerName);
         } catch (err) {
           if (log.error) log.error('Telemetry model mapping failed: ' + (err && err.message || err));
         }

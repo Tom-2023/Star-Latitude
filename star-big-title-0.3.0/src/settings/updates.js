@@ -1,5 +1,5 @@
 // The renderer receives validated display data. It cannot specify a URL, an archive or an executable.
-export function updates({api,z,flash,ready=()=>true}){
+export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
  const $=id=>document.getElementById(id), sheet=$('update-sheet')
  const add=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  let data,seen=new Set(),knows=new Set(),snapshot='',active=''
@@ -10,6 +10,10 @@ export function updates({api,z,flash,ready=()=>true}){
   return data?.state==='available'&&data.enabled&&data.manifest?.tag&&data.manifest.changes?.length?data.manifest:null
  }
  function consider(){
+  if(data?.tourPending&&!seen.has('orientation')&&orient()){
+   read('orientation')
+   return
+  }
   const release=offer()
   if(!release||offered.has(release.tag)||!ready()||data.busy||data.problem)return
   if(sheet.open){offered.add(release.tag);return}
@@ -22,6 +26,14 @@ export function updates({api,z,flash,ready=()=>true}){
   $('up-later').focus({preventScroll:true})
  }
  const messages={
+  'repair-check':['核对原版签名','Checking the original signature'],'repair-start':['开始修复','Repair started'],
+  'scan-intact':['本地清单核对一致','Local files match the inventory'],'scan-damaged':['发现缺失或损坏的文件','Missing or damaged files found'],
+  'scan-inventory':['本机校验清单不可用','Local inventory unavailable'],
+  'paused':['下载已暂停，可再次开始续传','Paused · start again to resume'],
+  'build-mismatch':['构建编号不同，已停止修复','Repair blocked · different build'],
+  'absent':['该站暂无此安装包，请切换下载源','File unavailable · choose another source'],
+  'slow':['下载过慢，请切换下载源','Slow download · choose another source'],
+  'disk-full':['磁盘空间不足，释放空间后可重试','Not enough free space. Free up space and try again.'],
   'cnb-download':['从腾讯 CNB 下载','Downloading from CNB'],'cnb-zip':['从腾讯 CNB 取回安装包','Package via CNB'],
   'cnb-feed':['腾讯 CNB 的清单已验签','CNB manifest verified'],
   'relay-download':['备用加速下载','Downloading via fallback'],'relay-zip':['安装包改走备用加速','Package switched to fallback'],
@@ -55,7 +67,20 @@ export function updates({api,z,flash,ready=()=>true}){
  function marks(){
   for(const b of document.querySelectorAll('#pages [data-page=help],#section-tabs [data-page=guide],#topics [data-topic]')){
    const topic=b.dataset.topic||'guide',unread=knows.has(topic)&&!seen.has(topic)
-   b.classList.toggle('feature-unread',unread)
+   const help=b.dataset.page==='help'
+   b.classList.toggle('feature-unread',unread&&!help)
+   if(help){
+    let badge=b.querySelector('svg .sl-release-dot')
+    if(unread&&!badge){
+     badge=document.createElementNS('http://www.w3.org/2000/svg','circle')
+     badge.classList.add('sl-release-dot')
+     for(const [k,v] of Object.entries({cx:20,cy:4,r:3.6,fill:'#ff4757',stroke:'#fff','stroke-width':1.1}))badge.setAttribute(k,v)
+     b.querySelector('svg')?.append(badge)
+    }
+    if(!unread)badge?.remove()
+    if(unread)b.setAttribute('aria-description',z('本版本有新内容','New in this version'))
+    else b.removeAttribute('aria-description')
+   }
    if(unread)b.title=z('有更新，点击查看','View changes')
    else b.removeAttribute('title')
   }
@@ -63,7 +88,8 @@ export function updates({api,z,flash,ready=()=>true}){
  function read(k){
   if(!knows.has(k)||seen.has(k))return
   seen.add(k);marks()
-  api.updateSeen?.(k)?.then?.(ok=>{if(!ok)flash(z('已读标记只能保留到本次退出。','Read status lasts for this session only.'))})
+  const failed=()=>flash(z('已读标记只能保留到本次退出。','Read status lasts for this session only.'))
+  api.updateSeen?.(k)?.then?.(ok=>{if(!ok)failed()},failed)
  }
  function topic(id){
   active=id
@@ -164,22 +190,59 @@ export function updates({api,z,flash,ready=()=>true}){
    })[reason]
    if(typeof tip==='string')note=tip+z(' 请勿合并临时目录或单独运行 runner.exe。',' Do not merge staging folders or launch runner.exe manually.')
   }
+  if(progress?.channel)note=z('下载完成后会核对签名对应的大小和 SHA-256，确认无误再安装。','The app will verify the size and SHA-256 against the signed release before installing.')
+  else if(data.problem==='paused')note=z('已保留下载进度。再次选择更新或修复即可继续，切换下载源也能接着下。','Progress saved. Start the update or repair again to resume, even from another source.')
+  else if(data.problem==='invalid')note=z('文件与签名清单不符，已阻止安装。请重新检查更新。','The file does not match the signed manifest. Installation was blocked. Check again.')
+  else if(data.problem==='offline'||data.problem==='absent')note=z('下载未完成。选另一个下载源再试，已有进度会保留。','Download incomplete. Select another source and retry. Your progress has been saved.')
   $('up-msg').textContent=note
-  $('up-relay').checked=data.allowMirror!==false
-  $('up-relay').disabled=!!data.busy
-  $('up-check').disabled=!!data.busy
-  const notice=!!offer()
+  const notice=!!offer(),channel=data.channel||(data.allowMirror===false?'GitHub':'auto')
   sheet.dataset.offer=String(notice)
-  $('up-later').hidden=!notice
-  $('up-source-wrap').hidden=!notice
-  $('up-source').disabled=!!data.busy
-  $('up-source').querySelector('option[value=auto]').disabled=data.allowMirror===false
-  if(data.allowMirror===false&&$('up-source').value==='auto')$('up-source').value='GitHub'
+  $('up-later').hidden=!notice||!!data.busy
+  sheet.classList.toggle('update-in-progress',!!progress&&notice)
+  $('up-check').disabled=!!data.busy
+  sheet.querySelectorAll('.update-routes button').forEach(button=>{
+   button.disabled=!!data.busy&&!data.switchable
+   button.setAttribute('aria-pressed',String(button.dataset.channel===channel))
+  })
+  const transferring=!!progress?.channel
+  $('up-transfer').hidden=!transferring
+  $('up-pause').disabled=!data.switchable
+  if(transferring){
+   const mb=v=>(v/1048576).toFixed(1),bps=progress.speed||0
+   const speed=bps<1048576?Math.round(bps/1024)+' KiB/s':mb(bps)+' MiB/s'
+   $('up-bytes').textContent=progress.channel+'  ·  '+mb(progress.received)+' / '+mb(progress.bytes)+' MiB  ·  '+speed+
+    (progress.resumed?z('  ·  续传','  ·  Resuming'):'')
+  }
+  const hints={slow:z('持续低速，已切换下载源。','Switched sources because the download was slow.'),offline:z('连接中断，正在重新连接。','Connection lost. Reconnecting.'),restart:z('此站不支持续传，已从头下载。','This server cannot resume. Restarting the download.'),switch:z('已按你的选择切换下载源。','Switched to your selected source.')}
+  $('up-route-note').textContent=hints[progress?.cause]||(channel==='auto'?
+   z('连续低速或连接中断会尝试备用站。下载时也可手动切换。','Switches after a slowdown or disconnect. You can also change sources mid-download.'):
+   z('只使用 '+channel+'。选择「自动」可恢复自动换源。','Using '+channel+' only. Select Auto to allow other sources.'))
+  const h=data.integrity,canInspect=data.packaged??data.enabled
+  $('up-scan').disabled=!!data.busy||!canInspect
+  $('up-repair').hidden=!h?.canRepair||!['inventory','damaged','intact'].includes(h?.state)
+  $('up-repair').disabled=!!data.busy
+  const health={
+   scanning:()=>z('正在核对本机文件','Checking local files')+(h.total?'  '+h.checked+' / '+h.total:'…'),
+   inventory:()=>z('校验清单缺失或格式错误。','The local inventory is missing or invalid.'),
+   damaged:()=>z('缺失 '+h.missing+'，不一致 '+h.changed+'，无法读取 '+h.unreadable+'。',h.missing+' missing, '+h.changed+' changed, '+h.unreadable+' unreadable.'),
+   intact:()=>z('已核对 '+h.total+' 个文件，与本机清单一致。',h.total+' files match the local inventory.')
+  }
+  $('up-health').textContent=(health[h?.state]?.()||(canInspect?
+   z('本地核对安装文件，不上传日志。','Checks installed files locally. No logs are uploaded.'):
+   z('请在完整安装目录中检查。','Open the installed app to verify files.')))+
+   (h?.canRepair===false?z(' 无法确认版本，请重新解压完整包。',' Build unknown. Extract a fresh copy of the full ZIP.'):'')
+  $('up-issues').hidden=!h?.examples?.length
+  if(h?.examples?.length){
+   const paths=$('up-paths');paths.replaceChildren()
+   for(const item of h.examples)add(paths,'li',item.name)
+  }
   $('up-label').textContent=notice?z('发现新版本 ','New release ')+data.manifest.tag:z('版本与更新','Releases')
-  $('up-install').hidden=!notice
+  $('up-install').hidden=!notice||!!progress
+  $('up-install').textContent=data.problem==='paused'?z('继续更新','Resume update'):z('更新并重启','Update and restart')
   $('up-install').disabled=!!data.busy
   $('up-progress').hidden=!progress
   if(progress)$('up-progress').value=progress.percent
+  if(transferring||h?.state==='scanning')return
   if(active)topic(active)
   list()
   $('update-events').replaceChildren()
@@ -189,7 +252,7 @@ export function updates({api,z,flash,ready=()=>true}){
   if(!next||!Array.isArray(next.history))return
   data=next
   for(const entry of next.read||[])seen.add(entry)
-  knows=new Set(['guide',...next.history.flatMap(h=>h.changes.filter(v=>v[0]!=='baseline').map(v=>v[1]))])
+  knows=new Set(['orientation','guide',...next.history.flatMap(h=>h.changes.filter(v=>v[0]!=='baseline').map(v=>v[1]))])
   draw();consider()
  }
  const reconsider=()=>requestAnimationFrame(consider)
@@ -202,16 +265,19 @@ export function updates({api,z,flash,ready=()=>true}){
   if(offer())offered.add(data.manifest.tag)
   $('update-scroll').scrollTop=0;draw()
  }
- $('up-relay').onchange=async()=>{
-  try{receive(await api.updatePolicy($('up-relay').checked))}
+ for(const b of sheet.querySelectorAll('.update-routes button'))b.onclick=async()=>{
+  try{receive(await api.updateSource(b.dataset.channel))}
   catch{draw();flash(label('policy-error'))}
  }
+ $('up-scan').onclick=async()=>{try{receive(await api.updateScan())}catch{flash(label('failed'))}}
+ $('up-repair').onclick=async()=>{try{await api.updateRepair()}catch{flash(label('failed'))}}
+ $('up-pause').onclick=()=>api.updatePause()
  $('up-check').onclick=async()=>receive(await api.updateCheck())
  $('up-later').onclick=()=>sheet.close()
  $('up-install').onclick=async()=>{
   const tag=offer()?.tag
   if(!tag||data.busy)return
-  const answer=await api.updateInstall($('up-source').value,tag)
+  const answer=await api.updateInstall(data.channel||(data.allowMirror===false?'GitHub':'auto'),tag)
   if(answer==='later'&&offer()?.tag===tag&&sheet.open)sheet.close()
  }
  $('up-close').onclick=()=>sheet.close()

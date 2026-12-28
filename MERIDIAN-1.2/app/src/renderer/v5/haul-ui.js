@@ -76,7 +76,7 @@ const SLHaulUI=(()=>{
   }
   function importStops(manual){
    if(!base?.stops.length||!manual&&!base.reliable)return
-   const signature=core.norm(live.title)||core.norm(live.objective)
+   const signature=window.SLCargoPlan?.instance(live)||[live.id,live.title,live.giver,live.endsAt,live.objective].join('|')
    let count=0
    for(const row of base.stops){
     const key=signature+'|'+row.id+'|'+row.role
@@ -100,7 +100,7 @@ const SLHaulUI=(()=>{
   function observe(data,contract){
    if(!catalog||!view&&!auto)return
    const site=catalog.location(data)
-   const key=JSON.stringify([site?.id,data?.key,contract?.title,contract?.objective])
+   const key=JSON.stringify([site?.id,data?.key,window.SLCargoPlan?.instance(contract),contract?.title,contract?.objective,contract?.endsAt])
    if(key===last)return
    last=key;here=site;live=contract||null;base=catalog.mission(live,data?.key)
    if(auto)importStops(false)
@@ -183,7 +183,7 @@ const SLHaulUI=(()=>{
     const nm=p?name(p):kind==='start'?z('请选择出发站','Choose start'):z('最后一站结束','Finish at last stop')
     const choosePoint=()=>{target(kind);page('plan');query.focus()}
     if(p&&inspect){
-     label(btn(title,'hr-jump',nm+' ↗',()=>{if(inspect(p)!==false)close();else announce(z('这个站点还没有星图详情','No atlas details here'))}),z('在星图查看 ','Show on map ')+nm)
+     label(btn(title,'hr-jump',nm+' ↗︎',()=>{if(inspect(p)!==false)close();else announce(z('这个站点还没有星图详情','No atlas details here'))}),z('在星图查看 ','Show on map ')+nm)
     }else if(!p)btn(title,'hr-jump',nm,choosePoint)
     else createEl(title,'strong','',nm)
     if(p)createEl(tx,'small','',system(p)+(p.name!==name(p)?'  /  '+p.name:p.body&&p.body!==p.name?'  /  '+p.body:''))
@@ -295,6 +295,21 @@ const SLHaulUI=(()=>{
     btn(row,'hr-add',z('确认清空','Clear route'),()=>{row.remove();clear()})
    })
    const info=box(panel,'hr-info')
+   if(window.SLCargoPlan?.available())btn(info,'sl-cargo-link',z('按合约配载','Manifest'),()=>{
+    window.SLCargoPlan.open({onRoute:entries=>{
+     if(!view)return false
+     const fresh=entries.filter(row=>!imported.has(row.group+'|'+row.id+'|'+row.role))
+     if(stops.length+fresh.length>core.maxStops||fresh.some(row=>!point(row.id)))return false
+     for(const row of fresh){
+      const signature=row.group
+      if(!groups.has(signature))groups.set(signature,groups.size+1)
+      if(apply({...row,group:groups.get(signature)}))imported.add(signature+'|'+row.id+'|'+row.role)
+     }
+     page('go');draw();search()
+     announce(z('已加入 '+fresh.length+' 个批次站点','Added '+fresh.length+' batch stops'))
+     return true
+    }})
+   })
    const status=createEl(info,'span','',z('仅本机规划','Local plan'))
    status.setAttribute('role','status')
    createEl(info,'small','',z('按参考坐标估算直线距离　未计绕行与星门通道','Reference straight lines only. Excludes detours and jump tunnels.'))

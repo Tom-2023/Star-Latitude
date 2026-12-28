@@ -30,9 +30,56 @@ internal static class VoiceInput {
         Emit("ERROR device");
         Done.Set();
     }
+    // Standalone output-only mode. No capture device, command grammar, cloud
+    // service or speaker is opened. PCM goes back to the app's master mixer.
+    static int Radio(bool list) {
+        if (!Console.IsInputRedirected || !Console.IsOutputRedirected) return 2;
+        using (var speech = new System.Speech.Synthesis.SpeechSynthesizer()) {
+            var voices = speech.GetInstalledVoices().Where(v => v.Enabled)
+                .Select(v => v.VoiceInfo)
+                .Where(v => v.Culture.TwoLetterISOLanguageName == "zh" || v.Culture.TwoLetterISOLanguageName == "en")
+                .ToArray();
+            if (list) {
+                foreach (var v in voices)
+                    Emit("SPEAKER " + v.Culture.Name + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(v.Name)));
+                return 0;
+            }
+            var format = new System.Speech.AudioFormat.SpeechAudioFormatInfo(16000,
+                System.Speech.AudioFormat.AudioBitsPerSample.Sixteen,
+                System.Speech.AudioFormat.AudioChannel.Mono);
+            int count = 0;
+            string line;
+            while ((line = Console.ReadLine()) != null) {
+                if (line.Length > 2048 || ++count > 2) return 2;
+                var p = line.Split('\t');
+                if (p.Length != 3 || (p[0] != "zh" && p[0] != "en")) return 2;
+                var voice = Encoding.UTF8.GetString(Convert.FromBase64String(p[1]));
+                var text = Encoding.UTF8.GetString(Convert.FromBase64String(p[2]));
+                if (text.Length == 0 || text.Length > 160 || text.Any(Char.IsControl)) return 2;
+                var match = voices.Where(v => v.Culture.TwoLetterISOLanguageName == p[0])
+                    .OrderByDescending(v => v.Name == voice).ThenByDescending(v => v.Culture.Name == (p[0] == "zh" ? "zh-CN" : "en-US"))
+                    .FirstOrDefault();
+                if (match == null) { Emit("ERROR language"); return 3; }
+                using (var stream = new System.IO.MemoryStream()) {
+                    speech.SelectVoice(match.Name);
+                    speech.SetOutputToAudioStream(stream,format);
+                    speech.Speak(text);
+                    speech.SetOutputToNull();
+                    if (stream.Length <= 0 || stream.Length > 640000) return 4;
+                    Emit("SAMPLE " + Convert.ToBase64String(stream.ToArray()));
+                }
+            }
+            return count > 0 ? 0 : 2;
+        }
+    }
+#if SL_KWS
+    internal static bool UseKws;
+#endif
     static int Run(string[] args) {
         Console.InputEncoding = new UTF8Encoding(false);
         Console.OutputEncoding = new UTF8Encoding(false);
+        if (args.Length == 1 && args[0] == "--radio-voices") return Radio(true);
+        if (args.Length == 1 && args[0] == "--radio-render") return Radio(false);
         if (args.Length == 1 && args[0] == "--devices") return Inputs.Enumerate();
         if (args.Length == 2 && args[0] == "--meter" && Console.IsInputRedirected && Console.IsOutputRedirected) return Inputs.Meter(args[1]);
         var langs = SpeechRecognizer.SupportedGrammarLanguages;
@@ -41,6 +88,12 @@ internal static class VoiceInput {
             foreach (var tag in Inputs.Languages()) Emit("PCM " + tag);
             return 0;
         }
+#if SL_KWS
+        if (args.Length == 4 && args[3] == "--kws" && (args[0] == "--input" || args[0] == "--check-input")) {
+            UseKws = true;
+            args = args.Take(3).ToArray();
+        }
+#endif
         bool local = args.Length == 3 && (args[0] == "--input" || args[0] == "--check-input");
         if (!local && (args.Length != 2 || (args[0] != "--listen" && args[0] != "--check"))) return 2;
         Language lang = langs.FirstOrDefault(l => l.LanguageTag == args[1]);

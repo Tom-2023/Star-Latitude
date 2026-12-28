@@ -24,7 +24,8 @@
 ## 手机与平板
 
 - 电脑上每次打开一个配对位置，设备用途和电脑上的布局要选成同一个。填地址时以电脑这一格的端口为准。两台连接后，可在电脑互换布局。触控授权跟着物理设备走。
-- **安卓 0.2.1-beta.13**　电脑端「使用教程 → 安卓」显示下载码时，用系统相机扫，等下载结束再装。旧版可选「更新」。首次打开可跳过麦克风授权，之后按系统返回键开启。使用应用内扫码连接「手机仪表盘」，一次普通配对即可建立可选的收音通道。粘贴链接、输地址核对六位数仍可单独连接仪表。
+- **安卓 0.2.1-beta.14**　电脑端「使用教程 → 安卓」显示下载码时，用系统相机扫，等下载结束再装。旧版可选「更新」。首次打开可跳过麦克风授权，之后按系统返回键开启。使用应用内扫码连接「手机仪表盘」，一次普通配对即可建立可选的收音通道。粘贴链接、输地址核对六位数仍可单独连接仪表。
+- **安卓接收图片**　0.6.0 本机候选配合 beta.14。电脑点「转到手机」，在手机仪表预览中选当前页，点「保存或分享」，再在安卓原生窗口确认。旧版接收器可改用系统浏览器。副屏不接收。请在两分钟内操作，过期或重复读取到限时在电脑重发。系统保存和分享窗口待真机验证。
 - **试麦与收音**　手机与电脑选择相同的手机布局。手机授予麦克风权限，电脑允许这台手机触控。连接后仅待命，不收音。在电脑「语音控制」选择手机输入，点「测试麦克风」只看 10 秒电平。点「确认设置 → 同意并开启」后，才会按所选模式监听，通过加密连接传给本机识别。按键模式还需按键。锁屏、离开前台、失联或撤权都会停麦。安卓旋转后自动恢复待命，不会自动复录。按系统返回键可管理或停麦。旧版 beta.9 若需收音，用系统返回键选「手机麦克风」再扫专用码。
 - **iPhone 和 iPad**　用 Safari 扫配对码，选用途后连接。添加到主屏幕后尽快打开以完成接续。没有接续时用新码重新配对。浏览器、iPhone、iPad 和所有「作为副屏」客户端请选电脑麦克风。手机和副屏只显示语音响应，按键唤醒使用电脑键盘或桌面控制台。
 - **鸿蒙 6 / 7**　0.1.6 调试版默认手机仪表盘，也可「作为副屏」。需要收音时，先在手机布局选「仅本次使用」或「始终允许」再点「扫码配对」。始终允许只记住选择，无法替代系统权限。点「取消授权」可清除记忆。旧版主机扫码和手输地址只连接仪表。已在一台指定设备核对同签升级、启动、首页三项选择、扫码配对和空港背景，其他机型仍待验证。仪表顶部不显示麦克风栏。使用系统返回管理收音，系统隐私指示保留。签名调试 HAP 不能给其他设备安装。
@@ -32,7 +33,9 @@
 
 ### Pairing and optional audio
 
-**Android 0.2.1-beta.13** supports Android 8.0 (API 26) and later. For smoother operation, we recommend Android 12 or later, 6 GB of RAM and an up-to-date Android System WebView. The beta.13 package retains the previous application ID and signing certificate. We verified the package and simulated reconnection. A device upgrade still needs testing.
+**Android 0.2.1-beta.14** supports Android 8.0 (API 26) and later. For smoother operation, we recommend Android 12 or later, 6 GB of RAM and an up-to-date Android System WebView. The beta.13 package retains the previous application ID and signing certificate. We verified the package and simulated reconnection. A device upgrade still needs testing.
+
+**Save or share a report on Android.** The local 0.6.0 preview works with beta.14. Select Send to phone on your PC, open the preview on the phone dashboard, then select one page and confirm in Android. If the two-minute link expires, send the report again. Older receivers can use the system browser. The Android picker and share sheet still need device testing.
 
 Open **Help → Tutorial → Android** on the PC. Scan the download QR code with the phone’s system camera and choose **Update** if prompted. Open the app, select **Phone dashboard** and scan the regular pairing code. Check the device on the PC, select **Remember this device** and click **Done**. Start the PC app first next time. For microphone use after a phone app restart, scan the pairing code again.
 

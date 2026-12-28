@@ -39,14 +39,14 @@ function assetUrl(tag,name){
  return repo+'/releases/download/'+tag+'/'+name
 }
 const cnb='https://cnb.cool/star-latitude/app/-/releases'
-async function cnbRequest(url,fetcher,signal,accept='application/octet-stream'){
+async function cnbRequest(url,fetcher,signal,accept='application/octet-stream',extra={}){
  try{return await fetcher(url,{method:'GET',credentials:'omit',cache:'no-store',redirect:'manual',signal,
-  headers:{accept,'user-agent':'Star-Latitude-Update'}})}
+  headers:{accept,'user-agent':'Star-Latitude-Update',...extra}})}
  catch{reject('offline')}
 }
-async function cnbFetch(tag,name,fetcher,signal){
+async function cnbFetch(tag,name,fetcher,signal,extra={}){
  assetUrl(tag,name) // same two fixed file names and strict vX.Y.Z grammar as GitHub
- const r=await cnbRequest(cnb+'/download/'+tag+'/'+name,fetcher,signal)
+ const r=await cnbRequest(cnb+'/download/'+tag+'/'+name,fetcher,signal,undefined,extra)
  if(![301,302,303,307,308].includes(r.status))return r
  const raw=r.headers.get('location')
  await r.body?.cancel()
@@ -55,7 +55,7 @@ async function cnbFetch(tag,name,fetcher,signal){
  if(dest.origin!=='https://asset.cnb.cool'||dest.username||dest.password||dest.hash||
    !/^\/assets\/t\/[\w.~-]{8,240}$/.test(dest.pathname))reject()
  // No redirect chain. An unexpected hop will be rejected by read().
- return cnbRequest(dest.href,fetcher,signal)
+ return cnbRequest(dest.href,fetcher,signal,undefined,extra)
 }
 async function cnbRelease(tag,fetcher,signal,publicKey){
  let expected
@@ -94,7 +94,7 @@ function relayTarget(url,first){
  if(u.origin!==relay.slice(0,-1))return false
  return /^\/https:\/\/release-assets\.githubusercontent\.com\/github-production-release-asset\/1506487170\/[0-9a-fA-F-]{32,48}$/.test(u.pathname)
 }
-async function relayFetch(tag,name,fetcher,signal){
+async function relayFetch(tag,name,fetcher,signal,extra={}){
  const first=tag?assetUrl(tag,name):latestFile
  let next=relay+first
  for(let i=0;i<3;i++){
@@ -102,7 +102,7 @@ async function relayFetch(tag,name,fetcher,signal){
   let r
   try{
    r=await fetcher(next,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',signal,
-    headers:{'user-agent':'Star-Latitude-Update','accept':'application/octet-stream'}})
+    headers:{'user-agent':'Star-Latitude-Update','accept':'application/octet-stream',...extra}})
   }catch{reject('offline')}
   if(![301,302,303,307,308].includes(r.status))return r
   const to=r.headers.get('location');await r.body?.cancel()
@@ -169,7 +169,7 @@ async function small(r,limit){
  return Buffer.concat(a).toString('utf8')
 }
 // Cache only validated IDs, ETags and REST retry time. A cached tag still requires a new signed manifest.
-function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,allowMirror=false}){
+function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,allowMirror=false,partialDir,limits}){
  if(!sem(version))reject()
  const headers={'accept':'application/vnd.github+json','x-github-api-version':'2022-11-28'}
  // Only REST observes this cooldown. The documented latest release link is
@@ -186,6 +186,7 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
  }
  const preferred=new WeakMap()
  const backup=()=>typeof allowMirror==='function'?allowMirror()===true:allowMirror===true
+ const repairs=new WeakSet()
  const highest=()=>sem(cache.confirmedRelease)?cache.confirmedRelease:version
  function choose(data,manifest,viaRelay=false){
   if(viaRelay&&newer(highest(),manifest.version))return {...data,viaRelay,state:'stale'}
@@ -221,7 +222,7 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
    return {...data,state:e.reason==='invalid'?'invalid':fallback,relayFailed:true}
   }
  }
- async function releaseLink(data,reason){
+ async function releaseLink(data,reason,direct=false){
   // Bind the signature to the exact repository tag GitHub selected. A
   // redirect to another release, repository or file must never select a build.
   let tag=''
@@ -238,7 +239,7 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
    const m=verify(signed,tag,publicKey)
    return choose({...data,viaRelease:true},m)
   }catch(e){
-   if(unavailable(e))return retry(data,reason,tag)
+   if(unavailable(e))return direct?{...data,state:reason}:retry(data,reason,tag)
    return {...data,state:e.reason==='absent'?'unsigned':'invalid'}
   }
  }
@@ -265,7 +266,17 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
   cache[id]={value:v,etag:r.headers.get('etag')||''}
   return v
  }
- async function check(){
+ async function check(choice='auto'){
+  if(!['auto','GitHub','CNB'].includes(choice))reject()
+  if(choice==='CNB'){
+   const data={checked:Date.now(),current:sha(revision)?revision:'',head:'',latest:'',source:'unknown',mirror:'CNB'}
+   try{
+    const m=await cnbRelease('',fetcher,AbortSignal.timeout(13000),publicKey)
+    const result=choose({...data,latest:m.tag},m,true)
+    if(result.state!=='stale')preferred.set(m,'CNB')
+    return result
+   }catch(e){return {...data,state:unavailable(e)?'offline':e.reason==='absent'?'unsigned':'invalid'}}
+  }
   const signal=AbortSignal.timeout(12000)
   const field=async(...args)=>{
    try{return {value:await apiField(...args,signal)}}
@@ -279,7 +290,7 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
   const data={checked:Date.now(),head:head.value||'',current,latest:latest.value||'',resumeAt:resumeAt(),
    source:!head.value||!current?'unknown':head.value===current?'same':'different'}
   if(!latest.value){
-   if(latest.reason==='rate'||latest.reason==='offline')return releaseLink(data,latest.reason)
+   if(latest.reason==='rate'||latest.reason==='offline')return releaseLink(data,latest.reason,choice==='GitHub')
    return {...data,state:latest.reason==='absent'&&head.value?'no-release':latest.reason==='invalid'?'invalid':'offline'}
   }
   const tag=latest.value
@@ -289,64 +300,42 @@ function feed({version,revision,cache={},fetcher=globalThis.fetch,publicKey=key,
    const m=verify(signed,tag,publicKey)
    return choose(data,m)
   }catch(e){
-   if(unavailable(e))return retry(data,e.reason,tag)
+   if(unavailable(e))return choice==='GitHub'?{...data,state:e.reason}:retry(data,e.reason,tag)
    return {...data,state:e.reason==='absent'?'unsigned':'invalid'}
   }
  }
- async function download(m,destination,progress=()=>{},signal=AbortSignal.timeout(20*60*1000),choice='auto'){
-  if(!['auto','GitHub','CNB'].includes(choice))reject()
-  if(!m||!newer(m.version,version)||m.bytes>maxBytes)reject()
-  const src=assetUrl(m.tag,m.asset)
-  async function attempt(channel){
-   const mirrored=channel!=='GitHub'
-   let last=-1,file,timeout
-   const idle=new AbortController()
-   const network=AbortSignal.any([signal,idle.signal])
-   const bump=()=>{
-    clearTimeout(timeout)
-    timeout=setTimeout(()=>idle.abort(),18000)
-    timeout.unref?.()
-   }
-   bump()
-   try{
-    const r=channel==='CNB'?await cnbFetch(m.tag,m.asset,fetcher,network):mirrored?await relayFetch(m.tag,m.asset,fetcher,network):await get(src,{fetcher,signal:network})
-    if(signal.aborted){await r.body?.cancel();reject('cancelled')}
-    const digest=crypto.createHash('sha256')
-    try{file=await fs.promises.open(destination,'wx',0o600)}catch(e){await r.body?.cancel();throw e}
-    const n=await read(r,m.bytes,async(b,total)=>{
-     digest.update(b)
-     await file.writeFile(b)
-     const pct=Math.floor(total*100/m.bytes)
-     if(last!==pct){progress(pct,mirrored,channel);last=pct}
-     bump()
-    })
-    if(n!==m.bytes||digest.digest('hex')!==m.sha256)reject()
-    await file.sync();await file.close()
-   }catch(e){
-    if(file){await file.close().catch(()=>{});await fs.promises.unlink(destination).catch(()=>{})}
-    if(idle.signal.aborted&&!signal.aborted&&e.reason!=='invalid')reject('offline')
-    throw e
-   }finally{clearTimeout(timeout)}
-  }
-  // An explicit choice applies to this download only. No silent cross-site retry.
-  const sources=choice==='auto'?['GitHub','CNB','GH-Proxy']:[choice]
-  const first=preferred.get(m)
-  if(choice==='auto'&&first&&backup())sources.unshift(...sources.splice(sources.indexOf(first),1))
+ // Repair is restricted to the exact build ID, even when the installed version is a preview.
+ async function repairManifest(choice='auto'){
+  if(!sha(revision)||!['auto','GitHub','CNB'].includes(choice))reject()
+  const tag='v'+version
   let error
-  for(const channel of sources){
-   if(choice==='auto'&&channel!=='GitHub'&&!backup())continue
-   if(signal.aborted)reject('cancelled')
-   if(error)progress(0,channel!=='GitHub',channel)
-   try{await attempt(channel);return}
-   catch(e){
-    if(signal.aborted)reject('cancelled')
-    if(!unavailable(e)&&!(channel==='CNB'&&e.reason==='absent'))throw e
+  for(const channel of choice==='auto'?(backup()?['GitHub','CNB','GH-Proxy']:['GitHub']):[choice]){
+   const signal=AbortSignal.timeout(12500)
+   try{
+    const m=channel==='CNB'?await cnbRelease(tag,fetcher,signal,publicKey):
+     verify(await small(channel==='GitHub'?await get(assetUrl(tag,signedName),{fetcher,signal}):await relayFetch(tag,signedName,fetcher,signal),65536),tag,publicKey)
+    if(m.version!==version||m.commit!==revision)reject('build-mismatch')
+    repairs.add(m);preferred.set(m,channel)
+    return Object.freeze(m)
+   }catch(e){
+    if(!unavailable(e)&&e.reason!=='absent')throw e
     error=e
    }
   }
-  throw error||Object.assign(Error('offline'),{reason:'offline'})
+  throw error
  }
- return {check,download}
+ async function download(m,destination,progress=()=>{},signal=AbortSignal.timeout(90*60*1000),choice='auto',control={}){
+  if(!m||(!newer(m.version,version)&&!repairs.has(m))||m.bytes>maxBytes||m.tag!=='v'+m.version)reject()
+  const src=assetUrl(m.tag,m.asset)
+  return require('./update-transfer.cjs').transfer({m,destination,progress,signal,choice,control,limits,
+   defaultRoute:preferred.get(m),canMirror:backup,folder:partialDir,
+   request:(channel,network,offset)=>{
+    const headers=offset?{range:'bytes='+offset+'-'}:{}
+    return channel==='CNB'?cnbFetch(m.tag,m.asset,fetcher,network,headers):channel==='GH-Proxy'?
+     relayFetch(m.tag,m.asset,fetcher,network,headers):get(src,{fetcher,signal:network,headers})
+   }})
+ }
+ return {check,download,repairManifest}
 }
 
 // Electron's network service honors the Windows proxy. It cancels manual

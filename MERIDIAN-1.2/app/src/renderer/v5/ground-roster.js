@@ -3,9 +3,33 @@
 'use strict'
 const GroundRoster=(()=>{
  const pool=typeof module!=='undefined'&&module.exports?require('./flight-roster.js'):typeof FlightRoster!=='undefined'?FlightRoster:[]
- const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
- const find=new Map()
- for(const r of pool)if(r.kind==='surface')for(const s of [r.id,r.name,r.zh,...(r.classes||[]),...(r.aliases||[]),r.code+r.name])if(s)find.set(norm(s),r)
+ const norm=v=>String(v||'').slice(0,180).normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
+ const find=new Map(),otherClasses=new Set()
+ for(const r of pool){
+  if(r.kind!=='surface'){
+   for(const k of [r.id,...(r.classes||[])])if(k)otherClasses.add(norm(k))
+   continue
+  }
+  for(const s of [r.id,r.name,r.zh,...(r.classes||[]),...(r.aliases||[]),r.code+r.name])if(s)find.set(norm(s),r)
+ }
+ // The live HUD can send an English product name without a class, or
+ // a roster alias with "Rover" inserted before the variant. Accept complete
+ // names only. Hangar/mission text is never evidence of occupying a vehicle.
+ for(const [id,labels] of Object.entries({
+  hm6spartan:['Spartan','Anvil Spartan'],hm6centurion:['Centurion','Anvil Centurion'],
+  hm6ballista:['Ballista','Anvil Ballista'],hm6auxilia:['Anvil Auxilia','Anvil HM6 Auxilia','安维尔 辅助军'],
+  csvsm:['CSV Cargo','CSV SM Cargo'],mfc:['Greycat MFC'],pelican:['MISC Pelican'],
+  atlsiktiakuma:['ATLS IKTI','ATLS IKTI Akuma','战斗机甲 Akuma'],
+  atlscoolmetalcolor:['采矿机甲 冷金属'],atlsorangeline:['采矿机甲 橙线'],atlssnowlandcolor:['采矿机甲 雪域'],
+  argoatlsgeoikti:['战斗机甲 GEO IKTI'],argoatlsiktirad:['战斗机甲 IKTI RAD'],mdc:['防空车'],
+  ursa:['Ursa Rover','RSI Ursa Rover','RSI Ursa Rover Base','大熊座探测车','大熊座全地形车','大熊座漫游车'],
+  ursafortuna:['Ursa Rover Fortuna','RSI Ursa Rover Fortuna','Ursa Rover Emerald'],
+  ursamedivac:['Ursa Rover Medivac','RSI Ursa Rover Medivac','Nursa','RSI Nursa','医疗大熊座','大熊座医疗版'],
+  ursamedivacwikelospecial:['RSI Ursa Rover Medivac Stealth','Ursa Medivac Wikelo Special']
+ })){
+  const row=find.get(id)
+  if(row)for(const label of labels)if(!find.has(norm(label)))find.set(norm(label),row)
+ }
  const scheme={
   rsi:['#6cdffb','#105473','#071017','#b6cedb','axis'],
   argo:['#ff952e','#71370b','#21170f','#e9c9a1','rig'],
@@ -30,10 +54,27 @@ const GroundRoster=(()=>{
   if(/^(ursa|lynx|m[td]c)/.test(id))return 'rover'
   return 'unknown'
  }
- function lookup(ship,raw){
+ const kindOf=value=>String(value||'').toUpperCase().replace(/^VEHICLE_TYPE_/,'').replace(/-CLASS$/,'')
+ // This classification is for display arbitration only. The phone gets
+ // an enum, not the SDK's opaque seat or hardpoint name.
+ function seatTag(value){
+  const seat=String(value||'').slice(0,80).normalize('NFKC').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_./-]+/g,' ')
+  if(/passenger|co ?pilot|crew|bunk|engineer|turret|gunner|副驾|乘客|炮塔|炮手|工程/i.test(seat))return 'non-driver'
+  return /\b(?:pilot|driver|driving wheel)\b|驾驶(?:员|位|座|席)/i.test(seat)?'pilot':''
+ }
+ // flight-model may receive a vehicle state before the make or class.
+ // Its English captions are placeholders even on a localized client.
+ const realName=v=>typeof v==='string'&&!!v.trim()&&!/^(?:NO VEHICLE\s*\/\/\s*ON FOOT|NO VESSEL LINK|UNKNOWN|UNSPECIFIED|VEHICLE|CREW STATUS|未知|—|-)$/i.test(v.trim())
+ function anonymousDriver(ship,raw){
+  if(!ship)return true
+  if([kindOf(raw),kindOf(ship.type)].some(t=>t==='SPACESHIP'||t==='BOAT'))return false
+  return ![ship.className,ship.class_name,ship.nameEn,ship.name,ship.nameZh,ship.id].some(realName)
+ }
+ function lookup(ship,raw,listedOnly=false){
   if(!ship)return null
-  const kind=String(raw||ship.type||'').toUpperCase().replace('VEHICLE_TYPE_','').replace('-CLASS','')
-  if(kind==='SPACESHIP'||kind==='BOAT')return null
+  const explicit=kindOf(raw),fallback=kindOf(ship.type)
+  const kind=explicit&&explicit!=='UNKNOWN'&&explicit!=='UNSPECIFIED'?explicit:fallback
+  if(kind==='SPACESHIP'||kind==='BOAT'||otherClasses.has(norm(ship.className||ship.class_name)))return null
   let r
   for(const v of [ship.className,ship.class_name,ship.nameEn,ship.name,ship.nameZh,ship.id]){
    if(!v)continue
@@ -41,7 +82,7 @@ const GroundRoster=(()=>{
    r=find.get(id)||find.get(id.replace(/^(?:rsi|tmbl|drak|anvl|misc|mrai|xnaa|orig|argo|grin|cnou)/,''))
    if(r)break
   }
-  if(!r&&!['GROUND','GRAVLEV'].includes(kind))return null
+  if(!r&&(listedOnly||!['GROUND','GRAVLEV'].includes(kind)))return null
   const id=r?.id||norm(ship.name||ship.className)
   const body=category(id,kind)
   const maker=r?.code||ship.makerKey||'default'
@@ -54,6 +95,6 @@ const GroundRoster=(()=>{
    body==='truck'||work==='combat'?['战术载具','Tactical vehicle']:id==='lynx'?['豪华旅行车','Luxury rover']:body==='buggy'?['轻型越野车','Light rover']:body==='rover'?['全地形探索车','All-terrain rover']:['地面载具','Ground vehicle']
   return {id,body,maker,label,en:en==='Ursa'?'Ursa Rover':en,work,identity,scheme:scheme[maker]||scheme.default}
  }
- return {lookup,scheme}
+ return {lookup,scheme,anonymousDriver,seatTag}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=GroundRoster

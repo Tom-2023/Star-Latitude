@@ -125,6 +125,9 @@ function commandMap(model,available){
  if(model.quantum?.state!=='TRAVELING'&&Object.hasOwn(tooling,x.op))for(const [k,name] of Object.entries(tooling[x.op]))if(available.has(name))out[k]=name;
  for(const [key,[toggle,on,off]] of Object.entries(layout)){
   if(moves.has(x[key]))continue;
+  // A loading-area request is a distinct pilot action. Never substitute landing
+  // or toggled docking, including while the seat or capability list is changing.
+  if(key==='cargo'&&(x.motion!=='SEATED'||x.menuOpen!==false||x.turret||x.op==='TURRET'))continue;
   if(key==='coupled'&&(typeof status.coupled!=='boolean'||model.flight.ifcs.canCouple===false))continue;
   if(key==='ready'&&(FlightPower.launch(model)!=='ready'||['MINING','SALVAGE'].includes(x.op)))continue;
   if((key==='engine'||key==='power')&&typeof status[key]!=='boolean')continue;
@@ -138,23 +141,74 @@ function commandMap(model,available){
  }
  return out;
 }
-function unary(link,rpc,request){
- const client=link?.client,md=link?.actionMetadata;
- if(!client||!md||link.stopped||!link.stream||typeof client[rpc]!=='function')return Promise.reject(new Error('offline'));
+function unary(link,rpc,request,issued){
+ const client=link?.client,md=link?.actionMetadata,stream=link?.stream;
+ if(!client||!md||link.stopped||!stream||typeof client[rpc]!=='function')return Promise.reject(new Error('offline'));
  return new Promise((resolve,reject)=>{
+  const bound=()=>client===link.client&&stream===link.stream&&!link.stopped;
+  let failed=false;
   client[rpc](request,md,{deadline:new Date(Date.now()+1800)},(error,v)=>{
-   if(error||client!==link.client||!link.stream||link.stopped)return reject(new Error('unavailable'));
+   if(error||!bound()){failed=true;return reject(new Error('unavailable'))}
    resolve(v);
+  });
+  // Only local dispatch is relevant here. A returned SDK status, even a
+  // rejection, is neither a landing clearance nor permission to retry.
+  if(issued)queueMicrotask(()=>{
+   try{if(!failed&&bound())issued()}catch{} // Optional briefing only.
   });
  });
 }
-function commands(getLink,clock=Date.now,capabilities=()=>{}){
+// Keep physical controls outside every display/voice command map. A private
+// single-use ticket is only meaningful within this process and this driver.
+// No new action name or raw seat identifier is sent to a mobile client.
+const deckFrames=new WeakMap(),deckTickets=new WeakMap();
+const deckBindings=m=>deckFrames.get(m?.control);
+const protectedSeatKey=k=>k==='exitseat'||k==='eject';
+function seatedPilot(m){
+ const x=m?.context;
+ return m?.source==='live'&&m.flags?.hasVehicle===true&&!m.flags.onFoot&&!!m.ship?.className&&
+  x?.role==='PILOT'&&x.game==='IN_GAME'&&x.motion==='SEATED'&&x.menuOpen===false&&
+  !x.turret&&x.op!=='TURRET'&&['SPACESHIP','SHIP'].includes(x.kind)&&m.quantum?.state!=='TRAVELING';
+}
+function deckMap(m,available){
+ if(!seatedPilot(m))return {};
+ const out={},x=m.context;
+ function add(key,name){if(available.has(name))out['deck:'+key]=name}
+ add('portlock','v_toggle_all_portlocks');
+ add('turret1','v_enter_remote_turret_1');
+ if(['DEPLOYED','RETRACTED'].includes(x.transformation)){
+  if(available.has('v_transform_cycle'))add('transform','v_transform_cycle');
+  else add('transform',x.transformation==='DEPLOYED'?'v_transform_retract':'v_transform_deploy');
+ }
+ // Use pilot toggles only if the local SDK advertises them. Do not assume
+ // that the turret's night-vision bit is also the cockpit's current state.
+ add('fclight','v_light_amplification_toggle');
+ if(m.weapons?.available!==false){
+  add('fcgimbal','v_weapon_gimbals_state_toggle');
+  add('fcstagger','v_weapon_staggered_fire_toggle');
+ }
+ if(x.landedKnown===true&&typeof m.flags.landed==='boolean'&&['OFF','IDLE','COOLDOWN'].includes(m.quantum?.state)){
+  add('exitseat','v_emergency_exit');
+  if(!m.flags.landed)add('eject','v_eject');
+ }
+ return out;
+}
+function forDeck(m,key,context){
+ const packet=deckBindings(m);
+ if(!packet?.keys.includes(key)||!seatedPilot(m)||m.control.locked||m.control.powerPending||
+    protectedSeatKey(key)&&context!==packet.context)return null;
+ const ticket=Object.freeze({});
+ deckTickets.set(ticket,{key,stamp:m.control.token,context:packet.context,map:packet.map});
+ return ticket;
+}
+function commands(getLink,clock=Date.now,capabilities=()=>{},atcIssued){
+ let deckContext,deckState='';
  let lastWrist=-Infinity,version=0,index=null,owner=null,busy=false,ts=-Infinity,latest=-Infinity,binding={},since=0,shipId='',mark=0;
  let lastTool='',slot='',controlState='',awaiting=null,lastPower=null;
  const circuit=k=>['ready','power','engine'].includes(k);
  const selection=['salleft','salright','salboth','salfrac','saldiss'];
  let retryAt=Infinity,misses=0,discoverySeat=null;
- function reset(){retryAt=Infinity;misses=0;discoverySeat=null;awaiting=null;lastPower=null;lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
+ function reset(){deckContext=undefined;deckState='';retryAt=Infinity;misses=0;discoverySeat=null;awaiting=null;lastPower=null;lastTool=slot='';version++;index=null;binding={};owner=null;latest=-Infinity;shipId='';mark++}
  // Only re-query the capability list. Never replay a game action.
  async function discover(link,seat){
   owner=link.client;discoverySeat=seat;retryAt=Infinity;
@@ -165,7 +219,11 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
    if(version!==current||owner!==link.client)return;
    // CIG snapshot actions.toml lists mobiglas under player. Do not
    // substitute vehicle refuelling mode, a fuzzy match or a held action.
-   index=new Set((res.actions||[]).filter(a=>a?.actionName!=='mobiglas'||a.category==='player').map(a=>a?.actionName).filter(Boolean));
+   const seatAction=new Set(['v_toggle_all_portlocks','v_enter_remote_turret_1','v_emergency_exit','v_eject','v_light_amplification_toggle']);
+   index=new Set((res.actions||[]).filter(a=>
+    (a?.actionName!=='mobiglas'||a.category==='player')&&
+    (!seatAction.has(a?.actionName)||!a.category||a.category==='seat_general')
+   ).map(a=>a?.actionName).filter(Boolean));
    capabilities([...index]);
   }catch{
    if(version!==current||owner!==link.client)return;
@@ -216,17 +274,35 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
    }
   }
   if(Object.keys(next).some(k=>next[k]!==binding[k])||Object.keys(binding).some(k=>!next[k]))mark++;
+  const privateKeys=deckMap(m,index||new Set());
+  // Keep the same identity as long as the game continuously confirms the
+  // same link, ship, seat, flight state and capabilities. Never transfer a
+  // held action through a telemetry gap, menu, takeoff or seat change.
+  const signature=version+'/'+mark+'/'+m.quantum?.state+'/'+JSON.stringify(privateKeys);
+  if(signature!==deckState||now-latest>1050||now<latest){deckContext=Object.freeze({});deckState=signature}
   binding=next;latest=now;
   m.control={keys:Object.keys(next),token:version+'-'+mark+'-'+now};
+  if(Object.keys(privateKeys).length){
+   deckFrames.set(m.control,{keys:Object.keys(privateKeys).map(k=>k.slice(5)),context:deckContext,map:privateKeys});
+  }
   if(awaiting)m.control.powerPending=awaiting.key;
  }
  async function press(key,token,onAction){
+  const claim=deckTickets.get(token);
+  if(claim){
+   deckTickets.delete(token);
+   if(claim.key!==key||claim.context!==deckContext)return 'UNAVAILABLE';
+   token=claim.stamp;
+  }
+  const selected=claim?claim.map:binding;
+  const lookup=claim?'deck:'+key:key;
   const now=clock();
-  if(typeof key!=='string'||!Object.hasOwn(binding,key)||typeof token!=='string'||!/^\d+-\d+-\d+$/.test(token))return 'UNAVAILABLE';
+  if(typeof key!=='string'||!Object.hasOwn(selected,lookup)||typeof token!=='string'||!/^\d+-\d+-\d+$/.test(token))return 'UNAVAILABLE';
   const [ver,idx,time]=token.split('-').map(Number);
   if(!shipId||ver!==version||idx!==mark||time<since||time>latest||now-time>1500||now-latest>1200)return 'STALE';
   if(busy||now-ts<360||awaiting&&circuit(key)||key==='mobiglas'&&now-lastWrist<4500)return 'RATE_LIMITED';
-  const link=getLink(),name=binding[key],seat=slot;
+  const link=getLink(),name=selected[lookup],seat=slot;
+  if(key==='cargo'&&name!=='v_atc_loading_area_request')return 'UNAVAILABLE';
   if(!link||owner!==link.client||!index?.has(name))return 'UNAVAILABLE';
   // Local calibration never sends an action. Explicit target presses are
   // translated to a single game toggle only for the opposite, calibrated mode.
@@ -243,7 +319,10 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
   let accepted=false;
   try{
    if(typeof onAction==='function')onAction(name);
-   const result=await unary(link,'triggerGameAction',{actionName:name});
+   const issued=key==='atc'&&name==='v_atc_request'&&typeof atcIssued==='function'?()=>{
+    if(ver===version&&seat===slot&&link===getLink()&&owner===link.client)atcIssued()
+   }:undefined;
+   const result=await unary(link,'triggerGameAction',{actionName:name},issued);
    const code=String(result.status).replace(/^TRIGGER_GAME_ACTION_STATUS_/,'');
    accepted=code==='OK'&&ver===version;
    if(code==='OK'&&ver===version&&seat===slot&&(selection.includes(key)||key==='minfract'||key==='minextract')){
@@ -254,4 +333,4 @@ function commands(getLink,clock=Date.now,capabilities=()=>{}){
  }
  return {reset,frame,press};
 }
-module.exports={commands,commandMap,layout,gestures,tooling};
+module.exports={commands,commandMap,deckBindings,forDeck,layout,gestures,tooling};

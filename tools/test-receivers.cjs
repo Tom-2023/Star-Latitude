@@ -30,7 +30,16 @@ test('HarmonyOS 6+ launch paths, permission and app icon references',()=>{
  assert.match(app,/asDisplay: boolean = false/);assert.match(app,/扫码配对/);assert.match(app,/enableAlbum: false/)
  assert.match(app,/parseScan\(result.originalValue\)/);assert.match(app,/dashboardTicket\(code.ticket\)/)
  assert.doesNotMatch(app,/console\.|record\([^)]*(originalValue|ticket|address\s*\+|origin\s*\+)/)
- assert.strictEqual(pkg.versionCode,7);assert.strictEqual(pkg.versionName,'0.1.6')
+ assert.equal(pkg.icon,'$media:layered_image')
+ assert.equal(module.abilities[0].icon,pkg.icon)
+ assert.equal(module.abilities[0].startWindowIcon,'$media:latitude_foreground')
+ const layers=JSON.parse(read('harmony/AppScope/resources/base/media/layered_image.json'))['layered-image']
+ assert.deepEqual(layers,{background:'$media:latitude_background',foreground:'$media:latitude_foreground'})
+ for(const layer of Object.keys(layers)){
+   const bytes=fs.readFileSync(path.join(base,'harmony/AppScope/resources/base/media/latitude_'+layer+'.png'))
+   assert.equal(bytes.readUInt32BE(16),1024);assert.equal(bytes.readUInt32BE(20),1024)
+ }
+ assert.strictEqual(pkg.versionCode,9);assert.strictEqual(pkg.versionName,'0.1.8')
  const icon=fs.readFileSync(path.join(base,'harmony/AppScope/resources/base/media/app_icon.png'))
  assert.ok(icon.readUInt32BE(16)>63);assert.equal(icon.readUInt32BE(16),icon.readUInt32BE(20))
  for(const f of fs.readdirSync(path.join(base,'harmony'),{recursive:true}).filter(f=>/\.json5?$/.test(f)))JSON.parse(read('harmony/'+f))

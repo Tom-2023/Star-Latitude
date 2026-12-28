@@ -72,7 +72,8 @@ test('host and isolated editor agree on every device and binding',()=>{
     assert.equal(JSON.stringify(frontend.defaultProfile(d)),JSON.stringify(profile));
     assert.ok(profile.pages[0].keys.includes('voice.wake'));
     const assigned=new Set(profile.pages.flatMap(p=>p.keys).filter(a=>a!=='none'&&!a.startsWith('page.')));
-    const core=m.actions.filter(a=>a!=='none'&&!a.startsWith('page.')&&!m.extras.includes(a)&&!m.desktop.includes(a)&&!a.startsWith('panel.'));
+    const core=m.actions.filter(a=>a!=='none'&&!a.startsWith('page.')&&!a.startsWith('read.')&&!m.extras.includes(a)&&!m.physicalOnly.includes(a)&&!m.desktop.includes(a)&&!a.startsWith('panel.'));
+    for(const key of m.physicalOnly)assert.ok(!assigned.has(key),d.id+' must not silently add physical-only keys');
     for(const key of core)assert.ok(assigned.has(key),d.id+' '+key);
     for(const key of [...Object.keys(m.panels),'cargo.open','mineral.list','app.reports'])assert.ok(assigned.has(key),d.id+' '+key);
     for(const row of profile.pages){
@@ -273,7 +274,8 @@ test('32-key XL has the approved 4x8 page and reserved corners, older saved layo
    if(d.dials)sample.pages[0].knobs[0].press=id
    const state=m.deckState(d,sample,0,{enabled:{[id]:true}})
    assert.equal(state.keys[0].action,id)
-   if(d.dials)assert.equal(state.knobs[0].press,id)
+   if(d.dials)assert.equal(state.knobs[0].press,id.startsWith('read.')||['tool.exitseat','tool.eject'].includes(id)?'none':id)
+   if(id.startsWith('read.'))assert.equal(m.allowed(id,{enabled:{[id]:true}}),false)
   }
  }
 })

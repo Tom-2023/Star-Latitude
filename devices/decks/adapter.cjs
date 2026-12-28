@@ -4,10 +4,20 @@ const { DeckClient } = require('./client.cjs');
 const { validId, identify, controlFrom } = require('./devices.cjs');
 
 const validContext = validId;
+const guarded = action => action==='tool.exitseat' || action==='tool.eject';
 const families = ['streamdeck','streamdock'];
 const {resolve}=require('./brand-list.cjs');
 const fallbacks = Object.freeze({invalid:'?',pairing:'···',expired:'PIN',offline:'—',denied:'!',limited:'…'});
 const hardware = family=>'com.starlatitude.' + family;
+// A transient action context, dimensions or a public model string cannot
+// identify a physical board. Require a non-placeholder vendor ID and a
+// matching native registration, even if an inspector override hides changes.
+function registration(family,raw,info) {
+  if (!validId(raw) || !raw.trim() || raw===info?.name || /^(unknown|none|null|undefined|default|0+|[0-9]{1,3})$/i.test(raw)) return '';
+  const native=identify(family,raw,info);
+  if (!native || !Number.isSafeInteger(info?.type) && !info?.size) return '';
+  return JSON.stringify([native,info?.size?.rows,info?.size?.columns,info?.size?.dials,info?.dials]);
+}
 
 // The wire-level context is only a transient routing handle from the vendor.
 // It is not a device ID and must never be stored as the user's control layout.
@@ -27,12 +37,14 @@ class Controller {
   }
   register(raw, info={}) {
     if (this.stopped || !validId(raw)) return;
+    if (info?.isConnected===false) return this.unplug(raw);
+    const stamp=registration(this.family,raw,info);
     let ctx = this.devices.get(raw);
     if (ctx?.detached) {
       // Require a matching physical registration. Do not restore authorization
       // merely from another key/slot number, a similar model, or a new process.
       const reg=identify(this.family,raw,info,ctx.choice);
-      if (!reg || !ctx.client?.paired || JSON.stringify(reg)!==JSON.stringify(ctx.reg)) {
+      if (!stamp || stamp!==ctx.stamp || !reg || !ctx.client?.paired || JSON.stringify(reg)!==JSON.stringify(ctx.reg)) {
         this.detach(raw);
         ctx=null;
       } else ctx.detached=false;
@@ -43,6 +55,7 @@ class Controller {
       this.devices.set(raw,ctx);
     }
     ctx.info=info || {};
+    ctx.stamp=stamp;
     this.configure(ctx,ctx.choice);
     return ctx;
   }
@@ -68,7 +81,7 @@ class Controller {
           return;
         }
         if(!ctx.client.paired)ctx.iconsOnly=false;
-        if (ctx.client.state?.strip) {
+        if (ctx.client.state?.strip || ctx.client.state?.meters) {
           // Do not retain a last-known warning or health reading if a local
           // request stalls. The next accepted snapshot restores the display.
           ctx.expire=setTimeout(()=>{ctx.stale=true;this.render(ctx);},1600);
@@ -81,7 +94,7 @@ class Controller {
   }
   unplug(raw) {
     const ctx=this.devices.get(raw);
-    if (this.family!=='streamdock'||!ctx?.client?.paired||!ctx.client.suspend) return this.detach(raw);
+    if (!ctx?.stamp||!ctx.client?.paired||!ctx.client.suspend) return this.detach(raw);
     clearTimeout(ctx.expire);
     for (const slot of ctx.slots) this.remove(slot);
     ctx.detached=true;
@@ -91,7 +104,7 @@ class Controller {
     const ctx=this.devices.get(raw);
     if (!ctx) return;
     clearTimeout(ctx.expire);
-    for (const slot of ctx.slots) { this.clearStrip(slot); this.slots.delete(slot.id); }
+    for (const slot of ctx.slots) { this.stopHold(slot); this.clearStrip(slot); this.slots.delete(slot.id); }
     ctx.slots.clear();
     ctx.client?.removeAllListeners('display');
     ctx.client?.reset();
@@ -101,15 +114,78 @@ class Controller {
     this.stopped=true;
     for (const raw of this.devices.keys()) this.detach(raw);
   }
+  isN4Pro(ctx) {
+    const d=ctx.reg?.device,s=ctx.client?.state;
+    return this.family==='streamdock' && s?.model==='MiraBox N4 Pro' && s.rows===2 && s.cols===5 && s.dials===4 &&
+      (d?.model==='MiraBox N4 Pro'||s.modelId==='n4pro'&&['MiraBox Stream Dock','Stream Dock'].includes(d?.model));
+  }
+  dialGeometry(slot) {
+    if(slot.kind!=='dial'||!this.strip||!this.isN4Pro(slot.ctx)||!this.slotControl(slot))return;
+    return this.strip.geometry(slot.payload,true);
+  }
   slotControl(slot,payload=slot.payload) {
     const {ctx,kind}=slot;
     const state=ctx.client?.state;
     if (!ctx.reg || !state) return controlFrom(ctx.reg,kind,payload);
     let rowOffset=ctx.reg.rowOffset;
     if (this.family==='streamdock' && ['n4','n4pro'].includes(state.modelId) &&
-        ctx.info?.size?.columns===5 && ctx.info.size.rows===3) rowOffset=1;
+        [5,'5'].includes(ctx.info?.size?.columns) && [3,'3'].includes(ctx.info.size.rows) && ctx.choice.profile!=='n4') rowOffset=1;
     const device={...ctx.reg.device,rows:state.rows,cols:state.cols,dials:state.dials};
-    return controlFrom({device,rowOffset},kind,payload);
+    const result=controlFrom({device,rowOffset},kind,payload);
+    // Firmware may count the bottom key row first. This is the only
+    // translation, shared by artwork, inspector and all button events.
+    if(result && kind==='key' && this.isN4Pro(ctx) && state.nativeRows!==true) {
+      result.index=result.index<5 ? result.index+5 : result.index-5;
+    }
+    return result;
+  }
+  // Emergency keys require a deliberate press, a server-acknowledged
+  // hold and a release on the very same key. Timers only change the
+  // caption or disarm. They must never execute a game action.
+  stopHold(slot) {
+    const h=slot.hold;
+    if(!h)return;
+    slot.hold=null;
+    clearTimeout(h.notice);
+    clearTimeout(h.timeout);
+    h.canceled=true;
+    if(h.accepted&&h.client.ready&&h.client.binding('key',h.index,'cancel')===h.action)
+      void h.client.input({control:'key',index:h.index,phase:'cancel'});
+  }
+  async beginHold(slot,control,action) {
+    const {client}=slot.ctx;
+    const h={client,index:control.index,page:client.state?.page,action,start:this.now()};
+    slot.hold=h;
+    h.accepted=await client.input({...control,phase:'hold'});
+    // A rapid release or unplug can precede acknowledgement.
+    if(h.canceled) {
+      if(h.accepted&&client.ready&&client.binding('key',h.index,'cancel')===action)
+        void client.input({...control,phase:'cancel'});
+      return;
+    }
+    if(!h.accepted || this.slots.get(slot.id)!==slot || slot.ctx.client!==client) {
+      this.stopHold(slot);
+      return;
+    }
+    const paint=()=>{if(slot.hold===h&&this.slots.get(slot.id)===slot)this.show(slot);};
+    h.notice=setTimeout(paint,Math.max(1,2005-(this.now()-h.start)));
+    h.timeout=setTimeout(()=>{if(slot.hold===h){this.stopHold(slot);this.show(slot);}},Math.max(1,4800-(this.now()-h.start)));
+    h.notice.unref?.();h.timeout.unref?.();
+    paint();
+  }
+  async releaseHold(slot,payload) {
+    const h=slot.hold,client=slot.ctx.client;
+    if(!h)return;
+    const elapsed=this.now()-h.start;
+    const valid=h.accepted && client===h.client && client.ready && elapsed>=2000 && elapsed<4800 &&
+      h.page===client.state?.page && h.index===this.slotControl(slot)?.index &&
+      h.index===this.slotControl(slot,payload)?.index && client.binding('key',h.index,'press')===h.action;
+    if(!valid){this.stopHold(slot);this.show(slot);return;}
+    slot.hold=null;
+    clearTimeout(h.notice);clearTimeout(h.timeout);
+    this.show(slot);
+    const ok=await client.input({control:'key',index:h.index,phase:'press'});
+    if(!ok&&this.slots.get(slot.id)===slot)this.send({event:'showAlert',context:slot.id});
   }
   clearStrip(slot) {
     clearTimeout(slot.timer);
@@ -120,10 +196,11 @@ class Controller {
   }
   canSwitch(ctx) {
     return !!(this.strip && ctx.client?.paired && ctx.client.state?.strip &&
-      [...ctx.slots].some(s=>s.kind==='dial' && this.strip.supported(s.payload) && this.slotControl(s)));
+      [...ctx.slots].some(s=>this.dialGeometry(s)));
   }
   showStrip(slot,ctx,data,index,send) {
-    if (ctx.iconsOnly || !this.strip || !data?.strip || !this.strip.supported(slot.payload)) return false;
+    const size=this.dialGeometry(slot);
+    if (ctx.iconsOnly || !data?.strip || !size) return false;
     const now=this.now();
     if (slot.page!=null && slot.page!==data.page) {
       slot.pulseUntil=index===3?now+1180:0;
@@ -135,9 +212,9 @@ class Controller {
       slot.pulseUntil=now+(index===3?1180:780);
     }
     const expanded=now<slot.pulseUntil;
-    const info=this.strip.cell(data,index,expanded);
+    const info=this.strip.cell(data,index,expanded,slot.statusTab);
     if (!info) return false;
-    const {width,height}=slot.payload;
+    const {width,height}=size;
     const key=JSON.stringify([info,width,height]);
     clearTimeout(slot.timer);
     slot.timer=null;
@@ -171,6 +248,8 @@ class Controller {
     const lang=data?.lang||'zh';
     let title,icon,enabled=false,active=false;
     const page = data ? (data.page+1)+'/'+data.pages : '';
+    const h=slot.hold;
+    if(h&&(client!==h.client||ctx.stale||h.page!==data?.page||h.index!==ctl?.index||!binding?.enabled||binding.action!==h.action))this.stopHold(slot);
     if (binding) {
       title=binding.label;
       if (kind==='key') {
@@ -184,11 +263,28 @@ class Controller {
         if (binding.turn==='page.turn' && this.family==='streamdock') title=page;
       }
       if (!enabled && icon!=='none') title='· '+title;
+      if(kind==='key'&&enabled&&guarded(binding.action)){
+        const ready=slot.hold?.accepted&&this.now()-slot.hold.start>=2000;
+        title=slot.hold?(ready?(lang==='en'?'RELEASE':'松开确认'):(lang==='en'?'HOLD 2s':'按住 2 秒')):
+          (binding.action==='tool.eject'?(lang==='en'?'EJECT 2s':'弹射 2秒'):(lang==='en'?'EXIT 2s':'离席 2秒'));
+      }
     } else {
       icon='none';
       title=client?.paired && !ctl ? '?' : (fallbacks[client?.status]||'PIN');
     }
     const send=(event,payload)=>this.send({event,context,payload});
+    if(kind==='key'&&binding?.action.startsWith('read.')) {
+      const reading=!ctx.stale&&data.meters?data.meters:{phase:'waiting'};
+      const key=JSON.stringify(['meter',binding.action,data.maker,lang,reading.phase,reading[binding.action.slice(5)]]);
+      if(slot.draw===key)return;
+      const art=require('./readouts.cjs').svg(binding.action,reading,data.maker,lang);
+      send('setImage',{target:0,image:'data:image/svg+xml;charset=utf8,'+encodeURIComponent(art)});
+      if(!slot.meter)send('setTitle',{target:0,title:''});
+      slot.meter=true;
+      slot.draw=key;
+      return;
+    }
+    slot.meter=false;
     if (kind==='dial'&&binding&&data.strip&&!ctx.stale) {
       try {
         if (this.showStrip(slot,ctx,data,ctl.index,send)) return;
@@ -250,6 +346,7 @@ class Controller {
     }
   }
   remove(slot) {
+    this.stopHold(slot);
     this.clearStrip(slot);
     slot.ctx.slots.delete(slot);
     this.slots.delete(slot.id);
@@ -263,6 +360,9 @@ class Controller {
     const ctx=this.devices.get(device)||this.register(device);
     if (!ctx || ctx.detached) return;
     const previous=this.slots.get(context);
+    // Vendor feedback targets a context only. Never transfer it to another
+    // board while live; wait for willDisappear and a fresh willAppear.
+    if (previous && previous.ctx!==ctx) return;
     if (previous) this.remove(previous);
     const slot={
       id:context,ctx,kind,action,payload:{coordinates:payload.coordinates,controller:payload.controller,
@@ -292,7 +392,7 @@ class Controller {
       this.configure(ctx,opts);
       if (ctx.client) await ctx.client.pair(payload.code);
     }
-    this.inspect(slot);
+    if (!this.stopped && this.slots.get(slot.id)===slot) this.inspect(slot);
   }
   refresh() {
     for(const ctx of this.devices.values()) {
@@ -303,8 +403,10 @@ class Controller {
     if (this.stopped || !packet || typeof packet!=='object') return;
     const {action,context,event,device,payload}=packet;
     switch(event) {
-      case 'deviceDidConnect':
       case 'deviceDidChange':
+        if (this.devices.get(device)?.detached) return;
+        // fall through
+      case 'deviceDidConnect':
         this.register(device,packet.deviceInfo);
         return;
       case 'deviceDidDisconnect': this.unplug(device); return;
@@ -316,12 +418,16 @@ class Controller {
       case 'willDisappear': this.remove(slot); return;
       case 'didReceiveSettings':
       case 'titleParametersDidChange':
-        if (this.strip&&slot.kind==='dial'&&slot.payload.controller==='Knob'&&
+        if (this.strip&&slot.kind==='dial'&&(!slot.payload.controller||slot.payload.controller==='Knob')&&
             payload&&typeof payload==='object'&&(!payload.controller||payload.controller==='Knob')&&
             !payload.isInMultiAction&&!payload.isInKeyLogicAction&&
             ('width' in payload||'height' in payload)) {
+          const previous=this.strip.geometry(slot.payload,true);
+          if (payload.controller==='Knob')slot.payload.controller='Knob';
           slot.payload.width=payload.width;
           slot.payload.height=payload.height;
+          const next=this.strip.geometry(slot.payload,true);
+          if (previous?.width!==next?.width||previous?.height!==next?.height) slot.coolUntil=0;
           this.show(slot);
           this.inspect(slot);
         }
@@ -332,7 +438,11 @@ class Controller {
     }
     if (!device || !payload || payload.isInMultiAction || payload.isInKeyLogicAction) return;
     const key=slot.kind==='key';
-    if (event===(key?'keyUp':'dialUp')) {slot.held=false;return;}
+    if (event===(key?'keyUp':'dialUp')) {
+      slot.held=false;
+      if(key&&slot.hold)return this.releaseHold(slot,payload);
+      return;
+    }
     const turn=event==='dialRotate' && !key;
     if (!turn && event!==(key?'keyDown':'dialDown')) return;
     if (turn && (payload.pressed || slot.held || !Number.isSafeInteger(payload.ticks) || !payload.ticks)) return;
@@ -347,14 +457,27 @@ class Controller {
     }
     if (!client.ready || this.now()-slot.last<75) return;
     slot.last=this.now();
+    if(!key&&!turn&&control.index===3&&slot.stripDraw&&client.state?.strip?.mode==='systems'&&
+        client.state.knobs[3]?.press==='none'&&client.state.knobs[3]?.turn==='page.turn'){
+      // An empty press in this panel cycles four local, read-only views.
+      slot.statusTab=((slot.statusTab||0)+1)%4;
+      slot.confirmed=true;
+      this.show(slot);
+      return;
+    }
     const input={...control,phase:turn?'turn':'press',...(turn?{step:Math.sign(payload.ticks)}:{})};
-    if (!client.binding(control.control,control.index,input.phase)) return;
+    const bound=client.binding(control.control,control.index,input.phase);
+    if (!bound || typeof bound==='string'&&bound.startsWith('read.')) return;
+    if (guarded(bound)) {
+      if(key&&!turn)return this.beginHold(slot,control,bound);
+      return;
+    }
     // Never replay, queue or expand an input. A failed request requires a
     // confirmed refresh and another deliberate physical action.
     // Highlight only the state returned by an accepted input. A failed
     // request or disappearing slot cannot leave an animated value behind.
     const ok=await client.input(input);
-    if (ok&&!key&&!slot.ctx.iconsOnly&&this.strip?.supported(slot.payload)&&this.slots.get(context)===slot&&!this.stopped&&client.state?.strip) {
+    if (ok&&!key&&!slot.ctx.iconsOnly&&this.dialGeometry(slot)&&this.slots.get(context)===slot&&!this.stopped&&client.state?.strip) {
       slot.confirmed=true;
       this.show(slot);
     }

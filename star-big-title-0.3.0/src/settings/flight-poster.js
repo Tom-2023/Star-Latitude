@@ -64,7 +64,7 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
  // The dawn tint belongs to paper and in-app reports only. The journey
  // canvas has its own approved star and ship colours.
  const dawn=mode==='mist'
- const [base,deep,ink,dim,accent,fire]=dawn?['#c1e0f3','#9bc3e1','#ffffff','#f2faff','#e8fcff','#3184ac']:modes[mode]
+ const [base,deep,ink,dim,accent,fire]=dawn?['#a4ddf3','#87badf','#ffffff','#f2faff','#e8fcff','#3184ac']:modes[mode]
  const bright=['mist','light'].includes(mode),tac=mode==='briefing',glass=mode!=='orbit'&&!tac
  const canvas=document.createElement('canvas')
  const W=1440,H=794+(report.fortune?86:0)+rows.length*59+(rows.length?32:0)
@@ -88,20 +88,22 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
     const chars=Array.from(v);while(chars.length>1&&c.measureText(chars.join('')+'…').width>width)chars.pop();v=chars.join('')+'…'
    }
   }
+  if(dawn){c.save();c.shadowColor='#15486fe0';c.shadowBlur=size<25?2.65:4;c.shadowOffsetY=1.2}
   c.fillText(v,x,y,width)
+  if(dawn)c.restore()
  }
  const back=c.createLinearGradient(0,0,W,704)
  back.addColorStop(0,base)
  if(dawn){
-  back.addColorStop(.31,'#a4cfe0')
-  back.addColorStop(.68,'#a1c3dd')
+  back.addColorStop(.31,'#8acfe9')
+  back.addColorStop(.68,'#8ebce0')
  }
  back.addColorStop(1,deep)
  c.fillStyle=back;c.fillRect(0,0,W,H)
  c.save()
  c.beginPath();c.rect(0,0,W,704);c.clip()
  if(dawn){
-  brush(45,15,630,'#d7ecf2bd')
+  brush(45,15,630,'#c9edfb5d')
   brush(260,683,510,'#918edb8a')
   brush(661,574,488,'#86dfd99e')
   brush(1352,632,380,'#f2c4ae9c')
@@ -151,10 +153,10 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
  if(dawn){
   // Carry the daylight ink treatment onto the shared PNG. Keep the sky visible.
   const glass=c.createLinearGradient(0,0,W,40)
-  glass.addColorStop(0,'#355e7edc');glass.addColorStop(1,'#386387e1')
+  glass.addColorStop(0,'#2f84b44d');glass.addColorStop(1,'#2f86b522')
   c.fillStyle=glass;c.fillRect(0,0,W,87)
   const veil=c.createLinearGradient(0,0,958,0)
-  veil.addColorStop(0,'#326082d9');veil.addColorStop(.82,'#2c547abb');veil.addColorStop(1,'#6da3cb00')
+  veil.addColorStop(0,'#287eb755');veil.addColorStop(.82,'#2a789b29');veil.addColorStop(1,'#6da3cb00')
   c.save();c.fillStyle=veil;c.fillRect(0,87,958,174)
   for(let n=0;n<38;n++){
    const a=n/38;c.globalAlpha=1-a*a*(3-2*a);c.fillRect(0,261+n,958,1)
@@ -175,9 +177,9 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
   if(dawn){
    const g=c.createLinearGradient(x,y,x+w,y+h)
    if(y<200){
-    g.addColorStop(0,'#3a6283de');g.addColorStop(.58,'#305d80d6');g.addColorStop(1,'#416683db')
+    g.addColorStop(0,'#267ca664');g.addColorStop(.58,'#1d81a764');g.addColorStop(1,'#4297c05a')
    }else{
-    g.addColorStop(0,'#325b7ad8');g.addColorStop(.42,'#355d7ed1');g.addColorStop(1,'#375f7dd7')
+    g.addColorStop(0,'#297aac59');g.addColorStop(.42,'#277db44d');g.addColorStop(1,'#2783b545')
    }
    c.save();c.beginPath();c.roundRect(x,y,w,h,y<200?25:27)
    c.shadowColor='#1f567723';c.shadowBlur=5;c.shadowOffsetY=2;c.fillStyle=g;c.fill()
@@ -219,7 +221,7 @@ function sheet(report,rows=[],number=1,total=1,style=captureLook()){
  })
  c.restore()
  if(dawn){
-  const sky=c.createLinearGradient(0,704,W,755);sky.addColorStop(0,'#426687');sky.addColorStop(.6,'#426888');sky.addColorStop(1,'#466d87');c.fillStyle=sky;c.fillRect(0,704,W,H-704)
+  const sky=c.createLinearGradient(0,704,W,755);sky.addColorStop(0,'#2c88ad68');sky.addColorStop(.6,'#2a8fb462');sky.addColorStop(1,'#308dae67');c.fillStyle=sky;c.fillRect(0,704,W,H-704)
  }
  const layout={2:[.58,.42],3:[.18,.29,.53],4:[.25,.21,.28,.26],5:[.31,.15,.23,.16,.15],6:[.16,.32,.125,.09,.16,.145]}
  panel(40,595,1360,91)

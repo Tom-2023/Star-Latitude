@@ -184,7 +184,9 @@ test('Windows local matcher | compile source, no device access',async t=>{
   if(synth.stdout.startsWith('SKIP '))return t.skip(synth.stdout.trim().slice(5))
   const audio=synth.stdout.trim().split(/\r?\n/).map(line=>Buffer.from(line,'base64'))
   assert.equal(audio.length,samples.length)
-  const words=build('zh',true).items
+  // Match the production PCM transport. WinRT trims the list to reserve space
+  // for addressed commands, which changes SAPI’s competing phrase paths.
+  const library=build('zh',true),words=library.pcmItems||library.items
   const proc=cp.spawn(exe,['pcm'],{windowsHide:true,stdio:['pipe','pipe','inherit']})
   const closed=new Promise(resolve=>proc.once('close',resolve))
   const events=[]

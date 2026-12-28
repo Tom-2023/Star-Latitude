@@ -115,7 +115,10 @@ const SLHaulRoutes=(()=>{
   if(legs.some(row=>row.includes(null)))return {error:'gateway'}
   const jump=(n+2)*(1+Math.max(...legs.flat().map(l=>l.m)))
   const cost=legs.map(row=>row.map(l=>l.m+(l.gates.length?jump:0)))
-  const after=stops.map(b=>!b.group||b.role!=='drop'?[]:stops.flatMap((a,i)=>a.role==='pickup'&&a.group===b.group?[i]:[]))
+  // A manifest visit can unload several batches and collect others in the same call.
+  // Only earlier visits can be dependencies, keeping the input acyclic.
+  if(stops.some((b,i)=>b.deps!=null&&(!Array.isArray(b.deps)||b.deps.some(j=>!Number.isInteger(j)||j<0||j>=i))))return {error:'order'}
+  const after=stops.map(b=>b.deps||(!b.group||b.role!=='drop'?[]:stops.flatMap((a,i)=>a.role==='pickup'&&a.group===b.group?[i]:[])))
   const original=pts.map((p,i)=>i),target=n+1
   const score=list=>{
    let last=n,sum=0

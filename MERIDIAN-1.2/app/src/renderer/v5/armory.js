@@ -95,9 +95,9 @@ const SLArmory=(()=>{
   };
   const armorLine=()=>{
    const a=A.armor(model);
-   return a?'<small>'+l('本舰装甲阈值','ARMOUR THRESHOLDS')+(a.base?l(' · 基础型',' · BASE'):'')+' ↗</small>'+
+   return a?'<small>'+l('本舰装甲阈值','ARMOUR THRESHOLDS')+(a.base?l(' · 基础型',' · BASE'):'')+' ↗︎</small>'+
     '<b>'+l('实弹 ','BALL ')+fmt(a.physical)+'　'+l('能量 ','EN ')+fmt(a.energy)+'</b>':
-    '<small>'+l('装甲资料','ARMOUR')+' ↗</small><b>'+l('该型号待核实','Unconfirmed')+'</b>'
+    '<small>'+l('装甲资料','ARMOUR')+' ↗︎</small><b>'+l('该型号待核实','Unconfirmed')+'</b>'
   };
   let targetHP=10000,returnTo=null;
   function figures(){

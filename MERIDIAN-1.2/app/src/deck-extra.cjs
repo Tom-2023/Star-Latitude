@@ -2,7 +2,7 @@
 // Physical controls and voice can use the same destinations. Only the name
 // of a configured control crosses this boundary. No raw game action or argument.
 const rules=require('./voice-actions.cjs')
-const {layout,tooling,gestures}=require('./telemetry/commands.cjs')
+const {layout,tooling,gestures,deckBindings,forDeck}=require('./telemetry/commands.cjs')
 const tools=new Set([...Object.keys(layout),...Object.keys(gestures),
  ...Object.values(tooling).flatMap(x=>Object.keys(x)),
  'fcstagger','fclight','fcgimbal','fclag','fcsingle','fcline','fcfade','decoy','noise','mobiglas','doortoggle'])
@@ -23,10 +23,16 @@ function permitted(m,k){
 function create({frame,guard,manual,viewAction}){
  function availableExtras(){
   const m=frame(),enabled={},active={}
+  let holdContext
   if(m&&guard.voiceSeat()){
    if(typeof viewAction==='function')for(const id of pages.keys())enabled[id]=true
    if(ready(m)){
     for(const k of tools)if(permitted(m,k))enabled['tool.'+k]=true
+    const physical=deckBindings(m)
+    if(physical){
+     for(const name of physical.keys)enabled['tool.'+name]=true
+     if(physical.keys.some(k=>k==='exitseat'||k==='eject'))holdContext=physical.context
+    }
     for(const id of gameKeys){
      const r=rules.check(m,id)
      if(r.key)enabled[id]=true
@@ -34,9 +40,9 @@ function create({frame,guard,manual,viewAction}){
     }
    }
   }
-  return {enabled,active}
+  return {enabled,active,...(holdContext?{holdContext}:{})}
  }
- async function pressExtra(id){
+ async function pressExtra(id,holdContext){
   if(typeof id!=='string'||id.length>48)return false
   const m=frame(),source=guard.voiceSeat()
   if(!m||!source)return false
@@ -46,6 +52,13 @@ function create({frame,guard,manual,viewAction}){
    return ['opened','unchanged'].includes(await viewAction(action,value,source))
   }
   if(!ready(m))return false
+  // The bridge grants a one-shot, in-process ticket. A normal display
+  // stamp, a dial press or a replayed JSON object cannot produce one.
+  if(id.startsWith('tool.')&&!permitted(m,id.slice(5))){
+   const name=id.slice(5),ticket=forDeck(m,name,holdContext)
+   if(!ticket)return false
+   return await manual(name,ticket,'deck')==='OK'
+  }
   const key=id.startsWith('tool.')&&permitted(m,id.slice(5))?id.slice(5):
     Object.hasOwn(rules.table,id)?rules.check(m,id).key:null
   if(!key||!m.control.keys.includes(key))return false

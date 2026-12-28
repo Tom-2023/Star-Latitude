@@ -14,16 +14,17 @@ const vocabulary=Object.freeze({
  'lock.off':['解锁舱门|舱门解锁|解除门锁|解除舱门锁','unlock the doors|unlock all doors|release the door locks'],
  'door.open':['打开舱门|开启舱门|打开所有舱门|把舱门打开','open the doors|open all doors|open the ship doors'],
  'door.close':['关闭舱门|关上舱门|关闭所有舱门|把舱门关上','close the doors|close all doors|close the ship doors'],
- 'atc.request':['呼叫塔台|联系塔台|申请起降|请求起飞|请求降落|联系空管','contact ATC|call the tower|request clearance|request landing|request takeoff']
+ 'atc.request':['呼叫塔台|联系塔台|申请起降|请求起飞|请求降落|联系空管','contact ATC|call the tower|request clearance|request landing|request takeoff'],
+ 'cargo.request':['申请装卸区','request a loading area|request cargo loading|request a cargo loading area']
 })
 // Calls must address the assistant by name. Ordinary greetings must never
 // start a session or turn an otherwise unarmed command into a one-shot.
 const latin=['Eason','Eson']
-const calls=latin.flatMap(n=>[n,'hey '+n,'hello '+n,'are you there '+n,n+' are you there'])
-const zhCalls=['伊森','依森',...latin].flatMap(n=>['你好'+n,'嘿'+n,'在吗'+n,'你在吗'+n,n+'你好',n+'在吗',n+'你在吗'])
+const calls=latin.flatMap(n=>[n,'hi '+n,'hey '+n,'hello '+n,'are you there '+n,n+' are you there'])
+const zhCalls=['伊森','依森',...latin].flatMap(n=>['你好'+n,'你好'+n+'啊','嗨'+n,'嗨'+n+'啊','哈喽'+n,n+'啊','嘿'+n,'嘿'+n+'啊','在吗'+n,'你在吗'+n,n+'你好',n+'在吗',n+'你在吗'])
 const fixed={
- zh:{wake:['伊森','依森',...calls,...zhCalls],prefix:['伊森','依森','你好伊森','在吗伊森','你在吗伊森','嘿伊森','嘿依森','Eason','Eson','hey Eason','hey Eson'],please:['','请','帮我'],cancel:['取消','算了','退出','不用了','停止监听']},
- en:{wake:calls,prefix:calls.map(n=>n+' '),please:['','please ','can you '],cancel:['cancel','never mind','stand down','stop listening']}
+ zh:{wake:['伊森','依森',...calls,...zhCalls],prefix:['伊森','依森','你好伊森','在吗伊森','你在吗伊森','嘿伊森','嘿依森','嗨伊森','嗨Eason','Eason','Eson','hey Eason','hey Eson'],please:['','请','帮我'],cancel:['取消','算了','退出','不用了','停止监听','拜拜','白白','拜拜了','再见','退下','退下吧','先退下','先退下吧','拜拜伊森','白白伊森','伊森拜拜','伊森白白','先这样','不用听了','结束对话']},
+ en:{wake:calls,prefix:calls.map(n=>n+' '),please:['','please ','can you '],cancel:['cancel','never mind','stand down','stop listening','bye','bye bye','goodbye','bye Eason','Eason bye','that is all','end conversation']}
 }
 const clean=t=>t.toLowerCase().replace(/[\s,.?!，。！？]/g,'')
 function phrases(lang,continuous){

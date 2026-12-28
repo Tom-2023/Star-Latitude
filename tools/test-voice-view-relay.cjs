@@ -217,7 +217,10 @@ async function smoke({page,phone,host,set,flight,walk,tap,wait,events}) {
    await settings(config)
   }
   await settings({...config,missionBriefings:false,nyxBriefing:false,qvTrigger:'off'})
-  for(const id of ['nyx','orison','onyx','hathor','tsg'])await key('film.play.'+id,'unavailable')
+  await key('film.play.nyx');await wait(170)
+  assert.equal((await film())?.[0],'nyx','Nyx I autoplay off must not block manual playback')
+  await closeFilm();await wait(110)
+  for(const id of ['orison','onyx','hathor','tsg'])await key('film.play.'+id,'unavailable')
   await settings(config)
   for(const id of ['nyx','orison','onyx','hathor','tsg']){
    await key('film.play.'+id)
@@ -273,8 +276,8 @@ async function smoke({page,phone,host,set,flight,walk,tap,wait,events}) {
   model.context.power.main=true
   await load(model);await wait(560)
   const openTour=async(role,words)=>{
-   await query(words,'tour.play',mode==='phone'?'unavailable':'opened')
-   if(mode==='phone')return
+   // Phones now follow opted-in ship tours on the same terms as a second display.
+   await query(words,'tour.play','opened')
    const state=()=>page.evaluate(()=>window.CommandTour.state())
    assert.equal((await state()).role,role)
    await page.waitForFunction(()=>window.CommandTour.state().phase==='playing')

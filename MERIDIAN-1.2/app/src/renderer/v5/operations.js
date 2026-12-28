@@ -18,11 +18,11 @@ const Operations=(()=>{
   host.querySelector('.main-instruments').append(root);
   const q=s=>root.querySelector(s),input=q('input'),info=q('.ops-body'),keys=q('.ops-keys'),man=q('.ops-manual');
   const reference=Utility.popup(host,'rs-sheet','矿石信号参考','SHIP · RS');
-  const calc=MinePanel.mount(host),launch=el('button','mc-launch','采矿助手 ↗');
+  const calc=MinePanel.mount(host),launch=el('button','mc-launch','采矿助手 ↗︎');
   launch.onclick=()=>calc.open(0);q('.ops-modes').before(launch);
-  const regions=el('button','mc-regions','矿区丰度 ↗');
+  const regions=el('button','mc-regions','矿区丰度 ↗︎');
   regions.onclick=()=>calc.open(2);q('.ops-location').after(regions);
-  const btn=el('button','rs-list','信号表 ↗');man.append(btn);
+  const btn=el('button','rs-list','信号表 ↗︎');man.append(btn);
   const loc=(zh,en)=>window.StarDisplay?.en?en:zh;
   let cache=null,checking=false,checkAfter=0,localSite='';
   btn.onclick=()=>{reference.panel.hidden=false;void readLocal()};

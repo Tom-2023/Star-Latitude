@@ -5,7 +5,7 @@
  let last={},interval,scale=1;
  // A selection is only a proposal. Never grant access on render, on scan,
  // on a late identity event, on X/Escape or on opening the other slot.
- const picks=new Map(),savedViews=new Map();
+ const picks=new Map(),savedViews=new Map(),secureSlots=new Set();
  const slot=v=>v.selected??0;
  const access=v=>v.touch?(v.permanent?'always':v.remembered?'remember':'touch'):'readOnly';
  function choice(v){
@@ -53,9 +53,18 @@
   $('headline').textContent=title;$('eyebrow').textContent=type;$('sub').textContent=detail;
   // Display only the local origin, never the QR token, in the manual path.
   const address=$('lan-url')
+  const tlsChoice=!!(valid&&!check&&v.secureModules&&/^https:\/\/[a-z0-9.-]+:\d+$/.test(v.secureAddress||''))
+  const secure=tlsChoice&&secureSlots.has(slot(v))
+  const toggle=$('web-code')
+  toggle.hidden=!tlsChoice
+  toggle.textContent=secure?t('普通扫码','Standard QR'):t('HTTPS 网页','HTTPS app')
+  if(secure){
+   $('eyebrow').textContent='HTTPS   /   WEB APP'
+   $('sub').textContent=t('请用系统相机扫码，在 Safari 或浏览器中打开。如有证书警告，请先解决后再配对。','Scan with the system camera. Open in Safari or your browser. Resolve certificate warnings before pairing.')
+  }
   address.hidden=!valid||!!check||!/^http:\/\/[\d.]+:\d+$/.test(v.address||'')
-  address.querySelector('span').textContent=t('副屏地址','Display address')
-  address.querySelector('code').textContent=address.hidden?'':v.address
+  address.querySelector('span').textContent=tlsChoice?t('地址','Address'):t('副屏地址','Display address')
+  address.querySelector('code').textContent=address.hidden?'':secure?v.secureAddress:v.address
   const can=on&&v.canTouch&&!v.demo,known=can&&v.verified;
   const proposal=savedViews.get(slot(v));
   $('save-view').hidden=!known||!v.canRemember;
@@ -101,7 +110,11 @@
   btn('reject',!!check,'拒绝','Reject');btn('approve',!!check,'确认连接','Approve');
   $('compare').hidden=!check;$('digits').textContent=check?v.compare:'';
   $('dial').hidden=!valid||!!check;$('connected').toggleAttribute('hidden',!!valid);
-  if(!$('dial').hidden)stamp(v.modules);else $('dial').width=1;
+  if(!v.revokePending&&!v.touchIssue){
+   if(secure||(!valid&&v.secureConnection))$('detail').textContent=t('HTTPS 局域网连接。主屏图标可在浏览器内添加。','Local HTTPS. Add the icon in your browser.')
+   else if(v.secureProblem)$('detail').textContent=t('安全网页未开启，请检查证书和端口。当前为普通 HTTP。','Check the HTTPS certificate and port. This code uses HTTP.')
+  }
+  if(!$('dial').hidden)stamp(secure?v.secureModules:v.modules);else $('dial').width=1;
   const tick=()=>{
    const left=Math.max(0,(check?v.compareUntil:v.expires)-Date.now());
    if(valid&&left<=0){render(check?{...v,compare:null}:{...v,modules:null});return}
@@ -110,6 +123,12 @@
    $('fill').style.transform='scaleX('+(valid?Math.min(1,left/(check?45000:120000)):on?1:0)+')';
   };
   tick();if(valid)interval=setInterval(tick,500);
+ }
+ $('web-code').onclick=()=>{
+  if(!last.secureModules)return
+  const key=slot(last)
+  if(secureSlots.has(key))secureSlots.delete(key);else secureSlots.add(key)
+  render(last)
  }
  const act=(key,value)=>window.pairing.act(key,value,last.selected??0);
  for(const i of [0,1])$('role'+i).onclick=()=>act('slot',i);

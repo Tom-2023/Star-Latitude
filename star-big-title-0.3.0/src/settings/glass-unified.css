@@ -1,0 +1,88 @@
+/* All five glass finishes share one geometry. A tint must never change a
+   measurement, hit area, or scroll position. Keep the native overlay scrollbar
+   and reserve its size on systems that use a classic scrollbar. */
+html[data-skin=glass] #console {
+ & #workspace{scrollbar-gutter:stable}
+ & #workspace #reports :is(.fl-periods,.fl-card,.fl-card canvas,.fl-export,.fl-metadata,.fl-block){
+  box-sizing:border-box;min-inline-size:0;max-inline-size:100%;
+ }
+ & #workspace #reports :is(.fl-periods,.fl-card,.fl-card canvas,.fl-export,.fl-metadata){inline-size:100%}
+ & #workspace #displays #qvTrigger:lang(en){flex:none;min-inline-size:min(100%,16em)}
+ & #workspace #displays .sl-oled:has(#qvTrigger)>div{min-width:0;flex:1}
+ @media(max-height:850px){
+  & #rail .rail-bottom{gap:3px;padding-top:4px}
+ }
+ @media(max-height:775px){
+  & #rail .rail-bottom{gap:2px}
+ }
+}
+
+/* Use the same soft highlight and single edge as Graphite. Let the animated
+   sky pass through the panel. Only the glyphs get a local contrast shadow.
+   The clock supplies a continuous day fraction, including across dusk. */
+@media(forced-colors:none) {
+ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
+  &, & #console,& body>header.window-bar {
+   --sl-day:var(--wr-ease,100%);
+   --sl-milk:linear-gradient(157deg,
+    color-mix(in srgb,#e6f2ff14,#e7f8ff22 var(--sl-day)),transparent 25%,
+    color-mix(in srgb,transparent,#bbf7ff0b var(--sl-day)) 73%,
+    color-mix(in srgb,#e7ffff04,#eafcff2b var(--sl-day))),
+    linear-gradient(110deg,color-mix(in srgb,#0e101277,#07142163 var(--sl-day)),
+    color-mix(in srgb,#0e101260,#0c1c2a4d var(--sl-day)) 52%,
+    color-mix(in srgb,#0d10144c,#0c1b2829 var(--sl-day)) 90%,
+    color-mix(in srgb,#0d101448,#09162433 var(--sl-day)));
+   --sl-milk-key:linear-gradient(150deg,
+    color-mix(in srgb,#ffffff10,#e6f8ff45 var(--sl-day)),
+    color-mix(in srgb,#121b2736,#08172a38 var(--sl-day)) 67%,
+    color-mix(in srgb,#eaffff06,#abd7f92e var(--sl-day)));
+   --sl-milk-hot:linear-gradient(135deg,
+    color-mix(in srgb,#c9ecff33,#eefaff65 var(--sl-day)),
+    color-mix(in srgb,#aedeff15,#6fbbd744 var(--sl-day)) 52%,
+    color-mix(in srgb,#e2f6ff19,#dfedfe48 var(--sl-day)));
+   --sl-letter:0 .8px 2.7px color-mix(in srgb,#06122175,#0929478a var(--sl-day)),0 1px 7px color-mix(in srgb,transparent,#0a253e69 var(--sl-day));
+   --wr-edge:inset 0 1px 1px #ffffff73,inset 0 -1px .85px #bce9ff30,0 4px 15px -7px #0c254324;
+   --wr-panel:var(--sl-milk);--wr-active:var(--sl-milk-key);
+   --wr-hover:var(--sl-milk-hot);--wr-pale:var(--sl-milk-hot);
+   --pulse:var(--sl-milk-key);--thin:var(--sl-letter);
+   --lake:var(--sl-milk);
+  }
+  & #console #workspace #connect #hero{
+   background:radial-gradient(ellipse 44% 107% at var(--ice-x,13%) var(--ice-y,0%),#d5f8ff2d,transparent),
+    var(--sl-milk)!important;
+  }
+  & #console #workspace #connect .connect-card md-filled-button{
+   --md-filled-button-container-color:#86ceec49;
+  }
+  & #console #rail #pages>button.feature-unread{background:none;color:white}
+  & #console #rail #pages>button.feature-unread svg{color:#fff2e7}
+  & #console #rail #pages>button.feature-unread:hover{background:var(--sl-milk-hot)}
+  & #console #rail #pages #section-tabs button[aria-current=true]{
+   background:linear-gradient(115deg,#62a6cb42,transparent);color:#fff
+  }
+  & #console #rail .rail-bottom #sl-colors,
+  & #console #rail .rail-bottom #sl-colors button[aria-pressed=false]:not(:hover,:focus-visible),
+  & #console #rail .rail-bottom #sl-reveal:not(:hover,:focus-visible),
+  & #console #workspace #reports :is(.fl-actions.fl-export,.fl-metadata),
+  & #console #workspace :is(#titles .canvas-column,#credits #credit-list,#alerts>.aw-list,#alerts>p){
+   background:none!important;box-shadow:none!important
+  }
+  & #console #rail .rail-bottom #sl-colors button[aria-pressed=true]{
+   background:var(--sl-milk-hot)!important;box-shadow:var(--wr-edge)
+  }
+  & #console #workspace #alerts{--aw-row:#e2f7ff13;--aw-hover:#dafaff29}
+  & #console #workspace #calibration .dt-devices button[aria-pressed]{background:var(--sl-milk-key)}
+  & #console #workspace #calibration .dt-devices button[aria-pressed=true]{background:var(--sl-milk-hot);box-shadow:var(--wr-edge)}
+ }
+}
+
+/* Mist uses a soft, directional smoke tint. Blend the same layer at dawn
+   and dusk so crossing the clock's text-tone threshold can't flash the surface. */
+@media (forced-colors:none) {
+ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
+  & #console #workspace :is(.page-head,#hero) :is(h1,h2), & #console #workspace #connect #apk-release :is(b,small,p,button) {
+   text-shadow:0 1.6px 4.5px #0c253e66,0 1px 10px #0a274754!important;
+  }
+  & #console #workspace #connect #apk-release {background:var(--sl-milk)!important}
+ }
+}

@@ -18,10 +18,28 @@
 #decks #dk-invite output{color:var(--ink);font:700 23px Consolas,monospace;letter-spacing:.12em;user-select:text}
 #decks #dk-invite b{margin-left:auto;color:var(--teal);font-variant-numeric:tabular-nums}
 #decks .dk-bind button,#decks .dk-assign button{padding-inline:13px}
-#decks .dk-pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:16px}
+#decks .dk-pickers{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;align-items:end;gap:14px}
+#decks #dk-unit-actions{gap:8px}
+#decks #dk-unit-actions button,#decks #dk-unit-name button{min-height:38px;padding:6px 13px;line-height:1.25;font-size:13px}
+#decks #dk-unit-info{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;color:var(--dim);line-height:1.5;font-size:13px;overflow-wrap:anywhere}
+#decks #dk-unit-info>span{min-width:0}
+#decks #dk-unit-model{font-weight:600;color:var(--ink)}
+#decks #dk-unit-draft{margin-inline-start:auto;color:var(--ink);font-weight:650}
+#decks #dk-unit-status{display:inline-flex;gap:6px;align-items:center}
+#decks #dk-unit-status::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+#decks #dk-unit-status[data-online=true]{color:var(--teal);font-weight:600}
+#decks #dk-unit-name{align-items:end}
+#decks #dk-unit-name label{flex:1 1 235px}
+#decks #dk-unit-name input{width:100%;min-height:38px}
 #decks .dk-pickers:has([data-dk=revoke][hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #decks label{display:grid;gap:6px;min-width:0;color:var(--dim);font-size:13px}
 #decks select{font-size:14px;width:100%;min-height:38px;line-height:1.3;color:var(--ink);text-overflow:ellipsis}
+#console #decks select>button.dk-caption{
+ all:unset!important;display:block!important;min-width:0!important;max-width:100%!important;
+ color:inherit!important;font:inherit!important;pointer-events:none!important
+}
+#decks .dk-caption selectedcontent{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#console #decks select option{white-space:normal;overflow-wrap:anywhere}
 #decks :is(.dk-work,.dk-stage,.dk-assign){min-width:0}
 #decks .dk-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,24%);gap:20px;align-items:start}
 #decks .dk-stage{display:grid;gap:13px}
@@ -51,6 +69,9 @@
 #decks .dk-cap small{font:11px/1.42 'Segoe UI','Microsoft YaHei UI',sans-serif;color:var(--dim)}
 #decks .dk-cap span{position:absolute;top:5px;left:5px;font:10px/1 Consolas,monospace;color:var(--dim)}
 #decks .dk-cap > svg{width:33px;height:33px;margin-top:6px;color:var(--cap-glyph)}
+#decks #dk-keys .dk-cap[data-mark=meter]{padding:2px;gap:0;justify-content:center}
+#decks #dk-keys .dk-cap[data-mark=meter]>svg{display:block;width:100%;height:auto;margin:0;max-width:112px;max-height:112px;aspect-ratio:1;opacity:1;pointer-events:none}
+#decks #dk-keys .dk-cap[data-mark=meter] text{letter-spacing:0;text-transform:none;text-shadow:none}
 #decks .dk-cap[data-mark=empty] > svg{opacity:.55}
 #decks .dk-cap[data-mark=off] > svg{opacity:.44}
 #decks .dk-cap[data-mark=off] b{color:var(--dim)}
@@ -83,6 +104,8 @@
  #decks .dk-assign{border-left:0;border-top:1px solid var(--line);padding:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
  #decks .dk-assign h3,#decks .dk-assign p{align-self:start}
  #decks .dk-pickers{gap:10px}
+ #decks .dk-pickers{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #decks #dk-unit-actions{grid-column:1/-1;justify-content:flex-end}
 }
 @media(max-width:790px){
  #decks .dk-assign,#decks .dk-pickers,#decks .dk-pickers:has([data-dk=revoke][hidden]){grid-template-columns:minmax(0,1fr)}
@@ -290,16 +313,18 @@ html[data-skin=briefing] #dk-mira{--dk-shape:0px;--dk-corner:0px}
 #decks #dk-preset-tip{color:var(--dim);font-size:13px;line-height:1.5}
 #decks .dk-stash-confirm{padding:11px 13px;background:color-mix(in srgb,var(--teal) 9%,transparent);border-radius:7px}
 #decks #dk-preset-prompt{overflow-wrap:anywhere;color:var(--ink);font-size:14px;line-height:1.45}
-#decks #dk-preset-name{min-width:0;max-width:100%;flex:1 1 165px;padding-inline:12px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--teal) 45%,transparent);border-radius:6px}
+#decks :is(#dk-preset-name,#dk-alias){min-width:0;max-width:100%;flex:1 1 165px;padding-inline:12px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--teal) 45%,transparent);border-radius:6px}
 #decks .dk-stash-confirm [role=alert]{font-size:13px;line-height:1.5;flex-basis:100%;color:var(--ink)}
 #decks .dk-stash-confirm [role=alert]:empty{display:none}
 #decks #dk-presets :is(select,input,button):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 html[data-skin=glass] #decks .dk-stash-confirm{border-radius:20px}
-html[data-skin=glass] #decks #dk-preset-name{border-radius:18px}
-html[data-skin=briefing] #decks :is(.dk-stash-confirm,#dk-preset-name){border-radius:0}
-@container(max-width:710px){
+html[data-skin=glass] #decks :is(#dk-preset-name,#dk-alias){border-radius:18px}
+html[data-skin=briefing] #decks :is(.dk-stash-confirm,#dk-preset-name,#dk-alias){border-radius:0}
+@container(max-width:950px){
  #decks .dk-stash-row label{flex-basis:100%}
  #decks #dk-presets .dk-stash-row button{flex:auto}
+}
+@container(max-width:710px){
  #decks #dk-preset-prompt{flex-basis:100%}
 }
 @container(max-width:440px){
@@ -315,5 +340,11 @@ html[data-skin=briefing] #decks :is(.dk-stash-confirm,#dk-preset-name){border-ra
 #decks #dk-follow-tip{flex:2 1 210px}
 
 #decks #dk-keys .dk-cap>svg.dk-status-art{width:52px;height:39px;margin-top:7px;opacity:1}
+/* The preview uses the same functional art as the 112 px key. */
+#decks #dk-keys .dk-cap[data-flight=true]{padding-top:3px;gap:1px;justify-content:center}
+#decks #dk-keys .dk-cap[data-flight=true]>i{display:none}
+#decks #dk-keys .dk-cap[data-flight=true]>svg.dk-status-art{width:66px;height:49.5px;margin:0;flex:none;max-width:81%;overflow:hidden}
+#decks #dk-keys .dk-cap[data-flight=true] span{left:4px;top:5px;font-size:9px}
+#decks #dk-keys .dk-cap[data-flight=true]::after{top:6px;right:5px}
 #decks #dk-keys .dk-cap[data-status=pending] small{color:var(--cap-hi);font-weight:700}
 #decks #dk-keys .dk-cap[data-status=on] small{color:inherit;font-weight:700}

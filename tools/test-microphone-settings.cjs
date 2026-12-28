@@ -26,6 +26,7 @@ async function dispatch(cmd,arg){
  calls.push(cmd)
  const reply=(reason='')=>({ok:!reason,reason,state:structuredClone(status)})
  switch(cmd){
+ case 'phrases':return {ok:true,groups:{},desktop:{}}
  case 'read':return reply()
  case 'devices':return {...reply(),devices}
  case 'testMic':
@@ -96,7 +97,7 @@ async function run(){
   await p.locator('#pages [data-page=voice]').click()
   await p.waitForFunction(()=>document.querySelector('#vc-device')?.options.length===5)
   await wait(350);await top();await skin('mist')
-  assert.equal(await by('device').inputValue(),'default');assert.ok(calls.every(k=>k==='read'||k==='devices'))
+  assert.equal(await by('device').inputValue(),'default');assert.ok(calls.every(k=>k==='read'||k==='devices'||k==='phrases'))
   async function show(){
    await wait(film?710:170);await snap('01-default')
    await change('a');await tap('testMic');await wait(140)

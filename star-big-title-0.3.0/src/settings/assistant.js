@@ -5,12 +5,12 @@ import catalog from '../voice-home.cjs'
 // transcript or interaction history is stored, and no suggestion runs on idle.
 const suggestions={
  connect:[['怎么自动连接','How do I reconnect?'],['苹果手机怎么配对','pairing on iPhone'],['试麦在哪','Where can I test my mic?'],['回放教程在哪里','how to record']],
- setup:[['游戏里怎么设置','how to enable telemetry'],['苹果手机怎么配对','pairing on iPhone'],['怎么免扫码','How do I reconnect?']],
+ setup:[['游戏里怎么设置','how to enable telemetry'],['游戏遥测调试信息在哪开','How do I enable Game Telemetry Debug Info?'],['帧率和延迟怎么看','Where can I see FPS and ping?'],['苹果手机怎么配对','pairing on iPhone'],['怎么免扫码','How do I reconnect?']],
  titles:[['标题音效怎么关','how do I turn off title sounds'],['地点大字在哪','Where are location titles?'],['怎么调音量','volume settings']],
  voice:[['试麦在哪','Where can I test my mic?'],['怎么唤醒你','How do I wake you up?'],['你能做什么','What can you do?']],
- displays:[['任务简报怎么触发','How do I replay a briefing?'],['驾驶员导览在哪','find pilot tour'],['待机资讯怎么关','find standby news']],
- alerts:[['导览语音在哪','find tour voice'],['警报在哪设置','volume settings'],['雷达告警教程','show radar warnings tutorial']],
- decks:[['妙联宝怎么连','How do I connect Stream Dock?'],['星纬按键在哪','Where’s the Star Latitude key?'],['妙联宝连不上','check stream dock'],['配对码填在哪','where do I enter the pairing code'],['插件目录在哪','where is the mirabox plugin'],['怎么换按键','how to remap keys'],['怎么切页','how to change pages'],['交替射击在哪','how do I use staggered fire']],
+ displays:[['待机背景怎么换','How do I change the standby background?'],['待机性能监测怎么开','How do I enable PC monitoring?'],['地点PV设置','Arrival settings'],['星系介绍','System introductions'],['任务简报怎么触发','How do I replay a briefing?'],['驾驶员导览在哪','find pilot tour'],['待机资讯怎么关','find standby news']],
+ alerts:[['星系自动播放在哪','Where are system introductions?'],['空间站自动播放','Station autoplay'],['尼克斯一怎么开','How do I turn on Nyx one?'],['船厂播报设置','open announcement settings'],['怎么开护盾播报','where are shield updates'],['导览语音在哪','find tour voice'],['警报在哪设置','volume settings'],['雷达告警教程','show radar warnings tutorial']],
+ decks:[['妙联宝怎么连','How do I connect Stream Dock?'],['星纬按键在哪','Where’s the Star Latitude key?'],['妙联宝连不上','check stream dock'],['配对码填在哪','where do I enter the pairing code'],['插件目录在哪','where is the mirabox plugin'],['怎么换按键','how to remap keys'],['怎么切页','how to change pages'],['多台导台怎么保存预设','How do I save presets for multiple keypads?'],['交替射击在哪','how do I use staggered fire']],
  guide:[['回放教程在哪里','how to record'],['手机扫码黑屏怎么办','black screen after scanning'],['怎么配载','how to load cargo']]
 }
 function name(list,z){return list?z(list[0],list[1]).split('|')[0]:''}
@@ -104,17 +104,20 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
  }
  function draw(slide=false){
   const b=phase==='listening',start=phase==='thinking'
-  const caption=b?z('我在听','Listening'):start?z('正在处理','Working'):note||candidate||prompt
+  const follow=voice.followup==='theme'?z('想换哪款皮肤？','Which theme?'):voice.followup==='device'?z('想连接哪种设备？','Which device?'):voice.followup==='next'?z('还在听','Still listening'):z('我在听','Listening')
+  const caption=b?follow:start?z('正在处理','Working'):note||candidate||prompt
   const exchange=root.dataset.phase&&root.dataset.phase!==phase
   say(caption,slide||!!exchange)
-  const title=b?z('我在听','Listening'):canHear?z('唤醒伊森','Wake Eason'):z('伊森　设置麦克风和唤醒方式','Eason · set up voice control')
+  if(b&&response.textContent!==caption)response.textContent=caption
+  const title=b?z('点击结束本次对话','Click to end this conversation'):canHear?z('唤醒伊森','Wake Eason'):z('伊森　设置麦克风和唤醒方式','Eason · set up voice control')
   wake.title=wake.ariaLabel=title
-  hint.title=hint.ariaLabel=caption
+  hint.title=hint.ariaLabel=b?caption+' · '+title:caption
+  if(devices.open)labelDismiss()
   more.title=more.ariaLabel=sheet.hidden?z('打字问伊森','Ask Eason by typing'):z('收起输入','Close text box')
   root.dataset.phase=phase
   root.classList.toggle('ea-answer',!!note)
   root.classList.toggle('ea-candidate',!!candidate)
-  hint.disabled=b||start
+  hint.disabled=start
   input.placeholder=z('问伊森　或输入操作','Ask Eason')
   input.ariaLabel=input.placeholder
   get('form button').title=get('form button').ariaLabel=z('执行','Go')
@@ -140,8 +143,33 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
  devices.id='ea-devices'
  devices.setAttribute('aria-labelledby','ea-device-title')
  document.body.append(devices)
+ let ending=false,dismissOnReply=false
+ // The desktop control morphs from an orb to a waveform. Both the waveform
+ // and the listening caption end the same turn, without changing permissions.
+ async function endTurn(){
+  if(ending||phase!=='listening')return
+  ending=true
+  try{
+   const result=await api.voiceInput('cancel')
+   if(result?.ok===false&&phase==='listening')message(failure(result.reason))
+  }catch{message(failure())}finally{ending=false}
+ }
+ function labelDismiss(){
+  const close=devices.querySelector('.ea-dismiss')
+  const active=phase==='listening'||phase==='thinking'
+  const label=active?z('结束本轮对话','End conversation'):z('取消','Cancel')
+  if(close.textContent!==label)close.textContent=label
+  close.setAttribute('aria-keyshortcuts','Escape')
+  devices.classList.toggle('ea-listening',active)
+ }
+ function cancelFollowup(){
+  if(!devices.open)return
+  // A fast click may precede the microphone's clarification event.
+  dismissOnReply=phase==='thinking'&&voice.action==='desk.learn'
+  void endTurn()
+ }
  function askDevice(){
-  const cancelFollowup=()=>{if(phase==='listening')void api.voiceInput('cancel').catch(()=>{})}
+  dismissOnReply=false
   devices.oncancel=cancelFollowup
   devices.replaceChildren()
   const title=document.createElement('h2')
@@ -156,15 +184,16 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
    choices.append(opt)
   }
   const close=document.createElement('button')
-  close.type='button';close.textContent=z('取消','Cancel');close.className='ea-dismiss'
+  close.type='button';close.className='ea-dismiss'
   close.onclick=()=>{cancelFollowup();devices.close()}
   devices.append(close)
+  labelDismiss()
   if(!devices.open)devices.showModal()
   title.focus({preventScroll:true})
  }
  function highlight(el){
   if(!el)return
-  const region=el.closest('.sl-oled,.vc-toggle,.vc-input,.aw-global')||el
+  const region=el.closest('.sl-arrival-group,.sl-oled,.vc-toggle,.vc-input,.aw-global')||el
   requestAnimationFrame(()=>{
    if(!region.isConnected||!region.getClientRects().length)return
    region.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center',inline:'nearest'})
@@ -190,6 +219,11 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
   try{
    const r=await api.voiceInput('assist',{text:label.slice(0,100),lang:z('zh','en')})
    if(r?.reason==='unknown'){
+    const gameQuestion=/(?:在哪儿?|怎么走|卖什么|有哪些|多少钱|哪里买|什么配件|有没有货梯|^导航到|^查.+空间站|where (?:is|can I buy)|how (?:do I get to|much is)|what (?:ships|parts))/i.test(label)
+    if(gameQuestion&&/(?:空间站|星系|舰船|赤天使|炽天使|死局|尼克斯|派罗|奥[里迪利]森|北极星|英仙座|station|seraphim|orison|nyx|pyro|polaris|perseus)/i.test(label)){
+     expand(false);message(z('请切回游戏，再问伊森。查询结果会显示在仪表上。','Switch back to the game and ask Eason again. Results appear on your display.'),5600)
+     return
+    }
     const found=r.alternatives?.length
     if(found){
      expand(false);candidate=r.alternatives[0];clearTimeout(stop);note=''
@@ -232,11 +266,28 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
     phrase=key==='recorder'?z('仪表录屏','Recorder'):pick('headline').textContent
    }
   }else if(e.id==='desk.learn'){
-   go('setup');walk(key);phrase=z('使用教程','Tutorial')+'　'+name(catalog.platforms[key],z)
+   go('setup');walk(key);phrase=key==='telemetry'?z('游戏遥测设置','Game telemetry settings'):z('使用教程','Tutorial')+'　'+name(catalog.platforms[key],z)
   }else if(e.id==='desk.topic'){
    guide(key);phrase=pick('topic').querySelector('h2')?.textContent||phrase
+  }else if(e.id==='desk.find'&&(key==='idleStats'||key==='idleMedia')){
+   go('displays')
+   highlight(pick(key==='idleStats'?'idlePerformance':'idleMedia'))
+   phrase=key==='idleStats'?z('待机画面 · 电脑性能监测','Standby screen · PC performance monitor'):z('待机画面 · 待机背景','Standby screen · Background')
+  }else if(e.id==='desk.find'&&key==='appearance'){
+   const colors=pick('sl-colors')
+   const dest=colors&&!colors.hidden?colors:pick('sl-skin')
+   highlight(dest)
+   phrase=z('界面风格 · 选择皮肤','Appearance · Choose a theme')
+  }else if(e.id==='desk.find'&&key.startsWith('fleet')){
+   go('alerts')
+   const box=pick('fleet-radio')
+   if(box){
+    box.querySelector('details').open=true
+    requestAnimationFrame(()=>highlight(box.querySelector('[data-fleet="'+key+'"]')||box))
+   }
+   phrase=z('船厂播报','Flight announcements')+'　'+name(catalog.switches[key],z)
   }else if(e.id==='desk.find'){
-   const page=key==='audioEnabled'?'alerts':key==='sound'?'connect':['titlesEnabled','quantumZoom'].includes(key)?'titles':'displays'
+   const page=['audioEnabled','systemAuto','arrivalAuto','nyxBriefing'].includes(key)?'alerts':key==='sound'?'connect':['titlesEnabled','quantumZoom'].includes(key)?'titles':'displays'
    go(page)
    const needA=key==='quantumZoom'&&pick(key)?.disabled
    highlight(needA?pick('titleStyle'):key==='audioEnabled'?document.querySelector('[data-output=audioEnabled]'):pick(key==='pixelShift'?'screenShift':key))
@@ -256,38 +307,86 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
   message(phrase)
  }
  api.onDeskResult?.(deliver)
+ let queued=false
  document.addEventListener('sl-voice-state',event=>{
   const v=voice=event.detail
-  if(devices.open&&v.status==='cancel')devices.close()
+  const wasQueued=queued
+  queued=!!v.queued
+  if(queued&&!wasQueued)message(z('已收到　就绪后开始听','I’ll listen when ready'),15000)
+  if(wasQueued&&!queued&&v.phase!=='listening'){
+   clearTimeout(stop);note='';response.textContent=''
+   if(v.phase==='error'){
+    if(['runtime','stopped','start-timeout','check-timeout'].includes(v.reason))message(z('语音未启动　点我重试','Couldn’t start. Tap to retry.'))
+    else message(z('请检查语音设置','Check voice settings'))
+   }else if(v.enabled&&(!v.desktop||v.phase==='waiting'))message(z('请回到星纬再点我','Return to Star Latitude and tap again.'))
+  }
+  if(devices.open&&['cancel','timeout'].includes(v.status))devices.close()
   canHear=!!v.enabled&&!['error','testing','off'].includes(v.phase)
   const phaseNow=v.desktop?v.phase:'idle'
-  phase=phaseNow==='listening'?'listening':['starting','sending'].includes(phaseNow)?'thinking':'idle'
+  // Background startup and input restarts never animate a conversation.
+  // Only an accepted user request can enter the processing state.
+  const explicit=!!v.action&&(v.source==='wake'||prev==='listening')
+  phase=phaseNow==='listening'?'listening':phaseNow==='sending'&&explicit?'thinking':'idle'
   if(phase==='listening'){
    if(!sheet.hidden)expand(false)
    clearTimeout(stop);note='';response.textContent=z('我在听','Listening')
+   if(dismissOnReply&&v.followup==='device')void endTurn()
   }
+  if(phase!=='thinking')dismissOnReply=false
   if(phaseNow==='result'&&prev!=='result'){
    if(v.status==='timeout')message(z('未收到指令','No command heard'),1800)
-   else if(v.status==='cancel')message(z('已取消','Cancelled'),1400)
+   else if(v.status==='cancel')message(z('本轮对话已结束','Conversation ended'),1400)
    else if(performance.now()-resultAt>800&&['blocked','unavailable'].includes(v.status))message(failure())
   }
   prev=phaseNow;draw()
  })
+ let waking=false
+ wake.addEventListener('pointerdown',()=>wake.setAttribute('data-pointer',''))
+ for(const name of ['keydown','blur'])wake.addEventListener(name,()=>wake.removeAttribute('data-pointer'))
  wake.onclick=async()=>{
-  if(phase!=='idle'||spinning)return
+  if(phase==='listening')return endTurn()
+  if(waking||ending||spinning)return
   if(!sheet.hidden)expand(false)
-  if(!canHear){
-   go('voice')
-   highlight(document.querySelector('#voice .vc-toggle'))
-   message(voice?.phase==='testing'?z('正在试麦','Testing microphone'):z('请先开启语音控制','Enable voice control'))
-   return
+  const panel=document.getElementById('voice')
+  const locate=(selector,copy)=>{
+   if(here()!=='voice')go('voice')
+   highlight(panel.querySelector(selector))
+   message(z(...copy),3600)
   }
+  waking=true
   try{
+   // A pending edit never means "use my last approved microphone".
+   if(panel.hasAttribute('data-voice-pending')){
+    const review=panel.querySelector('[data-vc=review]')
+    if(!review.disabled)review.click()
+    locate(panel.querySelector('#vc-review').hidden?'.vc-input':'#vc-review',['请先确认语音设置','Confirm your voice settings first.'])
+    return
+   }
+   // The last notification may have preceded a settings change. The host
+   // owns permission, foreground and microphone state, including during init.
    const r=await api.voiceInput('wakeDesk')
-   if(!r?.ok)message(failure(r?.reason))
-  }catch{message(failure())}
+   if(r?.ok||root.hidden)return
+   const v=r?.state||voice,why=r?.reason||v.reason
+   if(v.phase==='testing'||v.meter?.running){message(z('请先结束试麦','Finish the mic test first.'));return}
+   if(why==='focus'||why==='waiting'&&v.enabled){message(z('请点回星纬再唤醒','Focus Star Latitude and try again.'));return}
+   if(why==='busy'){message(z('正在处理上一条指令','Finishing the last request.'));return}
+   if(['runtime','stopped','start-timeout','check-timeout'].includes(why)){message(z('语音未启动　点我重试','Couldn’t start. Tap to retry.'));return}
+   if(why==='suspended'){message(z('语音已暂停，请先恢复','Voice control is paused. Resume it first.'));return}
+   if(why==='language'){locate('#vc-locale',['请检查所选语音包','Check the speech pack for this language.']);return}
+   if(['offline','device','phone','permission'].includes(why)){
+    locate('.vc-input',why==='permission'?['请检查麦克风权限','Check microphone access.']:['请检查所选麦克风的连接','Check the selected microphone.']);return
+   }
+   if(v.phase==='error'){
+    const review=panel.querySelector('[data-vc=review]')
+    if(!review.disabled)review.click()
+    locate(panel.querySelector('#vc-review').hidden?'#vc-hint':'#vc-review',['请检查语音状态并重新确认','Check the voice status and confirm again.'])
+    return
+   }
+   if(!v.enabled){locate('[data-toggle=continuous]',['选择常驻或按键唤醒，再确认','Choose a wake method, then confirm.']);return}
+   message(failure(why))
+  }catch{message(failure())}finally{waking=false}
  }
- hint.onclick=()=>{if(note){expand(true);return}void query(candidate||prompt)}
+ hint.onclick=()=>{if(phase==='listening')return endTurn();if(note){expand(true);return}void query(candidate||prompt)}
  more.onclick=()=>expand(sheet.hidden,true)
  get('form').onsubmit=e=>{e.preventDefault();void query(input.value.trim())}
  document.addEventListener('pointerdown',e=>{if(!sheet.hidden&&!root.contains(e.target))expand(false)},true)
@@ -312,7 +411,7 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
   if(root.hidden||!sheet.hidden||!document.hasFocus()||document.hidden||reduced.matches||phase!=='idle'||note||document.querySelector('dialog[open]')||root.matches(':hover,:focus-visible')||hint.matches(':focus-visible')||performance.now()-closeTime<5000)return
   candidate='';next();draw(true)
  }
- setInterval(rotate,7200)
+ let rotateTimer=0
  let last=''
  return (ok,pref)=>{
   dock=['hero','header','sill'].includes(pref)?pref:'header'
@@ -325,9 +424,16 @@ export function assistantBar({api,z,go,visit,dockSupport,guide,walk,here,locateH
   for(const btn of dockChoices)btn.setAttribute('aria-pressed',String(btn.dataset.eaPlace===dock))
   document.documentElement.dataset.eaPlace=dock
   root.hidden=!ok
-  if(!ok)return
+  if(!ok){
+   clearInterval(rotateTimer);rotateTimer=0;clearTimeout(stop)
+   phase='idle';canHear=false;note='';spinning=false;dismissOnReply=false;queued=false
+   if(devices.open)devices.close()
+   if(!sheet.hidden)expand(false)
+   return
+  }
+  if(!rotateTimer)rotateTimer=setInterval(rotate,7200)
   const key=z('zh','en')
-  if(key!==last){last=key;candidate='';pool=[];localBag=[];next()}
+  if(key!==last){last=key;clearTimeout(stop);note='';response.textContent='';candidate='';pool=[];localBag=[];next()}
   draw();resize()
  }
 }

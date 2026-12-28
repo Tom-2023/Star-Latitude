@@ -34,7 +34,7 @@ export function resonance(el,signal){
   if(document.hidden||!watching)return
   const on=bar?.dataset.phase!=='idle'
   if(on!==awake){awake=on;settleUntil=ms+840}
-  if(!awake&&ms>settleUntil){last=0;heat=0;return}
+  if(!awake&&ms>settleUntil){last=0;heat=0;emitWave(el,0,0,null);return}
   const mode=skin(),isDark=document.documentElement.dataset.tone==='graphite'||mode==='orbit'||mode==='briefing'
   const dt=Math.min(.056,(ms-(last||ms))/1000);last=ms
   const level=awake?signal():0
@@ -194,7 +194,7 @@ export function resonance(el,signal){
   if(!frame&&watching&&!document.hidden)frame=requestAnimationFrame(animate)
  }
  new ResizeObserver(()=>{dirty=true;kick()}).observe(el)
- new IntersectionObserver(([e])=>{watching=e.isIntersecting;kick()}).observe(el)
+ new IntersectionObserver(([e])=>{watching=e.isIntersecting;if(!watching)emitWave(el,0,0,null);kick()}).observe(el)
  document.addEventListener('visibilitychange',kick)
  reduced.addEventListener('change',kick)
  return kick

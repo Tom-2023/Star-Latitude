@@ -61,7 +61,7 @@
 .sl-atlas .sl-col button.storage{--tone:var(--sl)}
 .sl-atlas .sl-col button:is(.selected,.route,:hover){border-color:var(--tone);background:color-mix(in srgb,var(--tone) 20%,#082032);box-shadow:0 0 1.1em color-mix(in srgb,var(--tone) 14%,transparent)}
 .sl-atlas .sl-col button.dim{opacity:.34}.sl-atlas .sl-col button.dim:hover{opacity:.9}
-.sl-atlas .sl-col button.route:after{content:'↗';position:absolute;color:var(--tone);top:.16em;right:.28em;font-size:1em}
+.sl-atlas .sl-col button.route:after{content:'↗︎';position:absolute;color:var(--tone);top:.16em;right:.28em;font-size:1em}
 .sl-atlas .sl-key{font-size:.86em;justify-content:center;gap:1.2em}
 .sl-key span:before{content:'';background:currentColor;display:inline-block;width:.52em;height:.52em;margin-right:.47em;vertical-align:.1em}
 .sl-key .exit{color:var(--sl-door)}.sl-key .wep{color:var(--sl-gun)}.sl-key .bed{color:var(--sl-med)}.sl-key .lift{color:var(--sl-lift)}

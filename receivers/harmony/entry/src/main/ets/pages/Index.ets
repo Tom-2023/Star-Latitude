@@ -1,13 +1,29 @@
 import { pasteboard, BusinessError } from '@kit.BasicServicesKit'
 import { preferences } from '@kit.ArkData'
-import { abilityAccessCtrl } from '@kit.AbilityKit'
+import { abilityAccessCtrl, bundleManager } from '@kit.AbilityKit'
 import { PhoneMic, Foreground } from '../receiver/PhoneMic'
 import { micPermission } from '../receiver/Capture'
 import { webview } from '@kit.ArkWeb'
+import { FrameCallback } from '@kit.ArkUI'
 import { scanBarcode, scanCore } from '@kit.ScanKit'
 import { privateOrigin, parseScan, PairingCode } from '../receiver/Origin'
 import { dashboardTicket } from '../receiver/Security'
 import { DeviceKey } from '../receiver/Identity'
+
+// Let ArkUI commit the button state once before handing the screen to Scan Kit.
+// No camera session, timer loop or permissions are started on the landing page.
+class PairFrame extends FrameCallback {
+  private queueHandoff: () => void
+  private complete: () => void
+  constructor(queueHandoff: () => void, done: () => void) {
+    super()
+    this.queueHandoff = queueHandoff
+    this.complete = done
+  }
+
+  onFrame(_time: number): void { this.queueHandoff() }
+  onIdle(_budget: number): void { this.complete() }
+}
 
 @Entry
 @Component
@@ -143,7 +159,14 @@ struct Index {
 
   private async copyReport(): Promise<void> {
     try {
-      const log = 'Star Latitude / HarmonyOS 0.1.6\n' + this.journal.join('\n')
+      let title = 'Star Latitude / HarmonyOS'
+      try {
+        const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT)
+        if (info.versionName) { title += ' ' + info.versionName }
+      } catch {
+        // Keep the local report available even if the package service is busy.
+      }
+      const log = title + '\n' + this.journal.join('\n')
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, log)
       const options = data.getProperty()
       options.shareOption = pasteboard.ShareOption.LOCALDEVICE
@@ -325,6 +348,33 @@ struct Index {
     this.endSession()
   }
 
+  private presentScanState(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      let pending = true
+      let watchdog: number = -1
+      let afterFrame: number = -1
+      const finish = (): void => {
+        if (!pending) { return }
+        pending = false
+        if (watchdog !== -1) { clearTimeout(watchdog) }
+        if (afterFrame !== -1) { clearTimeout(afterFrame) }
+        resolve()
+      }
+      const queueHandoff = (): void => {
+        // Give this frame's button update a turn. A busy frame can defer
+        // onIdle, so do not require another idle frame to open the scanner.
+        if (pending && afterFrame === -1) { afterFrame = setTimeout(finish, 0) }
+      }
+      try {
+        // Keep the fallback in case ArkUI does not deliver a frame at all.
+        watchdog = setTimeout(finish, 48)
+        this.getUIContext().postFrameCallback(new PairFrame(queueHandoff, finish))
+      } catch {
+        finish()
+      }
+    })
+  }
+
   private async scanReceiver(): Promise<void> {
     if (this.scanning || this.asking || this.url.length > 0) { return }
     const ctx = this.getUIContext().getHostContext()
@@ -333,8 +383,11 @@ struct Index {
     const desktop = this.asDisplay
     const legacy = this.legacy
     this.scanning = true
-    this.record('scan_open')
+    this.record('scan_tap')
     try {
+      await this.presentScanState()
+      if (epoch !== this.scanEpoch || desktop !== this.asDisplay || this.url.length > 0 || !Foreground.shown) { return }
+      this.record('scan_open')
       const result = await scanBarcode.startScanForResult(ctx, {
         scanTypes: [scanCore.ScanType.QR_CODE], enableMultiMode: false, enableAlbum: false
       })
@@ -478,6 +531,7 @@ struct Index {
       .fontColor(this.asDisplay === desktop ? '#C6FFF4' : '#A5B9C8')
       .backgroundColor(this.asDisplay === desktop ? '#21575F' : '#0A1D2C')
       .accessibilityText((this.asDisplay === desktop ? '已选 ' : '') + label)
+      .id(desktop ? 'layoutDisplay' : 'layoutPhone')
       .onClick(() => { this.chooseRole(desktop) })
   }
 
@@ -527,13 +581,14 @@ struct Index {
         Text('始终允许只记住选择。电脑确认后才监听，试麦只传电平。收音时按返回即可暂停和管理。')
           .fontSize(this.low ? 12 : 13).lineHeight(this.low ? 17 : 20).fontColor('#B4CFDA')
       }
-      Button(this.scanning ? '等待扫码结果…' : (this.legacy ? '扫码配对 · 旧版' : '扫码配对')).type(ButtonType.Capsule).width('100%')
+      Button(this.scanning ? '正在打开系统扫码…' : (this.legacy ? '扫码配对 · 旧版' : '扫码配对')).type(ButtonType.Capsule).width('100%')
         .height(this.low ? 45 : 52).fontSize(17).fontWeight(FontWeight.Bold)
         .backgroundColor('#95EADD').fontColor('#0A1C25').enabled(!this.scanning && !this.asking)
+        .id('pairScan')
         .onClick(() => { this.scanReceiver() })
       Button(this.manual ? '收起备用连接方式  ▲' : (this.asDisplay ? '输入电脑地址  ▾' : '输入电脑地址  /  旧版扫码  ▾')).type(ButtonType.Capsule)
         .width('100%').height(36).fontSize(13).fontColor('#B8DDD9').backgroundColor('#102432')
-        .enabled(!this.scanning && !this.asking).onClick(() => { this.manual = !this.manual })
+        .id('pairManual').enabled(!this.scanning && !this.asking).onClick(() => { this.manual = !this.manual })
       if (this.manual) {
         if (!this.asDisplay) {
           Row({ space: 8 }) {
@@ -559,6 +614,7 @@ struct Index {
           .onSubmit(() => { this.openReceiver() })
         Button(this.asDisplay ? '连接副屏' : '连接仪表盘').type(ButtonType.Capsule).width('100%').height(this.low ? 44 : 50)
           .fontSize(16).fontWeight(FontWeight.Medium).backgroundColor('#21575F').fontColor('#EAF6FC')
+          .id('pairConnect')
           .onClick(() => { this.openReceiver() })
       }
       Text('电脑勾「记住这台设备」并点「完成」，下次先开电脑端可自动连接。未勾选时电脑端需保持运行，离线最多 12 小时。返回可切换用途，重开后需用手机麦克风请重新扫码。')
@@ -572,6 +628,7 @@ struct Index {
     Column({ space: 6 }) {
       Button('复制诊断日志').type(ButtonType.Capsule).fontSize(13)
         .height(this.low ? 36 : 40).fontColor('#B1EDE2').backgroundColor('#1B3445')
+        .id('copyDiagnostics')
         .onClick(() => { this.copyReport() })
       Text('最近 64 条仅留在本机，退出即清除。').fontSize(12).fontColor('#97B3C2')
     }.width('100%').alignItems(HorizontalAlign.Start)

@@ -104,24 +104,27 @@ function store({dir,os,tankFor,clock=Date.now,before=null,packaged=false}){
   const now=clock()
   prune(now)
   const minutes=Number(range)
-  if(!atlas&&!['last','one','list','1','3','7','30','90'].includes(range)||range==='one'&&!idRE.test(id))return {ok:false}
+  if(!atlas&&!['last','one','list','lastShip','1','3','7','30','90'].includes(range)||range==='one'&&!idRE.test(id))return {ok:false}
   const rows=[],pending=new Map(memory),active=recorder.current()
   if(active)pending.set(active.id,active)
   const files=new Set([...list(),...[...pending.values()].map(name)])
   const since=minutes>0?now-minutes*86400000:0
-  let partial=false
+  let partial=false,scanned=0
   for(const f of [...files].sort().reverse()){
    const fid=f.slice(14,50),start=Number(f.slice(0,13))
    if(range==='one'&&fid!==id)continue
    if(atlas&&start>=bounds.end)continue
    if(!atlas&&start<since)break
    if(range==='list'){rows.push({id:fid,start});continue}
+   // Historical lookup is user-initiated. Yield even when many records contain only walking.
+   if(!atlas&&range==='lastShip'&&++scanned%6===0)await new Promise(r=>setImmediate(r))
    const r=pending.get(fid)||read(f)
    if(!r){partial=true;continue}
+   if(!atlas&&range==='lastShip'&&!r.ships.length)continue
    // No player name, handles, raw frames or credentials in the UI.
    if(atlas&&r.end<bounds.start)break
    rows.push(structuredClone(atlas?routes.clip(r,bounds.start,bounds.end):{...r,live:r===active&&recorder.active()}))
-   if(range==='one'||range==='last')break
+   if(range==='one'||range==='last'||range==='lastShip')break
    if(rows.length%8===0)await new Promise(r=>setImmediate(r))
   }
   return {ok:true,desktop:usage.summary(),options:{...options},rows,partial,issue:issue||(!can()?'memory':''),now}
@@ -158,14 +161,59 @@ function store({dir,os,tankFor,clock=Date.now,before=null,packaged=false}){
  }
  return {observe,run,control:usage.record,gap:recorder.gap,close:recorder.close,flush:recorder.flush}
 }
-async function writeExport({app,win,dialog,shell},arg){
+// No path, handle, recipient or URL is accepted from the page. Only request
+// the registered client, after the user explicitly chose its share button.
+async function shareToClient(app,shell,target){
+ const uri=target==='qq'?'tencent://':target==='wechat'?'weixin://':null
+ if(!uri)return false
+ try{
+  const {path:exe}=await app.getApplicationInfoForProtocol(uri)
+  const allow=target==='qq'?['qq.exe','qqnt.exe']:['wechat.exe','weixin.exe']
+  if(!allow.includes(path.win32.basename(exe).toLowerCase()))return false
+  await shell.openExternal(uri)
+  return true
+ }catch{return false}
+}
+const sharePages=Object.freeze({
+ xhs:'https://creator.xiaohongshu.com/publish/publish',
+ x:'https://x.com/compose/post',
+ bilibili:'https://t.bilibili.com/',
+ douyin:'https://creator.douyin.com/creator-micro/content/upload',
+ facebook:'https://www.facebook.com/',
+ reddit:'https://www.reddit.com/submit',
+ youtube:'https://studio.youtube.com/',
+ tiktok:'https://www.tiktok.com/tiktokstudio'
+})
+async function writeExport({app,win,dialog,shell,imageTools},arg){
  let ext,body
  try{
+  const site=typeof arg?.shareTo==='string'&&Object.hasOwn(sharePages,arg.shareTo)?sharePages[arg.shareTo]:null
+  if(arg?.shareTo==='youtube'||arg?.shareTo==='tiktok'){
+   await shell.openExternal(site)
+   return {ok:true}
+  }
+  if(arg?.copyImage!==undefined||arg?.shareTo!==undefined){
+   if(!site&&arg.shareTo!==undefined&&!['qq','wechat'].includes(arg.shareTo))return {ok:false}
+   if(!(arg.copyImage instanceof Uint8Array)||arg.copyImage.byteLength<45||arg.copyImage.byteLength>20000000)return {ok:false}
+   const data=Buffer.from(arg.copyImage)
+   if(data.subarray(0,16).toString('hex')!=='89504e470d0a1a0a0000000d49484452')return {ok:false}
+   const width=data.readUInt32BE(16),height=data.readUInt32BE(20)
+   if(!width||!height||width>4096||height>4096||width*height>12000000)return {ok:false}
+   const {nativeImage,clipboard}=imageTools||require('electron')
+   const image=nativeImage.createFromBuffer(data)
+   if(!image||image.isEmpty()||image.getSize().width!==width||image.getSize().height!==height)return {ok:false}
+   clipboard.writeImage(image)
+   const opened=site?await shell.openExternal(site).then(()=>true,()=>false):
+    arg.shareTo?await shareToClient(app,shell,arg.shareTo):false
+   return {ok:true,copied:true,opened}
+  }
   if(typeof arg?.text==='string'&&arg.text.length>0&&arg.text.length<16000000){
    ext='txt';body=Buffer.from('\ufeff'+arg.text,'utf8')
   }else if(arg?.gif instanceof Uint8Array&&arg.gif.byteLength>=32&&arg.gif.byteLength<=100000000){
    body=Buffer.from(arg.gif)
-   if(body.toString('ascii',0,6)!=='GIF89a'||body.at(-1)!==59||!body.readUInt16LE(6)||!body.readUInt16LE(8)||body.readUInt16LE(6)>1920||body.readUInt16LE(8)>1200)return {ok:false}
+   const w=body.readUInt16LE(6),h=body.readUInt16LE(8)
+   // Same pixel budget for both orientations.
+   if(body.toString('latin1',0,6)!=='GIF89a'||body.at(-1)!==59||!w||!h||Math.max(w,h)>1920||Math.min(w,h)>1200)return {ok:false}
    ext='gif'
   }else if(Array.isArray(arg?.sheets)&&arg.sheets.length>=1&&arg.sheets.length<=128){
    let total=0
@@ -179,12 +227,13 @@ async function writeExport({app,win,dialog,shell},arg){
    ext=arg.sheets.length===1?'png':'zip'
    body=ext==='png'?Object.values(files)[0]:require('./support.cjs').zip(files,Date.now())
   }else return {ok:false}
-  const name='Star-Latitude-'+new Date().toISOString().replace(/[:T]/g,'-').slice(0,19)+'.'+ext
+  const label=arg.kind==='ticket'?'Daily-Draw-':arg.kind==='chart'?'Chart-':arg.kind==='report'?'Flight-Report-':''
+  const name='Star-Latitude-'+label+new Date().toISOString().replace(/[:T]/g,'-').slice(0,19)+'.'+ext
   const r=await dialog.showSaveDialog(win,{defaultPath:path.join(app.getPath('downloads'),name),filters:[{name:ext.toUpperCase(),extensions:[ext]}]})
   if(r.canceled)return {ok:false,canceled:true}
   if(path.extname(r.filePath).toLowerCase()!=='.'+ext)return {ok:false}
   await fs.promises.writeFile(r.filePath,body,{mode:0o600})
-  shell.showItemInFolder(r.filePath)
+  try{shell.showItemInFolder(r.filePath)}catch{return {ok:true,revealed:false}}
   return {ok:true}
  }catch{return {ok:false}}
 }

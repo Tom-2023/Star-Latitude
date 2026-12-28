@@ -250,7 +250,7 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
  & #console #calibration .dt-devices button[aria-pressed=false]{background:linear-gradient(135deg,#446685ed,#345e7cde);color:white}
  & #console #reports .fl-actions{border-radius:24px;background:none;box-shadow:none}
  & #console #reports .fl-actions button:not(.fl-unit,.fl-swap){background:var(--wr-active);color:#fff}
- & #console #reports .fl-actions.fl-export{background:var(--wr-panel);padding:9px 12px}
+ & #console #reports .fl-actions.fl-export{background:var(--wr-panel)}
  & #console #reports .fl-actions button:is(:hover,:focus-visible){background:var(--wr-hover);color:#fff}
  & body dialog:is(#tip-sheet,#account-sheet,#support,#motion-trial,#welcome,#update-sheet){background:var(--sheet-glass)!important;--ink:white;--dim:white;--teal:#fbffff;--soft:#eff9ff;color:white}
  & body dialog#tip-sheet .tip-methods section{background:#294c7045;color:white}
@@ -271,7 +271,6 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
  & #console :is(#guide .topics,#titles .canvas-column,#alerts>div:not(.aw-clip),#alerts>p,#alerts>nav,#credits #credit-list,#setup .game-options,#setup .walk-audio,#setup #apk-panel,.footnote,#decks>div){
    background:var(--wr-panel);box-shadow:var(--wr-edge);border-radius:21px;color:#fff
  }
- & #console :is(#titles .canvas-column,#credits #credit-list,#alerts>p){padding:13px 16px}
  & #console #titles .canvas-column{box-sizing:border-box;min-width:0}
  & #console :is(#setup,#titles .title-column,#displays,#alerts) button:not(.ref,.hot,.secondary,.tip-qr,[aria-pressed=true],[aria-current=true],[role=switch]){
   background-color:#35668468;color:#fff
@@ -290,7 +289,6 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
   --md-outlined-segmented-button-selected-icon-color:white;
   --md-outlined-segmented-button-unselected-label-text-color:#f6fcff
  }
- & #console #alerts>div:not(:empty),& #console #alerts>nav{padding:11px 14px}
  & #console #alerts :is(.aw-tabs,.aw-airbank,.aw-desc,.aw-clip){color:white}
  & #console #alerts :is(button,small,label,span){text-shadow:none}
  & #console #alerts .aw-tabs button[aria-selected=true]{background:var(--wr-pale);color:white}
@@ -307,7 +305,6 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
   background:var(--wr-night),linear-gradient(93deg,#265170a7,#1f496da6 32%,#21496baa 62%,#3561859a 82%,#bbeaff32);
   box-shadow:var(--wr-edge)
  }
- & #console #rail #pages>button,#console #rail #section-tabs button{font-weight:600}
  & #console #rail #pages #section-tabs button[aria-current=true]{
   background:linear-gradient(100deg,#3e7ca15a,#78b4d742 69%,#c2ebff40)
  }
@@ -317,14 +314,11 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
  }
  & #console #rail .rail-bottom :is(button,select){background:linear-gradient(134deg,#6aa4c043,#4980a354);color:white}
  & #console #rail .rail-bottom button:hover{background:var(--wr-hover)}
- & #console #rail .rail-bottom{gap:3px;padding-top:4px}
  & #console #rail .rail-bottom .release-code{opacity:1;color:white}
- & #console #rail .rail-bottom #sl-reveal{background:#23547760;padding-inline:5px}
+ & #console #rail .rail-bottom #sl-reveal{background:#23547760}
  & #console :is(#connect .boot-quick,#connect footer,#alerts .aw-airbank,#alerts .aw-help,#setup .walk-track) {
    color:white;background:var(--wr-panel);border-radius:16px
  }
- & #console #connect footer{padding:10px 14px}
- & #console #alerts .aw-help{padding:6px 15px}
  & #console #setup .walk-track button:not(.hot){background-color:#275477a8}
  & #console #alerts input[type=range]{accent-color:#fff}
  & #console #connect .sound md-slider{--md-slider-inactive-track-color:#ffffff8a}
@@ -332,7 +326,6 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
  & #console #connect .connect-card md-filled-button{--md-filled-button-container-color:#34668293}
  & #console #connect .outputs .device .sl-switch{--gloss:#f7ffffc9}
 
- & #console #rail .rail-bottom .sl-qq-contact{padding-block:2px}
  & #console #rail #pages>button.feature-unread{background:linear-gradient(110deg,#90475d84,#96506833);color:white}
  & #console #connect #sl-rec{
   background:var(--wr-night),radial-gradient(ellipse 37% 290% at 0 48%,#274e73bd 0%,#26507ab0 41%,#628fab48 59%,transparent),
@@ -370,7 +363,7 @@ html[data-skin=glass]:is([data-tone=mist],[data-glass-choice=auto]) {
  & #console #calibration .dt-devices button[aria-pressed=false]{background:var(--wr-lens),radial-gradient(ellipse 74% 270% at center,#285373c7,#3467898c 49%,#a2d9f830)}
  & #console #calibration .dt-devices button[aria-pressed=true]{background:var(--wr-lens),radial-gradient(ellipse 53% 471% at 50% 53%,#2c5d7bcf 9%,#387695ab 49%,#6fbed755);border:1px solid #edfcffcf}
  & #console :is(#hero,#connect,#rail,#calibration) :is(b,label,h1,h2,h3,p,small,span,button,button.ref,select,output){text-shadow:var(--thin)}
- & #console #reports :is(.fl-metadata,.fl-block){border-radius:19px;padding:12px 16px;background:var(--wr-panel)}
+ & #console #reports :is(.fl-metadata,.fl-block){border-radius:19px;background:var(--wr-panel)}
  & #console #reports .fl-actions button:not(.fl-unit,.fl-swap){background:var(--pulse)}
  & #console #reports .fl-actions .fl-tabs button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e4fcffc9}
  & #console .scene #sl-rec .rec-grid>button:is(:hover,:focus-visible){background:var(--wr-hover)}

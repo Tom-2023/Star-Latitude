@@ -406,3 +406,42 @@ html[data-skin=glass][data-glass-choice=planet] #calibration .dt-devices [aria-p
 @media(prefers-reduced-motion:reduce){
  html[data-skin=glass] :is(#console,dialog) select:not([multiple]):not([size]) option{transition:none}
 }
+
+#calibration .dt-saving{display:flex;gap:1.25em;align-items:center;justify-content:space-between;padding:17px 20px;margin-top:16px;color:var(--ink);background:var(--wr-panel,var(--dt-tile));border-radius:var(--dt-radius)}
+#calibration .dt-saving p{line-height:1.5;margin:.35em 0 0;color:var(--dim);font-size:.92em}
+#calibration #dt-low{flex:none;display:flex;justify-content:flex-start;align-items:center;box-sizing:border-box;border-radius:999px;min-width:0;min-height:0;width:48px;height:28px;padding:3px;border:0;background:color-mix(in srgb,var(--dim) 27%,#12334655);box-shadow:inset 0 0 0 1px #cbe5ff5c}
+#calibration #dt-low i{width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 4px #00183152}
+#calibration #dt-low[aria-checked=true]{background:var(--teal)}
+#calibration #dt-low[aria-checked=true] i{transform:translateX(20px)}
+[data-skin=glass] #calibration #dt-low[aria-checked=true]{background:linear-gradient(138deg,#38b9b5,#147d8b)}
+@media(prefers-reduced-motion:no-preference){#calibration #dt-low i{transition:transform .26s cubic-bezier(.18,.75,.25,1.15)}}
+@media(forced-colors:active){#calibration #dt-low{border:1px solid ButtonText}#calibration #dt-low i{background:ButtonText}}
+/* Avoid keeping dozens of live backdrop textures in the opt-in profile. */
+html[data-low-memory=on][data-skin=glass] #console :is(.scene,.page-head,#rail,.rail-bottom) :is(section,article,button,div,select,label,aside):not(dialog){backdrop-filter:none!important;will-change:auto!important}
+html[data-low-memory=on][data-skin=glass] #console :is(.scene,#rail){backdrop-filter:none!important}
+
+#calibration #dt-full-dialog{width:min(440px,90vw);max-height:88vh;box-sizing:border-box;margin:auto;padding:24px;border:1px solid #93c6dd6b;border-radius:22px;background:linear-gradient(140deg,#20384d,#122132);color:#f1faff;box-shadow:0 18px 56px #06121f45}
+#dt-full-dialog::backdrop{background:#08152766}
+#calibration #dt-full-dialog h2{margin:0 0 .55em;font-size:1.25rem;line-height:1.4;color:inherit}
+#calibration #dt-full-dialog p{line-height:1.65;color:#e0eff8;margin:0}
+#calibration #dt-full-dialog footer{margin-top:22px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:0}
+#calibration #dt-full-dialog footer button{border:1px solid #d5faff55;border-radius:22px;padding:10px 15px;height:auto;line-height:1.35;font:inherit;font-weight:600;color:white;background:#39576d;white-space:normal}
+#calibration #dt-full-dialog footer .hot{background:#12636f}
+#calibration #dt-full-dialog footer button:focus-visible{outline:2px solid #8acbe0;outline-offset:2px}
+html[data-low-memory=on] {
+ & :is(.sl-glacier,.sl-reflected,.sl-flow-field){display:none!important}
+ & :is(#hero,#rail,#sl-eason[data-phase=idle],.window-bar,.sl-kinetic,.page-head) :is(i,b,span,svg,div,em,canvas,button),
+ & :is(#hero,#rail,#sl-eason[data-phase=idle],.window-bar,.sl-kinetic,.page-head) ::before,
+ & :is(#hero,#rail,#sl-eason[data-phase=idle],.window-bar,.sl-kinetic,.page-head) ::after{animation:none!important;will-change:auto!important}
+ &[data-skin=glass] body::before,&[data-skin=glass] body::after{animation:none!important}
+ &[data-skin=glass] :is(#console,.window-bar,dialog,#sl-eason,#rail,#workspace,.scene) :is(button,section,aside,div,article,nav,header,main,label,input,span,fieldset,footer,md-switch),
+ &[data-skin=glass] :is(#console,.window-bar,dialog,#sl-eason,#rail,#workspace,.scene),
+ &[data-skin=glass] :is(#rail,#workspace,.scene) *::before,&[data-skin=glass] :is(#rail,#workspace,.scene) *::after{backdrop-filter:none!important;--sl-lens:none!important}
+ &[data-skin=glass] body{background:linear-gradient(126deg,#1d2c41,#0a101b 74%)!important}
+ &[data-glass-choice=mist][data-skin=glass] body{background:linear-gradient(126deg,#b7d4e6,#80a7c6 65%,#9acdd4)!important}
+ &[data-glass-choice=violet][data-skin=glass] body{background:linear-gradient(126deg,#42335f,#21193b 75%)!important}
+ &[data-glass-choice=planet][data-skin=glass] body{background:linear-gradient(126deg,#354456,#171d2b 75%)!important}
+ &[data-glass-choice=auto][data-skin=glass] body{background:linear-gradient(126deg,color-mix(in srgb,#1d2c41,#b7d4e6 var(--sl-dawn,0%)),color-mix(in srgb,#0a101b,#80a7c6 var(--sl-dawn,0%)))!important}
+}
+
+html[data-low-memory=on] .sl-world *,html[data-low-memory=on] #console .sl-world{animation:none!important}

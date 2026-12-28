@@ -5,12 +5,15 @@
 'use strict'
 const films=new Set(['tsg','onyx','nyx','orison','hathor'])
 let seat='',armed=false,powerAt=null,playing='',presented=false,arrival=null,lastTrigger='',lastAt=-Infinity
-let satAt=0,welcome=null,cabinUntil=0
+let satAt=0,welcome=null,cabinUntil=0,safetyUntil=0
 const prefs=()=>window.latitudePrefs||{}
 const phone=()=>window.latitudeUnit!=='desktop'&&(window.latitudeUnit==='phone'||document.body?.dataset.device==='mobile')
-const arriving=id=>films.has(id)&&(!phone()||prefs().phoneBriefings===true)&&
- (id==='tsg'?prefs().qvTrigger!=='off':id==='nyx'?prefs().nyxBriefing!==false:prefs().missionBriefings!==false)
-const tourAllowed=role=>!phone()&&(role==='captain'?prefs().captainTour===true:role==='pilot'&&prefs().pilotTour!==false)
+const site=id=>/^arrival-(?:\d\d|nyx|pyro|stanton)$/.test(id)&&!!window.SLArrivalGuide?.get?.(id)
+const arriving=id=>(films.has(id)||site(id))&&(!phone()||prefs().phoneBriefings===true)&&
+ (site(id)?(!prefs().arrivalMuted?.includes(id)&&(window.SLArrivalGuide.get(id).tier==='system'?prefs().systemAuto!==false:prefs().arrivalAuto!==false)):
+ (id==='tsg'?prefs().qvTrigger!=='off':id==='nyx'?prefs().nyxBriefing!==false:prefs().missionBriefings!==false))
+const playbackHere=()=>!phone()||prefs().phoneBriefings===true
+const tourAllowed=role=>playbackHere()&&(role==='captain'?prefs().captainTour===true:role==='pilot'&&prefs().pilotTour!==false)
 // A host-verified tracked contract starts the mission clock. Arrival titles
 // remain independent for Nyx I and the explicitly selected QV arrival mode.
 function activeContract(c){
@@ -122,8 +125,55 @@ function contractTrigger(m,{dock,role,still,travel,gunner,specialist,pin}){
  presented=true;arrival=null;lastTrigger=id;lastAt=performance.now()
  return true
 }
+let activeLocation=null,manualLocation=false,latestLocation='',sitePulse=-Infinity
+function reportSite(phase){
+ if(manualLocation||!activeLocation||!/^arrival-\d\d$/.test(activeLocation.id))return
+ const packet={op:'arrival',phase,key:activeLocation.id}
+ if(typeof window.sendNarration==='function')window.sendNarration(packet)
+ else window.monitor?.narrate?.(packet)
+ sitePulse=performance.now()
+}
+function finishLocation(forget=false){
+ if(forget)latestLocation=''
+ if(arrival&&(site(arrival.id)||arrival.id==='nyx'))arrival=null
+ if(!activeLocation)return
+ const item=activeLocation
+ reportSite('end')
+ activeLocation=null;manualLocation=false
+ if(autoFilm===item)autoFilm=null
+ if(window.SLMissionFilm?.current===item)window.SLMissionFilm.clear()
+}
+function locationTick(m,now,travel,dock,still){
+ if(travel||m.source!=='live'||window.mobileMode?.demo||m.context?.game!=='IN_GAME'){
+  if(!travel||activeLocation||!arrival||now-arrival.at>1200)finishLocation(true)
+  return false
+ }
+ if(activeLocation){
+  const permitted=manualLocation?playbackHere():arriving(activeLocation.id)
+  if(window.SLMissionFilm?.current!==activeLocation||!permitted)finishLocation()
+  else {if(now-sitePulse>1100)reportSite('hold');return true}
+ }
+ // Nyx I is a location with its own switch. Dispatching it through the QV
+ // contract path used to discard it on foot and at a turret.
+ if(!arrival||arrival.id!=='nyx'&&!site(arrival.id))return false
+ const {id,at}=arrival
+ if(now-at>6500||!arriving(id)){arrival=null;return false}
+ if(now-at<120||m.context.menuOpen||playing||window.CommandTour?.state?.().active||
+    typeof ShipBoot!=='undefined'&&ShipBoot.presenting||now<safetyUntil||now<cabinUntil||now<welcome?.until||
+    window.SLMissionFilm?.current||window.StrikeBrief?.current||
+    document.querySelector('dialog[open],.sl-atlas:not([hidden]):not([data-passive])'))return true
+ const ground=!m.ship||!m.flags?.hasVehicle||m.context?.motion==='ON_FOOT'
+ const item=window.SLMissionFilm?.mount?.(document.body,{id,steady:still,en:!!window.StarDisplay?.en,ground,dock:ground?null:dock||null})
+ arrival=null
+ if(!item)return false
+ activeLocation=autoFilm=item
+ latestLocation=lastTrigger=id;lastAt=now;presented=true
+ reportSite('start')
+ return true
+}
 function queue(id){
- if(id!=='nyx'&&(id!=='tsg'||prefs().qvTrigger!=='arrival'))return false
+ if(id==='arrival-stop'){finishLocation(true);return true}
+ if(!site(id)&&id!=='nyx'&&(id!=='tsg'||prefs().qvTrigger!=='arrival'))return false
  if(!arriving(id)||document.hidden||window.mobileMode?.demo||arrival||window.SLMissionFilm?.current||window.StrikeBrief?.current)return false
  const now=performance.now()
  if(lastTrigger===id&&now-lastAt<(id==='hathor'?900000:60000))return false
@@ -132,8 +182,9 @@ function queue(id){
 }
 function speech(message){
  const {key,ms}=message||{}
- if(phone()||!seat||!Number.isInteger(ms)||ms<0||ms>15000)return
+ if(!playbackHere()||!seat||!Number.isInteger(ms)||ms<0||ms>15000)return
  const until=ms?performance.now()+ms:0
+ if(key==='safetyHold'){safetyUntil=until;return}
  if(key==='cabinPA'){
   cabinUntil=until
   if(playing)window.CommandTour?.cabin?.(ms)
@@ -146,42 +197,85 @@ function stop(reason){
  if(playing){playing='';window.CommandTour?.stop(reason)}
 }
 function leave(){
+ finishLocation(true)
  liveScene=null;lastTracked=detail=null
  if(autoFilm){
   if(autoFilm===window.SLMissionFilm?.current)window.SLMissionFilm.clear()
   if(autoFilm===window.StrikeBrief?.current)window.StrikeBrief.clear()
   autoFilm=null
  }
- arrival=null;stop('seat');seat='';powerAt=welcome=null;cabinUntil=0;armed=presented=false
+ arrival=null;stop('seat');seat='';powerAt=welcome=null;cabinUntil=safetyUntil=0;armed=presented=false
 }
 function interrupt(){
+ finishLocation()
  arrival=null;stop('emergency')
  if(window.SLMissionFilm?.current)window.SLMissionFilm.clear()
  if(window.StrikeBrief?.current)window.StrikeBrief.clear()
 }
+// One automatic tour per live hull in this session, shared by all its seats.
+// VehicleState has no serial or destruction event. Keep the watch through
+// on-foot samples, power cycles and link gaps, including a trip on a snub.
+// A live zero followed by leaving and boarding a healthy ship rearms it.
+const watch=new Map()
+const hullName=m=>String(m?.ship?.className||m?.ship?.nameEn||m?.ship?.name||'').trim().toLowerCase()
+const watchable=m=>m?.source==='live'&&!window.mobileMode?.demo&&m.context?.game==='IN_GAME'
+function readWatch(m){
+ if(!watchable(m))return
+ const onboard=m.flags?.hasVehicle&&!m.flags.onFoot&&m.context?.motion==='SEATED'
+ const hull=onboard?hullName(m):''
+ if(m.context?.motion==='ON_FOOT'||hull){
+  for(const [key,status] of watch)if(key!==hull&&status==='zero')watch.set(key,'left')
+ }
+ if(!hull||!watch.has(hull))return
+ const hp=m.defense?.hull
+ if(hp===0&&watch.get(hull)==='played')watch.set(hull,'zero')
+ else if(Number.isFinite(hp)&&hp>0){
+  if(watch.get(hull)==='left')watch.delete(hull)
+  else if(watch.get(hull)==='zero')watch.set(hull,'played')
+ }
+}
+function markSeen(m){
+ if(!watchable(m))return
+ const hull=hullName(m)
+ if(!hull)return
+ watch.set(hull,'played')
+}
 function tick(m,{dock,role,still,travel,urgent,gunner,specialist,pin,k}){
  const now=performance.now()
+ readWatch(m)
  const danger=urgent||typeof EmergencyWarning!=='undefined'&&EmergencyWarning.nextActive(m,!m)
  liveScene=!danger&&!document.hidden&&m?.source==='live'?{m,still,dock,role,k,blocked:travel||m.context?.game!=='IN_GAME'}:null
  if(danger){interrupt();presented=true;return}
  if(document.hidden||!m){leave();return}
+ // An arrival may reserve this frame for up to 6.5 s. Release an old
+ // seat first, even if the last ship object is still in the on-foot frame.
+ const captain=role==='captain'
+ const aboard=m.ship&&m.flags?.hasVehicle&&!m.flags.onFoot
+ const seated=aboard&&(captain||role==='pilot')&&m.context?.motion==='SEATED'
+ const id=seated?[m.ship.className||m.ship.nameEn||m.ship.name,role].join('/'):''
+ if(seat&&id!==seat){
+  stop('seat');seat='';powerAt=welcome=null;cabinUntil=safetyUntil=0;armed=presented=false
+ }
+ if(locationTick(m,now,travel,dock,still))return
  const briefOpened=contractTrigger(m,{dock,role,still,travel,gunner,specialist,pin})
- if(!m.ship||!m.flags?.hasVehicle){
-  // On foot is a valid place to receive a briefing. Release only the seat.
-  stop('seat');arrival=null;seat='';powerAt=welcome=null;cabinUntil=0;armed=presented=false
+ if(!aboard){
+  // An on-foot location film is independent of a crew tour.
+  arrival=null;powerAt=welcome=null;cabinUntil=safetyUntil=0;armed=presented=false
   return
  }
  if(briefOpened)return
- const captain=role==='captain'
- const seated=!!(captain||role==='pilot')&&m.context?.motion==='SEATED'
- const id=seated?[m.ship.className||m.ship.nameEn||m.ship.name,role].join('/'):''
  if(id!==seat){
-  stop('seat');seat=id;satAt=now;powerAt=welcome=null;cabinUntil=0;armed=!!seat&&tourAllowed(role);presented=false
+  stop('seat');seat=id;satAt=now;powerAt=welcome=null;cabinUntil=safetyUntil=0;armed=!!seat&&tourAllowed(role);presented=false
  }
  const on=m.context?.power?.main===true
  if(!on){powerAt=null;if(m.context?.power?.main===false){welcome=null;cabinUntil=0;stop('power')}}
  else powerAt??=now
  if(!tourAllowed(role)){armed=false;stop('disabled')}
+ else if(id&&!armed){
+  // The user can opt in after the seat was reported. A fresh safety delay
+  // applies and the live hull ledger still suppresses repeat tours.
+  armed=true;presented=false;powerAt=on?now:null
+ }
  if(travel){
   stop('travel');presented=true
   // Panel telemetry can follow a titleless arrival by one packet.
@@ -189,23 +283,19 @@ function tick(m,{dock,role,still,travel,urgent,gunner,specialist,pin,k}){
   return
  }
  const inIntro=typeof ShipBoot!=='undefined'&&ShipBoot.presenting
- if(arrival){
-  const {id,at}=arrival
-  if(now-at>6500||!arriving(id)||id==='tsg'&&prefs().qvTrigger!=='arrival'||gunner||window.SLMissionFilm?.current||window.StrikeBrief?.current)arrival=null
-  else if(!inIntro&&now-at>=140&&eligible(id,m)&&!document.querySelector('dialog[open]')){
+ if(arrival?.id==='tsg'){
+  const {at}=arrival
+  if(now-at>6500||!arriving('tsg')||prefs().qvTrigger!=='arrival'||gunner||window.SLMissionFilm?.current||window.StrikeBrief?.current)arrival=null
+  else if(!inIntro&&now-at>=140&&eligible('tsg',m)&&!document.querySelector('dialog[open]')){
    stop('arrival')
-   const en=!!window.StarDisplay?.en
-   const from=captain?document.querySelector('.sl-crew-console:not([hidden]) .sl-command-plot'):dock
-   const opened=id==='tsg'?!specialist&&pin!=='map'&&!!window.StrikeBrief?.queue(id,true):
-    window.SLMissionFilm?.mount(document.body,{id,contract:m.contract,en,steady:still,dock:from||dock})
-   if(opened){presented=true;lastTrigger=id;lastAt=now}
+   if(!specialist&&pin!=='map'&&window.StrikeBrief?.queue('tsg',true)){presented=true;lastTrigger='tsg';lastAt=now}
    arrival=null
   }
  }
- if(!armed||presented||!id||!on||playing||powerAt==null||now-powerAt<3000)return
+ if(now<safetyUntil||!armed||presented||!id||!on||playing||powerAt==null||now-powerAt<3000)return
  // The console briefly holds its view through sparse packets. A retained
  // view, manual preview or replay must never stand in for a confirmed seat.
- if(window.mobileMode?.demo||m.source&&m.source!=='live'||typeof CrewStation!=='undefined'&&CrewStation.role(m)!==role)return
+ if(window.mobileMode?.demo||phone()&&!watchable(m)||m.source&&m.source!=='live'||typeof CrewStation!=='undefined'&&CrewStation.role(m)!==role)return
  // A control packet and the next telemetry frame can arrive in either order.
  const greeting=prefs()[captain?'tourGreetingCaptain':'tourGreetingPilot']
  if(prefs().tourSignals&&greeting&&!welcome&&now-powerAt<3500)return
@@ -213,7 +303,7 @@ function tick(m,{dock,role,still,travel,urgent,gunner,specialist,pin,k}){
  if(arrival||inIntro||gunner||m.context.menuOpen||document.querySelector('dialog[open]')||
     window.SLMissionFilm?.current||window.StrikeBrief?.current||window.CommandTour?.state().active)return
  presented=true
- if(!window.CommandTour?.available(m.ship))return
+ if(watch.has(hullName(m))||m.defense?.hull===0||!window.CommandTour?.available(m.ship))return
  startTour(m,role,k,dock,still,now,true)
 }
 function startTour(m,role,k,dock,still,now,automatic){
@@ -222,21 +312,21 @@ function startTour(m,role,k,dock,still,now,automatic){
   automatic,seatElapsedMs:now-satAt,powerElapsedMs:now-powerAt,
   greeted:automatic&&!!welcome,greetingRemainingMs:Math.max(0,(welcome?.until||0)-now),
   cabinRemainingMs:Math.max(0,cabinUntil-now),
-  ship:m.ship,role,maker:k,device:'desktop',en:!!window.StarDisplay?.en,steady:still,
+  ship:m.ship,role,maker:k,device:phone()?'phone':'desktop',en:!!window.StarDisplay?.en,steady:still,
   dock:()=>captain?document.querySelector('.sl-crew-console:not([hidden]) .sl-command-plot'):dock,
   onEnd:()=>{playing=''}
  })
- if(started)playing=seat
+ if(started){playing=seat;markSeen(m)}
  return !!started
 }
 // A voice request reuses the current seat and live role. It cannot impersonate
 // another seat, replay a preview, or change power, permissions or routing.
 function replayTour(request){
- if(!liveScene||!['pilot','captain','current'].includes(request)||phone())return 'unavailable'
+ if(!liveScene||!['pilot','captain','current'].includes(request)||!playbackHere())return 'unavailable'
  const {m,role,k,dock,still,blocked}=liveScene
  if(!seat||!['captain','pilot'].includes(role)||!m.ship||!m.flags?.hasVehicle||
     m.context?.motion!=='SEATED'||request!=='current'&&role!==request||
-    !tourAllowed(role)||!window.CommandTour?.available(m.ship))return 'unavailable'
+    m.defense?.hull===0||!tourAllowed(role)||!window.CommandTour?.available(m.ship))return 'unavailable'
  const id=[m.ship.className||m.ship.nameEn||m.ship.name,role].join('/')
  if(blocked||id!==seat||document.hidden||window.mobileMode?.demo||m.context?.menuOpen||
     m.context?.power?.main!==true||typeof CrewStation==='undefined'||CrewStation.role(m)!==role||
@@ -257,8 +347,36 @@ function replayTour(request){
 // Checks for an actual mount keep previews, failed opens and hidden players out.
 let previous=null,liveScene=null
 function remember(id,cut){
- if(!liveScene||!films.has(id)||document.hidden||window.mobileMode?.demo)return
+ if(!liveScene||!films.has(id)&&!site(id)||document.hidden||window.mobileMode?.demo)return
  previous={id,cut:id==='onyx'?cut||'overview':undefined}
+}
+// A direct replay also works when this location never auto-played.
+// Resolve only a confirmed map position. Never use a flight plan, selected
+// target or a planet above a different, unrecognized station.
+function mapFilm(map){
+ const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
+ const system=norm(map?.system).replace(/(?:solar)?system$/,'')
+ if(!['nyx','pyro','stanton'].includes(system))return ''
+ const rows=(window.SLArrivalGuide?.list?.()||[]).filter(r=>r.system===system&&r.tier!=='system')
+ const detail=map.stationId||map.site||map.city||map.gate||map.region
+ const labels=[map.stationId,map.site,map.city,map.gate,map.place,map.zh]
+ if(!detail&&!map.place&&(map.level==='body'||!map.level))labels.push(map.body)
+ for(const name of labels){
+  const k=norm(name)
+  if(!k)continue
+  if(system==='nyx'&&/^(?:nyx(?:1|i|one)|尼克斯(?:1|i|一|壹)(?:号|号星)?)$/.test(k)&&!detail)return 'nyx'
+  if(system==='stanton'){
+   const city=[['area18','十八区','rikermemorialspaceport','里克纪念空港'],['orison','奥里森','augustdunlowspaceport','奥古斯特顿洛空港'],['lorville','洛维尔','teasaspaceport','特萨空港'],['newbabbage','新巴贝奇','newbabbageinterstellarspaceport','nbis']].findIndex(group=>group.includes(k))
+   if(city!==-1)return 'arrival-'+(city+10)
+  }
+  const found=rows.filter(r=>{
+   if(r.tier==='planet'&&detail)return false
+   const id=r.id.split(':').at(-1)
+   return [r.id,id,id.split('/').at(-1),r.name_en,r.name_zh].some(n=>norm(n)===k)
+  })
+  if(found.length===1)return found[0].key
+ }
+ return map.level==='system'&&!detail&&!map.body&&!map.place&&!map.destination?'arrival-'+system:''
 }
 function replayFilm(request){
  const tracked=request==='tracked'
@@ -274,12 +392,16 @@ function replayFilm(request){
  }
  if(request==='location'){
   const map=liveScene?.m.location?.map
-  if(!map||String(map.system).toLowerCase()!=='nyx'||!/^nyx[ _-]?(?:i|1|one)$/i.test(map.body||''))return 'unavailable'
-  request='nyx'
+  request=activeLocation?.id||mapFilm(map)||latestLocation
+  if(!request)return 'unavailable'
  }
- if(request!=='recent'&&!films.has(request))return 'unavailable'
+ if(request!=='recent'&&!films.has(request)&&!site(request))return 'unavailable'
  const wanted=request==='recent'?previous:{id:request}
- if(!wanted||!liveScene||!tracked&&!arriving(wanted.id))return 'unavailable'
+ if(!wanted||!liveScene)return 'unavailable'
+ // Location switches and per-site checkboxes only gate automatic playback.
+ // User requests still require a live scene and permission on this device.
+ const location=wanted.id==='nyx'||site(wanted.id)
+ if(!tracked&&!(location?playbackHere():arriving(wanted.id)))return 'unavailable'
  const {m,still,dock,blocked}=liveScene
  if(blocked||document.hidden||window.mobileMode?.demo||m.context?.menuOpen||
    window.CommandTour?.state?.().active||document.querySelector('input:focus,textarea:focus,[contenteditable=true]:focus,.emergency-warning:not([hidden]),.sl-hull-perimeter:not([hidden])'))return 'blocked'
@@ -288,6 +410,10 @@ function replayFilm(request){
   if(brief?wanted.id!=='tsg':other.id!==wanted.id)return 'blocked'
   const showing=brief||other
   if(typeof showing.jump!=='function')return 'blocked'
+  if(location&&activeLocation===showing&&!manualLocation){
+   reportSite('end')
+   manualLocation=true
+  }
   showing.jump(0,false)
   return 'opened'
  }
@@ -300,9 +426,10 @@ function replayFilm(request){
  if(!item)return 'unavailable'
  // Manual replay never arms or consumes a contract timer.
  autoFilm=item;arrival=null
+ if(location){activeLocation=item;manualLocation=true}
  return 'opened'
 }
 window.SLStories=Object.freeze({tick,queue,leave,eligible,speech,remember,replayFilm,replayTour,trackedBrief,playTracked})
 window.addEventListener('pagehide',leave)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){arrival=null;stop('hidden')}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){finishLocation(true);arrival=null;stop('hidden')}})
 })()

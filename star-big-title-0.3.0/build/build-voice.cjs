@@ -12,9 +12,9 @@ function compile(){
  if(!fs.existsSync(speech))throw new Error('Install .NET Framework 4.8 desktop speech support')
  const output=path.join(__dirname,'generated','StarLatitude.Voice.exe')
  fs.mkdirSync(path.dirname(output),{recursive:true})
- execFileSync(path.join(base,'csc.exe'),['/nologo','/target:exe','/platform:x64','/optimize+','/codepage:65001',
+ execFileSync(path.join(base,'csc.exe'),['/nologo','/define:SL_KWS','/target:exe','/platform:x64','/optimize+','/codepage:65001',
   '/r:System.Runtime.dll','/r:System.Runtime.WindowsRuntime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll',
-  '/r:'+winmd,'/r:'+speech,'/out:'+output,path.join(__dirname,'VoiceInput.cs'),path.join(__dirname,'AudioSource.cs')],{stdio:'inherit',windowsHide:true})
+  '/r:'+winmd,'/r:'+speech,'/out:'+output,path.join(__dirname,'VoiceInput.cs'),path.join(__dirname,'AudioSource.cs'),path.join(__dirname,'WakeKws.cs')],{stdio:'inherit',windowsHide:true})
  return crypto.createHash('sha256').update(fs.readFileSync(output)).digest('hex')
 }
 if(require.main===module)console.log('StarLatitude.Voice.exe   '+compile())

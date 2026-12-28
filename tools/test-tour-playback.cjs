@@ -117,7 +117,7 @@ async function main(){
    return {silent,sub,tracks:records.length,cues:records.reduce((n,r)=>n+r.cues,0),tailMs:[Math.min(...records.map(r=>r.tail)),Math.max(...records.map(r=>r.tail))],controls:'ok',welcomeAndCabin:'ok',emergency:'ok'}
   },{quick:process.argv.includes('--quick'),refit})
   assert.deepEqual(errors,[])
-  if(!process.argv.includes('--quick')){assert.equal(report.silent,refit?25:0);assert.equal(report.tracks,refit?43:68);assert.equal(report.cues+report.sub,1022)}
+  if(!process.argv.includes('--quick')){assert.equal(report.silent,refit?25:0);assert.equal(report.tracks,refit?43:68);assert.equal(report.cues+report.sub,1050)}
   console.log(JSON.stringify(report))
  }finally{await browser.close()}
 }

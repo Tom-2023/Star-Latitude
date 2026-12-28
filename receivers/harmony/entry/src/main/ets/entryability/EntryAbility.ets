@@ -39,12 +39,18 @@ export default class EntryAbility extends UIAbility {
     const dim = size.width.toString() + 'x' + size.height.toString()
     if (this.lastSize === dim || !this.main) { return }
     this.lastSize = dim
+    let turned = false
     if (size.width > 0 && size.height > 0 && size.width !== size.height) {
       const next = size.width > size.height
-      if (this.landscape !== undefined && next !== this.landscape) { Foreground.mic?.rotated() }
+      if (this.landscape !== undefined && next !== this.landscape) {
+        turned = true
+        Foreground.mic?.rotated()
+      }
       this.landscape = next
     }
-    this.immerse(this.main)
+    // ArkUI handles the keyboard, folding and split-view resize. Reapplying
+    // four window system-bar calls at every resize can trigger more resizes.
+    if (turned) { this.immerse(this.main) }
   }
 
   onForeground(): void {

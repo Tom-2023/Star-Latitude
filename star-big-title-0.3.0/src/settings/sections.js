@@ -2,21 +2,21 @@
 // an actual page or a named target on that page, never an arbitrary selector.
 const anchors={
  reports:[
-  ['summary','报告概览','Overview','概况 简洁版 余额 钱包 饱食 首次登录 金额 summary wallet'],
+  ['summary','报告概览','Overview','概况 简洁版 余额 钱包 饱食 首次登录 金额 保存图片 分享报告 航签 今日航签 本地 转到手机 summary wallet share report save image daily draw send to phone'],
   ['detail','详细记录','Flight details','合约 奖励 收支 事件 血量 饮水 导弹 人物 受伤 明细 统计 health contracts'],
-  ['atlas','航程回顾','Journey','舰船 星图 航线 途经 地图 站点统计 取船 足迹 出港 操作习惯 动图 语音次数 map route gif'],
+  ['atlas','航程回顾','Journey','舰船 星图 航图 分享航图 保存航图 横版 竖版 横屏 竖屏 中英双语 跟随界面 航线 途经 地图 站点统计 取船 足迹 出港 操作习惯 动图 语音次数 map route chart share chart save chart gif portrait landscape bilingual match app'],
   ['history','所有记录','History','上次 选择日期 过去 年 history sessions'],
   ['storage','记录设置','Retention','存放 保留 删除 保存 期限 retention']
  ],
  connect:[
-  ['game','游戏连接','Game link','口令 访问 连接 遥测 密码 断开 telemetry secret','.connect-card'],
+  ['game','游戏连接','Game link','口令 访问 连接 遥测 密码 断开 游戏遥测 调试信息 帧率 延迟 Game Telemetry Actions Debug Info FPS ping Local Only secret','.connect-card'],
   ['pair','设备配对','Pair devices','平板 手机扫码 副屏 电脑 连接 二维码 安卓 手机 仪表盘 pairing QR phone','.outputs'],
   ['recorder','录屏与回放','Record & replay','录制 回看 事件 切点 回放 关键帧 记录 obs clip','#sl-rec'],
   ['run','启动选项','Startup','随开机 自启动 启动时间 热键 运行 boot','.boot-quick'],
   ['ledger','账户与日志','Wallet & logs','auec 钱包 余额 提交日志 日志 记录 导出 wallet log','.footnote']
  ],
  decks:[
-  ['model','设备与型号','Device model','识别 设备型号 选择 手动 键盘 连接 预设 妙联宝 streamdeck stream dock elgato','.dk-pickers'],
+  ['model','设备与型号','Device model','识别 设备型号 选择 手动 键盘 连接 预设 别名 多台 改名 本台 presets aliases multiple keypads 妙联宝 streamdeck stream dock elgato','.dk-pickers'],
   ['layout','按键布局','Layout','布局 页数 预览 控制台 页数 旋钮 面板','.dk-stage'],
   ['assign','功能分配','Assign keys','功能 图标 自定义 映射 快捷键 绑定 按键','.dk-assign'],
   ['dials','旋钮与条屏','Dials & strip','转动 旋转 条状屏 旋钮 音量 N4 Pro','#dk-knobs'],
@@ -25,14 +25,14 @@ const anchors={
  voice:[
   ['ask','问伊森','Ask Eason','问题 提问 查找 查询 询问 帮我 帮助 口语 ask Eason 伊森 医生','#vc-ask'],
   ['input','麦克风与试麦','Microphone','手机收音 音频输入 试麦 麦克风测试 麦格 mic input record','.vc-input'],
-  ['wake','唤醒与快捷键','Activation','唤醒词 键盘 组合键 语音控制 开启 关闭 说话 key shortcut','.vc-methods'],
+  ['wake','唤醒与快捷键','Activation','唤醒词 等待时长 待机时间 等待时间 键盘 组合键 语音控制 开启 关闭 说话 key shortcut listening time duration timeout','.vc-methods'],
   ['speech','语音播放','Voice output','PV 配音 声音 语音 播放 驾驶员 舰长 讲解 导览 任务简报 phone output','#vc-routing'],
   ['phrases','口令查询','Commands','语音 匹配 支持 关键词 口令 试匹配 命令 示例 模糊 指令 交替射击 开关起落架 commands','.vc-examples']
  ]
 }
 const aliases={
  calibration:'显示校准 屏幕 颜色 文字 小字 对比度 明暗 亮度 冷暖 色温 背景 色调 手机仪表 副屏 主程序 display calibration text contrast brightness temperature tint background',
- alerts:'警报 音量 预警 低高度 拉起 故障 导弹 雷达 告警 提示音 配音 音效 撤离 播放 volume audio',
+ alerts:'到达介绍自动播放 地点自动播放 地点介绍 地点PV 空间站自动播放 空港自动播放 星系介绍 星系自动播放 三大星系 尼克斯一 尼克斯 I 斯坦顿 派罗 地点清单 空管进场介绍 空管申请 呼叫空管 atc approach briefings arrival autoplay station introductions spaceports locations system introductions star systems nyx i nyx one stanton pyro 警报 音量 预警 低高度 拉起 故障 导弹 雷达 告警 提示音 配音 音效 撤离 播放 自选广播 到账 aUEC 护盾 船体 低血 受损 开船 铜铃 伊森声线 量子音乐 volume audio music shields hull receipt voice',
  titles:'到达 大字 提醒 地名 字幕 地点 title',
  displays:'驾驶员快捷键 独立引擎 主电源 巡航 引擎模式 NAV SCM engines power 仪表 副屏 导览 动画任务 作战简报 PV 动效 显示 影片 出场 欢迎语 登舰 手机动画',
  decks:'妙联宝 实体键盘 导台 旋钮 控制台 硬件 stream deck keypad',
@@ -103,6 +103,14 @@ export function railNavigation({sections,nav,z,getScene,go,move}){
    animation?.cancel();layout=parent;btn.after(tabs)
    tabs.ariaLabel=name(sections.find(r=>r[0]===parent))
    tabs.replaceChildren(...rows.filter(v=>v.parent===parent).map(v=>create(v)))
+   if(parent==='help'){
+    const replay=document.createElement('button')
+    replay.type='button';replay.dataset.tourReplay='yes'
+    replay.setAttribute('aria-haspopup','dialog')
+    const label=document.createElement('span')
+    label.textContent=z('回放操作演示','Replay tour')
+    replay.append(label);tabs.insertBefore(replay,tabs.children[1]||null)
+   }
   }
   if(parent==='decks'){
    const dials=tabs.querySelector('[data-jump=dials]')
@@ -148,6 +156,7 @@ export function railNavigation({sections,nav,z,getScene,go,move}){
  }
  function pick(b){
   if(b.dataset.jump){
+   if(b.dataset.jump==='standby'){reveal({key:'displays',parent:'preferences',page:'displays',sel:'#sl-standby'});return true}
    const row=rows.find(v=>v.key===b.dataset.jump);if(row)reveal(row)
    return true
   }
@@ -171,18 +180,17 @@ export function railNavigation({sections,nav,z,getScene,go,move}){
  }).observe(knobs,{childList:true})
  const results=document.getElementById('sl-results')
  function search(){
-  const term=compact(field.value),list=term?rows.filter(it=>it.find.includes(term)).sort((a,b)=>Number(compact(b.title).includes(term))-Number(compact(a.title).includes(term))):[]
+  const standby={key:'standby',parent:'preferences',page:'displays',sel:'#sl-standby',title:z('待机画面','Standby screen'),find:compact('待机画面 性能监测 硬件监控 内存 显存 功耗 电脑性能 GPU CPU 待机背景 待机视频 壁纸 图片轮播 待机简讯 standby screen background slideshow wallpapers video hardware monitor PC performance RAM VRAM power')}
+  const term=compact(field.value),list=term?[standby,...rows].filter(it=>it.find.includes(term)).sort((a,b)=>Number(compact(b.title).includes(term))-Number(compact(a.title).includes(term))):[]
   results.replaceChildren(...list.map(v=>create(v,true)))
   if(term&&!list.length)results.textContent=z('未找到相关选项','No matches')
+  rail.classList.toggle("sl-finding",!!term)
   results.hidden=!term;root.hidden=!!term
   if(!term)move(current)
  }
  function showSearch(open){
-  trigger.setAttribute('aria-expanded',String(open))
-  field.hidden=!open;field.value=''
-  results.hidden=true;root.hidden=false
-  rail.classList.toggle('sl-finding',open)
-  if(open){rail.scrollTop=0;field.focus()}
+  if(!open){field.value='';search()}
+  if(open){rail.scrollTop=0;field.focus();field.select()}
   else move(current)
  }
  field.addEventListener('input',search)
@@ -190,11 +198,11 @@ export function railNavigation({sections,nav,z,getScene,go,move}){
   if(e.key==='Enter')results.querySelector('button')?.click()
   if(e.key==='ArrowDown')results.querySelector('button')?.focus()
  }
- trigger.onclick=()=>showSearch(field.hidden)
+ trigger.onclick=()=>showSearch(true)
  document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();showSearch(true)}
-  if(e.key==='Escape'&&!field.hidden){showSearch(false);trigger.focus()}
+  if(e.key==='Escape'&&(field.value||document.activeElement===field||results.contains(document.activeElement))){showSearch(false);field.blur()}
  })
  // Voice navigation uses the exact rail rows and existing report shortcuts.
  // Do not construct DOM selectors from speech or imitate clicks on controls.
@@ -221,5 +229,7 @@ export function railNavigation({sections,nav,z,getScene,go,move}){
   }
   return true
  }
- return {render,pick,translate,ask,visit}
+ // Read-only, localised route titles for the no-action orientation preview.
+ const outline=()=>rows.map(({parent,key,title})=>({parent,key,title}))
+ return {render,pick,translate,ask,visit,outline}
 }

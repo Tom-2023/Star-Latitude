@@ -197,7 +197,13 @@ test('geometry changes, legacy hosts and a stalled peer keep existing icon and t
  const c=new Controller({family:'streamdock',client:()=>client,send:p=>log.push(p),artwork:()=> 'stock'})
  t.after(()=>c.close())
  c.register('not-a-real-device',{name:'N4 Pro',size:{rows:2,columns:5}})
- for(const p of [{width:undefined},{width:64},{width:176,height:'112'},{height:0},{width:800,height:4800},{controller:'Encoder'}]){
+ for(const p of [{width:undefined},{width:176,height:'112'},{width:undefined,height:undefined,controller:undefined},
+   {width:112,height:112},{width:'112',height:'112',controller:undefined}]){
+  await c.event(packet(0,'willAppear',p))
+  assert.match(latest(log,0),/width="176" height="112"/)
+ }
+ for(const p of [{width:64},{width:'176px',height:'112'},{width:0},{width:81,height:81},
+   {width:250,height:1},{width:77,height:undefined},{width:-1},{height:0},{width:800,height:4800},{controller:'Encoder'}]){
   await c.event(packet(0,'willAppear',p))
   assert.equal(current(log,0),'stock')
  }

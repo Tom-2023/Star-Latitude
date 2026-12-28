@@ -1,4 +1,4 @@
-// Star Citizen PU. Each array has 25 bilingual entries per tier, in draw-ID order.
+// IDs 0–99 remain stable for saved and shared tickets. New entries carry an explicit tier below.
 export const draws=[
  ["仇人陷害","说带我入坑看星星，到了机库，塞给我一把牵引枪。","Friend referral","He promised me the stars. He handed me a tractor beam."],
  ["申请仅退款","船我就不退了，能把刚才那俩炮手退了吗？","Refund, please","Love the ship. What’s the return policy on gunners?"],
@@ -28,9 +28,9 @@ export const draws=[
  ["申请未成年退款","买船那年我确实没成年啊。","Check the date","I was underage when I ordered it. Check the receipt."],
  ["申请老年退款","买船那年我爸不让我玩，现在我孙子不让我熬夜。","Senior discount","Dad wouldn’t let me play. Now my grandson says it’s past my bedtime."],
  ["曼巴 out","他扔下这句就退麦了。过了两秒，小声问谁能来接一下。","Mamba out","“Mamba out.” Two seconds later, a whisper. “Anyone got a spare seat?”"],
- ["我的巴商呢","船展上问了八个人我的巴商呢。八个人说，我的呢？","Where’s my BMM?","Asked eight guys at the expo where my Merchantman was. All eight said, “Where’s mine?”"],
- ["巴商什么时候能飞","老哥说他知道，先叫我把年份猜一下。","Any ETA?","He knows when the Merchantman’s coming. I get three guesses at the year."],
- ["标枪什么时候能飞","我们群里连标枪的值班表都排完了。船呢？","Javelin when?","We’ve got a full watch bill for the Javelin. Anybody got the Javelin?"],
+ ["我的巴商呢","订巴商那年我还得问我爸。今天我儿子问我，爸，船呢？","Where’s my BMM?","I had to ask Dad if I could buy a BMM. Now my kid’s asking, “Dad, where’s the ship?”"],
+ ["巴商什么时候能飞","等了十来年，群名从「巴商首航」改成了「巴商首航，别退群」。到底哪年飞啊？","Any ETA?","Ten years in, the chat’s called “BMM Maiden Voyage (Please Don’t Leave).” What year, though?"],
+ ["标枪什么时候能飞","当年说来我标枪上打炮的那帮人，现在凑一桌麻将都费劲。船呢？","Javelin when?","I had a full gun crew lined up. Now I can’t get four of us online. Where’s my Jav?"],
  ["我的银河呢","「我的银河给我做成什么屌样了？」六个人同时开了屏幕共享。","Galaxy owners’ club","“What the hell happened to my Galaxy?” Six guys hit Share Screen."],
  ["等最后一个","人齐了，船也齐了。最后一个在捏脸。","Almost ready","Crew’s here. Ship’s here. Dave’s still picking his eyebrows."],
  ["我有一计","每次听到这四个字，我都先把贵的那身脱了。","Hear me out","He said “hear me out,” so I put the good armor away."],
@@ -99,5 +99,26 @@ export const draws=[
  ["好险","锁定声响了半天，你刚要交代后事，后座说了声「清了」。","Clear","You’re halfway through your last words when your gunner says “Clear.”"],
  ["首航纪念","攒了一个月的船终于提了。停机坪上那排人都是来蹭的。","Maiden flight","A month of saving. Every single friend is here for a free ride."],
  ["巧了","两个服、三次掉线，最后还是你俩在同一趟穿梭艇上碰头。","Small world","Two servers and three disconnects later, you’re on the same shuttle."],
- ["最后一班","你说今天就到这儿吧。那头没催你再开，只问明天几点。","Same time tomorrow?","“I’m done for tonight.” Nobody argues. They just ask what time tomorrow."]
+ ["最后一班","你说今天就到这儿吧。那头没催你再开，只问明天几点。","Same time tomorrow?","“I’m done for tonight.” Nobody argues. They just ask what time tomorrow."],
+ ["奥丁点名","说好奥丁一到就集合。群里回了个「到」，我一看，是去年的。","Odin roll call","“Sound off when the Odin drops.” One reply. Just noticed the timestamp. Last year."],
+ ["阿拉斯塔招工","我说等阿拉斯塔到了就带你挖矿。你矿都挖退休了，我船呢？","Hiring miners","Promised you a job on my Arrastra. How’d you retire before I got the ship?"],
+ ["鹦鹉螺布雷","当年说要封的那个路口，来回跑了八百趟了。我的鹦鹉螺呢？","Still clear","I’ve flown that route 800 times since I swore I’d mine it. Where’s my Nautilus?"]
 ]
+
+// IAE 2957 opening is not confirmed. Replace this provisional cutoff with opening minus 15 days.
+// Entries retire from new draws only. IDs are never removed or reassigned.
+const expires=new Map([[28,'2027-11-01'],[29,'2027-11-01']])
+const extraTier=[1,1,1]
+export function ticketTier(id){return id<100?Math.floor(id/25):extraTier[id-100]}
+export function drawPool(stamp){
+ const groups=[[],[],[],[]]
+ draws.forEach((_,id)=>{
+  if(!expires.has(id)||stamp<expires.get(id))groups[ticketTier(id)].push(id)
+ })
+ return groups
+}
+export function drawId(stamp,word){
+ // Preserve equal odds for the four tiers as individual entries come and go.
+ const r=(word>>>0)/0x40000000,i=Math.floor(r),group=drawPool(stamp)[i]
+ return group[Math.floor((r-i)*group.length)]
+}

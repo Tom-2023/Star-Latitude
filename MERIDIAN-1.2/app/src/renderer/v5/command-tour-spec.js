@@ -682,6 +682,9 @@
   return row.at(-1).slice(1)
  }
  function compartment(a){
+  // Cabin traces in the same ship axes as the survey. Do not change the
+  // exterior mesh or the nominal dimensions used for picking and labels.
+  if(a.corners)return a.corners
   const x=a.x-a.l/2,y=a.y-a.w/2,b=x+a.l,c=y+a.w,m=a.y,s=Math.min(a.l,a.w)
   if(a.shape==='pod')return [[x,m],[x+4,y+1.1],[x+11,y],[b-5,y],[b,y+2],[b,c-1],[x+10,c],[x+5,c-1]]
   if(['turret','gunLift','station'].includes(a.kind))return Array.from({length:12},(_,i)=>[a.x+s*.48*Math.cos(i*Math.PI/6),m+s*.48*Math.sin(i*Math.PI/6)])
@@ -771,6 +774,7 @@
  }
  // Diagram symbols only. Exact furnishings vary by build.
  function fittings(a){
+  if(Array.isArray(a.fittings))return a.fittings
   if(a.fittings==='sleep'){
    const marks=[]
    for(let j=0;j<3;j++){
@@ -880,6 +884,402 @@
    const circ=(dx,s)=>Array.from({length:12},(_,i)=>{const q=(i+.5)*TAU/12;return [x+dx,(cy+a*cos(q)*s)*sgn,cz+(b*sin(q)+bank*cos(q))*s]})
    const rim=circ(0,1),throat=circ(.12,.7)
    add(rim,.38,0,.72);add(throat,.21,1,.73);edges.push([...rim,rim[0]])
+  }
+  // The Orbit hulls use continuous roof and chine strips. Each y and z is
+  // evaluated in ship space, so a window cannot slide off when the view rolls.
+  // Keel and upper seam angles are independent; these are survey sketches.
+  function yachtBody(section,breaks){
+   const sweep=([x,w,hi,lo],r,b)=>[x,r*w,mix(lo,hi,b)]
+   for(const side of [-1,1]){
+    const p=section.map(v=>breaks.map(([r,b])=>sweep(v,r*side,b)))
+    for(let i=1;i<p.length;i++)for(let j=1;j<breaks.length;j++){
+     const [, ,k,ink]=breaks[j]
+     add([p[i-1][j-1],p[i][j-1],p[i][j],p[i-1][j]],k,ink||0,.19,.53)
+    }
+    for(const [j,width] of [[3,1.02],[5,.67],[7,.72]]){
+     const rib=p.map(a=>a[j]);rib.side=side;rib.aspect='side';rib.weight=width;edges.push(rib)
+    }
+   }
+  }
+  function crownGlass(rows,tone=1){
+   for(const side of [-1,1])for(let i=1;i<rows.length;i++){
+    const [x,y,z,w]=rows[i-1],[X,Y,Z,W]=rows[i]
+    flank([[x,0,z],[x,y,w],[X,Y,W],[X,0,Z]],side,.15,tone,.92)
+    const p=[[x,y*side,w+.04],[X,Y*side,W+.04]];p.weight=1.4;edges.push(p)
+   }
+  }
+  function mounts(){
+   for(const part of h.battery){
+    const {p,foot,top,k,ink,taper}=part
+    const u=p.reduce((t,a)=>t+a[0],0)/p.length,v=p.reduce((t,a)=>t+a[1],0)/p.length
+    const a=plane(p,foot),b=p.map(([x,y])=>[u+(x-u)*taper,v+(y-v)*taper,top])
+    for(let j=0;j<p.length;j++){
+     const next=(j+1)%p.length
+     add([a[j],a[next],b[next],b[j]],k*.47,ink,.46,.65)
+    }
+    add(b,k,ink,.77,.89)
+   }
+  }
+  if(h.family==='600i'||h.id==='400i'){
+   const six=h.family==='600i'
+   const section=h.edge.map(([x,w],i)=>[x,w,...h.drawing.sections[i].slice(1)])
+   yachtBody(section,[[0,1],[.39,.973,.31],[.73,.868,.27],[.925,.68,.24],[1,.519,.14,1],[.981,.425,.072,1],[.89,.253,.23],[.621,.073,.19],[0,0,.13]])
+   if(six){
+    const expedition=h.id==='600iexplorer'
+    // A long unbroken observation gallery aft of the shared three-seat bridge.
+    crownGlass([[.9,1.21,11.78,11.58],[2.5,4.72,12.97,11.87],[5.4,7.15,14.06,12.26],
+     [10,8.65,15,13.04],[13.4,8.22,15.55,13.57],[15,4.3,15.75,15.31]])
+    crownGlass([[45.3,.8,17.13,17.07],[50,5.9,17.11,16.58],[56,8.49,16.93,16.23],[63,8.75,16.47,15.48],
+     [69,7.78,16,14.98],[74,5.65,15.3,14.57],[78,2.1,14.47,14.27]])
+    for(const side of [-1,1]){
+     // The broad shoulder lip thins into a turned-under trailing edge.
+     shipFairing([[13,10.03,.4,8.01,8.65],[20,12.49,2.16,6.42,9.19,-.24],[29,15.1,3.55,5.6,9.62,-.74],
+      [39,17.82,4.78,5.02,10.16,-.9],[47,19.37,5.41,4.6,10.56,-1.08],[54,20.04,5.73,4.49,10.74,-1.18],
+      [59.5,20.63,5.37,4.67,10.65,-1.12],[65,20.79,4.98,4.79,10.2,-.97],[70,20.43,4.52,5.02,9.79,-.74],
+      [75,19.17,3.99,5.31,9.26,-.4],[79,17.97,3.17,5.68,8.94,-.24],[82,16.68,2.17,6.08,8.14],[85.2,14.8,.25,6.8,7.4]],side,.294,0,.52)
+     // The darker engine bed is recessed between the central body and the lip.
+     shipFairing([[36,14,.54,7.31,9.4],[45,15.27,3.15,5.36,9.92],[56,16.5,4.08,4.27,10.49,.23],
+      [64,16.26,3.95,4.12,10.66,.3],[73,14.96,3.71,4.36,10.22,.39],[81,12.4,3.5,4.63,9.34,.44],
+      [87,10.46,2.66,4.73,9.12,.34],[89,9.95,2.13,5.21,8.82,.29]],side,.187,1)
+     shipFairing([[71,5,3.81,5.7,10.87],[82,4.45,3.67,5.74,10.66],[88,3.54,2.57,6.55,10.53],[90.4,3.1,2.22,7.29,10.27]],side,.192,0)
+     outlet(89,9.95,7.04,1.93,1.34,.29,side)
+     outlet(90.4,3.1,8.88,1.96,1.09,.14,side)
+     flank([[2.13,5.45,10.59],[4.5,8.2,11.9],[10,10.1,12.68],[15.58,11.84,12.28],[12.9,11.5,10.9],[5.4,9.15,9.27]],side,.11,1)
+     flank([[1.7,4,8.11],[4.4,7.71,8.94],[11.2,11.73,9.13],[15.55,12.83,8.7],[11.3,11.46,7.2],[5,8.11,7.1]],side,.1,1)
+     flank([[20,12.92,9.98],[33,14.18,11.16],[46,15.7,11.99],[57,15.68,12.46],
+      [67,13.6,12.47],[60,15.98,10.81],[47,17.4,10.44],[34,15.67,10.26]],side,.096,1)
+     flank([[46,19.07,10.58],[55,21.1,10.67],[62,21.63,10.25],[71,20.28,9.55],[61,23.76,9],[53,22.7,9.61]],side,.12,1)
+     const strip=[[15.3,12.1,9.21],[27,17.08,9.39],[41,21.86,9.08],[52,24.42,8.96],[60,24.69,8.84],[67,23.95,8.94],[76,21.08,8.74],[82,17.6,7.91]]
+     for(let i=1;i<strip.length;i++){
+      const a=strip[i-1],b=strip[i]
+      flank([a,b,[b[0],b[1]+.27,b[2]-.24],[a[0],a[1]+.27,a[2]-.24]],side,.43,2,.63)
+     }
+     for(let j=0;j<5;j++){
+      const x=52+2.15*j
+      flank([[x,16.7,10.93],[x+.47,16.61,10.93],[x+1.3,19.36,11.07],[x+.68,19.23,11.07]],side,.17,1,.54)
+     }
+     const sill=expedition?[[21.4,1.5,16.44],[35.3,1.5,17.01],[36.45,5.7,16.69],[31,7.27,16.07],[24.7,6.6,15.87]]:
+      [[20,1.8,16.25],[32,2.1,17],[40,5.77,16.84],[38,9.15,16.45],[27,7,16],[21,5.3,16]]
+     flank(sill,side,expedition?.23:.126,expedition?0:1)
+     if(!expedition)for(const x of [23,28,33])flank([[x,11.82,13.84],[x+3.5,11.88,13.88],[x+2.7,13.02,12.07],[x-.8,12.76,12.04]],side,.13,1)
+    }
+    if(expedition){
+     const bay=plate(26.3,0,11.85,10.3)
+     solid(bay,1.18,2.29,.22,1)
+     for(const s of [-1,1])edges.push([[20.7,s*4.7,1.15],[31.95,s*4.7,1.15]])
+    }
+   }else{
+    // The 400i's glazing is a curved belt set under a shallow cap, not
+    // two flat lights on the roof. Section rings keep the lip continuous.
+    const rim=(cx,a,b,z,lean=0)=>Array.from({length:36},(_,k)=>{
+     const q=TAU*k/36
+     return [cx+a*cos(q),b*sin(q),z+lean*cos(q)]
+    })
+    const rings=[rim(35.62,10.79,8.34,8.42,-.52),rim(35.16,10.69,8.38,8.94,-.2),
+     rim(35.3,10.12,8.02,11.04,-.13),rim(35.25,10.61,8.27,11.15,-.12),
+     rim(35.49,9.82,7.89,11.56,-.21),rim(35.51,8.28,6.7,12.13,-.09),rim(35.64,4.98,4.41,12.45)]
+    for(let i=1;i<rings.length;i++){
+     const p=rings[i-1],q=rings[i]
+     for(let j=0;j<p.length;j++){
+      const k=(j+1)%p.length,bar=[0,6,29,35].includes(j)
+      const glass=i===2&&!bar
+      add([p[j],p[k],q[k],q[j]],glass?1.02:i===3?.52:.32,glass?3:0,glass?.04:.17,glass?.16:.31)
+     }
+     if(i===1||i===3||i===5){
+      const lip=q.concat([q[0]]);lip.weight=i===5?.66:1.4;edges.push(lip)
+     }
+    }
+    add(rings.at(-1),.39,0,.14,.52)
+    // The lower lip of the forward fin is wider than its root in profile.
+    add([[0,-.59,.12],[0,.59,.12],[3.72,1.03,.26],[3.72,-1.03,.26]],.44)
+    for(const side of [-1,1]){
+     flank([[0,.59,.12],[3.72,1.03,.26],[4.06,1.71,3.77],[3.05,1.61,6.47],[1.18,.86,4.48]],side,.36)
+     flank([[.44,.74,.16],[1.24,1.04,4.18],[1.86,1.24,4.11],[1.21,.93,.18]],side,.98,3)
+     flank([[.7,.9,.49],[1.32,1.18,3.71],[1.56,1.19,3.65],[1,1.01,.48]],side,.43,0)
+    }
+    for(const side of [-1,1]){
+     // Smooth paired delta surfaces. Outboard webs rise sharply at the
+     // tips while the two drive openings are set under the trailing edge.
+     const halfWing=[[13.2,1.91,27.8,5.69,51.42,2.97,7.94,8.34,5.82],
+      [20.65,3.34,32.34,7.71,54.13,4.96,8.01,8.41,6.37],
+      [25.49,5.93,34.06,9.29,52.22,7.92,8.04,8.07,6.46],
+      [30.38,8.71,38.02,11.63,50.23,10.42,7.91,7.25,6.31],
+      [35.06,11.38,40.32,13.21,48.19,12.79,7.23,6.82,6.18],
+      [39.28,13.97,42.21,14.65,46.96,14.91,6.81,6.45,5.97],
+      [41.83,15.85,43.19,15.98,46.27,15.99,6.61,6.36,5.98]]
+      .map(([a,b,x,y,l,w,z,m,r],j)=>[[a,b,z-.73],[a+.25,b+.05,z],[x,y,m],[l,w,r],[l,w,r-.96],[x,y,m-(6-j)*.53-1.51]]
+       .map(([x,y,z])=>[x,y*side,z]))
+     for(let i=1;i<halfWing.length;i++){
+      const p=halfWing[i-1],q=halfWing[i]
+      for(let j=0;j<p.length;j++){
+       const k=(j+1)%p.length
+       add([p[j],p[k],q[k],q[j]],[.39,.33,.285,.22,.16,.244][j],j===4||j===3?1:0,.24,.64)
+      }
+     }
+     add(halfWing.at(-1),.37,0,.4)
+     for(const i of [0,1,3]){
+      const r=halfWing.map(p=>p[i]);r.weight=i===1?1.41:.83;r.side=side;edges.push(r)
+     }
+     flank([[40.86,15.06,6.01],[42.94,15.9,7.04],[44.78,16,9.97],[45.66,16,10.51],[46.58,15.95,5.29],[44.6,15.86,4.61]],side,.42)
+     flank([[43.16,15.94,6.51],[44.91,16.02,9.68],[45.58,16.03,10.14],[45.52,16.03,7.28]],side,.79,3)
+     flank([[43.23,15.91,5.65],[46.46,15.99,5.49],[44.7,15.89,4.26],[43.99,15.92,4.71]],side,.31,1)
+     shipFairing([[31.22,6.23,.71,4.42,7.31],[37.03,7.03,2.01,3.16,7.84],[42,7.32,2.33,3.42,7.89],
+      [47.23,7.47,2.15,3.61,7.42],[51.49,7.42,1.45,4.31,6.23]],side,.24,1)
+     outlet(51.49,7.42,5.23,1.27,.81,.04,side)
+     flank([[31.96,10.11,7.58],[38.69,13.01,6.92],[43.19,14.71,6.62],[37.47,12.78,7.29]],side,.35)
+     flank([[30.21,8.86,6.9],[36.14,11.95,6.17],[40.01,14.05,5.53],[35.29,11.43,5.04],[32.36,9.69,5.41]],side,.82,3)
+     flank([[5.76,1.9,6.32],[13.29,2.41,6.97],[20.33,3.71,7.34],[25.19,5.95,6.95],[18.42,3.12,6.11],[9.96,2.13,5.93]],side,.76,3)
+     flank([[.32,.51,.36],[1.13,1.02,4.56],[1.87,1.12,4.19],[1.1,.9,.59]],side,.86,3)
+     flank([[2.32,1.21,5.21],[2.82,1.3,6.64],[5.82,1.94,6.63],[4.82,1.79,5.93]],side,.86,3)
+     flank([[20.26,3.13,8.46],[26.51,6.5,8.43],[33.09,8.68,8.51],[32.32,9.58,8.2],[26.32,6.71,8.13]],side,.44)
+     wingPanel([[28.93,1.46,12.11],[33.42,3.54,12.52],[37.85,3.61,12.55],[42.12,2.15,12.17],[35.24,2.6,12.68]],side,.27,.51)
+     flank([[28.91,1.32,12.16],[33.67,2.34,12.61],[39.77,1.47,12.64],[36.68,3.11,12.68],[33.21,2.86,12.65]],side,.86,3)
+     flank([[25.57,1.83,11.29],[32.42,5.54,12.18],[36.43,5.73,12.21],[38.93,6.56,11.97],[32.05,6.37,11.92]],side,.35)
+    }
+    add([[5.63,-.62,7.97],[5.63,.62,7.97],[14.62,1.27,8.36],[18.05,.85,8.49],[18.05,-.85,8.49],[14.62,-1.27,8.36]],.83,3)
+    for(const x of [7,8,9,10,11,12,13,14])solid(plate(x,0,.19,1.74),8.06+(x-7)*.04,8.21+(x-7)*.04,.3)
+    solid(plate(10.06,0,6.31,2.41),4.84,5.44,.19,1)
+   }
+   mounts()
+   return {faces,edges}
+  }
+  if(h.family==='starfarer'){
+   const gem=h.id==='starfarergemini'
+   // Raised central service tunnel over an open stern. Rounded fuel pods are
+   // deliberately independent of the outboard jackets and luminous engines.
+   shipFairing(h.edge.slice(0,-3).map(([x,w],i)=>[x,0,w,...h.drawing.sections[i].slice(1).reverse()]),1,.245,0,.72)
+   const pod=(x,y)=>{
+    let prev
+    for(const [offset,r] of [[-5.5,.45],[-4.4,.91],[-3.72,1],[-3.13,1.015],[3.13,1.015],[3.72,1],[4.4,.91],[5.5,.45]]){
+     const ring=Array.from({length:10},(_,j)=>{const a=TAU*(j+.5)/10;return [x+offset,y+4.2*r*cos(a),5.2+4.2*r*sin(a)]})
+     const belt=offset===-3.13||offset===3.72
+     if(prev)for(let j=0;j<ring.length;j++){
+      const k=(j+1)%ring.length
+      add([prev[j],prev[k],ring[k],ring[j]],belt?.39:.21,belt?1:0,belt?.57:.3,belt?.76:.49)
+     }
+     if(Math.abs(offset)===5.5)add(ring,.135,1,.5)
+     prev=ring
+    }
+   }
+   for(const side of [-1,1]){
+    shipFairing([[20,11.7,1.24,6.6,11.74],[24.91,14.44,3.71,3.15,13.2],[29,17.4,4.8,2.3,16.18],
+     [33,18.71,5.54,1.5,16.8],[43.3,18.55,5.7,1.7,16.54],[48.8,18.58,4.36,2.11,14.82],[51.8,19.8,3.09,4.74,12.6]],side,.28,0,.66)
+    shipFairing([[49,11,.85,13.39,16.1],[58,12.04,2.44,11.99,17.15],[71,12.98,4.12,10.46,17.65],
+     [83,12.83,4.27,9.8,17.19],[88,12.71,3.07,10.88,16.31],[95.9,12.75,2.55,11.09,15.42]],side,.21)
+    outlet(95.9,12.75,13.5,2.04,1.85,0,side);outlet(51.8,19.8,8.6,2.58,3.23,0,side)
+    for(const x of [57,69,81]){
+     pod(x,side*10.25)
+     solid(plate(x,side*10.25,4.8,3.7),8.6,12.1,.24,1)
+     flank([[x-3.79,13.81,9.92],[x-3.04,13.81,9.92],[x-3.04,14.44,6.12],[x-3.75,14.44,6.12]],side,.43,1)
+    }
+    flank([[51.4,14.52,5.89],[86.66,14.52,5.89],[86.66,14.49,5.6],[51.4,14.49,5.6]],side,.49,1)
+    flank([[1.72,6.06,10.47],[4.8,7.84,12.1],[12.74,9.52,12.21],[14.11,9.52,10.78],[7.21,9.15,10.1]],side,.064,0)
+    flank([[22,12.97,13.25],[31,15.59,15.93],[47,15.08,15.8],[49.5,14,14.62],[26,13.38,12.74]],side,.36,1)
+    flank([[32.2,24.26,8.4],[43.6,24.25,8.4],[48.6,22.83,8.77],[47.9,22.86,6.74],[33.12,24.17,6.53]],side,.14,1)
+    for(let i=0;i<6;i++){
+     const x=32.55+2.15*i
+     flank([[x,16.89,16.98],[x+.97,16.89,16.98],[x+.83,21.28,16.37],[x-.32,21.28,16.37]],side,.13,1)
+    }
+    solid(plate(84.8,side*10.8,9,3.3),15,17.17,.35)
+    if(gem){
+     for(const u of [1.3,3.53])solid(plate(3.02,u*side,5.96,1.89),7.08,10.72,.3,1)
+     for(const x of [27,36.8,46.6])solid(plate(x,side*12.38,5.9,4.25),17.66,19.44,.34)
+    }else flank([[.1,.23,7.13],[.1,3.83,7.26],[1.65,6.16,8.87],[.3,.19,9.55]],side,.095,1)
+   }
+   crownGlass([[1.78,.33,12.05,11.8],[3.45,4.34,12.97,12.06],[6.02,6.78,13.87,12.44],[8.6,5.27,14.15,13.58]],0)
+   solid(plate(36.84,0,18.13,11.6),18.88,20.85,.31)
+   solid(plate(48.06,0,4.92,6.58),18.21,24.12,.28)
+   solid(plate(58.45,0,14.32,9.9),17.3,19.22,.293)
+   solid(plate(68.29,0,36.8,2.51),8.3,9.8,.22,1)
+   // Separate the pressurised collar by the bow from the transfer nozzle.
+   solid(oval(10.7,0,3.15,2.7,12),2.25,3.1,.22,1)
+   solid(oval(10.7,0,2.25,1.95,12),2.13,2.25,.34)
+   shipFairing([[79,0,2.56,8.1,11.28],[84.7,0,2.35,6.43,9.64],[91.1,0,1.15,5.66,7.82],
+    [99,0,.83,5.97,7.61],[99.4,0,1.43,5.42,8.21],[102,0,1.36,5.37,8.19]],1,.35,1)
+   for(const s of [-1,1])edges.push([[84,s*1.9,9.1],[91.1,s*.9,6.97],[99,s*.92,6.85],[102,s*1.4,6.85]])
+   mounts()
+   return {faces,edges}
+  }
+  if(h.id==='asgard'){
+   // The turret below the cockpit and the raised missile tray on the
+   // roof have different silhouettes. Both remain on the centreline.
+   const bevelSection=(rows,side=1,k=.31,ink=0)=>{
+    const bands=rows.map(([x,y,w,low,top])=>{
+     const v=top-low
+     return [[-.73,0],[.73,0],[1,.22],[1,.77],[.74,1],[-.74,1],[-1,.77],[-1,.22]].map(([u,t])=>[x,side*(y+u*w),low+t*v])
+    })
+    for(let i=1;i<bands.length;i++){
+     const p=bands[i-1],q=bands[i]
+     for(let j=0;j<p.length;j++){
+      const l=(j+1)%p.length
+      add([p[j],p[l],q[l],q[j]],k*[.51,.7,.58,.83,1,.83,.58,.7][j],j===2||j===6?1:ink,.33,.63)
+     }
+    }
+    add(bands[0],.77,3,.46,.87);add(bands.at(-1),.91,3,.47,.84)
+   }
+   bevelSection([[.06,0,1.73,3.37,6.21],[1.62,0,2.15,3.06,7.32],[4.64,0,2.48,2.3,8.7],[6.6,0,4.86,1.41,8.86],
+    [10.42,0,6.43,1,9.23],[18.12,0,7.14,.29,9.58],[33.21,0,7.48,.13,9.49],[40.24,0,7.32,.52,9.24],[45.17,0,6.58,1.2,7.32]])
+   // Strong windscreen brow and a shallow reversed step under the deck.
+   add([[.22,-1.67,6.24],[.22,1.67,6.24],[2.31,2.1,7.94],[4.82,2.04,8.99],[4.82,-2.04,8.99],[2.31,-2.1,7.94]],1,3,.8,.84)
+   solid(plate(9.01,0,8.34,4.85),8.55,9.56,.31)
+   solid(plate(14.71,0,3.08,4.29),9.06,9.68,.32)
+   for(const x of [5.45,6.25,7.05])solid(plate(x,0,.32,4.56),9.53,9.68,.24,1)
+   solid(plate(28.84,0,16.13,6.24),8.94,10.07,.31)
+   solid(plate(37.3,0,11.13,3.9),9.07,9.73,.26)
+   solid(oval(19.11,0,5.41,4.29,20),9.42,10.17,.91,3)
+   solid(oval(19.11,0,4.37,3.28,16),10.12,10.7,.35,1)
+   for(const side of [-1,1]){
+    // Front intakes sit outside a projecting central cockpit.
+    bevelSection([[1.95,4.07,1.38,3.3,6.53],[4.87,4.71,1.96,2.32,7.22],[9.84,5.75,2.08,1.48,7.18],
+     [14.21,6.03,2.17,1.47,6.63],[19.7,6.22,1.78,1.44,6.81],[38.47,5.74,1.91,1.08,7.38],[43.4,5.54,1.47,2,7.71]],side,.3)
+    for(const z of [3.85,4.41,4.97,5.53,6.09])flank([[1.87,3.18,z],[1.87,5.04,z],[1.87,5.04,z+.12],[1.87,3.18,z+.12]],side,.31,1)
+    flank([[.47,1.72,5.9],[2.45,2.34,7.84],[5.02,2.48,8.74],[5.72,2.91,6.51],[2.09,2.1,5.59]],side,.96,3)
+    wingPanel([[2.41,3.38,7.21],[4.56,6.19,7.32],[10.83,7.65,7.81],[17.64,7.56,8.21],[13.83,3.15,8.91],[5.57,2.22,8.45]],side,1.36,.33)
+    wingPanel([[6.4,2.38,8.87],[9.12,7.04,8.7],[13.69,8.92,8.18],[17.54,8.62,8.22],[16.38,3.48,9.88],[11.41,2.63,9.71]],side,1.14,.35)
+    flank([[9.72,3.55,9.55],[11.63,6.23,9.17],[14.21,6.22,9.27],[13.62,3.86,9.91]],side,.53,1)
+    flank([[3.13,2.59,7.59],[6.33,6.41,7.18],[12.61,6.67,7.77],[9.15,3.31,8.52]],side,.49,3)
+    flank([[2.82,2.08,5.97],[5.58,2.84,6.4],[7.2,2.94,7.85],[4.21,2.51,8.01]],side,.73,3)
+    wingPanel([[16.3,5.23,9.59],[19.77,8.66,8.28],[30.18,8.83,8.19],[34.79,7.88,8.59],[29.42,3.31,10.08],[22.73,3.64,10.21]],side,1.12,.32)
+    wingPanel([[29.38,3.52,10.21],[34.74,8.21,8.6],[39.78,7.64,8.42],[44.16,5.43,8.53],[41.84,2.17,9.87]],side,1.15,.35)
+    flank([[12.46,8.24,5.32],[21.03,7.89,5.78],[34.14,7.72,5.8],[41.65,7.25,5.84],[34.44,7.86,4.36],[20.56,8.35,4.24]],side,.79,3)
+    // Two independent spars per side, no bridging plate in the gap.
+    wingPanel([[9.08,6.6,7.39],[12.81,15.17,6.66],[16.74,15.2,6.55],[18.76,6.81,7.66]],side,1.67,.33)
+    wingPanel([[30.12,6.87,7.69],[36.38,15.5,6.6],[40.16,15.49,6.62],[39.66,6.61,7.72]],side,1.88,.3)
+    for(const [x,y,a,b] of [[12.29,9.3,16.17,13.89],[33.18,9.23,38.33,13.57]]){
+     flank([[x,y,7.36],[a,b,6.91],[a-.74,b,6.91],[x-.82,y,7.34]],side,.55,1)
+    }
+    for(const [x,y,l] of [[8.11,16.08,10.92],[32.86,16.11,15.14]]){
+     bevelSection([[x,y,1.58,4.06,7.33],[x+l*.21,y,2.57,3.34,8.86],
+      [x+l*.44,y,2.72,2.77,9.48],[x+l*.8,y,2.82,2.65,9.63],[x+l,y,2.35,3.08,8.96]],side,.34)
+     const tip=x+l
+     flank([[x+1.71,y+2.42,5.72],[x+l*.45,y+2.83,6.31],[tip-1.41,y+2.78,6.44],[tip-.61,y+2.54,4.26],[x+2.73,y+2.75,4.67]],side,.88,3)
+     solid(plate(x+l*.6,y*side,l*.56,2.95),9.11,9.82,.32)
+     for(const s of [.34,.43,.52,.61])solid(plate(x+l*s,y*side,.32,2.31),9.41,9.97,.33,1)
+     for(const z of [3.96,5.89,7.82]){
+      flank([[tip+.04,y-1.78,z-.53],[tip+.04,y+1.78,z-.53],[tip+.04,y+1.78,z+.53],[tip+.04,y-1.78,z+.53]],side,.54,2)
+     }
+    }
+    // Paired tops of the bespoke missile assembly. Do not add another
+    // turret or an extra player station to the telemetry schema.
+    bevelSection([[15.68,1.68,.71,10.35,11.09],[17.82,1.68,1.08,10.08,11.96],[20.51,1.68,1.08,10.21,11.96],[22.42,1.68,.76,10.23,11.57]],side,.42,1)
+    for(const x of [17.8,19.36,20.92])solid(plate(x,side*1.68,.81,1.29),11.68,12,.41,1)
+    flank([[15.95,1.34,11.39],[17.85,1.43,11.94],[21.32,1.53,11.92],[21.11,1.78,11.77],[17.43,1.93,11.98]],side,.82,3)
+    for(const x of [21.9,23.92,25.94])solid(plate(x,side*5.01,1.2,.84),9.65,10.03,.19,1)
+    for(const y of [.64,1.53])solid(plate(2.7,side*y,5.31,.47),1.61,2.09,.42,1)
+    for(const y of [3.44,4.32])solid(plate(2.92,side*y,5.33,.52),2.26,2.62,.56,1)
+    for(const x of [25.44,28.71,31.98])solid(plate(x,side*1.74,2.39,1.28),9.98,10.29,.23,1)
+    wingPanel([[42.3,0,3],[42.3,6.33,3],[45.91,6.33,1.38],[45.91,0,1.38]],side,.47,.27,1)
+   }
+   solid(oval(8.16,0,2.22,2.13,16),.71,2.33,.31,1)
+   solid(plate(7.89,0,2.38,3.37),.12,1.69,.36)
+   for(const s of [-1,1])solid(plate(5.12,s*1.24,6.41,.36),.26,.74,.49,1)
+   mounts()
+   return {faces,edges}
+  }
+  // Anvil's offset bridge and recessed foredeck need their own cross
+  // sections. These are Star Latitude's original diagram solids in metres.
+  // The flight-deck plan and skin share all three landing-area footprints.
+  if(h.id==='liberator'){
+   const deck=h.decks.find(d=>d.id==='flight')
+   const seam=(v,side=1,weight=.82,aspect='deck')=>{
+    const a=v.map(([x,y,z])=>[x,side*y,z])
+    a.side=side;a.weight=weight;a.aspect=aspect;edges.push(a)
+   }
+   const lid=(p,z,t=.23,i=0,light=.46)=>add(plane(p,z),t,i,light,.65)
+   // Chamfered boxes with flat tops. Join each matched pair of sections.
+   function box(rows,s=1,k=.22,ink=0){
+    const ribs=rows.map(([x,c,w,b,t])=>{
+     const u=Math.min(1.4,w*.26,(t-b)*.25)
+     return [[-w+u,b],[-w,b+u],[-w,t-u],[-w+u,t],[w-u,t],[w,t-u],[w,b+u],[w-u,b]].map(([v,z])=>[x,s*(c+v),z])
+    })
+    for(let i=1;i<ribs.length;i++)for(let j=0;j<8;j++){
+     const a=ribs[i-1],b=ribs[i],n=(j+1)%8
+     add([a[j],a[n],b[n],b[j]],k*[.46,.63,.86,1,.84,.62,.52,.34][j],j===1||j===5?1:ink,.28,.57)
+    }
+    add(ribs[0],k*.73,1,.57);add(ribs.at(-1),k*.58,1,.54)
+   }
+   // Empty, lowered forward platform. Keep the V-shaped void between
+   // the two short bow rails; there is no glazed, rounded nose here.
+   box([[4.7,0,14.4,4.08,7.32],[7,0,14.5,3.53,7.4],[27.5,0,14.4,2.75,7.4],[38,0,14.2,1.56,7.4]])
+   box([[28.8,0,13.8,1.65,7.28],[40.9,0,14.4,.6,16.25],[74,0,14.4,.55,16.25],
+    [101,0,14.4,1.35,16.25],[112.8,0,14.3,2.62,16.25],[119,0,12.1,3.9,14.6]])
+   // Bow garage threshold, sloping roller door, two tracks, aft ramp.
+   const ramp=x=>7.52+(x-29)*.733
+   add([[29,-11.75,7.52],[29,11.75,7.52],[41,11.75,16.32],[41,-11.75,16.32]],.123,1,.71)
+   for(let n=0;n<12;n++){
+    const a=29+n
+    seam([[a,-10.9,ramp(a)],[a,10.9,ramp(a)]],1,.48)
+   }
+   add([[118.85,-9.8,5],[118.85,9.8,5],[118.85,9.8,13.75],[118.85,-9.8,13.75]],.21,1,.7)
+   for(const s of [-1,1]){
+    flank([[29,11.38,7.62],[41,11.38,16.39],[41,12.8,16.39],[29,12.8,7.62]],s,.38,0)
+    for(const x of [31,35,39])flank([[x,11.45,ramp(x)+.15],[x+.58,11.45,ramp(x+.58)+.15],
+     [x+.58,12.71,ramp(x+.58)+.15],[x,12.71,ramp(x)+.15]],s,.57,2)
+    // Inner deck wall, low snout, long raised sponson. The bridge
+    // projects from only the starboard side (negative ship Y).
+    box([[3.4,17,3.25,4.2,11.56],[7,17.7,4.03,2.5,12.17],[25.2,18.28,4.5,1.3,15.85],
+     [39.5,18.52,4.83,.88,18.62],[57,18.92,5.22,.62,18.7],[71,18.72,5.02,.65,18.8],
+     [84.6,18.65,5.04,1.36,18.75],[96.6,18.12,4.84,1.12,14.79],[109,17.7,4,2.8,11.7]],s,.26)
+    // Front and aft armor blocks are separated by a recessed side bay.
+    box([[5,21.7,1.72,4.55,8.53],[9.1,23.42,2.9,3.05,10.06],[30,24.27,4.52,2.97,13.5],
+     [42.2,24.47,4.5,3,14.8],[53.3,23.74,2.9,4.1,12.81],[57,22.9,1.21,5.6,10.45]],s,.19,1)
+    wingPanel([[0,16.6,5.6],[5.2,15.7,6.08],[8.62,17.1,6.4],[5.6,18.45,6.2],[0,17.92,5.7]],s,1.07,.34,1)
+    flank([[3.32,14.7,8.2],[3.32,19.25,8.2],[3.32,19.25,10.88],[3.32,14.7,10.88]],s,.065,1)
+    flank([[3.29,15.6,6.21],[3.29,18.72,6.21],[3.29,18.72,6.96],[3.29,15.6,6.94]],s,.71,0)
+    for(let j=0;j<3;j++)seam([[3.3,15,8.8+j*.68],[3.3,19.1,8.8+j*.68]],s,.69,'side')
+    wingPanel([[27,20.2,16.12],[39.2,19.4,18.48],[59,21.1,18.21],[52.3,33.5,12.58],
+     [39,32.4,12.03],[35.8,29.6,13.2]],s,1.88,.25)
+    wingPanel([[70.85,19.3,17.33],[82.3,18.4,17.82],[96,22.28,15.2],[95.4,30.31,12.12],
+     [82.15,30.82,12.2],[79.26,25.09,14.42]],s,2.04,.22)
+    seam([[32.2,21.1,17.14],[38.1,29.7,13.28],[40.34,31.72,12.44]],s)
+    seam([[40.9,19.72,18.51],[45,24.72,16.76],[45.45,32.87,12.63]],s)
+    seam([[75.4,19.9,17.6],[81.6,24.12,15],[83.72,30.4,12.66]],s)
+    box([[77,23.8,1.85,6.08,13.24],[82,25.11,4.94,2.6,13.35],[94.1,24.9,5.22,3.5,13.5],[98,22,2.9,5.1,12.72]],s,.16,1)
+    for(const z of [5.66,10.23])casing(69.5,84.58,s*25.9,z,2.1,2.09,8)
+    casing(79.2,117.45,s*19.75,17.2,6.68,7.74,14)
+    outlet(117.45,19.75,17.2,5.46,6.24,0,s)
+    for(const x of [88.49,91.7,105.83,109.12,114.8]){
+     const radius=x<100?6.55:6.27
+     seam(Array.from({length:17},(_,i)=>[x,19.75+radius*cos(PI*i/16),17.2+radius*1.157*sin(PI*i/16)]),s,.74)
+    }
+    flank([[46,15.36,18.81],[57,15.43,18.86],[58.32,17.8,18.86],[47.8,17.8,18.85]],s,.12,1)
+    for(let i=0;i<5;i++)seam([[46.64+i*2.08,15.7,18.94],[48.1+i*2.08,17.53,18.94]],s,.64)
+    seam([[5.15,14.87,11.97],[29.3,14.93,16.74],[39.5,14.8,18.63],[82.5,14.8,18.8]],s,1.18)
+    seam([[9.16,26.4,8.67],[30,28.94,11.9],[35,29.06,12.04]],s,.83,'side')
+    seam([[9.16,26.4,4.95],[30,28.94,5.1],[49,27.43,5.4]],s,1.21,'side')
+   }
+   box([[26.45,17.35,2.66,15.23,17.85],[30.34,17.69,3.64,16.5,21.72],
+    [33.75,17.72,4.1,17.6,22.67],[39.7,17.72,4.11,18.28,22.71],
+    [44.55,17.8,3.6,18.44,19.36]],-1,.41)
+   for(const sign of [-1,1]){
+    const y=-17.69
+    add([[28.08,y+.13*sign,19.68],[28.08,y+2.51*sign,19.68],[30.4,y+2.9*sign,21.81],
+     [30.4,y+.13*sign,21.81]],.1,1,.94)
+    add([[30.51,y+sign*3.68,21.12],[31.86,y+sign*3.86,19.52],
+     [36.24,y+sign*4.15,19.63],[36.65,y+sign*4.16,21.44]],.13,1,.82)
+   }
+   lid(plate(37.45,-17.72,5.5,5.03),22.81,.31,0,.65)
+   for(const [x,y,k] of [[65,-18,1],[62,17.4,.61]]){
+    const z=18.8
+    solid(oval(x,y,3.3*k,3.3*k),z,z+.88*k,.34)
+    solid(plate(x,y,4.36*k,4.76*k),z+.88*k,z+3.12*k,.33,1)
+    for(const s of [-1,1])solid(plate(x-4.84*k,y+1.16*k*s,6.29*k,.59*k),z+2*k,z+2.54*k,.4,0)
+   }
+   for(const r of deck.rooms.filter(r=>r.group==='pads')){
+    const {x,y,l,w}=r,z=r.id==='fore'?7.49:16.34
+    lid(plate(x,y,l,w),z,.154,1,.75)
+    lid(plate(x,y,l-1.84,w-1.41),z+.04,.113,0,.41)
+    for(const s of [-1,1]){
+     for(const sign of [-1,1]){
+      const a=x+sign*(l*.5-1.9),b=w*.5-1.64
+      seam([[a-sign*3.48,b,z+.14],[a,b,z+.14],[a,b-3.29,z+.14]],s,1.43)
+      flank([[a,b-1.7,z+.12],[a-sign*.63,b-1.7,z+.12],[a-sign*.63,b-3.11,z+.12],[a,b-3.11,z+.12]],s,.76,2)
+     }
+     seam([[x-l*.31,w*.48,z+.12],[x+l*.31,w*.48,z+.12]],s,.61)
+     seam([[x-2.24,0,z+.15],[x+.16,2.21,z+.15],[x+.16,1.04,z+.15],[x+2.32,1.04,z+.15]],s,.97)
+    }
+   }
+   return {faces,edges}
   }
   const modelH=h.family==='hercules',modelC=h.family==='centaurus'
   if(modelH||modelC){
@@ -1169,16 +1569,7 @@
    for(const [u,v,y,z,r,b,n] of h.ducts){
     for(const sign of y?[-1,1]:[1])casing(u,v,y*sign,z,r,b,n)
    }
-   for(const part of h.battery){
-    const {p,foot,top,k,ink,taper}=part
-    const u=p.reduce((t,a)=>t+a[0],0)/p.length,v=p.reduce((t,a)=>t+a[1],0)/p.length
-    const a=plane(p,foot),b=p.map(([x,y])=>[u+(x-u)*taper,v+(y-v)*taper,top])
-    for(let j=0;j<p.length;j++){
-     const next=(j+1)%p.length
-     add([a[j],a[next],b[next],b[j]],k*.47,ink,.46,.65)
-    }
-    add(b,k,ink,.77,.89)
-   }
+   mounts()
    if(h.hardware==='tiburon'||h.hardware==='perseus'){
     const tb=h.hardware==='tiburon'
     const fin=tb?[[54,14.9],[69,20],[73.4,20],[74.7,14.4]]:[[70,20],[76,25],[76.45,25],[74,20]]

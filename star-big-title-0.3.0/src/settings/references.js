@@ -4,7 +4,7 @@ export function referenceControls({api,z,flash}){
  if(!root||!api.referenceSync)return ()=>{}
  const groups={
   arms:['武器与舰船防护','Weapons & hull protection'],mining:['采矿与矿脉','Mining & ore'],
-  prices:['空间站货价','Station cargo prices'],clocks:['天体与当地时间','Planetary clocks'],
+  prices:['矿物与商店货价','Mineral & shop prices'],clocks:['天体与当地时间','Planetary clocks'],
   fuel:['舰船油箱容量','Fuel capacities'],sites:['地名补充表','Extra place names'],contracts:['本机合约说明','Local contract text']
  }
  const options=[[-1,'推荐频率','Recommended'],[0,'仅手动','Manual only'],[30,'30 分钟','30 minutes'],[60,'1 小时','1 hour'],[360,'6 小时','6 hours'],[1440,'每天','Daily'],[4320,'每 3 天','Every 3 days'],[10080,'每周','Weekly']]
@@ -61,7 +61,7 @@ export function referenceControls({api,z,flash}){
   dropdown.disabled=sites.disabled=writing
   trigger.disabled=busy
   trigger.textContent=state.current?z('检查中…','Checking…'):z('立即检查','Check now')
-  const note=state.minutes<0?z('推荐模式在仪表使用中更新货价、采矿和武备。油箱资料每日查版本，每周复核同版修订。天体每 3 天校对一次。','Recommended checks prices, mining and weapons while a display is active. Fuel versions are checked daily and fully refreshed weekly. Clocks refresh every 3 days.'):
+  const note=state.minutes<0?z('仪表使用中每天检查一次货价。采矿和武备按推荐频率更新。油箱资料每日查版本，每周复核同版修订。天体每 3 天校对一次。','Checks cargo prices daily while a display is active. Mining and weapons use recommended intervals. Fuel versions are checked daily and fully refreshed weekly. Clocks refresh every 3 days.'):
    state.minutes===0?z('已关闭在线资料定时检查。本机合约仍按需读取。','Scheduled online checks are off. Local contracts remain available on demand.'):
    z('在线资料每 ','Online checks every ')+cadence(state.minutes)+z(' 检查一次。','.')
   helper.textContent=state.saveFailed?z('设置未能保存。请检查本机目录权限。','Could not save. Check the local folder permissions.'):note

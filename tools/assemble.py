@@ -15,7 +15,7 @@ BASE = Path(__file__).resolve().parents[1]
 WIN = BASE/'star-big-title-0.3.0/dist/win-unpacked'
 APP = BASE/'MERIDIAN-1.2/app'
 OUT = BASE/'out'
-APK = '星纬-安卓测试版-0.2.1-13.apk'
+APK = '星纬-安卓测试版-0.2.1-14.apk'
 
 
 def digest(path):

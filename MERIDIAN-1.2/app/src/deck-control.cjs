@@ -38,7 +38,7 @@ function switchReadings(m){
  const record=(value,...names)=>{for(const id of names)out[id]=value}
  record(position(x.gear,'DEPLOYED','RETRACTED'),'gear.toggle','tool.gear')
  record(position(x.vtol,'DEPLOYED','RETRACTED'),'vtol.toggle','tool.vtol')
- record(position(x.transformation,'DEPLOYED','RETRACTED'),'wings.open','wings.close')
+ record(position(x.transformation,'DEPLOYED','RETRACTED'),'wings.open','wings.close','tool.transform')
  record(position(x.door,'OPENED','CLOSED'),'door.open','door.close','tool.door','tool.doortoggle')
  record(position(x.doorLock,'LOCKED','UNLOCKED'),'lock.toggle','tool.lock')
  record(state(x.lights),'lights.toggle','tool.lights')

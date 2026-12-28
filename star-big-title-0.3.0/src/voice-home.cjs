@@ -3,6 +3,8 @@
 // help index. Targets are finite action IDs. Free text never becomes an IPC
 // channel, selector, path, keyboard command or game action.
 const topics={
+ standby:['待机画面|待机屏幕','standby screen'],
+ fleet:['船厂播报|厂商播报|播报频率|船厂语音|安全提醒设置','flight announcements|manufacturer announcements|callout frequency'],
  start:['首次连接|遥测|游戏连接|游戏遥测|遥测操作','first connection|telemetry'],
  pairing:['手机配对|手机连接|扫码连接|副屏配对|自动重连|记住设备|免扫码|平板连接','phone pairing|pairing|reconnecting|remember device'],
  network:['防火墙|扫码黑屏|连不上|网络权限','firewall|black screen|network'],
@@ -86,6 +88,13 @@ const platforms={
  devices:['设备配对|设备连接','devices'],telemetry:['游戏遥测设置|遥测开关','game telemetry settings']
 }
 const switches={
+ fleetSafety:['安全提醒|行船不规范|亲人两行泪|两行泪|驾驶安全播报','safety message|safety reminder|seat reminders'],
+ fleetControls:['操作回应|开关播报|电源播报|按键语音|操作播报','control feedback|control callouts|switch announcements'],
+ fleetDamage:['护盾播报|盾量提醒|盾量播报|护盾语音|护盾余量播报|护盾值播报','shield callouts|shield announcements|shield updates'],
+ fleetHull:['船体播报|船体血量播报|船体完整度提醒|船体健康值播报','hull callouts|hull announcements|hull updates'],
+ fleetCaution:['低值警告|危险值提醒|低值追加提醒','extra warning|critical damage warning'],
+ fleetGate:['星门广播|穿越星门广播|星门全舰广播','jump point announcement|jump gate warning'],
+ fleetSubtitles:['船厂字幕|播报字幕|主屏双语字幕','announcement captions|manufacturer subtitles'],
  audioEnabled:['总音频|全部音效|所有声音|软件声音','all audio|all sounds'],
  sound:['大字音效|标题音效|地点音效','title sounds'],
  titlesEnabled:['地点大字|地点标题|大字标题','location titles|arrival titles'],
@@ -95,13 +104,17 @@ const switches={
  pilotTour:['驾驶员导览|驾驶员介绍|驾驶员引导|驾驶员欢迎|驾驶员欢迎语|驾驶员导引|驾驶员导演|驾驶员动画','pilot tour|pilot briefing|pilot welcome|pilot guide'],
  captainTour:['舰长导览|舰长介绍|舰长引导|舰长欢迎|舰长欢迎语|舰长导引|舰长导演|舰长动画','captain tour|captain briefing|captain welcome|captain guide'],
  tourVoice:['导览配音|导览语音','tour voice'],tourCaptions:['导览字幕|双语导览字幕','tour captions'],
+ arrivalAuto:['地点介绍|地点自动播放|地点PV|到达动画|星球介绍|空间站介绍|空间站自动播放|空港介绍|空港自动播放|到达介绍自动播放|地点介绍自动播放','location introductions|arrival videos|station introductions|station autoplay|spaceport autoplay|arrival autoplay|spaceport introductions'],
+ systemAuto:['星系介绍|星系自动播放|星系PV|星系导览|三大星系|星系介绍自动播放','system introductions|system tours|system autoplay|star system introductions'],
  missionBriefings:['任务简报|任务动画','mission briefings'],
  briefingVoice:['简报人声|简报配音|任务旁白','briefing voice'],
- phoneBriefings:['手机简报|手机播放简报','phone briefings'],nyxBriefing:['尼克斯一介绍|尼克斯一简报','Nyx one briefing']
+ phoneBriefings:['手机简报|手机播放简报|手机播放导览|手机舰船导览|手机自动播放|手机自动播放导览|平板自动播放|平板播放导览|手机导览','phone briefings|mobile autoplay|phone autoplay|ship tours on mobile|ship tours on my phone|tablet autoplay'],nyxBriefing:['尼克斯一介绍|尼克斯一简报|尼克斯一自动播放|尼克斯一到达介绍','Nyx one briefing|Nyx one autoplay|Nyx I autoplay']
 }
 const choices={
+ fleetVoice:{en:['英文播报|英语播报|英文船厂语音','English announcements|English callouts'],zh:['中文播报|普通话播报|中文船厂语音','Mandarin announcements|Chinese callouts']},
+ fleetFrequency:{all:['每档播报|完整播报','all damage updates'],balanced:['精简播报|减少播报','fewer damage updates'],urgent:['紧急播报|仅紧急播报','critical updates only']},
  theme:{glass:['玻璃主题|液态玻璃|玻璃皮肤','glass theme|liquid glass'],briefing:['战术主题|战术简报主题|战术皮肤','tactical theme'],orbit:['经典主题|默认皮肤|默认主题','classic theme']},
- glassTone:{violet:['暮紫|暮紫皮肤|紫色皮肤|紫色主题','violet theme|purple theme|violet'],mist:['雾蓝|白色皮肤|雾蓝主题','mist theme|mist blue|light theme'],planet:['尼克斯一主题|尼克斯一皮肤|尼克斯主题','nyx theme'],graphite:['石墨|石墨主题|黑色皮肤|黑色主题','graphite theme|graphite|dark theme'],auto:['昼夜模式|昼夜主题','day and night theme|day night mode|automatic theme']},
+ glassTone:{violet:['暮紫|暮紫主题|木紫|木子皮肤|暮紫皮肤|紫色皮肤|紫色主题','violet theme|purple theme|violet'],mist:['雾蓝|雾蓝皮肤|浅色皮肤|白色皮肤|雾蓝主题','mist theme|mist blue|light theme'],planet:['尼克斯一主题|尼克斯一皮肤|尼克斯主题','nyx theme'],graphite:['石墨|石墨皮肤|深色皮肤|石墨主题|黑色皮肤|黑色主题','graphite theme|graphite|dark theme'],auto:['昼夜|昼夜皮肤|昼夜模式|昼夜主题','day and night theme|day night mode|automatic theme']},
  titleStyle:{original:['原版标题|标题A','original title'],cinematic:['电影标题|标题B','cinematic title'],military:['战术标题|标题C','tactical title'],engineering:['危机标题|标题D','crisis title']}
 }
 const events={
@@ -175,6 +188,13 @@ function helpTarget(clean,lang){
  const match=(list,text=q)=>list.map(norm).some(term=>term&&text.includes(term))
  const dest=(id,k)=>['desk.'+id,k]
  if(!q||q.length>92)return
+ // Navigate to the controls only. No voice route edits consent or picks files.
+ if(/待机画面|待机屏幕|待机背景|待机壁纸|待机视频|待机轮播|性能监测|性能监控|待机功耗|硬件监测|standby(?:screen|background|wallpaper|video|slideshow)|performancemonitor|hardwaremonitor/.test(q)){
+  if(/帮助|说明|教程|怎么用|help|howtouse|tutorial/.test(q))return dest('topic','standby')
+  return dest('find',/性能|功耗|监测|监控|monitor/.test(q)?'idleStats':'idleMedia')
+ }
+ if(/(?:游戏遥测操作|遥测调试|本地服务访问|帧率和延迟|gametelemetrydebuginfo|gametelemetryactions|localservicesaccess|fpsandping)/.test(q))return dest('learn','telemetry')
+ if(/(?:导台|妙联宝|控制台|streamdock|streamdeck|mirabox|elgato|keypad)/.test(q)&&/(?:多台|两台|预设|改名|分开保存|多套|多个|免插件|独立保存|multiple|preset|separate|rename|withoutaplugin)/.test(q))return dest('topic','decks')
  const pairing=zh?/连(?:接|上|一下|到)?|配对|扫码|接入|接到|绑定|添加到主屏幕|加到桌面|教程/.test(q):/pair|connect|setup|link|addtohome|tutorial/.test(q)
  if(/(?:手机|平板|苹果|安卓|鸿蒙|华为|扫码|配对|ipad|iphone|android|harmony|phone|tablet|qr|wifi)/i.test(q)&&/(?:没反应|黑屏|连不上|连接不上|连不了|失败|没法连|不能连|无法连接|can[t]?notconnect|cantconnect|wontconnect|blackscreen|pairingfailed)/i.test(q))return dest('topic','network')
  if(/(?:每次|总是|每天|重新|又要|免扫码|免验证|记住|自动重连|自动连接|reconnect|everytime|remember)/.test(q)&&pairing)return dest('topic','pairing')
@@ -224,9 +244,35 @@ function sentences(lang,add){
  const zh=lang==='zh'
  function row(id,key,list){for(const phrase of list)add('desk.'+id,phrase,key,'desk')}
  for(const [key,names]of Object.entries(dockTopics))row('dock',key,vals(names,zh))
+ // Spoken shortcuts use the same navigation IDs as the visible report controls.
+ if(zh)row('page','decks',['控制台','打开控制台','实体键盘','打开实体键盘','实体控制台设置','妙联宝设置','打开妙联宝设置','打开妙联宝控制台'])
+ row('topic','decks',zh?['怎么重新分配按键']:['how do I remap keys'])
+ row('find','idleStats',zh?['电脑性能监测','待机性能监测','性能监控在哪','电脑性能监测在哪开','待机性能监测怎么开','待机怎么显示显卡功耗','怎么显示显存','待机功耗','怎么开性能监测','待机监控怎么开','待机看电脑性能']:['PC performance monitor','standby performance monitor','find PC performance monitor','where is the performance monitor','how do I show GPU power on standby','how do I enable PC monitoring'])
+ row('find','idleMedia',zh?['待机背景','待机壁纸','待机轮播','待机背景怎么换','怎么换待机背景','我想换待机背景','打开待机画面','待机视频怎么设','待机背景怎么同步到手机','怎么设置待机轮播']:['standby background','standby wallpaper','open standby screen','how do I change the standby background','change standby wallpaper','find standby background','how do I set a standby video','how do I use a slideshow on standby'])
+ row('find','appearance',zh?['皮肤','主题','换肤','切换皮肤','换个皮肤','换皮肤','更换皮肤','调皮肤','皮肤设置','打开皮肤','怎么换皮肤','怎么换主题','调整主题','切换主题','换个主题','界面风格','更换主题','外观','换个颜色','皮肤在哪','打开界面风格']:['appearance','change theme','change the theme','switch themes','switch theme','switch skin','change my theme','theme settings','open appearance','change the skin','how do I change the theme'])
+ for(const [key,cn,en] of [
+  ['history','所有的记录|所有飞行记录|全部飞行记录|查看所有的记录|查看全部记录|打开所有的记录|看下所有记录|查看所有飞行记录|所有的飞行记录|看看全部记录|给我看所有记录|打开飞行记录|所有航程|全部航程|全部飞行|所有报告|所有航班|所有航程记录','all my flights|show all my flights|show all flight records|show my flight history|view history|all flight records|open history'],
+  ['atlas','航程回顾一下|回顾航程|回顾一下航程|回顾这次航程|航程的回顾|回看航程|航程历史回顾|航行回放|看下航程回顾|航程回看|看看这次飞了多远|我的航程|航程轨迹|看航程回顾|旅程回顾|飞行回顾','review my flight|review my trip|review my journey|open journey|journey recap|show my route|show my trip|view journey'],
+  ['summary','简洁版|简洁报告|简版|简要记录|切换到简洁版|看简洁版','brief report|short report|summary view|switch to summary'],
+  ['detail','详情版|详版|航程详情|飞行详情|飞行明细|看详细版|查看明细|切换到详细版','detailed view|switch to details|flight details|show details'],
+  ['day','这一天|一天|过去二十四小时|近一天的|近一天的记录','one day|last one day'],
+  ['three','这三天|三天|三天内|近三日|近三天的|近三天的记录','last three days of flights'],
+  ['week','这一周|七天|七天内|这一星期|近一个星期|近七日|近七天的记录','last seven days of flights'],
+  ['month','这个月的记录|过去一个月|近一个月的记录|一个月|最近一月的记录','last thirty days of flights'],
+  ['latest','这一趟|这一次|这一趟航程|这次的记录|当前航程','current flight|current session']
+ ])row('page','jump-'+key,(zh?cn:en).split('|'))
+ for(const key of ['latest','day','three','week','month','history','detail','summary','atlas','storage','draw']){
+  for(const t of vals(destinations[key],zh).slice(0,2))row('page','jump-'+key,zh?['看'+t,'看下'+t,'给我看'+t,'调出'+t,'帮我打开'+t,'切换'+t,'我想看'+t,'我想看看'+t]:['view '+t,'take me to '+t,'switch to '+t])
+ }
+ for(const key of ['day','three','week','month']){
+  for(const t of vals(destinations[key],zh).slice(0,4))row('page','jump-'+key,zh?[t+'记录',t+'的记录',t+'的飞行记录','查看'+t+'的记录','打开'+t+'的记录','看看'+t+'的飞行报告']:['flights in the '+t])
+ }
  row('page','voice',zh?['打开伊森','打开医生助手','打开伊森设置','打开Eason']:['open Eason','go to Eason','show Eason','open the assistant'])
  row('page','jump-input',zh?['试麦在哪','在哪里试麦','麦克风在哪','麦克风设置在哪','选择麦克风','换个麦克风']:['where can I test my mic','where is microphone testing','choose microphone','where can I test my microphone','change my microphone','where is the microphone'])
  row('page','jump-wake',zh?['唤醒键在哪','唤醒快捷键','唤醒按键在哪']:['where is the wake key','wake key'])
+ row('find','fleetSafety',zh?['船厂播报','厂商播报','船厂语音','船厂播报设置','打开船厂播报设置','两行泪怎么设置','播报频率','调整播报频率']:['flight announcements','manufacturer announcements','open announcement settings','adjust callout frequency'])
+ row('skin','fleetVoice/zh',zh?['船厂播报换成中文','播报改成中文','切换成中文播报']:['switch announcements to Chinese','use Mandarin for callouts'])
+ row('skin','fleetVoice/en',zh?['船厂播报换成英文','播报改成英文','切换成英语播报']:['switch announcements to English','use English for callouts'])
  row('find','titlesEnabled',zh?['地点大字在哪','在哪里开地点大字']:['where are location titles'])
  row('page','jump-draw',zh?['抽签','抽个签','打开抽签','我想抽签']:['draw a fortune','open the daily draw'])
  row('page','jump-model',zh?['控制台设备与型号','导台设备']:['keypads devices','keypad device selection'])
@@ -245,6 +291,8 @@ function sentences(lang,add){
   row(kind,key,zh?[t+'教程',t+'教程在哪',t+'的教程在哪里','打开'+t+'教程','找一下'+t+'教程',t+'怎么用','怎么用'+t,'教我'+t,t+'怎么弄',t+'是什么']:['how do I use '+t,'show '+t+' tutorial','how to use '+t,t+' tutorial','help with '+t,'where is the '+t+' guide','where is the '+t+' tutorial','how does '+t+' work','teach me about '+t])
   if(kind==='learn')row(kind,key,zh?[t+'怎么连接',t+'怎么连',t+'怎么配对',t+'教程在哪里','怎么连接'+t,'如何连接'+t,'如何配对'+t,'如何接入'+t,'怎么配对'+t,'怎么接入'+t,'怎么连'+t,'怎样连接'+t,'怎样配对'+t,t+'如何连接',t+'如何配对',t+'怎么接入',t+'怎样连接','教我连接'+t,'怎么把'+t+'连上电脑','如何把'+t+'连上电脑','帮我连接'+t,'请问如何连接'+t,'我想连接'+t]:['how to connect '+t,'pairing on '+t,'how do I connect my '+t,'how do I pair my '+t,'how do I set up my '+t])
  }
+ row('find','arrivalAuto',zh?['地点介绍','星球PV设置','地点PV设置','选择自动播放','抵达动画','播放设置','PV播放设置','空间站自动播放','地点播放清单','到达介绍','地点播放设置','空港播放设置','自动播放清单','到达介绍在哪','空间站播放设置']:['location introductions','arrival settings','choose arrival videos','autoplay settings','station autoplay','arrival introductions','arrival checklist','location autoplay settings','arrival playback settings'])
+ row('find','systemAuto',zh?['星系介绍','星系播放设置','星系PV设置','星系导览','三大星系的介绍','星系播放清单']:['system introductions','system tour settings','star system autoplay settings'])
  for(const [key,names]of Object.entries(switches))for(const t of vals(names,zh)){
   row('find',key,zh?[t+'在哪',t+'在哪里',t+'在哪关',t+'怎么关','怎么关掉'+t,t+'怎么开',t+'在哪开',t+'开关在哪','怎么关闭'+t,'怎么打开'+t,'找到'+t]:['where is '+t,'where are '+t,'find '+t,'how do I turn off '+t,'how do I turn on '+t,'how do I disable '+t,'how do I enable '+t,'where can I turn off '+t])
   for(const on of [true,false]){
@@ -253,18 +301,38 @@ function sentences(lang,add){
   }
  }
  for(const [key,opts] of Object.entries(choices))for(const [value,names] of Object.entries(opts))for(const t of vals(names,zh))
-  row('skin',key+'/'+value,zh?['换成'+t,'切到'+t,'切换到'+t,'切换'+t,'用'+t]:['switch to '+t,'use '+t,'change to '+t,'switch to the '+t])
+  row('skin',key+'/'+value,zh?[...(key==='glassTone'?['把皮肤换成'+t,'换到'+t,'改成'+t,'皮肤切换到'+t,'切换成'+t,'皮肤换成'+t]:[]),'换成'+t,'切到'+t,'切换到'+t,'切换'+t,'用'+t]:['switch to '+t,'use '+t,'change to '+t,'switch to the '+t,'change my theme to '+t,'set the theme to '+t])
+ // Short spoken names are also valid answers to the theme picker. Keep
+ // bare Nyx I as a destination outside that choice.
+ for(const [value,names] of Object.entries(zh?{
+  mist:['雾蓝','木兰','雾兰','雾蓝色'],graphite:['石墨','石墨色'],violet:['暮紫','木子','木紫','暮紫色'],
+  auto:['昼夜','昼夜模式'],planet:['尼克斯一','尼克斯1','尼克斯I','尼克斯壹','尼克斯一号']
+ }:{
+  mist:['Mist','Mist blue'],graphite:['Graphite'],violet:['Violet','Purple'],
+  auto:['Auto','Day and night','Day night','Automatic'],planet:['Nyx','Nyx one','Nyx I']
+ })){
+  for(const t of names){
+   const id='glassTone/'+value
+   if(zh){
+    const forms=['换'+t,'换个'+t,'换成'+t,'换到'+t,'切到'+t,'切换到'+t,'切换为'+t,'切换'+t,'换一个'+t,'换成那个'+t]
+    row('skin',id,[...(value==='planet'?[]:[t,t+'啊',t+'吧']),t+'皮肤',t+'主题','打开'+t+'皮肤',...forms,...forms.slice(0,8).map(s=>s+'皮肤'),'换个'+t+'主题'])
+   }else row('skin',id,[...(value==='planet'&&t!=='Nyx'?[]:[t]),t+' theme',t+' skin','switch to '+t,'select '+t,'change to '+t,'use '+t,'use the '+t+' theme','switch to the '+t+' theme'])
+  }
+ }
+ for(const [key,cn,en]of [['glass','液态玻璃','liquid glass'],['orbit','经典','classic'],['briefing','战术简报','tactical briefing']])
+  row('skin','theme/'+key,zh?[cn,cn+'皮肤','换'+cn,'换个'+cn,'换个'+cn+'皮肤','换成'+cn+'皮肤']:[en,en+' theme','switch to '+en])
  for(const [id,z,e] of [
   ['learn/ios','苹果手机怎么加到桌面|怎么添加到主屏幕|苹果怎么加到主屏幕|苹果怎么添加到主屏幕|怎么把星纬放到桌面|苹果平板怎么用|苹果手机怎么扫|平板怎么添加到桌面','add to home screen|install on my iphone|how do I add this to my home screen|how do I add it to the home screen|how do I install this on my iPad'],
-  ['learn/devices','如何连接手机|如何配对手机|手机如何连接|如何连接平板|手机怎么连|手机的配对教程在哪|在哪看手机配对教程|手机怎么连接|怎么连接手机|怎么配对手机|手机怎么弄|配对教程在哪|扫码教程|平板怎么连','how do I connect my phone|how to connect a tablet|how do I pair my phone|how do I connect my tablet|where is the pairing guide'],
-  ['learn/telemetry','遥测在哪开|游戏里怎么设置|游戏遥测怎么打开|游戏遥测操作在哪|游戏怎么连接','how to enable telemetry|how do I set up game telemetry'],
+  ['learn/choose','如何连接手机|如何配对手机|手机如何连接|如何连接平板|手机怎么连|手机怎么连接|怎么连接手机|怎么配对手机|手机怎么弄|平板怎么连|帮我连手机|手机怎么配对|平板怎么连接|怎么把手机连上|连接一下手机','how do I connect my phone|how to connect a tablet|how do I pair my phone|how do I connect my tablet|connect my phone|help me pair my tablet'],
+  ['learn/devices','手机的配对教程在哪|在哪看手机配对教程|配对教程在哪|扫码教程','where is the pairing guide'],
+  ['learn/telemetry','遥测在哪开|游戏里怎么设置|游戏遥测怎么打开|游戏遥测操作在哪|游戏怎么连接|游戏遥测调试信息|游戏遥测调试信息在哪开|游戏遥测调试信息怎么开|遥测调试信息在哪|遥测调试信息怎么开|调试信息在哪开|帧率和延迟怎么看|为什么看不到帧率|为什么看不到延迟|怎么显示帧率和延迟|游戏遥测开哪几项|遥测要开哪三个|本地服务访问选什么|游戏遥测操作怎么开|游戏口令在哪里|找不到游戏口令','how to enable telemetry|how do I set up game telemetry|game telemetry debug info|how do I enable game telemetry debug info|where is game telemetry debug info|where can I see fps and ping|how do I show fps and ping|where is local services access|which telemetry settings do I need|how do I enable telemetry actions|where is my game passphrase'],
   ['topic/pairing','怎么自动连接|明天还要扫码吗|怎么免扫码|怎么不用每次扫码|怎么记住这台设备|为什么每次都要扫码','do I have to scan again|how do I reconnect|how to reconnect|how do I reconnect automatically|how can I remember this device|why do I have to scan every time'],
   ['page/diagnose','帮我排查|帮我检查连接|怎么排查|一键排查|查一下哪里出问题了|检查一下网络','check my connection|troubleshoot'],
   ['page/compatibility','支持哪些手机|哪些设备能用|能用什么手机|平板能用吗|支持哪些设备|适配了哪些机型','which devices are supported'],
   ['topic/network','手机黑屏|扫码后黑屏|手机扫码黑屏怎么办|手机连不上|扫码失败怎么办|手机连不上怎么办|连接失败怎么办','phone cannot connect|black screen after scanning|my phone will not connect|my phone shows a black screen|pairing failed'],
   ['topic/recording','怎么录像|怎么录屏|回放教程在哪里|怎么回看刚才的录像|怎么回放|怎么找切点|怎么截取片段|录屏在哪|录像怎么回看|怎么保存片段','how to record|how do I replay a recording|where can I find clips'],
   ['topic/voice','怎么叫你|怎么唤醒你|怎么和你说话|你能干什么|你能做什么|能做什么|你会什么|你都能做什么|怎么试麦|怎么开麦','what can you do|how do I wake you up|how do I test my mic'],
-  ['topic/decks','怎么换按键|导台怎么设置|怎么切页|按键怎么改|如何分配按键','how to remap keys|how to change pages'],
+  ['topic/decks','怎么换按键|导台怎么设置|怎么切页|按键怎么改|如何分配按键|多台导台怎么保存预设|多台导台怎么配对|导台预设怎么保存|怎么保存导台预设|怎么切换导台预设|妙联宝怎么保存预设|怎么管理多个导台|导台怎么改名|怎么应用到本台|妙联宝需要插件吗','how to remap keys|how to change pages|how do I save presets for multiple keypads|how do I pair multiple keypads|how do I save a keypad preset|how do I apply a preset|how do I rename a keypad|does stream dock need a plugin'],
   ['page/reports','我今天赚了多少|今天飞了多远|看一下飞行报告|看看今天飞了多远|看看我赚了多少钱','how far did I fly|show my flight report|show my flight log|open my flight report|how far did I fly today|how much did I earn today|how much did I make today|show my earnings'],
   ['page/voice','麦克风在哪|麦克风设置在哪|在哪里试麦|试麦在哪|选择麦克风|找一下麦克风|换个麦克风|切换麦克风|唤醒键在哪','where can I test my mic|where is microphone testing|choose microphone|where can I test my microphone|change my microphone|open Eason settings|where is the wake key|where is the microphone'],
   ['page/alerts','音量在哪|声音在哪|音量怎么调|怎么调音量|调声音|音量设置|警报在哪设置','volume settings|where is the volume'],
@@ -319,4 +387,25 @@ function sentences(lang,add){
   if(zh&&m===2)row('seek','time/'+(m*60+sec),['跳到两分'+ss+'秒'])
  }
 }
-module.exports={destinations,helpTarget,introNames,dockTopics,number,sentences,topics,pages,platforms,switches,choices,events}
+// Each hint is a query for a real help/navigation destination. No raw keypresses.
+function suggestions(locale){
+ const zh=locale==='zh',pick=pair=>pair[zh?0:1].split('|')[0]
+ const launch=[
+  ['妙联宝怎么连','How do I connect Stream Dock?'],['找不到星纬按键','Where is the Star Latitude key?'],
+  ['苹果手机怎么配对','How do I pair my iPhone?'],['打开音频设置','Open audio settings'],
+  ['所有记录','All records'],['航程回顾','Review my flight'],['近三天','Last three days'],['怎么换皮肤','How do I change the theme?'],
+  ['如何连接安卓手机','How do I connect my Android phone?'],['怎么调音量','Volume settings'],['试麦在哪','Where can I test my mic?'],
+  ['连接手机','Connect my phone'],['怎么免扫码','How do I reconnect?'],['护盾播报在哪','Where are shield updates?'],
+  ['怎么配载','Help with cargo'],['尼克斯一怎么开','Nyx one briefing'],['鸿蒙怎么配对','How do I connect HarmonyOS?'],
+  ['怎么唤醒你','How do I wake you up?'],['怎么打开地点大字','Find location titles'],['怎么换按键','How to remap keys'],
+  ['打开飞行报告','Open flight report'],['怎么找切点','Where can I find clips?'],['在哪查武器','Where can I buy weapons?'],
+  ['扫码失败怎么办','Black screen after scanning'],['如何连接苹果电脑','How do I connect my Mac display?'],
+  ['今日航签','Daily draw'],['导台在哪改','Where are the keypad settings?'],['怎么切量子距离','How do I change quantum units?']
+ ]
+ const all=launch.map(pair=>pair[zh?0:1])
+ for(const names of Object.values(pages))all.push((zh?'打开':'Open ')+pick(names))
+ for(const names of Object.values(topics))all.push(zh?pick(names)+'教程在哪':'Help with '+pick(names))
+ for(const names of Object.values(switches))all.push(zh?pick(names)+'在哪开':'Find '+pick(names))
+ return [...new Set(all.map(x=>x.charAt(0).toUpperCase()+x.slice(1)))]
+}
+module.exports={suggestions,destinations,helpTarget,introNames,dockTopics,number,sentences,topics,pages,platforms,switches,choices,events}

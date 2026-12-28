@@ -80,8 +80,8 @@ test('manufacturer models, coherent coordinates and anonymous stable IDs',()=>{
   assert.throws(()=>argumentsFor(['-port','127.0.0.1:1234','-pluginUUID','abc','-registerEvent','registerPlugin','-info','{}']));
 });
 
-test('0.5.2 plugin upgrade keeps the installed action UUIDs, title region and platform version format',()=>{
-  for (const [family,oldVersion,nextVersion] of [['streamdock','1.0.2','1.0.3'],['streamdeck','1.0.1.0','1.0.2.0']]){
+test('0.6 plugin upgrade keeps the installed action UUIDs, title region and platform version format',()=>{
+  for (const [family,oldVersion,nextVersion] of [['streamdock','1.0.4','1.0.5'],['streamdeck','1.0.3.0','1.0.4.0']]){
     const meta=manifest(family);
     const uuid='com.starlatitude.'+family;
     assert.equal(meta.UUID,uuid);
@@ -174,7 +174,7 @@ for (const family of ['streamdeck','streamdock']) {
     t.after(()=>{for(const s of vendor.clients)s.terminate();vendor.close();});
     const serverReady=once(vendor,'connection');
     const root=folder(family);
-    const app=require(path.join(root,'plugin/plugin.cjs'));
+    const app=process.env.SL_DECK_SOURCE==='1'?require('./plugin.cjs'):require(path.join(root,'plugin/plugin.cjs'));
     const args=['-port',String(vendor.address().port),'-pluginUUID','session-id','-registerEvent','registerPlugin','-info',
       JSON.stringify({devices:[registration(family)]})];
     const {ws,controller}=app.connect({family,args,WebSocket:require(path.join(root,'plugin/ws/index.js')),artwork:app.artReader(path.join(root,'keys'))});
@@ -184,25 +184,27 @@ for (const family of ['streamdeck','streamdock']) {
     const send=o=>sock.send(JSON.stringify(o));
     await until(()=>display[0],'registration');
     assert.deepEqual(display[0],{event:'registerPlugin',uuid:'session-id'});
-    send(event(family,'key',0));
-    send(event(family,'key',1));
+    // Default N4 Pro vendor row 1 is the upper bank.
+    const first=family==='streamdock'?5:0;
+    send(event(family,'key',first));
+    send(event(family,'key',first+1));
     send(event(family,'dial',3));
-    const inspector={action:hardware(family)+'.key',context:'key-0',event:'sendToPlugin'};
+    const inspector={action:hardware(family)+'.key',context:'key-'+first,event:'sendToPlugin'};
     send({...inspector,payload:{type:'status'}});
     await until(()=>display.some(x=>x.payload?.status==='unpaired'),'initial state');
     const {code}=bridge.beginPair();
     send({...inspector,payload:{type:'pair',code,profile:'auto'}});
     await until(()=>display.some(x=>x.payload?.status==='connected'),'pair');
     assert.doesNotMatch(JSON.stringify(rawFeed),forbidden);
-    assert.ok(display.some(x=>x.context==='key-0' && x.payload?.title==='伊森'));
-    assert.ok(display.some(x=>x.context==='key-1' && x.payload?.image?.startsWith('data:image/png')));
-    const press=event(family,'key',0,'keyDown');
-    const up=event(family,'key',0,'keyUp');
+    assert.ok(display.some(x=>x.context==='key-'+first && x.payload?.title==='伊森'));
+    assert.ok(display.some(x=>x.context==='key-'+(first+1) && x.payload?.image?.startsWith('data:image/png')));
+    const press=event(family,'key',first,'keyDown');
+    const up=event(family,'key',first,'keyUp');
     // Other device, wrong action, wrong coordinates, key logic and touch
     // must all remain inert. There is no mapping based on button titles.
     send({...press,device:'other'});
     send({...press,action:'different'});
-    send({...press,payload:event(family,'key',1).payload});
+    send({...press,payload:event(family,'key',first+1).payload});
     send({...press,payload:{...press.payload,isInMultiAction:true}});
     send({...press,event:'touchTap'});
     send({...inspector,payload:{type:'input',action:'door.open'}});
@@ -237,8 +239,8 @@ for (const family of ['streamdeck','streamdock']) {
     send(press);
     await wait(90);
     assert.equal(log.length,2);
-    if(family==='streamdock'&&typeof controller.unplug==='function') {
-      // Same-process Dock hotplug deliberately keeps the in-memory grant,
+    {
+      // Same-process hotplug deliberately keeps the in-memory grant,
       // but discards all titles, actions and stale key state until refresh.
       const held=controller.devices.get(raw);
       assert.equal(controller.devices.size,1);

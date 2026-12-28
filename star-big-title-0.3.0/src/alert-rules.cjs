@@ -8,8 +8,8 @@ const limits=Object.freeze({
 const travel={speed:0,direction:'min'}
 const repeat={mode:'once',interval:5}
 const defaults=Object.freeze({
- terrain:Object.freeze({height:120,descent:12,...travel}),
- sink:Object.freeze({height:500,descent:20,...travel}),
+ terrain:Object.freeze({height:500,descent:12,...travel}),
+ sink:Object.freeze({height:5000,descent:20,...travel}),
  pull:Object.freeze({ceiling:0,descent:12,...travel,lead:0}),
  gearCheck:Object.freeze({height:150,descent:2,...travel,...repeat}),
  radarAlarm:Object.freeze({...repeat})

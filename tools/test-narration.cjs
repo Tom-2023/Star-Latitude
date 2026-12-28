@@ -7,13 +7,13 @@ const {chromium}=require('../star-big-title-0.3.0/node_modules/playwright-core')
 const {setup,chromiumPath}=require('./test-tour-media.cjs')
 const def={audioEnabled:true,briefingVoice:true,tourVoice:true,tourVolume:53,briefingOutput:'phone',captainOutput:'computer',pilotOutput:'off'}
 test('preserve all existing tracks, output choices and mute gates',()=>{
- assert.deepEqual(preferences({}),{captainOutput:'follow',pilotOutput:'follow',briefingOutput:'follow'})
+ assert.deepEqual(preferences({}),{captainOutput:'follow',pilotOutput:'follow',briefingOutput:'computer'})
  assert.equal(preferences({captainOutput:'unknown'}).captainOutput,'follow')
  const buckets={captain:0,pilot:0,briefing:0}
  for(const i of media){assert.ok(fs.existsSync(path.join(base,'renderer',i)));buckets[voiceKey(i.slice(4))]++}
  const ready=require(path.join(base,'renderer/v5/command-tour-lines.js'))
  const count=seat=>ready.ships.filter(id=>ready.recording(id,seat)).length
- assert.deepEqual(buckets,{captain:count('captain'),pilot:count('pilot'),briefing:24})
+ assert.deepEqual(buckets,{captain:count('captain'),pilot:count('pilot'),briefing:101+Object.keys(require('./mission-media.cjs').supplements()).length})
  let ms=5;const sent=[],settings={...def}
  const broker=makeRelay({deliver:(dst,v)=>sent.push([dst,v]),prefs:()=>settings,clock:()=>ms})
  const cue={op:'sync',ms:1860,name:'nyx-mira.mp3',gain:100,id:3}
@@ -37,6 +37,22 @@ test('34 explicitly listed hulls, 20 Onyx paths and four films; reject obsolete 
  const plan=expectations().routes, names=Object.values(plan).map(r=>r.name)
  const expected=[...Object.keys(old).filter(n=>!n.startsWith('command-tour-')),...names].map(n=>'/v5/'+n)
  assert.equal(expected.length,92)
+ const radio=Object.keys(require('./mission-media.cjs').arrivals().files)
+ assert.equal(radio.length,76)
+ for(const file of radio){
+  assert.equal(voiceKey(file),'briefing')
+  expected.push('/v5/'+file)
+ }
+ assert.equal(expected.length,168)
+ assert.deepEqual(Object.keys(require('./mission-media.cjs').signalFiles()),['arrival-signal-b.mp3'])
+ assert.equal(voiceKey('arrival-signal-b.mp3'),'briefing')
+ assert.equal(voiceKey('arrival-signal-a.mp3'),null)
+ expected.push('/v5/arrival-signal-b.mp3')
+ for(const file of Object.keys(require('./mission-media.cjs').supplements())){
+  assert.equal(voiceKey(file),'briefing')
+  expected.push('/v5/'+file)
+ }
+ for(const file of ['arrival-00.mp3','arrival-46.mp3','arrival-61.mp3','arrival-71.mp3','arrival-80.mp3','arrival-nyx.mp3','arrival-05.mp3.bak'])assert.equal(voiceKey(file),null)
  assert.deepEqual(declared.slice().sort(),expected.sort())
  const tours=require(path.join(base,'renderer/v5/command-tour-lines.js'))
  assert.equal(tours.ships.length,34)
@@ -75,12 +91,12 @@ test('all seven additions route both seats only with complete local assets',()=>
   return mod.exports
  }
  const all=simulate(),blocked=simulate('command-tour-caterpillar.mp3','constellationmkivphoenix.pilot')
- assert.equal(all.media.size,92)
+ assert.equal(all.media.size,169)
  for(const id of ['caterpillar','constellationmkivandromeda','constellationmkivaquila','constellationmkivphoenix','constellationmkivphoenixemerald','constellationmkivtaurus','constellationmkivtauruswikelowarspecial']){
   assert.equal(all.voiceKey('command-tour-'+id+'.mp3'),'captain')
   assert.equal(all.voiceKey('command-tour-'+id+'-pilot.mp3'),'pilot')
  }
- assert.equal(blocked.media.size,90)
+ assert.equal(blocked.media.size,167)
  assert.equal(blocked.voiceKey('command-tour-caterpillar.mp3'),null)
  assert.equal(blocked.voiceKey('command-tour-constellationmkivphoenix-pilot.mp3'),null)
  assert.equal(blocked.voiceKey('command-tour-caterpillar-pilot.mp3'),'pilot')

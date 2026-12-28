@@ -680,6 +680,25 @@ html[data-iphone] body[data-device=mobile]>.cockpit{overflow:hidden;box-sizing:b
 }
 
 .sl-control-arrow{width:.8em;height:.8em;vertical-align:-.002em;margin-inline-start:.32em;display:inline-block;flex:none;color:currentColor;pointer-events:none}
+/* The fixed-position box and the visible Home Screen area can recover
+   independently after iOS rotates. Respect the actual paintable rectangle. */
+ html[data-iphone=home][data-home-fit]{
+  --sl-top:var(--sl-phone-head)!important;
+  --sl-left:var(--sl-phone-left)!important;--sl-right:var(--sl-phone-right)!important;
+  --sl-bottom:var(--sl-phone-gesture)!important;
+  --sl-h:calc(var(--sl-phone-fill) - var(--sl-top) - var(--sl-bottom))!important}
+ html[data-iphone=home][data-home-fit] body[data-device=mobile]>:is(.cockpit,.departure,.ground-nav,.ship-boot,#link,#actions){
+  bottom:auto!important;height:var(--sl-phone-fill)!important}
+ html[data-home-fit=short] #sl-turn-hint{
+  position:fixed;pointer-events:none;z-index:10;left:50%;bottom:var(--sl-phone-gesture,21px);transform:translateX(-50%);
+  width:max-content;max-width:78vw;background:#09141fed;border:1px solid #d2efff3b;border-radius:16px;
+  color:#e5f5ff;padding:1px 8px;font:500 11px/1.25 system-ui,sans-serif;text-align:center}
+@media (orientation:portrait) and (max-width:460px){
+ html[data-iphone=home][data-home-fit] .cockpit[data-unit=phone]:not([data-page=combat]) .switch-nav .section-name{
+  font-size:.86em;letter-spacing:.01em}
+}
+html:not([data-home-fit=short]) #sl-turn-hint,
+body:has(.emergency-warning:not([hidden]),.sl-hull-perimeter:not([hidden]),.ship-boot:not([hidden])) #sl-turn-hint{display:none}
 /* Do not rely on orientationchange/ResizeObserver order for safety margins.
    iOS updates env() as part of the same layout pass as its media queries. */
 @media (orientation:landscape){

@@ -16,7 +16,7 @@ export function ruleEditor(root,z,save){
   const words=[]
   if(k==='radarAlarm')words.push(z('RADR 红灯仅作参考，无法确认锁定','RADR warning only. Lock unconfirmed'))
   if(k==='gearCheck')words.push(z('起落架已收起','Gear confirmed up'))
-  if(r.height||r.ceiling)words.push(z('离地','AGL')+' ≤ '+(r.height||r.ceiling)+' '+units('height'))
+  if(r.height||r.ceiling)words.push(z('离地','AGL')+(k==='terrain'?' < ':' ≤ ')+(r.height||r.ceiling)+' '+units('height'))
   if(r.descent)words.push(z('下降','Descent')+' ≥ '+r.descent+' '+units('descent'))
   if(r.speed)words.push(z('飞行速度','Speed')+' '+speedSign(r.direction)+' '+r.speed+' '+units('speed'))
   if('lead' in r)words.push(z('预计触地前约 ','Est. time to ground ')+(r.lead||z('11～20','11–20'))+' '+units('lead'))
@@ -31,7 +31,7 @@ export function ruleEditor(root,z,save){
   const fields=Object.keys(r).filter(key=>Object.hasOwn(fieldLabels,key)).map(key=>{
    const [min,max,step]=flight.limits[key]
    const suffix=key==='speed'?'<button type="button" data-direction="'+r.direction+'" aria-label="'+z('切换速度上下限','Toggle minimum or maximum speed')+'">'+speedSign(r.direction)+'</button>':''
-   return '<div class="aw-number"><label for="aw-'+k+'-'+key+'">'+z(...fieldLabels[key])+'</label><div>'+suffix+
+   return '<div class="aw-number"><label for="aw-'+k+'-'+key+'">'+(k==='terrain'&&key==='height'?z('离地高度 &lt;','Height AGL &lt;'):z(...fieldLabels[key]))+'</label><div>'+suffix+
     '<input id="aw-'+k+'-'+key+'" type="number" required inputmode="'+(step===1?'numeric':'decimal')+'" value="'+r[key]+'" min="'+min+'" max="'+max+'" step="'+step+'" data-field="'+key+'">'+
     '<span>'+units(key)+'</span></div></div>'
   })

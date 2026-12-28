@@ -102,7 +102,7 @@ test('once is one confirmed approach, not an initial gear-up call or a transient
  assert.equal(a.cues.length,2)
 })
 test('repeating is fresh-frame-only and stops at deployment, landing, jump, level flight or lost data',()=>{
- for(const mutate of [x=>x.state.gear=G+'DEPLOYING',x=>x.state.gear=G+'DEPLOYED',x=>x.state.gear=G+'RETRACTING',x=>delete x.state.gear,x=>x.state.isLanded=true,x=>x.inst.verticalSpeedIndicator=0,x=>x.inst.verticalSpeedIndicator=2,x=>x.inst.radarAltitude=151,x=>x.inst.radarAltitude=0,x=>delete x.inst.altitude,x=>x.hull.quantumTravel={state:'VEHICLE_QUANTUM_TRAVEL_STATE_TRAVELING'},x=>x.raw.game.menuOpen=true,x=>x.raw.actor.state.locomotion='ACTOR_LOCOMOTION_STATE_ON_FOOT',x=>delete x.raw.vehicle,x=>x.routes.gearCheck='off']){
+ for(const mutate of [x=>x.state.gear=G+'DEPLOYING',x=>x.state.gear=G+'DEPLOYED',x=>x.state.gear=G+'RETRACTING',x=>delete x.state.gear,x=>x.state.isLanded=true,x=>x.inst.verticalSpeedIndicator=0,x=>x.inst.verticalSpeedIndicator=2,x=>x.inst.radarAltitude=151,x=>x.inst.radarAltitude=0,x=>delete x.inst.altitude,x=>x.hull.quantumTravel={state:'QUANTUM_TRAVEL_STATE_TRAVELING'},x=>x.raw.game.menuOpen=true,x=>x.raw.actor.state.locomotion='ACTOR_LOCOMOTION_STATE_ON_FOOT',x=>delete x.raw.vehicle,x=>x.routes.gearCheck='off']){
   const a=simulation(['gearCheck'],{gearCheck:{mode:'repeat',interval:2}})
   a.run(0,4400)
   assert.deepEqual(a.cues.map(x=>x.time),[300,2300,4300])
@@ -153,6 +153,7 @@ test('height, descent and min/max speed gates combine on all four rows at matchi
   a.inst.speed=83.2;a.inst.radarAltitude=111;a.run(1300,2200)
   a.inst.radarAltitude=110;a.inst.verticalSpeedIndicator=-7.1;a.run(2300,3000)
   assert.equal(a.cues.length,0,key+direction)
+  if(key==='terrain')a.inst.radarAltitude=109.9
   a.inst.verticalSpeedIndicator=-7.2;a.run(3100,3800)
   assert.deepEqual(a.keys(),[key],key+direction)
  }
@@ -173,4 +174,26 @@ test('missile, ejection and last-second pull stay above reminders',()=>{
  assert.equal(a.keys().at(-1),'pull')
  a.hull.health=.09;a.inst.verticalSpeedIndicator=-4;a.run(8300,11200)
  assert.equal(a.keys().at(-1),'pull')
+})
+
+test('actual AGL boundaries in the game stream: low altitude below 500 m and sink at or below 5000 m',()=>{
+ assert.equal(rules.defaults.terrain.height,500)
+ assert.equal(rules.defaults.sink.height,5000)
+ for(const [key,h,rate,play] of [
+   ['sink',5000,20,true],['sink',5000.5,31,false],['sink',4500,19.9,false],
+   ['terrain',500,33,false],['terrain',499.5,12,true],['terrain',300,11.9,false],
+   ['terrain',0,60,false],['sink',-1,60,false]
+ ]){
+  const a=simulation([key],{},true)
+  Object.assign(a.inst,{radarAltitude:h,altitude:9000,verticalSpeedIndicator:-rate})
+  a.run(0,1100);assert.deepEqual(a.keys(),play?[key]:[],key+' '+h+' '+rate)
+ }
+ for(const key of ['sink','terrain'])for(const state of ['landed','travel','missing']){
+  const a=simulation([key],{},true)
+  Object.assign(a.inst,{radarAltitude:200,verticalSpeedIndicator:-35})
+  if(state==='landed')a.state.isLanded=true
+  if(state==='travel')a.hull.quantumTravel={state:'QUANTUM_TRAVEL_STATE_TRAVELING'}
+  if(state==='missing')delete a.inst.radarAltitude
+  a.run(0,700);assert.deepEqual(a.keys(),[],key+' '+state)
+ }
 })

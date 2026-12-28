@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
+const groundRoster = require('../renderer/v5/ground-roster.js');
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Number(v) : lo));
 const finite = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
@@ -210,6 +211,9 @@ function buildLiveModel(raw, nowMs = Date.now()) {
     const qstate = quantumState(qraw?.state);
     const game = raw.game || {};
     const dbg = game.debug;
+    // Optional messages are independent. Server FPS may appear after the first
+    // network report. Neither local render FPS nor the panel RTT is a proxy.
+    const metric = value => Number.isFinite(value) && value >= 0 ? value : undefined;
     const actor = raw.actor;
     const as = actor?.state;
     const vit = actor?.vitals;
@@ -295,7 +299,12 @@ function buildLiveModel(raw, nowMs = Date.now()) {
     let speed = finite(inst?.speed) ? Number(inst.speed) : undefined;
     // Ground contact is normal motion on wheels or gravlev. Only a landed
     // spacecraft should be clamped to a standstill regardless of speed.
-    const surfaceVehicle = type === 'GROUND' || type === 'GRAVLEV';
+    // On some initial seat frames the SDK supplies a name or class before
+    // the type. Use the same strict roster as the display, never a last
+    // vehicle, to distinguish missing headings from genuine 0 degrees.
+    const surfaceVehicle = type === 'GROUND' || type === 'GRAVLEV' ||
+        (!!v && (!type || type === 'UNKNOWN' || type === 'UNSPECIFIED') &&
+            !!groundRoster.lookup({className, name:v.name}, type, true));
     if (speed !== undefined && ((isLanded && !surfaceVehicle) || Math.abs(speed) < 0.5)) speed = 0;
     const onFoot = String(as?.locomotion || '').toUpperCase().includes('ON_FOOT');
     const hitHot = hasEnum(v?.annunciators?.hit, 'MINOR') || hasEnum(v?.annunciators?.hit, 'MAJOR');
@@ -390,10 +399,11 @@ function buildLiveModel(raw, nowMs = Date.now()) {
         },
         contract,
         telemetry: {
-            fps: finite(dbg?.fps) ? Number(dbg.fps) : undefined,
-            ping: finite(dbg?.network?.pingMs) ? Number(dbg.network.pingMs) : undefined,
-            serverFps: finite(dbg?.server?.fps) ? Number(dbg.server.fps) : undefined,
-            packetLoss: finite(dbg?.network?.packetLossPercent) ? Number(dbg.network.packetLossPercent) : undefined,
+            debugAvailable: !!dbg,
+            fps: metric(dbg?.fps),
+            ping: metric(dbg?.network?.pingMs),
+            serverFps: metric(dbg?.server?.fps),
+            packetLoss: metric(dbg?.network?.packetLossPercent),
             sourceHz: 20
         }
     };

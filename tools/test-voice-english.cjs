@@ -12,8 +12,9 @@ const dest=r=>r.id+'/'+r.value
 const command=r=>!['wake','cancel'].includes(r.id)
 test('Mandarin | spoken Nyx numerals are distinct, typed variants still work',()=>{
  for(const desktop of [true,false]){
-  const lib=build('zh',desktop),spoken=new Set(lib.items.map(row=>norm(row.text)))
-  assert.equal(spoken.size,lib.items.length)
+  const lib=build('zh',desktop),full=lib.pcmItems||lib.items,spoken=new Set(full.map(row=>norm(row.text)))
+  assert.equal(spoken.size,full.length)
+  for(const row of lib.items)assert.ok(spoken.has(norm(row.text)))
   assert.ok(!lib.items.some(row=>/尼克斯\s*(?:I+|1|壹)/i.test(row.text)))
   for(const row of lib.byName.values()){
    if(spoken.has(norm(row.text)))continue
@@ -55,7 +56,7 @@ test('game | movie, current mission, location and seat-specific voice routing',(
   ['zh',[
    ['伊森重播舰长欢迎语','tour.play/captain'],['伊森播放船长导演','tour.play/captain'],
    ['伊森打开驾驶员的引导','tour.play/pilot'],['伊森重播飞行员导引','tour.play/pilot'],
-   ['伊森打开欢迎语','tour.play/current'],['你好伊森打开舰长导览','tour.play/captain'],
+   ['伊森打开导览','tour.play/current'],['伊森再放一次导览','tour.play/current'],['伊森打开导揽','tour.play/current'],['伊森打开欢迎语','tour.play/current'],['你好伊森打开舰长导览','tour.play/captain'],
    ['伊森重播任务','film.play/tracked'],['伊森播放当前任务','film.play/tracked'],
    ['伊森重播地点','film.play/location'],['伊森重播任务PV','film.play/tracked'],['伊森打开当前任务简报','film.play/tracked'],
    ['在吗伊森重播简报','film.play/recent'],['伊森打开当前地点介绍','film.play/location'],
@@ -63,7 +64,7 @@ test('game | movie, current mission, location and seat-specific voice routing',(
   ],['欢迎','舰长导览','驾驶员欢迎语','不要播放舰长欢迎语','关掉驾驶员导览','重播所有岗位导览']],
   ['en',[
    ['Hey Eason open the captain’s tour','tour.play/captain'],['Eason play the pilot’s welcome','tour.play/pilot'],
-   ['Eason replay the ship tour','tour.play/current'],['Hey Eson open the mission briefing','film.play/tracked'],
+   ['Eason show me around','tour.play/current'],['Eason replay the ship tour','tour.play/current'],['Hey Eson open the mission briefing','film.play/tracked'],
    ['Eason open the Nyx I introduction','film.play/nyx'],['Eason replay the current location briefing','film.play/location'],
    ['Eason replay the mission','film.play/tracked'],['Eason replay the location','film.play/location'],
    ['Eason replay the briefing','film.play/recent']

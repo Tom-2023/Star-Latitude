@@ -7,6 +7,7 @@ const {spawnSync}=require('node:child_process'),{Worker}=require('node:worker_th
 const {createRequire}=require('node:module')
 const base=path.resolve(__dirname,'..')
 const join=path.join,src=join(base,'star-big-title-0.3.0'),home=join(src,'src'),app=join(base,'MERIDIAN-1.2/app')
+const generatedRoot=process.argv.find(q=>q.startsWith('--build-root='))?.slice(13)
 const staged=process.argv.find(q=>q.startsWith('--dist='))?.slice(7)
 const dist=staged&&path.resolve(staged),instrument=dist?join(dist,'Instruments/runtime/resources/app'):app
 const panel=join(instrument,'src'),renderer=join(panel,'renderer'),v5=join(renderer,'v5')
@@ -100,7 +101,7 @@ function inventory(){
  if(dist){
   const archive=join(dist,'resources/app.asar'),asar=require(join(src,'node_modules/@electron/asar'))
   const packed=new Set(asar.listPackage(archive).map(k=>k.replaceAll('\\','/').replace(/^\/+/,'')))
-  for(const k of sourceFiles)if(ok(packed.has(k),'archive '+k))ok(asar.extractFile(archive,path.normalize(k)).equals(read(join(src,k))),'archive differs '+k)
+  for(const k of sourceFiles)if(ok(packed.has(k),'archive '+k))ok(asar.extractFile(archive,path.normalize(k)).equals(read(join(generatedRoot&&['src/settings/bundle.js','build/generated/runner.json'].includes(k)?generatedRoot:src,k))),'archive differs '+k)
   for(const k of packed)ok(!paused(k),'paused feature in archive '+k)
  }
  return {version:cfg.extraMetadata.version,targets:sourceFiles.size,panels:panelFiles.size,localReferences:refs.size,notices:notes.length,paused:omissions.length}
@@ -185,8 +186,9 @@ function checkAudio(){
 async function checkVoice(){
  const name='StarLatitude.Voice.exe',sub='build/generated/'+name
  const cfg=require(join(src,'build/windows.cjs'))
- const expected=json(join(src,'build/generated/runner.json')).voiceSha256
- const bytes=read(join(src,sub)),actual=sha(bytes)
+ const built=dist&&generatedRoot?path.resolve(generatedRoot):src
+ const expected=json(join(built,'build/generated/runner.json')).voiceSha256
+ const bytes=read(join(built,sub)),actual=sha(bytes)
  ok(cfg.extraResources.some(f=>f.from===sub&&f.to===name),'voice helper resource rule')
  ok(bytes.length>=1024&&bytes.readUInt16LE(0)===0x5a4d&&bytes.readUInt32LE(bytes.readUInt32LE(60))===0x4550,'voice helper PE')
  ok(expected===actual,'stale voiceSha256 in build/generated/runner.json. Rebuild via build-updater.cjs before packaging')
@@ -217,7 +219,13 @@ async function checkVoice(){
 }
 function shippedTracks(){
  const output=require('./mission-media.cjs').approved(),names=Object.keys(output.files)
- ok(output.version===result.sections.inventory?.version&&names.length===(output.version==='0.5.2'?92:78)&&output.codec==='mp3','approved film manifest')
+ if(output.version==='0.6.0'){
+  const radio=Object.keys(require('./mission-media.cjs').supplements())
+  ok(radio.length===71&&radio.filter(k=>k.endsWith('-radio16.mp3')).length===30,'arrival radio inventory')
+  const signal=output.files['arrival-signal-b.mp3']
+  ok(signal?.sha256==='ea4726b8a9eb1704aaf0cacfea471e4f7598cc956830e6e27e702277d408ed17'&&signal.bytes===4077&&signal.duration===0.272,'approved arrival radio cue')
+ }
+ ok(output.version===result.sections.inventory?.version&&names.length===({'0.6.0':168+71+1,'0.5.2':92,'0.5.1':78})[output.version]&&output.codec==='mp3','approved film manifest')
  only(files(v5,/\.mp3$/i),names,'film audio')
  let bytes=0,seconds=0
  for(const key of names){
@@ -264,7 +272,9 @@ function voice(){
    const key=role.slice(7),id=[voice,effect,key].join('-')
    if(!simple)names.push(id)
    const out=fx.make(role,{className:'RSI_Polaris'},cfg)
-   const need=simple?(key==='Captain'?voice+'-pa-Captain':'anchor-'+effect+'-'+key):id
+   const revised=typeof fx.easonReply==='function'
+   const need=simple?(key==='Captain'?voice+'-pa-Captain':revised?voice+'-welcome-'+effect+'-'+key:'anchor-'+effect+'-'+key):id
+   if(simple&&revised&&key!=='Captain')names.push(need)
    if(ok(out?.clip===need,id+' unexpected fallback')){clips.add(out.clip);ok(out.cues[0]?.zh&&out.cues[0]?.en,id+' bilingual cue')}
   }
  }
@@ -276,14 +286,29 @@ function voice(){
  // Glass feedback is not a selectable flight sample or a second spoken reply.
  const modern=result.sections.inventory?.version==='0.5.2'||typeof fx.deskCue==='function'
  if(modern){
-  for(const [phase,name] of [['wake','glass-wake'],['return','glass-wake'],['timeout','glass-timeout']]){
+  for(const [phase,name] of [['wake','glass-wake'],['timeout','glass-timeout']]){
    const embedded=fx.deskCue(phase)
-   if(phase!=='return')names.push(name)
+   names.push(name)
    if(ok(embedded?.clip===name&&embedded.effect==='ui'&&embedded.cues.length===0,'missing '+phase+' UI sound')){
     ok(Buffer.from(embedded.pcm,'base64').equals(read(join(home,'voices',name+'.wav')).subarray(44)),phase+' UI audio')
    }
   }
+  ok(fx.deskCue('return')?.pcm===fx.deskCue('wake')?.pcm,'glass return must match original UI sound')
   ok(fx.deskCue('confirmed')===null,'unexpected confirmation cue')
+  if(fx.easonReply){
+   const shots=new Set()
+   for(const voice of voices)for(const effect of ['pa','radio','dry'])for(const phase of ['wake','return']){
+    const item=fx.easonReply(phase,{className:'RSI_Polaris'},{...fx.defaults,voice},effect)
+    const physical=voice==='robot'&&effect==='dry'?'anchor':voice
+    const id=physical==='horizon'&&phase==='return'&&effect==='pa'?'eason-copy':['eason',physical,effect,phase].join('-')
+    ok(item?.clip===id&&item?.voice===voice&&item?.effect===effect,'Eason selection '+id)
+    ok(item?.cues[0].en===(phase==='wake'?'Standing by.':'Copy that.'),'Eason cue '+id)
+    ok(item?.pcm===read(join(home,'voices',id+'.wav')).subarray(44).toString('base64'),'Eason audio '+id)
+    shots.add(id)
+   }
+   ok(shots.size===34,'Eason new master count')
+   names.push(...shots)
+  }
   const variants=json(join(home,'fighter-zh-pcm.json')), labels=json(join(home,'fighter-zh.json'))
   const expected=['radarAlarm','missile','sink','terrain','pull','gearCheck','shieldAlarm','engineAlarm','coolAlarm','powerAlarm','ejectVoice']
   only(Object.keys(variants),expected,'Chinese alert clips')
@@ -309,7 +334,7 @@ function voice(){
   manifest.push({name,seconds:pcm(b.subarray(44),name),sha256:sha(b)})
  }
  ok(new Set(manifest.map(o=>o.sha256)).size===names.length,'speech duplicate or missing recordings')
- return {files:manifest.length,directlyResolved:clips.size,checks:{welcome:60,evacuation:24,cabin:1,alarms:7,flightChoices:selectable.length,ui:modern?2:0,zh:modern?11:0,ack:6,ackModeChecks:12},manifest}
+ return {files:manifest.length,directlyResolved:clips.size,checks:{welcome:60,evacuation:24,cabin:1,alarms:7,flightChoices:selectable.length,ui:modern?2:0,zh:modern?11:0,ack:6,ackModeChecks:fx.easonReply?48:12},manifest}
 }
 function embedded(){
  const specs=[['flight-audio',v5,'traffic sink pull coupled vtol doorOpen doorShut lock unlock gearUp gearDown atcCall-short atcCall-double atcCall-triple fire qtDisconnect-civil qtDisconnect qtTicks'],

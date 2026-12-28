@@ -122,7 +122,8 @@ function showApplicable(ui,c,word,choice){
  const film=choice&&briefLabels[choice.id],target=film?.[2]||route(c)
  ui.actions.replaceChildren()
  ui.actions.hidden=false
- if(target&&window.FieldAtlas)ui.actions.append(action(word('任务地图  ↗','Open map  ↗'),()=>{
+ if(window.SLCargoPlan?.available()&&SLCargo.cargoLike(c))ui.actions.append(action(word('按合约配载','Cargo manifest'),()=>window.SLCargoPlan.open({inbox:true})))
+ if(target&&window.FieldAtlas)ui.actions.append(action(word('任务地图  ↗︎','Open map  ↗︎'),()=>{
   ui.panel.hidden=true
   window.FieldAtlas.open(target,{en:ui.en,contract:ui.contract,brief:false})
  }))
@@ -142,7 +143,7 @@ function showApplicable(ui,c,word,choice){
   ui.actions.append(play)
  }else{
   note.textContent=name+word('简报 · ',' briefing · ')+(choice.phoneOff?
-   word('请在副屏观看。要在手机上看，请到电脑「设置 → 副屏与动画」开启「允许手机播放任务和地点简报」。','Watch on the second display. For phone playback, go to Settings → Displays on your PC and turn on “Allow briefings on phones”.'):
+   word('请在副屏观看。要在手机上看，请到电脑「设置 → 副屏与动画」开启「允许手机自动播放舰船导览、任务简报和地点介绍」。','Watch on the second display. For phone playback, go to Settings → Displays on your PC and turn on “Autoplay ship tours, mission briefings and location guides on mobile”.'):
    word('当前设备暂不可播放。','Not available on this display.'))
  }
  ui.actions.append(note)

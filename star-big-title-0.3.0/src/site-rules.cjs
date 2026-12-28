@@ -72,6 +72,15 @@ function expanded(p){
  return {...p,id,display_name:d||row?.en||''}
 }
 function label(p){return clean(entry(p)?.en||p?.display_name||p?.displayName)}
+function nyxPlanet(p){
+ // Prefer an exact reported body. A display alias may fill in an opaque ID,
+ // but must not turn Nyx II, another known body or a station into Nyx I.
+ if(!p)return false
+ const stable=entry(p)?.id||p.id
+ if(stable&&known.has(String(stable).toLowerCase()))return /^nyx1$/i.test(stable)
+ return [stable,p.display_name,p.displayName,p.en,p.zh].some(n=>
+  /^(?:nyx(?:1|i|one)|尼克斯(?:1|i|一|壹)(?:号|号星)?)$/.test(key(n)))
+}
 function signature(p){
  const row=entry(p)
  if(row?.id)return row.id.toLowerCase()
@@ -231,4 +240,4 @@ function proximity(mark=()=>{}){
   return replay(ordinary,path,now)
  }}
 }
-module.exports={index,entry,expanded,label,extra,traceId,signature,kind,ruleFor,proximity}
+module.exports={index,entry,nyxPlanet,expanded,label,extra,traceId,signature,kind,ruleFor,proximity}

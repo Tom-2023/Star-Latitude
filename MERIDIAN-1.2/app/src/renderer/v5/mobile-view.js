@@ -10,7 +10,7 @@ const MobileView=(()=>{
  const inkPaths=(pts,paint,w)=>{ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=paint;ctx.lineJoin='round';ctx.moveTo(...pts[0]);for(const pt of pts.slice(1))ctx.lineTo(...pt);ctx.stroke()};
  const shift=(o,x,y,f)=>isolate(o,()=>{ctx.translate(x,y);f()});
  let W=1300,H=600,X=650,Y=300,LEFT=85,RIGHT=1215,ratio=2.1667;
- let dirty=true,portrait=false,wd,ht,ox,oy,scale,sep=null;
+ let compact=false,dirty=true,portrait=false,wd,ht,ox,oy,scale,sep=null;
  let modeTracker=new MeridianMasterModes.Tracker();
  let sizeInfo={},fadeFrom=null,was='',start=-1;
  const signal=()=>{dirty=true};
@@ -25,7 +25,7 @@ const MobileView=(()=>{
    const vp=window.visualViewport,px=getComputedStyle(document.getElementById('limits'));
    const width=max(1,vp?.width||innerWidth),height=max(1,vp?.height||innerHeight);
    const [l,r,u,b]=['Left','Right','Top','Bottom'].map(k=>parseFloat(px['padding'+k])||0);
-   const dpi=cl(min(devicePixelRatio||1,2160/max(width,height),sqrt(2400000/width/height)),.4,3);
+   const dpi=cl(min(devicePixelRatio||1,2160/max(width,height),sqrt((compact?1120000:2400000)/width/height)),.4,3);
    const xi=round(width*dpi),yi=round(height*dpi);
    Object.assign(c.style,{width:width+'px',height:height+'px',left:(vp?.offsetLeft||0)+'px',top:(vp?.offsetTop||0)+'px'});
    if(c.width!==xi||c.height!==yi){c.width=xi;c.height=yi}
@@ -525,7 +525,9 @@ function pane(s,t){
  })
 }
 function draw(h,t,ms){
- if(dirty)geometry();
+  const save=window.latitudePrefs?.lowMemory===true
+  if(save!==compact){compact=save;dirty=true}
+  if(dirty)geometry();
  const s=h.current,v=s.v,e=s.extra?.layer,nav=modeTracker.sample(h,t);
  const plain=!s.overlay&&!v.stale&&!s.extra?.ann&&!v.alarms?.length;
  let layout='classic';

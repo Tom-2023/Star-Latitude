@@ -73,6 +73,8 @@ function mainFixture(t,rig=null,receivers=null){
   setMenu(){}
   showInactive(){}
   isVisible(){return true}
+  // Simulate a pilot with the game in front, not the settings window.
+  isFocused(){return false}
   isMinimized(){return false}
   async loadFile(p){
    const pref=this.opts.webPreferences
@@ -122,7 +124,7 @@ function mainFixture(t,rig=null,receivers=null){
    stop(){this.attachment.close()}
    async press(key){if(!rig)throw Error('Synthetic input unavailable');rig.actions.push(key);return 'OK'}
   }}
- },['./displays.cjs','./receiver-trust.cjs','./voice-view-relay.cjs','./narration.cjs'],values)
+ },['./displays.cjs','./receiver-trust.cjs','./voice-view-relay.cjs','./narration.cjs','./cargo-journal.cjs'],values)
  const panelMain={
   hasSavedReceivers:panel.hasSavedReceivers,
   account:()=>({observe:noop,close:noop,reset:noop}),
@@ -141,10 +143,11 @@ function mainFixture(t,rig=null,receivers=null){
   './stream.cjs':{validPassphrase:s=>s==='fake-local-qa',subscribe:(s,cb)=>{assert.equal(s,'fake-local-qa');stream=cb;return ()=>{stream=null}}},
   './support.cjs':{session:()=>({mark:k=>marks.push(k)})},
   './quantum-music.cjs':real('./quantum-music.cjs'),
+  './ship-radio.cjs':real('./ship-radio.cjs'),
   './overlay.cjs':{createOverlay:()=>overlay},'./quantum-zoom.cjs':{QuantumZoom:class{update(){return false}}},
   './replay-key.cjs':{watchReplayKey:()=>noop},'./chrome-watch.cjs':{watch:noop,overlay:p=>p},
   './companion-update.cjs':{companionUpdate:()=>({available:false})},
-  './arrival-journal.cjs':{journal:()=>noop},'./game-window.cjs':{gameRect:()=>null},
+  './arrival-journal.cjs':{journal:()=>noop},'./game-window.cjs':{gameRect:()=>rig?{x:0,y:0,width:1600,height:900}:null},
   './voice-assistant.cjs':real('./voice-assistant.cjs'),'./voice-shortcut.cjs':{watchVoiceKey:()=>noop},
   './deck-desk.cjs':{create:()=>({close:noop})},'./voice-service.cjs':{create:()=>({start:noop,close:noop,visible:()=>null})},
   './replay-desk.cjs':{create:()=>({close:noop})},'./ship-caption.cjs':{create:()=>({destroy:noop,close:noop})},
@@ -166,7 +169,7 @@ function mainFixture(t,rig=null,receivers=null){
   },['./replay-store.cjs'])
   local['./replay-desk.cjs']={create:opt=>(rig.desk=writer.create(opt))}
  }
- const modules=['preferences','titles','alert-policy','site-rules','flight-session','alert-clips','workshop-host','workshop-triggers','arrival-group','mission-cards'].map(n=>'./'+n+'.cjs').concat('./title-motion.js')
+ const modules=['preferences','titles','alert-policy','site-rules','flight-session','alert-clips','workshop-host','workshop-triggers','arrival-group','mission-cards','arrival-watch'].map(n=>'./'+n+'.cjs').concat('./title-motion.js')
  t.after(()=>{
   try{app.emit('before-quit')}finally{
    const resolved=fs.realpathSync(dir)
@@ -203,8 +206,8 @@ if(require.main===module)test('release entry + settings preload + instrument ses
   assert.equal(await latitude.proceed(''),false)
   assert.equal(await latitude.proceed('本软件完全免费'),true)
   assert.equal((await ui.state()).accepted,true)
-  for(const [key,v] of Object.entries({briefingOutput:'computer',pilotOutput:'off',captainOutput:'phone'})){
-   assert.equal((await ui.state())[key],'follow')
+  for(const [key,v] of Object.entries({briefingOutput:'follow',pilotOutput:'off',captainOutput:'phone'})){
+   assert.equal((await ui.state())[key],key==='briefingOutput'?'computer':'follow')
    await ui.change(key,v)
    await ui.change(key,'other')
    assert.equal((await ui.state())[key],v)

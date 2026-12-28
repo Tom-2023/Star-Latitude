@@ -2,6 +2,7 @@
 'use strict';
 // Send only inputs read by the instrument. Never forward raw game, account, host or profile objects.
 const CrewStation=require('./renderer/v5/crew-station.js');
+const GroundRoster=require('./renderer/v5/ground-roster.js');
 const {active:gunner,seatTitle}=require('./renderer/v5/fire-control.js');
 // Send only a role token or a standard fire-control label. A named passenger
 // must clear a previous captain view, but their arbitrary label stays local.
@@ -10,7 +11,13 @@ function projectSeat(m){
  if(CrewStation.terminal(x))detail.engineeringTerminal=true;
  const hint=CrewStation.hint(x,m.ship);
  if(hint)detail.specialist=hint;
- else if(x?.seatName)detail.stationKind=CrewStation.stationKind(x,m.ship)==='passenger'?'passenger':'other';
+ else if(x?.seatName){
+  // A seat can arrive before the role and vehicle channels. Retain a
+  // display-only classification for that gap. Do not forward the label,
+  // change the actual role, or authorize an operation.
+  const tag=x.motion==='SEATED'&&x.game==='IN_GAME'?GroundRoster.seatTag(x.seatName):'';
+  detail.stationKind=CrewStation.stationKind(x,m.ship)==='passenger'?'passenger':tag||'other';
+ }
  if(gunner(m)||hint==='gunner'){
   const label=CrewStation.gunLabel(m)||String(x?.seatName||'').trim().slice(0,80);
   // seatTitle changes only recognised English names and known directions.
@@ -93,17 +100,18 @@ function gauges(){
    location:{walkingArea:['public','hangar'].includes(m.location?.walkingArea)?m.location.walkingArea:undefined,port:m.location?.port?pick(m.location.port,'name zh stationId source'):undefined,localService:!!m.location?.localService,service:m.location?.service?{...pick(m.location.service,'name nameZh distanceM quality docking refuel berth checkPad referenceOnly'),pads:array(m.location.service.pads,6).filter(v=>['XS','S','M','L','XL'].includes(v))}:null,hierarchy:[m.location?.map?.system,m.location?.map?.body,m.location?.map?.region,m.location?.map?.site,m.location?.map?.place].filter(z=>typeof z==='string').map(z=>z.slice(0,70)),map:m.location?.map?pick(m.location.map,'system body place zh level region city site stationId time timeBasis phase gate entryGate origin originName originZh destination destName destZh progress'):null,...pick(m.location,'jurisdiction')},
    weapons:{...pick(m.weapons,'available groupIndex preset staggeredFire'),...(liveGunner?pick(m.weapons,'lightAmplification gimbalsLocked useLagPips useSinglePips precisionLines useFadingPips magnifiedUi fallbackConvergenceDistance'):{}),list:array(m.weapons?.list).map(z=>pick(z,named?'name powered ready preset':'powered ready preset')),
     countermeasures:array(pods).map(z=>pick(z,'type amount'))},
+   ...(m.cargoBrief?{cargoBrief:pick(m.cargoBrief,'scope v current active visit due reason')}:{ }),
    contract:{id:c.id?String(revision):'',...pick(c,'title giver completed total objective'),
     // A negative state must survive ID redaction. Never forward the original ID or status text.
     ...(c.active===false||c.tracked===false||c.accepted===false||c.finished===true||c.completed===true||
      c.id&&/^[0-]*$/.test(String(c.id).trim())||/^(?:cancelled|canceled|failed|abandoned|completed|offered|expired|untracked)$/i.test(c.status||'')?{active:false}:{}),
     ...(Number.isSafeInteger(c.briefSeq)&&c.briefSeq>0&&Number.isSafeInteger(c.trackedMs)&&c.trackedMs>=0&&c.trackedMs<=60000?{briefSeq:c.briefSeq,trackedMs:c.trackedMs}:{}),...(Number.isSafeInteger(c.endsAt)?{endsAt:c.endsAt}:{}),...reference(c)},
    wallet:m.wallet&&/^-?\d{1,20}$/.test(m.wallet.total)?{...pick(m.wallet,'total at start rowCount'),rows:array(m.wallet.rows,100).filter(a=>Array.isArray(a)&&a.length===3&&Number.isFinite(a[0])&&a.slice(1).every(v=>/^-?\d{1,21}$/.test(v)))}:undefined,
-   telemetry:pick(m.telemetry,'fps ping serverFps packetLoss frameTime')
+   telemetry:pick(m.telemetry,'fps ping serverFps packetLoss frameTime debugAvailable')
   }
  }
 }
 function hardware(data){
- return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB')
+ return pick(data,'cpuLoadPct gpuLoadPct mem cpuTempC gpuTempC gpuPowerW cpuPowerW memUsedGB memTotalGB gpuMemoryUsedMB gpuMemoryTotalMB gpuFanPct')
 }
 module.exports={gauges,hardware};

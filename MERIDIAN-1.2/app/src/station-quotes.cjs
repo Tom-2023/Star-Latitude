@@ -12,7 +12,7 @@ const siteOk=k=>typeof k==='string'&&/^(?:stanton|pyro|nyx)\/[^/\x00-\x1F\x7F]{1
 const validName=s=>typeof s==='string'&&s.length>0&&s.length<=125&&!/[\x00-\x1F\x7F]/.test(s)
 const clean=s=>typeof s==='string'?s.replace(/&amp;/g,'&').replace(/&#0?39;/g,"'").replace(/\s+/g,' ').trim():''
 const number=n=>Number.isFinite(n)&&n>0&&n<1e11
-const quantity=n=>Number.isFinite(n)&&n>0&&n<1e8
+const quantity=n=>Number.isFinite(n)&&n>=0&&n<1e8
 const time=(n,now)=>Number.isSafeInteger(n)&&n>0&&n<=now+300000
 const pairOk=([k,label])=>siteOk(k)&&validName(label)
 const rowOk=([mode,item,shop,cost,when,qty],now)=>['buy','sell'].includes(mode)&&validName(item)&&validName(shop)&&number(cost)&&Number.isInteger(when)&&time(when*1000,now)&&(qty===null||quantity(qty))
@@ -82,7 +82,12 @@ function parse(data){
 }
 async function request(method){
  if(![TERMINALS,REPORTS].includes(method))throw Error('Unlisted UEX endpoint')
- const response=await fetch(ORIGIN+method,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}})
+ // Chromium honours the system proxy and PAC. Do not send session credentials,
+ // referrers or user queries to the two public endpoints.
+ const opts={credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}}
+ const response=process.versions.electron&&process.type==='browser'?
+  await require('electron').net.fetch(ORIGIN+method,{...opts,bypassCustomProtocolHandlers:true}):
+  await fetch(ORIGIN+method,opts)
  if(!response.ok||!response.body||Number(response.headers.get('content-length'))>CAP){
   await response.body?.cancel()
   throw Error('UEX unavailable')
@@ -111,7 +116,20 @@ async function write(file,record){
  }catch(err){await fs.unlink(tmp).catch(()=>{});throw err}
 }
 function create({file=defaultFile(),clock=Date.now,get=request,decode=parse}={}){
- let cache=null,loading=null,updating=null,failed=0
+ let cache=null,loading=null,updating=null,failed=0,autoMinutes=1440
+ const listeners=new Set()
+ function subscribe(fn){
+  listeners.add(fn)
+  return ()=>listeners.delete(fn)
+ }
+ function broadcast(){
+  for(const fn of listeners)try{fn()}catch{}
+ }
+ function setCadence(minutes){
+  if(!Number.isInteger(minutes)||minutes<0||minutes>10080||minutes===autoMinutes)return
+  autoMinutes=minutes
+  broadcast()
+ }
  function ready(){
   if(!loading)loading=(async()=>{
    if(file)try{
@@ -149,20 +167,24 @@ function create({file=defaultFile(),clock=Date.now,get=request,decode=parse}={})
    if(file)await write(file,result)
    cache=result
    failed=0
+   broadcast()
    return true
-  }catch{failed=clock();return false}
+  }catch{failed=clock();broadcast();return false}
  }
  function refresh(){
   if(!updating)updating=renew().finally(()=>{updating=null})
   return updating
  }
  async function site(key,force=false){
-  if(!siteOk(key))return null
+  if(key!=='@cargo'&&!siteOk(key))return null
   if(force===true)await refresh()
   else await ready()
+  // Send only validated public quotes on explicit panel requests. Neither the
+  // raw terminal index nor the cache file path belongs on the wire.
+  if(key==='@cargo')return {key,...status(),autoMinutes,sites:cache?.sites||{}}
   return {key,...status(),rows:cache?.sites[key]||[]}
  }
- return {site,status,refresh,ready}
+ return {site,status,refresh,ready,setCadence,subscribe}
 }
 if(!isMainThread&&workerData?.purpose==='SL-UEX'){
  parentPort.postMessage(build(workerData.data))

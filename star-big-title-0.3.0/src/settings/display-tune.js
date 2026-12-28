@@ -60,10 +60,49 @@ export function displayCalibration(node,prefs,z){
    ${params.map(([k])=>`<div class="dt-control"><label for="dt-${k}"></label><output for="dt-${k}"></output><input type="range" id="dt-${k}" min="${levels[k][0]}" max="${levels[k][1]}" step="1" value="0"><span class="dt-min"></span><span class="dt-max"></span></div>`).join('')}
    <div class="dt-actions"><span role="status"></span><button type="button" class="secondary"></button></div>
   </div>
- </section>`
+ </section>
+ <div class="dt-saving">
+  <div><b id="dt-low-label"></b><p id="dt-low-note"></p></div>
+  <button type="button" id="dt-low" role="switch" aria-checked="false" aria-labelledby="dt-low-label" aria-describedby="dt-low-note"><i></i></button>
+ </div>
+ <dialog id="dt-full-dialog" aria-labelledby="dt-confirm-title" aria-describedby="dt-confirm-copy">
+  <form method="dialog">
+   <h2 id="dt-confirm-title"></h2><p id="dt-confirm-copy"></p>
+   <footer><button type="submit" value="cancel" autofocus></button><button type="submit" value="full" class="hot"></button></footer>
+  </form>
+ </dialog>`
  const pad=$('#dt-parameters'),frame=$('.dt-frame'),reset=$('.dt-actions button'),message=$('.dt-actions [role=status]')
  const controls=params.map(([k])=>$('#dt-'+k))
  const buttons=devices.map(([d])=>$('[data-destination='+d+']'))
+ const low=$('#dt-low')
+ let lowActive=false
+ function syncLow(v){
+  lowActive=v===true
+  const flag=lowActive?'on':'off'
+  if(root.dataset.lowMemory!==flag)root.dataset.lowMemory=flag
+  low.setAttribute('aria-checked',String(lowActive))
+  low.setAttribute('aria-haspopup',lowActive?'dialog':'false')
+ }
+ const notice=$('#dt-full-dialog')
+ function confirmFull(){
+  return new Promise(resolve=>{
+   notice.returnValue=''
+   const done=()=>resolve(notice.returnValue==='full')
+   notice.addEventListener('close',done,{once:true})
+   try{notice.showModal()}catch{notice.removeEventListener('close',done);resolve(false)}
+  })
+ }
+ low.onclick=async()=>{
+  if(low.disabled||notice.open)return
+  const previous=lowActive
+  if(previous&&(!await confirmFull()||!lowActive||low.disabled||node.closest('[hidden]')))return
+  low.disabled=true;syncLow(!previous)
+  try{
+   if(await prefs.change('lowMemory',!previous)===false)throw Error('save')
+  }catch{
+   syncLow(previous);say('error')
+  }finally{low.disabled=false}
+ }
  const screen=document.getElementById('console')
  // A dark/light glass switch changes the foreground before the WebGL backdrop
  // finishes interpolating. Use its existing daylight signal during the blend.
@@ -138,6 +177,12 @@ export function displayCalibration(node,prefs,z){
   $('.dt-description').textContent=current==='home'?z('直接在主程序上查看效果。调整只影响界面，不改变系统屏幕亮度。','Changes appear here as you adjust. System brightness stays the same.'):
    current==='desktop'?z('适用于副屏模式，包括用作副屏的手机。示意图仅供对照，以设备显示为准。','Includes phones in second display mode. Check the result on your device.'):
    z('适用于手机仪表模式。示意图仅供对照，以手机上的实际效果为准。','For phone instruments. Check the result on your phone.')
+  $('#dt-low-label').textContent=z('轻量模式 · 所有屏幕','Lightweight mode · All displays')
+  $('#dt-low-note').textContent=z('关闭流光、玻璃折射和持续扫描等装饰，保留皮肤配色、实时数据和告警。关掉此开关可切回全量模式。','Turns off animated backgrounds, refraction and decorative scans. Theme colors, live data and alerts stay on. Switch off to return to Full mode.')
+  $('#dt-confirm-title').textContent=z('切换到全量模式？','Switch to Full mode?')
+  $('#dt-confirm-copy').textContent=z('将按当前皮肤恢复动态背景、玻璃模糊与反光、仪表扫描和高分辨率动画。这些效果会增加 CPU、GPU 和内存开销。游戏帧率不稳或正在使用多块屏幕时，建议保持轻量。','Your theme’s moving background, blur, reflections, instrument scans and higher-resolution animations will return. These effects can increase CPU, GPU and memory use. For multiple displays or uneven frame rates, consider staying in Lightweight mode.')
+  notice.querySelector('[value=cancel]').textContent=z('保持轻量','Stay in Lightweight mode')
+  notice.querySelector('[value=full]').textContent=z('开启全量','Enable Full mode')
   reset.textContent=z('恢复本屏默认值','Reset this display')
   update()
  }
@@ -214,6 +259,7 @@ export function displayCalibration(node,prefs,z){
  reset.onclick=()=>{draft[current]=normalize()[current];drag=null;show();void flush()}
  new MutationObserver(palette).observe(root,{attributes:true,attributeFilter:['data-tone','data-glass-choice','data-skin','class']})
  return {flush,render(state){
+  if(!low.disabled)syncLow(state.lowMemory)
   let refresh=false
   if(language!==state.ui){language=state.ui;translate();refresh=true}
   const incoming=normalize(state.displayTune),id=key(incoming)

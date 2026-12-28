@@ -1,19 +1,25 @@
 import {railNavigation} from './sections.js'
+import {firstTour} from './first-tour.js'
 import Statements from '../../../MERIDIAN-1.2/app/src/renderer/v5/statement.js'
 import {tutorial} from './tutorial.js'
 import {deviceFields} from './device-fields.js'
 import {updates} from './updates.js'
 import {warnings} from './warnings.js'
 let renderWarnings
-let walkthrough,up,apkTip
+let walkthrough,up,apkTip,orientation,firstSetup=false
 import '../../../MERIDIAN-1.2/app/src/renderer/v5/pixel-shift.js'
 import {replayControls} from './replay.js'
 import {deckControls} from './decks.js'
+import {arrivalPanel,arrivalHint} from './arrival-panel.js'
 import {assistantBar} from './assistant.js'
 import {healthPages} from './health.js'
 let updateBar,health
 import {voicePlayback} from './voice-output.js'
+import {radioControls} from './ship-radio.js'
+let radioPanel
 import {displayCalibration} from './display-tune.js'
+import {standbySettings} from './idle-settings.js'
+let standby
 let calibration
 import {quantumMusic} from './quantum-music.js'
 import {voiceControls} from './voice.js'
@@ -95,7 +101,7 @@ function stageScene(next){
   titles:'.title-edit> :not(.canvas-column)',
   displays:'.display-grid>section',
   calibration:'.dt-devices,.dt-console',
-  alerts:'.aw-global,#quantum-music,.aw-desc,[data-cue],.aw-footer',
+  alerts:'.aw-global,#sl-arrivals,#quantum-music,#ship-radio,#fleet-radio,.aw-desc,[data-cue],.aw-footer',
   voice:'#vc-ask,.vc-console,.vc-examples',
   decks:'.dk-bind,.dk-face',
   setup:'.walk-track,.walk-stage',
@@ -117,9 +123,11 @@ function navigate(next){
   // Let the connection shortcut focus the passphrase field before offering an update.
   requestAnimationFrame(()=>requestAnimationFrame(()=>up?.consider()))
  }
+ if(firstSetup&&page==='voice'&&next!=='voice')requestAnimationFrame(()=>up?.consider())
  if(page==='titles'&&next!=='titles')previewStop(false)
  if(page==='calibration'&&next!=='calibration')calibration?.flush()
  if(page==='alerts'&&next!=='alerts')qtMusic?.leave()
+ if(page==='alerts'&&next!=='alerts')radioPanel?.leave()
  if(next==='setup')page==='setup'?walkthrough?.render():walkthrough?.open()
  page=next
  document.querySelectorAll('.scene').forEach(d=>d.hidden=d.id!==page)
@@ -130,11 +138,13 @@ function navigate(next){
  $('top-guide').hidden=page==='guide'
  $('workspace').scrollTop=0
  if(page==='titles')showSample()
+ if(page==='displays')void standby?.enter()
  if(page==='alerts')qtMusic?.enter()
+ if(page==='alerts')radioPanel?.enter()
  health?.show(page)
  stageScene(page)
  renderReports?.(state?.accepted)
- updateBar?.(state?.accepted,state?.easonPlace)
+ updateBar?.(state?.accepted&&state?.easonEnabled!==false,state?.easonPlace)
 }
 let clockInfo,clockBusy=false,paintClocks=()=>{}
 api.onClocks?.(s=>{clockInfo=s;paintClocks()})
@@ -225,16 +235,23 @@ function showTopic(id){
  topic=id;const i=zh?1:2
  for(const b of $('topics').children)b.setAttribute('aria-current',String(b.dataset.topic===id))
  $('topic').innerHTML='<small>SL / '+String(guide.indexOf(item)+1).padStart(2,'0')+'</small><h2>'+item[i]+'</h2><div class="condition">'+item[i+2]+'</div>'+[id==='audio'?z('在哪里更换','Find a cue'):z('如何触发与读取','Trigger and data'),z('如何使用','How to use'),z('使用限制','Limitations')].map((heading,j)=>'<div><h3>'+heading+'</h3><p>'+item[i+4+j*2]+'</p></div>').join('')
+ if(id==='standby'){
+  const link=document.createElement('button')
+  link.type='button';link.className='secondary guide-audio';link.dataset.standbyTarget='sl-standby'
+  link.textContent=z('副屏与动画 · 待机画面　↗','Displays · Standby screen　↗')
+  $('topic').querySelector('.condition').after(link)
+ }
  if(id==='voice'){
   const link=document.createElement('button')
   link.type='button';link.className='secondary guide-audio';link.dataset.page='voice'
+  if(state.easonEnabled!==false)link.dataset.jump='input'
   link.textContent=z('打开语音控制　↗','Open voice control　↗')
   $('topic').querySelector('.condition').after(link)
  }
- if(id==='audio'){
+ if(id==='audio'||id==='briefings'){
   const link=document.createElement('button')
-  link.type='button';link.className='secondary guide-audio';link.dataset.page='alerts'
-  link.textContent=z('打开音频设置　↗','Open audio settings　↗')
+  link.type='button';link.className='secondary guide-audio';link.dataset.arrivalJump='systemAuto'
+  link.textContent=z('音频设置 · 到达介绍自动播放　↗','Audio settings · Arrival autoplay　↗')
   $('topic').querySelector('.condition').after(link)
  }
  if(['start','pairing','network'].includes(id))$('topic').insertAdjacentHTML('beforeend',networkHelp(z))
@@ -256,16 +273,18 @@ function notice(){
  if(!showing)return
  const last=state.first?3:2, intro=$('intro')
  if(step===1){
-  intro.innerHTML='<p class="sl-device-note"><b>iPhone / iPad</b>　'+z('语音操控请用电脑麦克风。听告警请选「手机仪表盘」，在电脑「设置 → 音频设置」将该项改为「手机」。','Use a PC microphone for voice control. To hear alerts, choose Phone dashboard and select Phone in Settings → Audio settings on the PC.')+'</p><button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>02:21　/　BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
+  intro.innerHTML='<p class="sl-device-note"><b>iPhone / iPad</b>　'+z('普通扫码请用电脑麦，可信 HTTPS 网页可在仪表主动启麦。听告警请选「手机仪表盘」，在电脑「设置 → 音频设置」将该项改为「手机」。','Use the PC mic on HTTP. A trusted HTTPS dashboard can also share a mic. To hear alerts, choose Phone dashboard and select Phone in Settings → Audio settings on the PC.')+'</p><p class="sl-device-note"><b>'+z('运行参考','Performance')+'</b>　'+z('更新和回退建议预留 4 GiB 磁盘。测试用 9950X3D、RTX 5090、128 GB 内存，主副屏各 4K，模拟手机 926 × 428，未运行游戏。较低分辨率可能更省资源。分场景数据见「帮助 → 适配情况」。','Allow 4 GiB of disk space for updates and rollback. Tests used a 9950X3D, RTX 5090, 128 GB RAM, two 4K displays and a simulated 926 × 428 phone with the game closed. Lower resolutions may use fewer resources. See Help for results.')+'</p><button class="sl-intro-video" data-open="featureVideo"><span>▶　'+z('星纬功能介绍','Watch the feature tour')+'</span><small>BILIBILI ↗</small></button><small>01　/　CREDITS</small><h2 id="welcome-title">'+z('星纬从哪里来','The projects behind Star Latitude')+'</h2>'+contributors(zh)+scope(zh)+'<details><summary>'+z('全部数据来源、界面参考与贡献者','All data sources, visual references and contributors')+'</summary>'+refs(zh)+'</details>'
  }else if(step===2){
   intro.innerHTML='<small>02　/　LOCAL ACCESS</small><h2 id="welcome-title">'+z('允许访问本机遥测','Allow local telemetry access')+'</h2><p>'+z('开启实测后，星纬通过官方接口读取自己的载具、人物、位置、任务、余额和调试状态，生成地点标题和仪表。不会读取游戏内存、注入程序或自动执行操作。','Live mode reads your vehicle, character, location, contract, wallet and debug fields through the official interface. It never reads game memory, injects code or automates actions.')+'</p><div class="consent">'+[z('游戏口令由 Windows 在本机加密保存。一次连接供标题和仪表使用，可在首页忘记。','Windows encrypts the single passphrase. Clear it under Connect.'),z('仅在你选择手机输出后开启局域网配对。验证设备后预选「始终允许」，点「完成」后才能触控。可选只读或随时撤销。HTTP 与 WebSocket 连接请仅在可信私人网络使用。','Phone output is optional. Verified devices preselect Always. Confirm with Done, select read-only, or revoke at any time. Use local HTTP and WebSocket only on a trusted private network.'),z('实时状态只在本机与已配对设备间传递。矿表与天体校对仅请求公开资料。连接和按键诊断按大小轮换，采矿记录与预设保留至手动删除。','Live data stays on this PC and your paired device. Mining and clock refreshes only request public tables. Diagnostics rotate by size. Mining notes and presets stay until deleted.'),z('需先开启「游戏遥测操作」，再通过点击、按键或语音指令请求游戏操作。我们无法承诺游戏兼容性或账号零风险。你可以直接退出。','Game actions need activation and deliberate input. Compatibility and account safety cannot be guaranteed. You can quit now.')].map((line,j)=>'<p><b>0'+(j+1)+'</b>'+line+'</p>').join('')+'</div>'+link('sdklic',z('官方开发者条款','Developer terms'))+link('report',z('隐私与支持','Privacy and support'))+'<button class="ref" id="decline">'+z('不同意，退出','Decline and quit')+'</button>'
   if(state.first){
    const note=document.createElement('div')
    note.className='sl-first-game'
-   note.textContent=z('下一步会带你找到游戏里的「选项 → 通讯、面部捕捉、VR & 头瞄」，本地服务选「外部」，两项遥测都选「是」，再复制访问口令。无需填写端口。','Next, open Options → Comms, FOIP, VR & Head Tracking. Select External, enable both telemetry options and copy Game Telemetry Passphrase. No port needed.')
+   note.textContent=z('下一步会带你找到游戏的通讯选项。「本地服务访问」选「仅本机」，游戏遥测、游戏遥测操作、游戏遥测调试信息都选「是」，再复制访问口令。','Next, open the game’s Comms tab. Choose Local Only. Set Game Telemetry, Game Telemetry Actions and Game Telemetry Debug Info to Yes, then copy the passphrase.')
    const audio=document.createElement('p')
    audio.textContent=z('新安装时内置声音默认开启，告警和欢迎语从电脑播放。「音频设置 → 声音总开关」可静音所有设备。也能在各分类单独关掉提示，或在页顶关闭任务简报和舰船导览语音。语音控制默认关闭。','Built-in audio starts on, with alerts and greetings on PC. Audio settings → Master audio mutes every display. Switch off cues in their categories, or mission and tour voices at the top. Voice control starts off.')
-   intro.querySelector('.consent').before(note,audio)
+   const standbyNote=document.createElement('p')
+   standbyNote.textContent=z('待机性能监测默认关闭。想在手机和副屏上看电脑负载，可到「设置 → 副屏与动画 → 待机画面」开启。自选背景默认仅电脑副屏可见。','PC monitoring is off by default. To show PC readings on standby, go to Settings → Displays → Standby screen. Local backgrounds stay on the PC unless you share them.')
+   intro.querySelector('.consent').before(note,audio,standbyNote)
   }
   $('decline').onclick=()=>api.quit()
  }else{
@@ -330,7 +349,8 @@ function onNotice(){
   $('accept').disabled=true
   const firstRun=!!state.first
   const ok=await api.proceed($('answer')?.value||'')
-  if(ok){showing=false;$('welcome').close();$('intro').replaceChildren();if(firstRun)navigate('setup')
+  if(ok){showing=false;$('welcome').close();$('intro').replaceChildren()
+    if(firstRun){firstSetup=true;navigate('setup');walkthrough.offerVoice()}
     const note=await api.companionUpdate?.().catch(()=>null)
     if(note&&!firstRun){apkTip=note;showAndroidUpdate()}
    }
@@ -404,9 +424,8 @@ function bootControls(){
  $('pilotTour').selected=state.pilotTour!==false
  $('pilotTour').ariaLabel=z('驾驶员逐层导览','Pilot deck tour')
  $('phoneBriefings').selected=state.phoneBriefings===true
- $('phoneBriefings').ariaLabel=z('允许手机播放任务和地点简报','Allow briefings on phones')
- $('nyxBriefing').selected=state.nyxBriefing!==false
- $('nyxBriefing').ariaLabel=z('尼克斯一到达介绍','Nyx I introduction')
+ $('phoneBriefings').ariaLabel=z('允许手机自动播放舰船导览、任务简报和地点介绍','Autoplay ship tours, mission briefings and location guides on mobile')
+ arrivalPanel(state,z,(key,value)=>prefs.change(key,value))
  $('missionBriefings').selected=state.missionBriefings!==false
  $('missionBriefings').ariaLabel=z('接取任务后简报','Contract briefings')
  $('qvTrigger').value=state.qvTrigger||'contract'
@@ -428,7 +447,7 @@ function bootControls(){
  $('bootFine').hidden=!custom
  $('seconds').value=v>0?v:6;$('sec').textContent=$('seconds').value+' s'
  $('bootNote').textContent=v===-1?z('专属预设优先。其他舰船按机库级别和舰体长度确定时长，资料缺失时参考舰体尺寸。再次登上同型船时，相邻两次时长相差最多 2 秒。','Other ships use pad class and length, then hull size. Successive starts of the same model vary by at most 2 s.'):v===0?z('不播放动画，直接显示仪表。','Skip the animation and show instruments immediately.'):z('所有舰型固定为 '+v+' 秒。点画面或按 Esc 填满读条，保留收尾。','All ships use '+v+' s. Tap or press Esc to play the outro early.')
- $('pairHelp').textContent=z('在游戏中开启「游戏遥测操作」。新设备验证通过后预选「始终允许」，点「完成」生效。也可选只读、仅本次或 30 天，每台设备可单独撤销。','Enable Game Telemetry Actions in game. A verified new device preselects Always. Click Done to grant access, or choose read-only, Once or 30 days. Revoke per device.')
+  $('pairHelp').textContent=z('游戏遥测、游戏遥测操作、游戏遥测调试信息都选「是」。操作只响应你的指令。新设备验证后预选「始终允许」，点「完成」授权。可选只读、仅本次或 30 天，每台设备可单独撤销。','Set Game Telemetry, Game Telemetry Actions and Game Telemetry Debug Info to Yes. Actions require your input. Verified devices default to Always. Click Done to grant access or choose Read only, Once or 30 days. Revoke access per device.')
  $('ranges').innerHTML=[['极光','Aurora',3,4],['北极星 / 海盗船','Polaris / Corsair',4,5],['守护者 MX','Guardian MX',4.58,4.58],['起源 600i','Origin 600i',4.5,5.5],['伊德里斯 / 890','Idris / 890',6,8],['标枪','Javelin',8,10],['奥丁','Odin',10,15]].map(([a,b,l,h])=>'<div><span>'+z(a,b)+'</span><div><i style="width:'+h/15*100+'%;--low:'+l/h*100+'%"></i></div><b>'+l+(l===h?'':'–'+h)+' s</b></div>').join('')
 }
 let customBoot=false,previousBoot=-1
@@ -684,7 +703,8 @@ async function refreshOutputs(){
    if(panelTask?.row===row&&panelTask.open===!!open)finishPanelTask(panelTask)
    row.querySelector('.stop-device').disabled=key==='dual'?!(phone||right):!open
    const msg=row.querySelector('small')
-   const enabled=key==='phone'?(report.devices===2?z('2 台在线','2 online'):paired?z('已配对','Paired'):report.autoConnect?z('等待重连','Reconnecting'):z('待扫码','Scan QR')):z('已开启','On')
+   const pairedMode=report.units?.includes('desktop')?z('副屏布局','Panel layout'):report.units?.includes('phone')?z('手机仪表盘','Dashboard'):z('已配对','Paired')
+   const enabled=key==='phone'?(report.devices===2?z('2 台在线','2 online'):paired?pairedMode:report.autoConnect?z('等待重连','Reconnecting'):z('待扫码','Scan QR')):z('已开启','On')
    const content=open?enabled:(key==='dual'&&(phone||right)?z('单屏','One on'):z('已关闭','Off'))
    if(msg.textContent!==content)msg.textContent=content
   }
@@ -698,6 +718,11 @@ async function refreshOutputs(){
     !on?'':link==='demo'?z('离线演示','Demo'):live?z('遥测已到达','Receiving data'):z('等待遥测','Waiting for data')
   const configure=document.querySelector('.outputs [data-launch="configure"]')
   configure.dataset.warn=String(needs)
+  const films=$('film-link'),[reason,infoText,dest]=arrivalHint(state,report,z)
+  films.hidden=needs||!on
+  const filmLabel=z('到达介绍','Arrivals')+' · '+reason+' ↗'
+  if(films.textContent!==filmLabel)films.textContent=filmLabel
+  films.title=infoText;films.dataset.arrivalJump=dest||'systemAuto'
  }catch{}finally{checking=false}
 }
 function wireReports(){
@@ -851,20 +876,33 @@ function init(){
  if(api?.replay)replayControls({api,z,flash})
  renderReference=referenceControls({api,z,flash})
  renderVoice=voiceControls({api,z,flash})
- renderPlayback=voicePlayback(prefs,z,flash)
+ renderPlayback=voicePlayback(prefs,z,flash,level=>renderWarnings?.setSpeechVolume(level))
  calibration=displayCalibration($('calibration'),prefs,z)
+ standby=standbySettings($('sl-standby'),api,prefs,z)
+ radioPanel=radioControls($('alerts'),prefs,z)
  qtMusic=quantumMusic($('alerts'),prefs,z)
  renderReports=flightHistory({api,z,flash})
  renderDecks=deckControls({api,z,flash})
  renderWarnings=warnings($('alerts'),prefs,z,flash)
- up=updates({api,z,flash,ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
+ // Fresh installs also have an unread release tour. Keep it pending until
+ // the user leaves setup or Eason. Existing profiles still see it at launch.
+ up=updates({api,z,flash,orient:()=>{
+  if(firstSetup&&(page==='setup'||page==='voice'))return false
+  if(!orientation?.offer(firstSetup))return false
+  firstSetup=false
+  return true
+ },ready:()=>!!state?.accepted&&page!=='setup'&&!showing})
  wireAccount()
  wireQQ()
+ orientation=firstTour({z,viewed:()=>up?.read('guide'),outline:()=>rails?.outline()||[],visit:key=>rails?.visit(key),
+  readTitles:()=>state||{},applyTitle:style=>prefs.change('titleStyle',style),
+  allowed:()=>!!state?.accepted&&!$('welcome').open&&!showing})
  const closeTip=()=>{apkTip=null;$('apk-release').hidden=true}
  $('access-devices').onclick=()=>{navigate('setup');walkthrough.devices()}
  $('apk-later').onclick=closeTip
  $('apk-scan').onclick=()=>{closeTip();navigate('setup');void walkthrough.updateAndroid()}
- walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false})
+ walkthrough=tutorial({root:$('setup'),api,local:z,go:navigate,flash,hasAPK:()=>state?.companion!==false,
+  voiceAllowed:()=>!!api.voiceInput&&state?.easonEnabled!==false,openVoice:()=>rails?.visit('input')})
  health=healthPages({api,z,go:navigate,read:()=>state,walk:key=>walkthrough.openFor(key),dock:key=>renderDecks?.support?.(key),flash})
  updateBar=assistantBar({api,z,go:navigate,visit:key=>rails?.visit(key),dockSupport:key=>renderDecks?.support?.(key),here:()=>page,walk:key=>walkthrough.openFor(key),
   guide:id=>{$('filter').value='';filter();navigate('guide');showTopic(id)},
@@ -875,6 +913,24 @@ function init(){
  api.showConnect?.(()=>{navigate('connect');requestAnimationFrame(()=>$(state.phase==='idle'?'secret':'action')?.focus())})
  document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return
+  if(b.dataset.tourReplay){orientation.replay(b);return}
+  if(b.dataset.standbyTarget){
+   navigate('displays')
+   requestAnimationFrame(()=>{
+    $('idleStats').focus({preventScroll:true})
+    $('sl-standby').scrollIntoView({block:'start',behavior:'instant'})
+   })
+   return
+  }
+  if(b.dataset.arrivalJump){
+   const target=$(b.dataset.arrivalJump),phone=target===$('phoneBriefings')
+   navigate(phone?'displays':'alerts')
+   requestAnimationFrame(()=>{
+    target.focus({preventScroll:true})
+    target.closest(phone?'.sl-oled':'#sl-arrivals').scrollIntoView({block:'center',behavior:'instant'})
+   })
+   return
+  }
   if(b.dataset.lan){await runNetwork(b,api,z);return}
   const {page:id,topic:t,open,launch,boot}=b.dataset
   if(rails.pick(b)){if(id==='guide'||t)up?.read('guide');return}
@@ -917,7 +973,7 @@ function init(){
   if(b&&b.dataset.pin!==state[k])prefs.change(k,b.dataset.pin)
  }
  $('originBoot').addEventListener('change',()=>prefs.change('originBoot',$('originBoot').selected?'carry':'classic'))
- for(const k of ['idleNews', 'captainTour', 'tourVoice','tourCaptions', 'pilotTour', 'phoneBriefings', 'nyxBriefing', 'missionBriefings'])$(k).addEventListener('change',()=>prefs.change(k,$(k).selected))
+ for(const k of ['idleNews', 'captainTour', 'tourVoice','tourCaptions', 'pilotTour', 'phoneBriefings', 'missionBriefings'])$(k).addEventListener('change',()=>prefs.change(k,$(k).selected))
  $('qvTrigger').onchange=()=>prefs.change('qvTrigger',$('qvTrigger').value)
  $('screenShift').addEventListener('change',()=>prefs.change('pixelShift',$('screenShift').selected))
  $('enableBoot').addEventListener('change',()=>{customBoot=false;prefs.change('boot',$('enableBoot').selected?previousBoot:0)})
@@ -942,8 +998,9 @@ export function present(next){
  state=next;zh=state.ui==='zh'
  skins.apply(next)
  calibration.render(next)
- updateBar?.(next.accepted,next.easonPlace)
- renderVoice?.(next.accepted)
+ standby?.render(next)
+ updateBar?.(next.accepted&&next.easonEnabled!==false,next.easonPlace)
+ renderVoice?.(next.accepted,next.easonEnabled!==false)
  renderReference?.(next.accepted)
  renderReports?.(next.accepted)
  renderDecks?.(next.accepted)
@@ -951,6 +1008,7 @@ export function present(next){
  renderWarnings?.(state)
  renderPlayback?.(state)
  qtMusic?.render(state)
+ radioPanel?.render(state)
  $('title-side').hidden=state.titleStyle==='original';
  for(const b of $('title-side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===(state.titleSide||'left')))
  $('title-version').hidden=!key

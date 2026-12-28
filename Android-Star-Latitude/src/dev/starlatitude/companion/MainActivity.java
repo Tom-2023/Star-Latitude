@@ -24,6 +24,8 @@ public final class MainActivity extends Activity {
     private TextView scanHint,scanBack;
     private WebView web;
     private String panelOrigin;
+    private ReportHandoff reports;
+    private boolean reportLinked;
     private Runnable openingTimeout;
     private TextView openingNotice;
     private static final String LAST_DISPLAY="layout.display", BOOKMARK="receiver.origin", LAST_SEEN="receiver.seen", AUTO_VIEW="receiver.remember";
@@ -263,6 +265,7 @@ public final class MainActivity extends Activity {
         desktop=prefs.getBoolean(LAST_DISPLAY,false);
         priorOrientation=getResources().getConfiguration().orientation;
         chinese="zh".equals(java.util.Locale.getDefault().getLanguage());
+        reports=new ReportHandoff(this,chinese);
         curve=getPreferences(MODE_PRIVATE).getBoolean("curve",Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).contains("huawei")&&Build.MODEL.toLowerCase(java.util.Locale.ROOT).startsWith("noh"));
         root=new FrameLayout(this);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0c2a3b,0xff071621}));
@@ -525,7 +528,7 @@ public final class MainActivity extends Activity {
     }
     private void about(){
         new AlertDialog.Builder(this).setTitle("Star Latitude  0.2.1")
-          .setMessage(tr("在电脑勾选「记住这台设备」并点「完成」，下次先开电脑端，再开手机可自动连接。触控权限单独选择。未勾选时，电脑端需保持运行，离线最多 12 小时。地址改变请重新配对。「忘记连接」停止自动重连。重新打开应用后如需手机麦克风，请用手机仪表码扫码。\n\n连接后旋转手机可切换横竖屏。首次扫描手机仪表码后，按需选择仅本次、始终允许或取消授权。用系统返回键管理，收音中按返回立即停麦。曲面手机可在连接前开启边缘保护。\n\n相机只用于本地扫码，不保存或上传照片。支持可信局域网内的星纬地址，仪表 HTTP 未加密。仅手机麦克风采用单独加密通道。默认只读，需从电脑授权触控。请勿粘贴游戏口令。离开前可在电脑端关闭对应设备输出。","Select Remember this device and Done on your PC. Start the PC app first to reconnect. Control permission is separate. Without that choice, the PC session stays valid for up to 12 hours offline while running. Pair again if the address changes. Forget stops automatic reconnect. Scan again to use the phone mic after restarting this app.\n\nRotate to switch layout. After the first phone scan, allow for one session, remember the choice or decline. Use Back to manage the optional mic or stop active capture. Enable curved edge protection before connecting.\n\nCamera frames are processed locally and never saved. Only use this app on a trusted network. Dashboard HTTP is unencrypted. The microphone uses a separate encrypted channel after you scan your PC’s phone code. Phone control requires permission on the PC. Never paste a game passphrase.")+"\n\nZXing 3.5.3 · Apache 2.0\n© ZXing authors · github.com/zxing/zxing")
+          .setMessage(tr("在电脑勾选「记住这台设备」并点「完成」，下次先开电脑端，再开手机可自动连接。触控权限单独选择。未勾选时，电脑端需保持运行，离线最多 12 小时。地址改变请重新配对。「忘记连接」停止自动重连。重新打开应用后如需手机麦克风，请用手机仪表码扫码。\n\n连接后旋转手机可切换横竖屏。首次扫描手机仪表码后，按需选择仅本次、始终允许或取消授权。用系统返回键管理，收音中按返回立即停麦。曲面手机可在连接前开启边缘保护。\n\n从电脑接收报告后可在手机仪表盘保存或分享当前页。确认后只取这张图片，由你选择位置或接收应用。分享文件临时保存在本机缓存，读取权限限时三分钟。\n\n相机只用于本地扫码，不保存或上传照片。支持可信局域网内的星纬地址，仪表 HTTP 未加密。仅手机麦克风采用单独加密通道。默认只读，需从电脑授权触控。请勿粘贴游戏口令。离开前可在电脑端关闭对应设备输出。","Select Remember this device and Done on your PC. Start the PC app first to reconnect. Control permission is separate. Without that choice, the PC session stays valid for up to 12 hours offline while running. Pair again if the address changes. Forget stops automatic reconnect. Scan again to use the phone mic after restarting this app.\n\nRotate to switch layout. After the first phone scan, allow for one session, remember the choice or decline. Use Back to manage the optional mic or stop active capture. Enable curved edge protection before connecting.\n\nFor reports sent from the PC, confirm one image in the dashboard and choose the destination or receiving app. Sharing uses a temporary cached file and a three-minute read grant.\n\nCamera frames are processed locally and never saved. Only use this app on a trusted network. Dashboard HTTP is unencrypted. The microphone uses a separate encrypted channel after you scan your PC’s phone code. Phone control requires permission on the PC. Never paste a game passphrase.")+"\n\nZXing 3.5.3 · Apache 2.0\n© ZXing authors · github.com/zxing/zxing")
           .setNeutralButton("Apache 2.0",(d,n)->showLicense()).setPositiveButton(android.R.string.ok,null).show();
     }
     private void showLicense(){
@@ -592,7 +595,8 @@ public final class MainActivity extends Activity {
         WebSettings settings=v.getSettings();settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(false);
         settings.setGeolocationEnabled(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5 StarLatitudeDevice/6 StarLatitudeBuild/"+installedCode()+" StarLatitudeMic/2 StarLatitudeResume/1 StarLatitudeRemember/1");
+        settings.setUserAgentString(settings.getUserAgentString()+" StarLatitudeAndroid/5 StarLatitudeDevice/6 StarLatitudeBuild/"+installedCode()+" StarLatitudeMic/2 StarLatitudeResume/1 StarLatitudeRemember/1 StarLatitudeReports/1");
+        reports.attach(v);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);settings.setUseWideViewPort(true);settings.setTextZoom(100);
         if(Build.VERSION.SDK_INT>=29)settings.setForceDark(WebSettings.FORCE_DARK_OFF);
         CookieManager.getInstance().setAcceptCookie(false);
@@ -611,11 +615,17 @@ public final class MainActivity extends Activity {
                         if(!r.isForMainFrame()&&!r.isRedirect()&&r.getUrl().getEncodedQuery()==null&&
                             r.getRequestHeaders().entrySet().stream().anyMatch(h->"X-Star-Latitude-Receiver".equalsIgnoreCase(h.getKey())&&"1".equals(h.getValue()))&&
                             ("clear".equals(action)||"phone".equals(action)||"desktop".equals(action)||"keep-phone".equals(action)||"keep-desktop".equals(action))){
-                            root.post(()->receiverState(view,origin,action));
+                            root.post(()->{
+                                if(view!=web||!origin.equals(panelOrigin))return;
+                                reportLinked="phone".equals(action)||"keep-phone".equals(action);
+                                if(!reportLinked)reports.pause();
+                                receiverState(view,origin,action);
+                            });
                         }
                         return new WebResourceResponse("text/plain","UTF-8",200,"OK",
                             java.util.Collections.singletonMap("Cache-Control","no-store"),new java.io.ByteArrayInputStream(new byte[0]));
                     }
+                    if(ReportImage.PATH.equals(r.getUrl().getEncodedPath()))return reports.request(view,origin,r);
                     if(DeviceReport.PATH.equals(r.getUrl().getEncodedPath()))return DeviceReport.request(MainActivity.this,view,r,chinese,origin);
                     return TouchIdentity.intercept(origin,r);
                 }
@@ -755,7 +765,19 @@ public final class MainActivity extends Activity {
         endMicScan();
     }
     private void closeCamera(){if(camera!=null){camera.stop();camera=null;}scanHint=null;scanBack=null;}
+    boolean reportPage(WebView view,String origin){
+        if(!reportLinked||desktop||paused||view!=web||!origin.equals(panelOrigin)||!phonePageReady||
+           !view.isShown()||isDestroyed()||isFinishing())return false;
+        String page=view.getUrl();
+        return page!=null&&(page.equals(origin+"/")||page.startsWith(origin+"/#"));
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        if(request==ReportHandoff.SAVE){reports.chosen(result,data);return;}
+        super.onActivityResult(request,result,data);
+    }
     private void closeWeb(){
+        reportLinked=false;
+        if(reports!=null)reports.close();
         cancelOpening();
         if(web!=null)consent.disconnect();
         phonePageReady=false;
@@ -784,6 +806,7 @@ public final class MainActivity extends Activity {
         if(camera!=null)camera.open();if(web!=null){web.onResume();fit();}
     }
     @Override protected void onPause(){
+        reports.pause();
         paused=true;returnIdle=chosenMic();requestingNative=false;stopMic();
         if(camera!=null)camera.stop();if(web!=null)web.onPause();super.onPause();
     }

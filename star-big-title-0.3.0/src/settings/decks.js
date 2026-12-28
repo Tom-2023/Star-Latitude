@@ -1,8 +1,9 @@
 import {dockHelp,dockHelpHTML} from './deck-help.js'
-import {initPresets,followStates} from './deck-presets.js'
+import {initPresets,followStates,validPresetName,replaceOptions} from './deck-presets.js'
 import {initGallery} from './deck-gallery.js'
 import layout from '../deck-model.js'
 import stripArt from '../../../devices/decks/n4-strip.cjs'
+import readouts from '../../../devices/decks/readouts.cjs'
 import graphics from '../../../devices/decks/brand-art.cjs'
 
 const {models,labels,descriptions,actions,turns,defaultProfile,deckModel,locked}=layout
@@ -20,7 +21,7 @@ const choose=(el,options,value)=>{
  const key=JSON.stringify(options)
  if(el.dataset.options!==key){
   el.dataset.options=key
-  el.replaceChildren(...options.map(([id,title])=>new Option(title,id)))
+  replaceOptions(el,options.map(([id,title])=>new Option(title,id)))
  }
  if(el.value!==value)el.value=value
 }
@@ -29,11 +30,13 @@ const errors={
  import:['布局文件已生成。请用 Stream Deck 导入打开的目录中的新文件。','Profile created. Import the new file from this folder in Stream Deck.'],
  denied:['请先完成首次引导','Complete onboarding first'],
  busy:['请等上一步完成','Wait for the previous operation'],
- missing:['未找到插件。请检查安装目录下的 resources/decks。','Check the resources/decks folder for the two plugin installers.'],
+ missing:['请在新版 Star Latitude.exe 旁查找 resources/decks。缺文件请重新解压 Windows 完整包。','Look for resources/decks beside the new Star Latitude.exe. Extract the full Windows package again if files are missing.'],
  occupied:['本机 42887 端口已被占用，未开启配对。','Local port 42887 is in use. Pairing did not start.'],
  layout:['未保存。请检查型号和布局。','Check the device model and layout. Nothing was saved.'],
  storage:['保存失败。请检查本机存储或备份原布局。','Could not save. Check local storage or back up the previous file.'],
- ended:['此次配对已结束，请重新连接。','Session ended. Please pair again.'],
+ duplicate:['这个名称已经用过了，请换一个。','That name is already in use. Choose another.'],
+ limit:['每台最多保存 24 套预设，请先删掉不需要的预设。','Each device holds up to 24 presets. Remove a preset to make room.'],
+ ended:['设备或预设已变化，请重新选择或配对。','The device or preset is no longer available. Select again or pair the device.'],
  failed:['操作未完成，请重试。','This action could not be completed. Try again.']
 }
 export function deckControls({api,z,flash}){
@@ -50,19 +53,36 @@ export function deckControls({api,z,flash}){
   <details><summary data-dt="如何安装、配对和绑定按键|Install, pair and assign controls"></summary>
    <ol>
     <li data-dt="在运行星纬的电脑上安装厂商软件。妙联宝用 Stream Dock 3.10.188.226 或更高版，Elgato 用 Stream Deck 7.1 或更高版。|Install the vendor app on this PC. Use Stream Dock 3.10.188.226 or later for MiraBox, or Stream Deck 7.1 or later for Elgato."></li>
-    <li data-dt="打开插件目录。妙联宝打开 streamdock.sdPlugin，Elgato 打开 streamdeck.streamDeckPlugin。文件名均以 com.starlatitude. 开头。|In the plugins folder, open streamdock.sdPlugin for MiraBox or streamdeck.streamDeckPlugin for Elgato. Both start with com.starlatitude."></li>
-    <li data-dt="Elgato 可直接导入整页布局。手动配置时，新建厂商配置页，在厂商软件右上搜「星纬」，把「星纬按键 · Key」拖到厂商软件中间的虚拟键盘空格，给每个要用的旋钮添加「星纬旋钮」。底行左右两端固定为上页和下页。最右侧旋钮也能翻页。|On Elgato you can import the entire layout. For manual setup, make a new profile. Drag Star Latitude Key or Dial onto each slot you want to use. The two bottom corners switch pages. You can also turn the rightmost dial."></li>
+    <li data-dt="选择设备型号，再点②。也可到 Star Latitude.exe 旁的 resources/decks，妙联宝双击 com.starlatitude.streamdock.sdPlugin，Elgato 双击 com.starlatitude.streamdeck.streamDeckPlugin。|Select the model and click ②. Or open resources/decks next to Star Latitude.exe. Use com.starlatitude.streamdock.sdPlugin for MiraBox or com.starlatitude.streamdeck.streamDeckPlugin for Elgato."></li>
+    <li data-dt="从星纬 0.5.2 升级的妙联宝用户，请一并更新星纬插件到 1.0.5。导入完成后，从托盘退出再打开妙联宝，原有星纬键不用重拖。|Upgrading from Star Latitude 0.5.2? Update the MiraBox plugin to 1.0.5 too. After import, quit Stream Dock from the tray and reopen it. Keep existing keys in place."></li>
+    <li data-dt="Elgato 可直接导入整页布局。手动添加新键时，在厂商软件右上搜「星纬」，把「星纬按键 · Key」拖到软件的虚拟键盘空格，给旋钮添加「星纬旋钮」。N4 Pro 飞行双页用最右旋钮翻页。|Elgato supports importing a full layout. To add keys by hand, search for Star Latitude in the vendor app and drag Key or Dial onto an empty on-screen slot. For N4 Pro Flight pair, turn the rightmost dial to change pages."></li>
     <li data-dt="点生成配对码，在厂商软件选中一个星纬键，输入六位数字。型号有误时手动选择。只连接本机，重启或 12 小时后需重新配对。|Get a code, select one Star Latitude Key in the vendor app and enter the six digits. Correct the model if needed. Local sessions last up to 12 hours or until restart."></li>
+    <li data-dt="每台设备单独配对，选中后可以改名。「新建预设」保存全部页面，「应用到本台」只切换所选设备的布局。离线编辑区仍按型号保存。|Pair each device separately. Select a device to rename it. New preset saves all pages. Apply to device switches only the selected keypad. Offline templates are still saved by model."></li>
     <li data-dt="在下方选键位，分配功能后保存布局。只在实体键上执行操作。未连接游戏、未就座或游戏不提供该操作时，舰船按键不可用。|Choose a slot below, assign its function and save. Only physical keys send commands. Ship controls require a live pilot seat and the action reported by the game."></li>
    </ol>
-   <p data-dt="妙联宝 N4 Pro 请选择「旋钮模式」，把「星纬旋钮」拖到软件中触摸条对应分区。第三格添加该动作后，把旋转和按下都设为空白，即可显示加力余量，或改看护盾和船体。告警时优先显示原因。部分固件会将触摸视为按压，怕误触可在厂商软件中关闭触控。固件未回传画幅时沿用图标与标题。显示异常时，也可在厂商插件属性页选「本次用图标和标题」。|On N4 Pro, use Knob Mode and drag Star Latitude Dial to each strip position. In slot 3, clear both turn and press to show boost reserve or hull and shields. Alerts take priority. Older firmware may report a tap as a press. Disable touch in the vendor app if needed. Without dimensions, the original icon and title stay in place. If needed, choose Use icons this session in the plugin."></p>
+   <p data-dt="妙联宝 N4 Pro 请选择「旋钮模式」，把「星纬旋钮」拖到软件中触摸条对应分区。第三格添加该动作后，把旋转和按下都设为空白，即可显示加力余量，或改看护盾和船体。告警时优先显示原因。部分固件会将触摸视为按压，怕误触可在厂商软件中关闭触控。固件没给画幅时按每格 176 × 112 显示。若上下行相反，请用本台的「上下行互换」，图标和按键会一起调整。显示异常时，也可在厂商插件属性页选「本次用图标和标题」。|On N4 Pro, use Knob Mode and drag Star Latitude Dial to each strip position. In slot 3, clear both turn and press to show boost reserve or hull and shields. Alerts take priority. Older firmware may report a tap as a press. Disable touch in the vendor app if needed. If dimensions are missing, each cell uses 176 × 112. If rows are reversed, use Swap rows on this device to move both icons and controls. If needed, choose Use icons this session in the plugin."></p>
   </details>
  </section>
  <section class="dk-face">
   <div class="dk-pickers">
    <label><span data-dt="设备|Device"></span><select id="dk-device"></select></label>
    <label><span data-dt="布局型号|Layout model"></span><select id="dk-model"></select></label>
-   <button data-dk="revoke" class="quiet" data-dt="解除配对|Unpair"></button>
+   <div class="dk-tools" id="dk-unit-actions" hidden>
+    <button data-dk="alias" class="secondary" aria-controls="dk-unit-name" aria-expanded="false" data-dt="设备改名|Rename device"></button>
+    <button data-dk="swap-rows" class="secondary" hidden></button>
+    <button data-dk="revoke" class="quiet" data-dt="解除配对|Unpair"></button>
+   </div>
+  </div>
+  <div id="dk-unit-name" class="dk-stash-confirm" hidden>
+   <label><span data-dt="设备别名 · 留空恢复原名|Device name · Leave blank to reset"></span>
+    <input id="dk-alias" maxlength="32" autocomplete="off" spellcheck="false"></label>
+   <button data-dk="name-save" class="hot" data-dt="保存名称|Save name"></button>
+   <button data-dk="name-cancel" class="secondary" data-dt="取消|Cancel"></button>
+   <span role="alert"></span>
+  </div>
+  <div id="dk-unit-info" hidden>
+   <span id="dk-unit-status"></span><span id="dk-unit-model"></span><span id="dk-unit-preset"></span>
+   <span id="dk-unit-draft" data-dt="有未保存的改动|Unsaved changes" hidden></span>
   </div>
   <div class="dk-connect">
 <div class="dk-tools">
@@ -112,14 +132,19 @@ ${dockHelpHTML}</div>
  let previewMaker='rsi'
  const keyGrid=$('#dk-keys'),dialGrid=$('#dk-knobs')
  let summary={devices:[]},invite=null,timer=null,id='',example='n4pro',lang='',at=0,focus={control:'key',index:0}
- let draft=null,dirty=false,applying=false,lastCaps='',lastDials='',brief='',revision=0
+ let draft=null,dirty=false,applying=false,lastCaps='',lastDials='',brief=''
+ // Drafts stay in memory for this window. Only a deliberate save or apply
+ // writes to the chosen device. Local templates never inherit a paired id.
+ const drafts=new Map()
+ let selected=false,aliasTarget=''
+ const aliasForm=$('#dk-unit-name'),aliasInput=$('#dk-alias'),face=$('.dk-face')
  let lastStripPage=-1,lastDialAt,lastGrid='',flashDial=-1,flashUntil=0,restore
  // Match either language without changing the current binding. The unselected
  // aliases already have a dedicated key and stay valid in saved profiles.
  const aliases=new Set(['tool.gear','tool.atc','tool.lights','tool.lock','tool.coupled','tool.vtol','tool.nav','tool.scm','tool.scan'])
  const searchable=actions.map(key=>({
   key,words:[key,labels[key].zh,labels[key].en,descriptions[key].zh,descriptions[key].en,
-   key==='voice.wake'?'伊森 Eason 唤醒':''].join(' ').normalize('NFKC').toLowerCase()
+   layout.isMeter(key)?'仪表 只读 显示参数 gauges readouts':key==='voice.wake'?'伊森 Eason 唤醒':''].join(' ').normalize('NFKC').toLowerCase()
  }))
  const query=$('#dk-search'),matches=$('#dk-matches')
  const browse=initGallery({root,z,draw,searchable,aliases,labels,descriptions})
@@ -149,14 +174,13 @@ ${dockHelpHTML}</div>
   paint()
  }
  const presets=initPresets({
-  host:$('#dk-presets'),z,flash,
-  get:()=>({model:deckModel(current()||sample(),draft.modelId,draft.dialOnly),profile:draft,device:id,dirty,busy:applying}),
-  load:(pages,dialOnly)=>{
-   // Loading affects only the local editor. The existing Save layout path
-   // remains the only way these bindings reach a paired physical device.
-   draft={modelId:draft.modelId,pages,...(dialOnly?{dialOnly:true}:{})}
+  host:$('#dk-presets'),z,flash,run,
+  get:()=>({model:deckModel(current()||sample(),draft.modelId,draft.dialOnly),profile:draft,device:id,unit:current(),dirty,busy:applying}),
+  load:(pages,dialOnly,modelId=draft.modelId)=>{
+   // Preview only. Applying a named preset is a separate, explicit action.
+   draft={modelId,pages,...(dialOnly?{dialOnly:true}:{})}
    at=0;focus={control:'key',index:0};query.value=''
-   dirty=!!current()&&JSON.stringify(current().profile)!==JSON.stringify(draft)
+   dirty=!!current()&&!sameProfile(current().profile,draft)
    if(current()&&!dirty)at=current().page
    paint()
   },
@@ -174,14 +198,16 @@ ${dockHelpHTML}</div>
    button(a).dataset.model=match?.id||''
    button(a).disabled=!match
   }
+  button('plugins').textContent=mira?z('定位妙联宝插件 ↗','Show .sdPlugin ↗'):z('打开插件目录 ↗','Plugin folder ↗')
+  button('plugin').textContent=mira?z('② 安装或更新插件','② Install / update'):z('② 安装星纬插件','② Install plugin')
   button('driver').textContent=z('① 下载 ','① Download ')+(mira?'Stream Dock':'Stream Deck')+' ↗'
   button('profile').textContent=mira?z('③ 找按键与自检','③ Find keys & check'):z('③ 导入整页布局','③ Import all slots')
   dock.show(false)
   button('profile').setAttribute('aria-expanded','false')
   if(!mira)button('profile').removeAttribute('aria-expanded')
   const note=!match?z('请先选相符的布局型号。','Choose a matching model first.'):
-   mira?z('先打开妙联宝。装好插件后，在妙联宝右上选「按键」，搜「星纬」。找不到请点③。',
-    'Open Stream Dock first. After import, search Star Latitude under Keys at top right. See ③ if missing.'):
+   mira?z('妙联宝用 .sdPlugin。星纬 0.5.2 用户也请点②更新到 1.0.5，原键不用重拖。点③查看安装位置和版本。',
+    'Use .sdPlugin for MiraBox. Coming from 0.5.2? Use ② to update to 1.0.5 and keep existing keys. See ③ for the file and version.'):
    (['studio','plusxl'].includes(match.id)?z('试验布局 · ','Experimental · '):'')+
     z('导入会添加独立配置。在新页选任一星纬键，输入上方生成的配对码。','Import adds a separate profile. Select a Star Latitude key there and enter the code from above.')
   $('#dk-follow').textContent=note
@@ -193,26 +219,75 @@ ${dockHelpHTML}</div>
   if(pickerKey===next)return
   pickerKey=next
   const tokens=term.split(/\s+/).filter(Boolean)
-  const filtered=searchable.filter(r=>!aliases.has(r.key)&&tokens.every(t=>r.words.includes(t))).map(r=>r.key)
+  const filtered=searchable.filter(r=>!(focus.control==='dial'&&layout.guardKey(r.key))&&!aliases.has(r.key)&&tokens.every(t=>r.words.includes(t))).map(r=>r.key)
   query.disabled=locked
   query.placeholder=z('搜索中英文动作','Find a command')
   matches.textContent=locked?z('固定','Fixed'):z(filtered.length+' 项',filtered.length+(filtered.length===1?' match':' matches'))
   // Never display or commit an unrelated first result after a filter change.
   const list=filtered.includes(action)?filtered:[action,...filtered]
   const name=k=>k==='voice.wake'?z('唤醒伊森','Wake Eason'):
-   layout.extras.includes(k)?descriptions[k][lang]:labels[k][lang]
+   layout.isMeter(k)?z('显示参数 · ','Readout · ')+labels[k][lang]:layout.extras.includes(k)?descriptions[k][lang]:labels[k][lang]
   choose(press,list.map(k=>[k,name(k)]),action)
   press.disabled=locked
  }
  const sample=()=>models.find(m=>m.id===example)||models[0]
  const current=()=>summary.devices.find(d=>d.id===id)
- const setDraft=()=>{
+ const sameProfile=(a,b)=>JSON.stringify(layout.normalizeProfile(current(),a))===JSON.stringify(layout.normalizeProfile(current(),b))
+ const keyForDraft=()=>id||'local:'+example
+ const remember=()=>{
+  const key=keyForDraft()
+  if(draft&&(dirty||!id))drafts.set(key,{draft,dirty,at,focus,query:query.value})
+  else drafts.delete(key)
+ }
+ const setDraft=(resume=false)=>{
   query.value=''
-  const active=current()
+  const active=current(),key=keyForDraft(),previous=drafts.get(key)
+  drafts.delete(key)
+  if(resume&&previous){
+   ;({draft,dirty,at,focus}=previous)
+   query.value=previous.query
+   return
+  }
   draft=active?structuredClone(active.profile):defaultProfile(sample())
   at=active?.page||0
   focus={control:'key',index:0}
   dirty=false
+ }
+ function closeAlias(){
+  aliasTarget='';aliasInput.value='';aliasForm.hidden=true
+  button('alias').setAttribute('aria-expanded','false')
+  aliasForm.querySelector('[role=alert]').textContent=''
+ }
+ function openAlias(){
+  const d=current()
+  if(!d||applying)return
+  if(aliasTarget===d.id){closeAlias();return}
+  aliasTarget=d.id;aliasForm.hidden=false
+  button('alias').setAttribute('aria-expanded','true')
+  aliasInput.value=d.alias||''
+  aliasInput.placeholder=d.model
+  aliasInput.focus();aliasInput.select()
+ }
+ async function saveAlias(){
+  if(!aliasTarget||aliasTarget!==id||!current()||applying)return
+  const name=aliasInput.value.normalize('NFKC').trim().replace(/\s+/g,' ')
+  if(name&&!validPresetName(name)){
+   aliasForm.querySelector('[role=alert]').textContent=z('请输入最多 32 个可见字符，或留空。','Enter up to 32 visible characters, or leave blank.')
+   aliasInput.focus();return
+  }
+  const target=id
+  if((await run('renameDevice',{id:target,name}))?.ok&&aliasTarget===target){
+   closeAlias();button('alias').focus()
+   flash(name?z('已更新设备名称','Device renamed'):z('已恢复设备原名','Device name reset'))
+  }
+ }
+ aliasInput.onkeydown=e=>{
+  if(e.isComposing)return
+  if(e.key==='Enter'||e.key==='Escape'){
+   e.preventDefault();e.stopPropagation()
+   if(e.key==='Enter')void saveAlias()
+   else{closeAlias();button('alias').focus()}
+  }
  }
  function showCode(){
   clearTimeout(timer)
@@ -227,9 +302,10 @@ ${dockHelpHTML}</div>
   const old=current()
   summary=next
   const active=current()
-  if(!active&&summary.devices.length||old&&!active){
+  if(old&&!active||!id&&!selected&&!dirty&&summary.devices.length){
+   remember();closeAlias()
    id=summary.devices.at(-1)?.id||''
-   setDraft()
+   setDraft(true)
   }else if(active&&!dirty){
    if(JSON.stringify(draft)!==JSON.stringify(active.profile))setDraft()
    at=active.page
@@ -238,23 +314,32 @@ ${dockHelpHTML}</div>
   paint()
  }
  async function run(cmd,arg){
-  if(applying&&cmd!=='read')return
-  const n=++revision
+  if(applying)return
   applying=true
+  const blocking=['loadPreset','previewPreset','save','revoke','stop'].includes(cmd)
+  if(blocking)face.inert=true
   try{
    const res=await api.deck(cmd,arg)
-   if(n!==revision)return
-   if(!res?.ok){if(cmd!=='read')flash(z(...(errors[res?.reason]||errors.failed)));return}
+   if(!res?.ok){if(cmd!=='read')flash(z(...(errors[res?.reason]||errors.failed)));return res}
    if(res.invite)invite=res.invite
    if(cmd==='plugin'&&models.find(m=>m.id===arg?.modelId)?.family==='streamdock'&&button('profile').dataset.model===arg.modelId){
     if($('#dk-mira').hidden)button('profile').click()
     flash(z('已请求妙联宝导入。等软件恢复响应后，点「一键自检」。','Import requested. Once Stream Dock responds, use Check setup.'))
    }
-   if(cmd==='save'){dirty=false;flash(z('布局已保存在本机','Layout saved on this PC'))}
-   if(cmd==='stop'||cmd==='revoke')dirty=false
+   if((cmd==='save'||cmd==='loadPreset')&&arg.id===id){
+    dirty=false
+    if(cmd==='save')flash(z('布局已保存在本机','Layout saved on this PC'))
+   }
    applyState(res.state)
+   return res
   }catch{if(cmd!=='read')flash(z(...errors.failed))}
-  finally{if(n===revision)applying=false}
+  finally{
+   applying=false
+   if(blocking)face.inert=false
+   // The initial read can discover old snapshots. Wait for the command to
+   // settle before sending the per-device migration to the host.
+   if(draft)presets(deckModel(current()||sample(),draft.modelId,draft.dialOnly))
+  }
  }
  function text(){
   lang=ui()
@@ -277,11 +362,31 @@ ${dockHelpHTML}</div>
   showCode()
   button('stop').hidden=!summary.running
   button('pair').textContent=summary.pairing?z('换一组数字','New code'):z('生成配对码','Get pairing code')
-  choose(device,summary.devices.length?summary.devices.map((d,i)=>[d.id,pad(i+1)+' · '+d.model+' · '+(d.online?z('在线','Online'):z('离线','Offline'))]):[['',z('布局预览 · 未连接','Layout preview · Not paired')]],id)
-  device.disabled=summary.devices.length<2||dirty
+  const unitState=d=>d.online?z('在线','Online'):z('离线','Offline')
+  const tail=d=>d.id.slice(-5).toUpperCase()
+  const options=summary.devices.map(d=>{
+   const edited=d.id===id?dirty:drafts.get(d.id)?.dirty
+   return [d.id,(edited?'• ':'')+unitState(d)+' · '+tail(d)+' · '+(d.alias||d.model)]
+  })
+  options.push(['',((!id?dirty:drafts.get('local:'+example)?.dirty)?'• ':'')+z('本机模板 · 按型号编辑','Local templates · Edit by model')])
+  choose(device,options,id)
+  device.disabled=!summary.devices.length
+  device.title=device.selectedOptions[0]?.text||''
   choose(model,dev?[['auto',z('自动识别','Auto')+' · '+dev.rows+' × '+dev.cols],...models.filter(x=>x.family===dev.family).map(x=>[x.id,x[lang]])]:models.map(x=>[x.id,x[lang]]),dev?draft.modelId:example)
   guidedLayout(m)
-  button('revoke').hidden=!dev
+  $('#dk-unit-actions').hidden=button('revoke').hidden=$('#dk-unit-info').hidden=!dev
+  if(dev){
+   const rows=button('swap-rows')
+   rows.hidden=!layout.n4Pro({...dev,...dev.state})
+   rows.textContent=dev.state?.nativeRows?z('上下行互换 · 关','Swap rows · Off'):z('上下行互换 · 开','Swap rows · On')
+   rows.setAttribute('aria-pressed',String(!dev.state?.nativeRows))
+   rows.title=z('只调整本台实体按键和图标，不改预设。','Move keys and icons on this device only. Presets stay unchanged.')
+   const status=$('#dk-unit-status')
+   status.dataset.online=String(online);status.textContent=unitState(dev)
+   $('#dk-unit-model').textContent=[dev.alias,dev.model,tail(dev)].filter(Boolean).join(' · ')
+   $('#dk-unit-preset').textContent=dev.activePreset?z('当前布局 · ','Active layout · ')+dev.activePreset:z('当前布局 · 自定义','Active layout · Custom')
+   $('#dk-unit-draft').hidden=!dirty
+  }
   model.disabled=dirty
   const left=z(m.rows*m.cols+' 键',''+m.rows*m.cols+' keys')+(m.dials?z(' · '+m.dials+' 旋钮',' · '+m.dials+' dials'):'')
   $('#dk-info').textContent=(matched?z('实时','Live'):z('预览','Preview'))+'　'+left
@@ -321,18 +426,26 @@ ${dockHelpHTML}</div>
   // The desktop shows the same four images as the paired Stream Dock plugin.
   // Example values live only in this renderer and never enter a saved layout.
   const stripe=layout.n4Pro(m),hint=$('#dk-strip-note')
+  const metrics=dev?(matched&&live?.meters||{phase:'waiting'}):{phase:'live',heading:89,speed:135,altitude:2447,shield:76,h2:69,qf:81,boost:94,hull:96,radarAltitude:779}
   dialGrid.dataset.strip=String(stripe)
   hint.hidden=!stripe
   let picture
   if(stripe){
    const preview=!dev
-   const sample=preview?{volume:55,view:'cruise'}:{}
+   const sample=preview?{volume:55,view:'cruise',scene:'flight',boost:94,hull:96,shield:76,
+    flight:{...metrics,master:'NAV',place:'RR_CRU_LEO',region:'Stanton2',vsi:2,task:1,total:3,done:1,decoy:40,noise:4}}:{}
    const strip=matched&&live?.strip?live.strip:layout.stripState(m,{v:1,...sample},data.keys,data.knobs,data.stripMode)
    picture={strip,lang,maker:brand.id,page:at,pages:draft.pages.length,knobs:matched?live.knobs:data.knobs}
    hint.textContent=preview?
     z('旋钮模式 · 示例数值，点分区可编辑','Knob mode · Sample values. Select a section to edit.'):
     !matched?z('布局预览 · 未显示实时读数','Layout preview · No live values'):
     z('旋钮模式 · 横杠表示暂无读数，设备显示取决于固件','Knob mode · A dash means unavailable. Hardware support varies.')
+   if(layout.flightStrip(data.stripMode)){
+    const note=data.stripMode==='systems'?z('按下最右旋钮，轮看总览、防御、燃料和反制弹。','Press the last dial for overview, defence, fuel or countermeasures.'):
+     data.stripMode==='instruments'?z('上排为只读参数。面板亮度在妙联宝软件调整。','The gauge keys are read-only. Adjust brightness in Stream Dock.'):
+     z('紧急离席和弹射须按住 2 秒后松开，按住过久取消。','Hold Exit or Eject for 2 seconds and release. Long holds expire.')
+    hint.textContent+=' · '+note
+   }
    const now=performance.now(),same=lastGrid===id+'|'+m.model
    const fresh=matched&&last?.ok&&last.control==='dial'&&last.at!==lastDialAt&&Date.now()-last.at<1500
    if(!same){flashDial=-1;flashUntil=0}
@@ -347,7 +460,7 @@ ${dockHelpHTML}</div>
   function slotImage(i){
    const flash=flashDial===i&&performance.now()<flashUntil
    const c=stripArt.cell(picture,i,flash)
-   const title=loc('dial',i)+' · '+stripArt.alt(c)
+   const title=(loc('dial',i)+' · '+stripArt.alt(c)).replaceAll('&','&amp;').replaceAll('"','&quot;')
    return '<button type="button" class="dk-cap" data-kind="dial" data-index="'+i+'" data-mark="'+c.type+'" data-up="'+Number(flash)+'" title="'+title+'" aria-label="'+title+'">'+stripArt.svg(c)+'<i aria-hidden="true"></i></button>'
   }
   function cell(type,i,action,extra){
@@ -359,13 +472,18 @@ ${dockHelpHTML}</div>
    const indication=['on','off','pending'].includes(d?.status)?d.status:'unknown'
    const active=indication==='on'||(indication==='unknown'&&!!d?.active)
    const enabled=knob?d?.turnEnabled||d?.pressEnabled:d?.enabled
+   if(!knob&&layout.isMeter(action)){
+    const title=loc('key',i)+' · '+descriptions[action][lang]
+    return '<button type="button" class="dk-cap" data-kind="key" data-index="'+i+'" data-mark="meter" title="'+title+'" aria-label="'+title+'">'+readouts.svg(action,metrics,brand.id,lang)+'</button>'
+   }
    const state=action==='none'?'empty':reserved?'page':!d?'sample':!enabled?'off':active?'on':'ready'
    const generic={empty:'—',page:z('固定','Fixed'),sample:z('预览','Preview'),off:z('不可用','Unavailable'),on:z('已开启','Active'),ready:z('可用','Ready')}[state]
-   const status=indication==='pending'?z('处理中','Pending'):indication==='on'?z('已开启','On'):indication==='off'?z('已关闭','Off'):generic
-   const face=!knob&&indication!=='unknown'?'<svg class="dk-status-art" aria-hidden="true" viewBox="0 0 96 72">'+graphics.face(action,brand.id,active,!!enabled,indication)+'</svg>':draw(action,brand.id)
+   const status=(!d||enabled)&&(action==='tool.exitseat'||action==='tool.eject')?z('长按 2 秒','Hold 2s'):indication==='pending'?z('处理中','Pending'):indication==='on'?z('已开启','On'):indication==='off'?z('已关闭','Off'):generic
+   const signature=!knob&&(graphics.flightKey(action)||indication!=='unknown')
+   const face=signature?'<svg class="dk-status-art" aria-hidden="true" viewBox="0 0 96 72">'+graphics.face(action,brand.id,active,!d||!!enabled,indication,{lang,shieldHealth:matched?live?.shieldHealth:null,gearKind:matched?live?.gearKind:null})+'</svg>':draw(action,brand.id)
    const title=loc(type,i)+' · '+label(action)+' · '+status+(extra?' · '+label(extra):'')
    const number=knob?'D'+(i+1):(Math.floor(i/m.cols)+1)+'·'+(i%m.cols+1)
-   return `<button type="button" class="dk-cap" data-kind="${type}" data-index="${i}" data-mark="${state}" data-status="${indication}" title="${title}" aria-label="${title}">
+   return `<button type="button" class="dk-cap" data-kind="${type}" data-index="${i}" data-flight="${signature}" data-mark="${state}" data-status="${indication}" title="${title}" aria-label="${title}">
     <i aria-hidden="true"><svg viewBox="0 0 96 30" fill="none" stroke="currentColor" stroke-width="2" preserveAspectRatio="none"><path d="${brand.rail}"/></svg></i><span>${number}</span>${face}<b>${label(action)}</b><small>${status}</small></button>`
   }
   const output=[data.keys.map((action,i)=>cell('key',i,action)).join(''),data.knobs.map(({turn,press},i)=>stripe?slotImage(i):cell('dial',i,turn==='none'?press:turn,turn!=='none'?press:'')).join('')]
@@ -393,10 +511,16 @@ ${dockHelpHTML}</div>
   $('#dk-slot').textContent=loc(focus.control,i)
   const detail=key=>descriptions[key][lang]
   const enabled=knob&&matched?z('按下','Press')+' '+(live.knobs[i].pressEnabled?'●':'○')+' · '+z('旋转','Turn')+' '+(live.knobs[i].turnEnabled?'●':'○')+'　':''
-  const statusSlot=stripe&&knob&&i===2&&action==='none'&&rotation==='none'
+  const statusSlot=stripe&&knob&&i===2&&action==='none'&&rotation==='none'&&!layout.flightStrip(data.stripMode)
   thirdMode.parentElement.hidden=!statusSlot
   if(statusSlot)choose(thirdMode,[['boost',z('加力余量','Boost reserve')],['health',z('护盾和船体','Hull and shields')]],data.stripMode||'boost')
   $('#dk-desc').textContent=statusSlot?z('告警时优先显示原因。分配旋转或按下功能后，第三格改为显示该功能。','Alerts take priority. Assign a turn or press action to replace this readout.'):enabled+detail(action)+(rotation?' · '+detail(rotation):'')
+  if(knob&&stripe&&layout.flightStrip(data.stripMode)){
+   const section=stripArt.cell(picture,i)
+   if(section.type==='cockpit')$('#dk-desc').textContent=section.title+' · '+(section.panel==='status'?z('按下轮换防御、燃料与反制弹，旋转翻页。','Press for defence, fuel and countermeasures. Turn to change pages.'):
+    section.panel==='display'?z('亮度仅可在厂商软件调整，旋转此钮翻页。','Set brightness in Stream Dock. Turn this dial to change pages.'):
+    action==='none'?z('只读仪表。分配操作后改为显示操作。','Read-only. Assign a command to replace the readout.'):detail(action))
+  }
   showBindings(focus.control+i,action,!!locked(m,focus.control,i))
   button('browse').disabled=press.disabled
   turn.parentElement.hidden=!knob
@@ -404,9 +528,14 @@ ${dockHelpHTML}</div>
  }
  query.oninput=()=>paint()
  maker.onchange=()=>{previewMaker=maker.value;paint()}
- device.onchange=()=>{id=device.value;setDraft();paint()}
+ device.onchange=()=>{
+  if(applying||device.value===id){device.value=id;return}
+  remember();closeAlias()
+  id=device.value;selected=true
+  setDraft(true);paint()
+ }
  model.onchange=()=>{
-  if(!current()){example=model.value;setDraft()}
+  if(!current()){remember();example=model.value;setDraft(true)}
   else{draft=defaultProfile(current(),model.value);at=0;focus={control:'key',index:0};dirty=true}
   paint()
  }
@@ -431,9 +560,12 @@ ${dockHelpHTML}</div>
   const b=e.target.closest('button')
   if(!b||b.disabled)return
   let cmd=b.dataset.dk
+  if(cmd==='alias'){openAlias();return}
+  if(cmd==='name-cancel'){closeAlias();button('alias').focus();return}
+  if(cmd==='name-save'){void saveAlias();return}
   if(cmd==='browse'){
    const target=draft,row=at,slot=focus,device=id
-   browse({slot:$('#dk-slot').textContent,action:press.value,lang,brand:graphics.get(root.dataset.maker),apply:key=>{
+   browse({slot:$('#dk-slot').textContent,action:press.value,lang,accept:k=>slot.control!=='dial'||!layout.guardKey(k),brand:graphics.get(root.dataset.maker),apply:key=>{
     if(draft!==target||id!==device||at!==row||slot!==focus||press.disabled)return
     query.value='';paint();press.value=key
     if(press.value===key)edit()
@@ -446,7 +578,7 @@ ${dockHelpHTML}</div>
    b.setAttribute('aria-expanded',String(show))
    return
   }
-  if(cmd==='revealDock'){void revealPlugin();return}
+  if(cmd==='revealDock'||cmd==='plugins'&&models.find(m=>m.id===button('profile').dataset.model)?.family==='streamdock'){void revealPlugin();return}
   if(cmd==='closeHelp'){dock.show(false);button('profile').setAttribute('aria-expanded','false');return}
   if(cmd==='diagnose'){void dock.check();return}
   if(['driver','plugin','profile'].includes(cmd)){void run(cmd,{modelId:b.dataset.model});return}
@@ -459,6 +591,13 @@ ${dockHelpHTML}</div>
    cmd=lock==='page.prev'?'prev':'next'
   }
   if(['stop','pair','plugins'].includes(cmd)){void run(cmd);return}
+  if(cmd==='swap-rows'){
+   const d=current()
+   if(d&&layout.n4Pro({...d,...d.state}))void run('n4Rows',{id,nativeRows:d.state?.nativeRows!==true}).then(r=>{
+    if(r?.ok&&id===d.id)flash(z('已调整本台的上下行。请核对实体按键和图标。','Rows updated. Check the keys and icons on this device.'))
+   })
+   return
+  }
   if(cmd==='revoke'){void run(cmd,{id});return}
   if(cmd==='save'){void run(cmd,{id,profile:draft,page:at});return}
   if(cmd==='prev'||cmd==='next'){
@@ -513,6 +652,7 @@ ${dockHelpHTML}</div>
    if(await revealPlugin())return z('双击选中的插件','Double-click the plugin')
   }
   return z(...({
+   update:['请更新星纬插件到 1.0.5','Update the plugin to 1.0.5'],
    wait:['正在导入　请稍候','Import in progress'],ready:['右上搜星纬　拖麦克风那行','Search Star Latitude in Keys'],
    online:['已配对　可以改键位','Paired and ready'],driver:['请先打开妙联宝','Start Stream Dock'],
    start:['请先打开妙联宝','Start Stream Dock'],old:['请更新妙联宝','Update Stream Dock']

@@ -301,8 +301,8 @@ const SLFreightPanel=(()=>{
       const n=F.limits(grids(),s),swatch='<b><i data-box="'+s+'"></i>'+s+'</b><span>'+F.dims[s].join(' × ')+'</span><strong>'+n+'</strong>';
       if(!mixed)return btn('size-'+s,swatch,s===size,n?'':'disabled');
       return '<div class="fr-mixline">'+swatch+'<div>'+btn('less-'+s,'−',false,'aria-label="− 1 × '+s+' SCU"')+'<input aria-label="'+s+' SCU '+z('箱数','boxes')+'" inputmode="numeric" type="text" maxlength="5" value="'+qty[s]+'" data-amt="'+s+'">'+btn('more-'+s,'+',false,'aria-label="+ 1 × '+s+' SCU"')+'</div></div>'
-     }).join('')+'</div><div class="fr-info"></div><div class="fr-tools">'+(mixed?btn('fill',z('大箱优先装满','Fill largest first'))+btn('clear',z('清空','Clear')):btn('mix',z('组合不同箱规 ↗','Mix sizes ↗')))+
-     '<small>'+z('手动试排','Manual plan')+'</small></div></div><div class="fr-foot"></div>';
+     }).join('')+'</div><div class="fr-info"></div><div class="fr-tools">'+(mixed?btn('fill',z('大箱优先装满','Fill largest first'))+btn('clear',z('清空','Clear')):btn('mix',z('组合不同箱规 ↗︎','Mix sizes ↗︎')))+
+     (window.SLCargoPlan?.available()?btn('contracts',z('按合约配载','Contracts')):'<small>'+z('手动试排','Manual plan')+'</small>')+'</div></div><div class="fr-foot"></div>';
    root.dataset.mixed=String(mixed);display();
   }
   function select(index){
@@ -323,6 +323,12 @@ const SLFreightPanel=(()=>{
    if(flag){if(info.placement&&sel<0){spot=+flag;display();return}return select(+flag)}
    const b=e.target.closest('button[data-f]');if(!b||b.disabled)return;
    const [what,s]=b.dataset.f.split('-'),k=Number(s);
+   if(what==='contracts'){
+    e.stopPropagation();
+    const result=calc();
+    window.SLCargoPlan.open({ship:id,kit:info.kit,manualThree,draft:{qty:result.placed,zone:sel<0?null:sel,scu:result.loaded}});
+    return
+   }
    if(what==='choose'){e.stopPropagation();chooseGrid(b);return}
    if(what==='mapping'){mapping=!mapping;display();root.querySelector('[data-f=mapping]')?.focus({preventScroll:true});return}
    if(what==='zone'){
@@ -341,5 +347,5 @@ const SLFreightPanel=(()=>{
   };
   restore();paint()
  }
- return {get,mount}
+ return {get,mount,zoneName,block}
 })();

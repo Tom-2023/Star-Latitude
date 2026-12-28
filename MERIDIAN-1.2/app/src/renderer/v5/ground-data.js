@@ -81,7 +81,7 @@ const FootRoutes=(()=>{
    '3-4':['往激光区','Laser bay','从物流办公室调度催化剂，搭单轨车返回。催化剂放侧边，透镜放前方环座。','Release catalysts in the logistics office and return by monorail. Place catalysts at the sides and lenses in the front rings.'],
    '4-5':['往控制室','Laser control','确认折射器代码与安装情况，返回激光控制室。','Check refractor codes and installation, then head back to laser control.']},
   orison:{
-   '1-2':['↗ 后门右前方','↗ Ahead right','出绿环公寓后门，找主线 Main Line。','Use the Main Line stop ahead on the right from the Green Circle rear exit.'],
+   '1-2':['↗︎ 后门右前方','↗︎ Ahead right','出绿环公寓后门，找主线 Main Line。','Use the Main Line stop ahead on the right from the Green Circle rear exit.'],
    '2-3':['往天意平台','To Providence','确认下一站是天意平台。去空港在此下车，向右找电梯。','Board for Providence Platform. For the spaceport, get off there and find the lifts on the right.'],
    '3-2':['往云景中心','To Cloudview','认准云景中心方向，下一站下车。','Board toward Cloudview Center and get off there.'],
    '3-4':['→ 下车后向右','→ Right after exit','找电梯，选奥古斯特·顿洛空港，不用再坐穿梭机。','After leaving the shuttle, turn right for the August Dunlow Spaceport lift.'],

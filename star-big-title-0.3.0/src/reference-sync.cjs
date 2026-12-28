@@ -3,7 +3,7 @@
 // cadence, options and timestamps live here. Nothing in this file is a preset.
 const fs=require('node:fs'),path=require('node:path')
 const minute=60000
-const periods=Object.freeze({clocks:4320,sites:1440,arms:1440,fuel:1440,mining:480,prices:30,contracts:5})
+const periods=Object.freeze({clocks:4320,sites:1440,arms:1440,fuel:1440,mining:480,prices:1440,contracts:5})
 const intervals=Object.freeze([-1,0,30,60,360,1440,4320,10080])
 const sourceKeys=Object.keys(periods)
 const dataKeys=sourceKeys.filter(s=>s!=='contracts')
@@ -149,7 +149,7 @@ function create({dir,appData,clocks,sites,contracts,panel,fuel,enabled=()=>true,
  function start(){
   if(online||closed||!enabled())return
   online=true
-  try{const refs=get();Promise.resolve(refs.prices.ready?.()).then(publish).catch(()=>{})}catch{}
+  try{const refs=get();refs.prices.setCadence?.(timeFor('prices'));Promise.resolve(refs.prices.ready?.()).then(publish).catch(()=>{})}catch{}
   void version().then(publish)
   startup=timers.setTimeout(()=>{if(permitted())void run()},5200);startup.unref?.()
   timer=timers.setInterval(()=>{if(permitted())void run()},minute);timer.unref?.()
@@ -159,6 +159,7 @@ function create({dir,appData,clocks,sites,contracts,panel,fuel,enabled=()=>true,
   const next={minutes:p.minutes,sites:p.sites}
   const old=opts;opts=next
   if(!persist())opts=old
+  try{get().prices.setCadence?.(timeFor('prices'))}catch{}
   publish()
   return describe()
  }

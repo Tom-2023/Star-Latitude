@@ -46,6 +46,16 @@ for(const id of w.ships)for(const role of ['captain','pilot']){
   assert.equal(all.some(q=>q.id==='ic.driverLook'),role==='pilot')
   if(role==='pilot')assert(all.find(q=>q.id==='ic.driver').targets.some(q=>q.zh==='舰员宿舍'))
  }
+ if(id==='starfarer'||id==='starfarergemini'){
+  assert.equal(all.length,20)
+  for(const [stop,sequence] of [['sfr.dim',['sfr.pods','sfr.size','sfr.total']],['sfr.hold',['sfr.nozzle','sfr.collar']],['sfr.bridge',['sfr.console','sfr.deploy']]]){
+   const i=all.findIndex(q=>q.id===stop)
+   assert(i>0)
+   assert.deepEqual(Array.from(all.slice(i+1,i+1+sequence.length),q=>q.id),sequence)
+  }
+  for(const id of ['sfr.console','sfr.deploy'])assert(all.find(q=>q.id===id).targets.some(a=>a.id==='bridge'))
+  for(const q of all.filter(q=>/^sfr\.(?:pods|size|total|nozzle|collar|console|deploy)$/.test(q.id)))assert(!/[，。！？：；]/.test(q.zh))
+ }
  if(id==='a2hercules'){
   const release=all.find(q=>q.id==='a2.release'),load=all.find(q=>q.id==='a2.bombs')
   assert(release&&load&&all.length===15)
@@ -107,6 +117,6 @@ for(const id of w.ships)for(const role of ['captain','pilot']){
  }
 }
 console.log(JSON.stringify({voice,cues,edges,frames,worst,at,touch,waiting}))
-assert.equal(cues,1022);assert(worst<.3,'abrupt camera displacement');assert(touch<.001,'drift at rest')
+assert.equal(cues,1050);assert(worst<.3,'abrupt camera displacement');assert(touch<.001,'drift at rest')
 if(process.argv.includes('--ready'))assert.equal(voice,68)
 else if(voice!==68)assert.deepEqual(waiting.sort(),['a2hercules.captain','a2hercules.pilot','constellationmkivphoenix.captain','constellationmkivphoenix.pilot','constellationmkivphoenixemerald.captain','constellationmkivphoenixemerald.pilot','constellationmkivandromeda.captain','constellationmkivandromeda.pilot','constellationmkivaquila.captain','constellationmkivaquila.pilot','constellationmkivtaurus.captain','constellationmkivtaurus.pilot','constellationmkivtauruswikelowarspecial.captain','constellationmkivtauruswikelowarspecial.pilot','890jump.captain','890jump.pilot','ironclad.captain','ironclad.pilot','ironcladassault.captain','ironcladassault.pilot','caterpillar.captain','caterpillar.pilot','carrack.pilot','carrackexpedition.pilot','reclaimer.pilot'].sort())

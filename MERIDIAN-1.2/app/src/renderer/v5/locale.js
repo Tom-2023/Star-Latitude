@@ -183,7 +183,7 @@
  "量子航行结束": "QUANTUM COOLDOWN",
  "起降申请操作已执行": "ATC REQUEST SENT",
  "对接申请操作已执行": "DOCKING REQUEST SENT",
- "装卸区申请已发送": "LOADING AREA REQUEST",
+ "装卸申请已发 请核对游戏分配": "REQUEST SENT · CHECK IN GAME",
  "推进系统警告": "THRUSTER WARNING",
  "电源系统警告": "POWER WARNING",
  "武器系统警告": "WEAPONS WARNING",
@@ -1088,7 +1088,7 @@
  // known UI nodes on a language switch. Avoid touching user text or rebuilding
  // a button, which would discard its SVG and event handlers.
  function restoreControlLabels(){
-  const words={'DECK ↗':'舰内 ↗',Deck:'舱图',PWR:'电源','Skip  ››':'跳过  ››',Voice:'旁白',Muted:'静音',Retry:'重试'}
+  const words={DECK:'舰内',Deck:'舱图',PWR:'电源','Skip  ››':'跳过  ››',Voice:'旁白',Muted:'静音',Retry:'重试'}
   const labels={'Decks, cargo and weapons':'舰内导览 · 配载与武备','Ship decks and loadout':'舰船舱图与武备','Open power panel':'打开电源面板',
    'Previous section':'上一段','Next section':'下一段',Pause:'暂停',Resume:'继续','Exit tour':'结束导览',
    'Try narration again':'重新播放旁白',Mute:'关闭旁白',Unmute:'打开旁白',Voice:'旁白'}
@@ -1107,6 +1107,8 @@
  }
  function apply(pref){
   if(!pref)return
+  const budget=pref.lowMemory===true?'on':'off'
+  if(document.documentElement.dataset.lowMemory!==budget)document.documentElement.dataset.lowMemory=budget
   applyTune(pref.displayTune)
   window.LatitudeShift?.enable(pref.pixelShift!==false)
   if(Number.isInteger(pref.boot))boot=pref.boot

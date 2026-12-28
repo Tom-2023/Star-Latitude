@@ -1,4 +1,5 @@
 import {networkHelp,runNetwork} from './network.js'
+import {arrivalHint} from './arrival-panel.js'
 
 // The renderer reads the same local snapshot as Connect. Device names, addresses,
 // tokens and log content never go into this view. Only a user action can run a repair.
@@ -29,6 +30,7 @@ export function healthPages({api,z,go,read,walk,dock,flash}){
     r.phone?z('打开配对窗口，核对同一局域网及配对码。','Check the local network and pairing code.'):z('需要时打开配对窗口。','Open pairing to use a mobile display.'),r.paired?true:r.phone?false:null),
    row(z('触控权限','Touch controls'),!r.paired?z('待连接','Waiting'):r.touch==null?z('待核对','Check access'):r.touch?z('已开启','Enabled'):z('只读','Read only'),
     !r.paired?z('连接设备后核对权限。','Connect a device to check access.'):r.touch?z('已有设备允许触控。每台设备单独授权。','Touch is enabled on at least one device. Permissions vary by device.'):z('需要操作时，在配对窗口确认设备及权限。','Check the device and grant controls in Pairing if needed.'),r.paired&&r.touch?true:null),
+   row(z('到达介绍','Arrival films'),...arrivalHint(state,r,z).slice(0,2)),
    row(z('电脑副屏','PC display'),r.right?z('已开启','On'):z('未开启','Off'),
     r.right?z('看不到窗口时，检查 Windows 扩展显示与副屏位置。','If missing, check Windows extended display settings and placement.'):z('可单独使用手机，无需开启电脑副屏。','The PC display is optional when using a phone.'),r.right?true:null)
   ].join('')
@@ -63,15 +65,15 @@ export function healthPages({api,z,go,read,walk,dock,flash}){
  function compatibility(){
   const how=(id,zh,en)=>actions(button(id,zh,en))
   return '<div class="hc-wrap">'+
-   card(z('Windows 电脑','Windows PC'),z('使用 Windows 10 / 11 x64。建议为下载、解压与旧版备份预留 4 GiB 磁盘空间，启动游戏后仍有 6 GiB 可用内存。','Use Windows 10 or 11 x64. Allow 4 GiB of disk space for download, extraction and backup. Aim for 6 GiB of RAM free after starting the game.'),
-    '<details class="hc-bench"><summary>'+z('查看开发机资源占用','Developer PC measurements')+'</summary><p>'+z('未运行游戏。32 个逻辑处理器，1920 × 1080 电脑画面与 926 × 428 模拟手机，分别采样 16 秒。以下是平均 CPU 占用与工作集，实际消耗因配置而异。','Game closed. 32 logical processors, 1920 × 1080 desktop and 926 × 428 simulated phone, 16 seconds per sample. Average CPU and working set vary by system.')+'</p>'+
-    '<dl>'+[[z('仅主程序','Main app'),'1.78% · 730 MiB'],[z('三屏待机','Three displays · standby'),'4.46% · 1,718 MiB'],[z('巡航、战斗或量子','Cruise, combat or quantum'),'5.58–6.55% · 2,583–3,123 MiB']].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></details>')+
+   card(z('Windows 电脑','Windows PC'),z('Windows 10 / 11 x64。更新和回退建议预留 4 GiB 磁盘。推荐内存余量包含游戏波动和系统开销，单屏 4 GiB，多屏 6 GiB。可在「设置 → 显示校准」开启轻量模式。','Windows 10 or 11 x64. Allow 4 GiB of disk space for updates. Allow 4 GiB of RAM headroom for one screen or 6 GiB for several, including game and OS spikes. Try Lightweight mode under Settings → Display calibration.'),
+    '<details class="hc-bench"><summary>'+z('查看开发机资源占用','Developer PC measurements')+'</summary><p>'+z('9950X3D、RTX 5090、128 GB 内存、990 PRO。游戏关闭，主副屏各 3840 × 2160，另在电脑模拟 926 × 428 手机。下表为开发机轻量模式优化前后显存对比，单位 MiB。','9950X3D, RTX 5090, 128 GB RAM and a 990 PRO. Game closed, two 3840 × 2160 displays plus a simulated 926 × 428 phone. Dedicated GPU memory before and after the latest Lightweight mode changes, in MiB.')+'</p>'+
+    '<dl>'+[[z('石墨 · 设置','Graphite · Settings'),'761 → 389'],[z('石墨 · 待机','Graphite · Standby'),'869 → 614'],[z('石墨 · 巡航','Graphite · Cruise'),'1149 → 545'],[z('雾蓝 · 设置','Mist · Settings'),'968 → 473'],[z('雾蓝 · 待机','Mist · Standby'),'1062 → 638'],[z('雾蓝 · 巡航','Mist · Cruise'),'999 → 617']].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl><p>'+z('切换模式后重启星纬才能应用全部显存选项。分辨率更低时开销可能降低。实机帧率受游戏和驱动影响。','Restart Star Latitude after switching modes to apply all GPU memory changes. Lower resolutions can reduce resource use. In-game frame rates depend on your game settings and drivers.')+'</p></details>')+
    '<div class="hc-grid">'+
    card('Android',z('建议 Android 12 及以上、6 GB 内存，更新系统 WebView。最低 Android 8.0。可从电脑完整包传 APK，也可在安卓教程扫码下载。','Android 12 or later, 6 GB RAM and an up-to-date system WebView recommended. Android 8.0 minimum. Transfer the APK from the PC package or scan the download QR in Android setup.'),how('android','安卓连接演示','Android setup'),
-    z('实测记录包含配对和试麦。0.2.1-beta.13 的重连仅做过模拟验证。','Pairing and mic input have been tested on hardware. Reconnection on 0.2.1-beta.13 was simulated.'))+
-   card('iPhone / iPad',z('建议 iOS / iPadOS 17 以上，使用 Safari。可参考 iPhone 12 或 iPad mini 6 的性能。语音输入用电脑麦克风。','Use Safari on iOS or iPadOS 17 or later. Aim for iPhone 12 or iPad mini 6 performance. Use the PC mic.'),how('ios','苹果连接演示','Apple setup'),
+    z('旧版实测过配对和试麦。beta.14 重连和收图通过模拟检查，保存与分享窗口待真机验证。','Pairing and mic input were tested on earlier devices. Beta.14 passed simulated reconnect and image checks. The system file picker and sharing still need a device test.'))+
+   card('iPhone / iPad',z('建议 iOS / iPadOS 17 以上，使用 Safari。可参考 iPhone 12 或 iPad mini 6 的性能。可从 Safari 分享菜单添加到主屏幕。普通扫码用电脑麦，手机麦需受信 HTTPS 并主动授权。','Use Safari on iOS or iPadOS 17 or later. Aim for iPhone 12 or iPad mini 6 performance. Add to Home Screen from Safari’s Share menu. Use the PC mic by default. Phone input requires trusted HTTPS and your permission.'),how('ios','苹果连接演示','Apple setup'),
     z('iPhone 有配对记录。iPad mini 7 的横竖屏按 1133 × 744 模拟，未做真机验证。','iPhone pairing is on record. iPad mini 7 used a simulated 1133 × 744 viewport in both orientations.'))+
-   card('HarmonyOS',z('建议鸿蒙 6 / 7 用系统浏览器和电脑麦克风。原生 0.1.6 仅有指定设备签名调试版，需鸿蒙 6 及以上。','Use the system browser and PC mic on HarmonyOS 6 or 7. The native 0.1.6 debug app is signed only for designated devices on version 6 or later.'),how('harmony','鸿蒙连接演示','HarmonyOS setup'),
+   card('HarmonyOS',z('建议鸿蒙 6 / 7 用系统浏览器和电脑麦克风。原生应用已在华为开发者平台建档，暂未上架。','Use the system browser and PC mic on HarmonyOS 6 or 7. The native app has a developer listing in progress. It is not yet available in AppGallery.'),how('harmony','鸿蒙连接演示','HarmonyOS setup'),
     z('指定设备曾验证扫码和语音星图控制。星纬未验证鸿蒙 5 及以上通过卓易通运行安卓 APK 的兼容性。','A designated device passed earlier QR and voice map tests. Android APK support via Zhuoyitong on HarmonyOS 5 or later is unverified.'))+
    card(z('另一台电脑','Another computer'),z('同一可信局域网内，可用 Windows 或 Mac 浏览器作为副屏。按连接教程打开电脑上生成的地址。','Use a Windows or Mac browser on the same trusted local network. Follow the tutorial to open the address generated by the host.'),how('laptop','副屏连接演示','Display setup'),
     z('模拟布局覆盖 16∶9、16∶10、4∶3、超宽屏和接近方形的折叠屏。具体设备以实际显示为准。','Simulated layouts include 16:9, 16:10, 4:3, ultrawide and nearly square foldables. Check on your own device.'))+

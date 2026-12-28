@@ -11,7 +11,7 @@ function lookup(text,lang){
  // Model numbers such as iPhone 15, and the numeral in Nyx 1, are
  // part of a name. Don't feed them into volume or playback parsing.
  // Permit numeric period labels without making bare numbers commands.
- if(lang==='zh')text=text.replace(/(近|最近|过去)(1|3|7|30|24)(?=天|日|小时)/g,(_,lead,n)=>lead+number(+n,true))
+ if(lang==='zh')text=text.replace(/(近|最近|过去)(1|3|7|30|24)(?=天|日|小时|个月|月|周)/g,(_,lead,n)=>lead+number(+n,true))
  const named=/(?:尼克斯|nyx|iphone|ipad|安卓|苹果|鸿蒙|android|harmony|华为)/i.test(text)
  if(lang==='zh'&&!named){
   const clock=/^(?:跳到|定位到|回放到)?\s*(\d{1,2})[:：](\d{2})$/.exec(text)
@@ -66,8 +66,8 @@ function lookup(text,lang){
  }
  return {alternatives:[...byTarget.values()].sort((a,b)=>b.score-a.score).slice(0,3).map(v=>v.phrase)}
 }
-function create({enabled,front,send,read,change,replay}){
- let busy=false
+function create({enabled,front,send,read,change,replay,fleet}){
+ let busy=false,pickerUntil=0
  const active=()=>enabled()&&front()
  async function perform(id,value){
   if(actions.includes(id))return {ok:true}
@@ -83,6 +83,13 @@ function create({enabled,front,send,read,change,replay}){
   else if(id==='desk.switch'&&Object.hasOwn(switches,key)&&['1','0'].includes(v))target=v==='1'
   else if(id==='desk.skin'&&Object.hasOwn(choices,key)&&Object.hasOwn(choices[key],v))target=v
   else return {reason:'blocked'}
+  if(key.startsWith('fleet')){
+   if(!fleet)return {reason:'blocked'}
+   const current=await fleet('get')
+   if(current?.[key]===target)return {ok:true,same:true}
+   const out=await fleet('set',{key:'general',field:key,value:target})
+   return out?.[key]===target?{ok:true}:{reason:'storage'}
+  }
   const before=read()
   if(key==='quantumZoom'&&before.titleStyle&&before.titleStyle!=='original')return {reason:'blocked'}
   if(key==='glassTone'&&before.theme!=='glass'){
@@ -109,9 +116,16 @@ function create({enabled,front,send,read,change,replay}){
  }
  return {active,execute,async query({text,lang}={}){
   if(!active())return {ok:false,reason:'blocked'}
-  const {word,alternatives}=lookup(text,lang)
+  const pick=pickerUntil>Date.now()&&active()
+  pickerUntil=0
+  const {word,alternatives}=lookup(pick&&isNyxAnswer(text)?(lang==='zh'?'尼克斯一皮肤':'Nyx theme'):text,lang)
   if(!word)return {ok:false,reason:'unknown',alternatives:alternatives||[]}
-  return execute(word,lang,'click')
+  const reply=await execute(word,lang,'click')
+  if(reply.ok&&word.id==='desk.find'&&word.value==='appearance')pickerUntil=Date.now()+10000
+  return reply
  }}
 }
-module.exports={create,lookup}
+function isNyxAnswer(text){
+ return typeof text==='string'&&/^(?:尼克斯(?:一|1|i|壹)(?:号)?|nyx(?:one|1|i)?)$/.test(norm(text))
+}
+module.exports={create,lookup,isNyxAnswer}

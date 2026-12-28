@@ -155,15 +155,16 @@ test('Host SDK framing and local-only diagnostics retain station/view labels, ne
  const logs=s.trim().split(/\r?\n/).map(a=>JSON.parse(a))
  for(const [name,kind,role] of cases)assert.ok(logs.some(l=>l.stationNamed===!!name&&l.stationKind===kind&&l.stationView===role),s)
 })
-test('Existing user preferences survive reload, pilot on / captain off by default',()=>{
+test('Existing user preferences survive reload, both tours on desktop, off on phone by default',()=>{
  const dir=fs.mkdtempSync(path.join(out,'settings-')),load=()=>settings(dir,'zh-CN',{value:{titleStyle:'original'},patch:()=>true})
  const prefs=load()
- assert.equal(prefs.read().captainTour,false)
+ assert.equal(prefs.read().captainTour,true)
+ assert.equal(prefs.read().phoneBriefings,false)
  assert.equal(prefs.read().pilotTour,true)
- assert.ok(prefs.change('captainTour',true))
+ assert.ok(prefs.change('captainTour',false))
  assert.ok(prefs.change('pilotTour',false))
  const saved=load().read()
- assert.equal(saved.captainTour,true)
+ assert.equal(saved.captainTour,false)
  assert.equal(saved.pilotTour,false)
 })
 const story=fs.readFileSync(path.join(src,'renderer/v5/story-player.js'),'utf8')
@@ -207,7 +208,19 @@ test('No stale, preview, non-live, silent-phone or premature playback, controls 
  assert.deepEqual(run(theatre({}),m),[])
  assert.deepEqual(run(theatre({}),pilot),['pilot'])
  assert.deepEqual(run(theatre({pilotTour:false,captainTour:true}),pilot),[])
- assert.deepEqual(run(theatre({captainTour:true,phoneBriefings:true},'phone'),phone),[])
+ assert.deepEqual(run(theatre({captainTour:true},'phone'),phone),[])
+ assert.deepEqual(run(theatre({captainTour:true,phoneBriefings:false},'phone'),phone),[])
+ assert.deepEqual(run(theatre({captainTour:true,phoneBriefings:true},'phone'),phone),['captain'])
+ assert.deepEqual(run(theatre({captainTour:false,phoneBriefings:true},'phone'),phone),[])
+ assert.deepEqual(run(theatre({captainTour:true,phoneBriefings:true},'phone'),{...phone,source:'replay'}),[])
+ assert.deepEqual(run(theatre({phoneBriefings:true},'phone'),pilot),['pilot'])
+ assert.deepEqual(run(theatre({phoneBriefings:true,pilotTour:false},'phone'),pilot),[])
+ const opt=theatre({captainTour:true,phoneBriefings:false},'phone')
+ opt.tick(0,phone);opt.tick(60000,phone);opt.w.latitudePrefs.phoneBriefings=true
+ opt.tick(61000,phone);opt.tick(63999,phone);assert.equal(opt.played.length,0)
+ opt.tick(64000,phone);assert.equal(opt.played.length,1);assert.equal(opt.played[0].device,'phone')
+ opt.w.latitudePrefs.phoneBriefings=false;opt.tick(64100,phone);assert.deepEqual(opt.stopped,['disabled'])
+ opt.w.latitudePrefs.phoneBriefings=true;opt.tick(65000,phone);opt.tick(70000,phone);assert.equal(opt.played.length,1)
  assert.deepEqual(run(theatre(),{...m,source:'replay'}),[])
  const demo=theatre();demo.w.mobileMode={demo:true};assert.deepEqual(run(demo,m),[])
  for(const f of [rig(mk5,''),rig(mk5,'Passenger'),rig('RSI_Polaris','CoPilot')]){
@@ -233,9 +246,9 @@ if(process.env.SL_SEAT_BROWSER==='1')test('Real isolated renderer and paired Web
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--allow-file-access-from-files','--mute-audio','--disable-background-networking']})
  const report=[]
  try{
-  for(const endpoint of ['host','phone','remote']){
-   const handset=endpoint==='phone',remote=endpoint!=='host'
-   const prefs={boot:0,language:'zh',desktopPage:'auto',phonePage:'auto',captainTour:true,pilotTour:true,tourVoice:false,tourCaptions:true,audioEnabled:false,phoneBriefings:true}
+  for(const endpoint of ['host','phone','remote','opted-phone']){
+   const handset=endpoint.endsWith('phone'),remote=endpoint!=='host',enabled=endpoint!=='phone'
+   const prefs={boot:0,language:'zh',desktopPage:'auto',phonePage:'auto',captainTour:true,pilotTour:true,tourVoice:false,tourCaptions:true,audioEnabled:false,phoneBriefings:enabled}
    const page=await browser.newPage({viewport:handset?{width:926,height:428}:{width:1366,height:768},hasTouch:remote})
    const errors=[],calls=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -286,8 +299,8 @@ if(process.env.SL_SEAT_BROWSER==='1')test('Real isolated renderer and paired Web
     await set(rig(mk5,'Co-Pilot').m)
     await page.waitForTimeout(3450)
     const tour=await snapshot('03-tour')
-    assert.equal(tour.tour,!handset,JSON.stringify(tour))
-    if(!handset)assert.equal(tour.job,'captain')
+    assert.equal(tour.tour,enabled,JSON.stringify(tour))
+    if(enabled)assert.equal(tour.job,'captain')
     await set(rig(mk5,'Passenger').m);await page.waitForTimeout(450)
     const left=await snapshot('04-passenger',false);assert.equal(left.console,false);assert.equal(left.tour,false)
     await set(rig(assault,'DRAK_Ironclad_SCItem_SeatDashboard_Pilot').m)
@@ -304,8 +317,8 @@ if(process.env.SL_SEAT_BROWSER==='1')test('Real isolated renderer and paired Web
     assert.ok(!pilot.fire&&!pilot.console)
     await page.waitForTimeout(3150)
     const pilotTour=await snapshot('08-pod-tour')
-    assert.equal(pilotTour.tour,!handset,JSON.stringify(pilotTour))
-    if(!handset)assert.equal(pilotTour.job,'pilot')
+    assert.equal(pilotTour.tour,enabled,JSON.stringify(pilotTour))
+    if(enabled)assert.equal(pilotTour.job,'pilot')
     await set(rig('RSI_Polaris','Co-Pilot').m);await page.waitForTimeout(3350)
     const polaris=await snapshot('09-dedicated-chair',false)
     assert.ok(!polaris.tour&&!polaris.console)
@@ -379,7 +392,7 @@ test('Bilingual display settings and guide explain optional captain priority, wi
   assert.match(en,/dedicated captain’s chair.*confirmed copilot/)
   assert.doesNotMatch(cn+en,/27 个船型|27 supported ships|副驾必播/)
  }
- assert.match(line,/默认关闭.*Off by default/)
+ assert.match(line,/默认开启.*On by default/)
 })
 test('Tour clock coordinates real host welcome signals and cutoffs',()=>{
  const {m}=rig()
@@ -397,4 +410,61 @@ test('Tour clock coordinates real host welcome signals and cutoffs',()=>{
  const blocked=theatre(announce)
  blocked.boot.presenting=true;blocked.tick(0,m);blocked.tick(3500,m)
  blocked.boot.presenting=false;blocked.tick(35001,m);assert.equal(blocked.played.length,0)
+})
+
+test('A hull remembers a started tour through walking, switching seats, outages and power cycles. Manual replay requires a live seat.',()=>{
+ const c=rig().m,p=rig(mk5,'Pilot','PILOT').m
+ const walk=rig(mk5,'','CREW','INACTIVE',{none:true,motion:'ON_FOOT'}).m
+ const t=theatre()
+ t.tick(0,c);t.tick(3000,c)
+ assert.equal(t.played.length,1)
+ t.tick(4000,walk)
+ assert.equal(t.w.SLStories.replayTour('current'),'unavailable')
+ t.tick(8000,c);t.tick(12000,c);t.w.SLStories.leave()
+ t.tick(14000,c);t.tick(18000,c)
+ t.tick(19000,rig(mk5,'CoPilot','CREW','FLIGHT',{power:false}).m)
+ t.tick(19500,c);t.tick(22800,c)
+ assert.equal(t.played.length,1)
+ assert.equal(crew.role(p),'pilot')
+ t.tick(29000,p);t.tick(33000,p)
+ assert.equal(t.played.length,1)
+ assert.equal(t.w.SLStories.replayTour('current'),'opened')
+ assert.equal(t.played.at(-1).role,'pilot')
+ const other=rig(iron,'DRAK_Command_Module_SCItem_SeatDashboard_Pilot').m
+ t.tick(36000,other);t.tick(39500,other)
+ assert.equal(t.played.length,3)
+ t.tick(41000,c);t.tick(44300,c)
+ assert.equal(t.played.length,3)
+})
+test('Only zero health, a confirmed departure and a healthy reboarding rearm a known class',()=>{
+ const c=rig().m,t=theatre(),dead={...c,defense:{hull:0}},walk={...c,context:{...c.context,motion:'ON_FOOT'},flags:{hasVehicle:false}}
+ t.tick(0,c);t.tick(3500,c)
+ t.tick(4000,{...dead,source:'replay'});t.tick(5000,walk)
+ t.tick(6500,c);t.tick(9600,c);assert.equal(t.played.length,1)
+ t.tick(10000,dead,{urgent:true});t.tick(11000,c)
+ t.tick(11500,walk);t.tick(12000,c);t.tick(16000,c)
+ assert.equal(t.played.length,1)
+ t.tick(17000,dead,{urgent:true})
+ t.tick(18000,walk);t.tick(19100,c);t.tick(22400,c)
+ assert.equal(t.played.length,2)
+})
+
+test('Vacating the seat preempts a running tour even on the first frame of an arrival',()=>{
+ for(const unit of ['desktop','phone'])for(const pilot of [false,true])for(const keep of [false,true]){
+  const r=pilot?rig(iron,'DRAK_Command_Module_SCItem_SeatDashboard_Pilot'):rig()
+  const seated=unit==='desktop'?r.m:r.phone
+  const v=theatre({pilotTour:true,captainTour:true,nyxBriefing:true,phoneBriefings:true},unit)
+  v.tick(0,seated);v.tick(3200,seated)
+  assert.equal(v.played.length,1)
+  assert.equal(v.w.SLStories.queue('nyx'),true)
+  const foot={...seated,ship:keep?seated.ship:null,flags:{...seated.flags,hasVehicle:keep,onFoot:true},
+   context:{...seated.context,motion:'ON_FOOT'}}
+  v.tick(3230,foot)
+  assert.deepEqual(v.stopped,['seat'])
+  assert.equal(v.w.SLStories.replayTour('current'),'unavailable')
+  v.tick(3650,foot);v.tick(10400,foot)
+  assert.equal(v.played.length,1)
+  v.tick(10600,seated);v.tick(14900,seated)
+  assert.equal(v.played.length,1)
+ }
 })

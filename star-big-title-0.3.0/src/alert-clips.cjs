@@ -59,6 +59,15 @@ function open(dir){
   return selected==='modules'?lampDefaults[k]||'warning':selected
  }
  const fighter=k=>fighterKeys.has(k)&&voice(k)==='fighter-zh'
+ // Classify the resolved recording, not just the warning lamp. Imported
+ // audio follows the purpose of its slot; we never inspect the user's file.
+ function isSpeech(k,line){
+  if(line?.effect==='ui')return false
+  const id=resolve(k)
+  if(fighter(k)||/^(?:radar-lock|gear-(?:up|down|check))(?:-male)?$/.test(id)||/^(?:(?:fbw|777)-)?too-low-gear$/.test(id))return true
+  if(id==='warning'||/^navy-/.test(id))return false
+  return welcome.includes(k)||['cabinPA','ejectVoice','easonAck','terrain','sink','pull','traffic','gearCheck'].includes(k)
+ }
  const original=(k,hull)=>{
   if(fighter(k))return k==='ejectVoice'?null:fighterClip(k)
   let id=resolve(k)
@@ -86,6 +95,10 @@ function open(dir){
  }
  // Respect an imported response. The timeout is a different event and must
  // never fall through to an affirmative voice line.
+ function easonReply(phase,hull,override,desktop){
+  if(original('easonAck'))return null
+  return voiceLine.easonReply(phase,hull,presentation(),override,desktop)
+ }
  function deskCue(phase){
   if(phase==='timeout')return voiceLine.deskCue(phase)
   if(original('easonAck'))return null
@@ -155,9 +168,9 @@ function open(dir){
  }
  // Only return the two selected, local sounds for a deliberate console audition.
  function evacPreview(ship,volume){
-  const parts=['eject','ejectVoice'].map(key=>({key,pcm:playback(key,ship),volume:adjust(key,volume)}))
+  const parts=['eject','ejectVoice'].map(key=>({key,speech:isSpeech(key),pcm:playback(key,ship),volume:adjust(key,volume)}))
   return parts.every(p=>p.pcm&&p.volume>0)?parts:false
  }
- return {list,change,triggerRules,fighter,clip,playback,adjust,active,titleMix,presentation,announcement,deskCue,evacPreview}
+ return {list,change,triggerRules,isSpeech,fighter,clip,playback,adjust,active,titleMix,presentation,announcement,deskCue,easonReply,evacPreview}
 }
 module.exports={open,titleKeys}

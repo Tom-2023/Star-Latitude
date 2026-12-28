@@ -60,7 +60,10 @@ body[data-state=online] section{padding-bottom:4px}
 #pair-count{font:14px B;color:var(--soft)}
 footer button{font-size:15px;padding-inline:13px}
 #lan-url{margin:8px 0 10px;display:flex;align-items:baseline;gap:10px;color:var(--soft);font-size:14px;flex-wrap:wrap}
-#lan-url code{font:600 16px/1.4 Consolas,monospace;color:var(--a);user-select:text}
+#lan-url:has(#web-code:not([hidden])){display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center}
+#lan-url #web-code{min-height:33px;padding:5px 10px;color:var(--a);font-size:14px}
+#lan-url code{overflow-wrap:anywhere;min-width:0;font:600 16px/1.4 Consolas,monospace;color:var(--a);user-select:text}
+#lan-url:has(#web-code:not([hidden])) code{font-size:14px;text-wrap:balance}
 body:is([data-state=scan],[data-state=replace]) #sub{min-height:0;font-size:15px;line-height:1.5}
 body[data-state=scan] h1{margin-block:6px 11px}
 

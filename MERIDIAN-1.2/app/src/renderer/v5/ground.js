@@ -2,6 +2,42 @@
 'use strict';
 const GroundNav=(()=>{
  const {nets,lines,match,route,locate}=FootRoutes;
+ // Crew/seat data and the vehicle channel arrive independently. A confirmed
+ // driver may already be seated while the location still says "Levski".
+ // This is a display decision only. Never synthesize a vehicle or its inputs.
+ function driverSeat(m){
+  const x=m?.context;
+  if(!x||x.game!=='IN_GAME'||x.motion!=='SEATED'||x.turret||x.op==='TURRET'||
+     x.engineeringTerminal||CrewStation.terminal(x)||x.stationKind==='passenger')return false;
+  const seat=x.seatName?GroundRoster.seatTag(x.seatName):x.stationKind;
+  if(seat==='non-driver'||x.specialist&&x.specialist!=='pilot')return false;
+  if(x.role==='PILOT'||x.role==='DRIVER')return true;
+  if(x.role&&!['UNKNOWN','UNSPECIFIED'].includes(x.role))return false;
+  return x.specialist==='pilot'||seat==='pilot'||x.op==='DRIVING';
+ }
+ // Both players call this on incoming samples, before page arbitration.
+ // The private marker is local to this frame. Never enable hasVehicle or
+ // fabricate speed, heading, shield values or a right to press a key.
+ const preview=Symbol('surface identity');
+ const previewVehicle=m=>m?.[preview]||null;
+ const waitingForVehicle=m=>!previewVehicle(m)&&!(m?.flags?.hasVehicle&&m.ship)&&driverSeat(m);
+ function forDisplay(m){
+  const x=m?.context;
+  if(!m?.flags||x?.game!=='IN_GAME'||typeof GroundRoster==='undefined')return m;
+  if(m.flags.hasVehicle){
+   // A final vehicle packet can outlive the seat. Discard only a ground
+   // packet on explicit exit. Preserve the normal spacecraft deck handoff.
+   const departed=(x.motion==='ON_FOOT'&&m.flags.onFoot||x.motion==='EVA')&&GroundRoster.lookup(m.ship,x.kind);
+   if(!departed&&!(driverSeat(m)&&GroundRoster.anonymousDriver(m.ship,x.kind)))return m;
+   return {...m,ship:null,flags:{...m.flags,hasVehicle:false},flight:{},defense:{},control:undefined};
+  }
+  if(!m.ship||m.flags.onFoot||!driverSeat(m))return m;
+  // A known, exact current vehicle identity AND a confirmed driving seat
+  // can be shown read-only before the instruments arrive. A location,
+  // mission title, seat alone, or the last known craft cannot qualify.
+  const car=GroundRoster.lookup(m.ship,x.kind,true);
+  return car?{...m,[preview]:car,flight:{},defense:{},control:undefined,resources:{},weapons:{},systems:[],quantum:{}}:m;
+ }
  const levskiDecks=[
     ['地表','Surface'],['居住与机库','Habs & hangars'],['大集市','Grand Barter'],['精炼','Refinery']
    ];
@@ -718,7 +754,7 @@ const GroundNav=(()=>{
     const refs=['stuex',({ps:'ps',gt:'gates',wk:'wkl',gh:'grim'})[net.station.tag]||'rrs'];
     for(const key of refs){
      const src=window.FieldIndex?.links?.[key];if(!src)continue;
-     const a=el('a','st-cite',src[window.StarDisplay?.en?2:0]+' ↗');
+     const a=el('a','st-cite',src[window.StarDisplay?.en?2:0]+' ↗︎');
      a.href=src[1];a.target='_blank';a.rel='noopener noreferrer';
      if(window.monitor?.openMapSource)a.onclick=e=>{e.preventDefault();window.monitor.openMapSource(key)};
      body.append(a)
@@ -732,14 +768,16 @@ const GroundNav=(()=>{
   function update(m,stale){
    // Short desktop holds carry a stale frame. Keep only the previous map
    // decision, hide live readings and discard any unfinished outside timer.
-   if(stale&&m)outsideSince=null;
+   const waiting=!stale&&(previewVehicle(m)||waitingForVehicle(m));
+   if(waiting)forgetSeat();
+   else if(stale&&m)outsideSince=null;
    else if(!m||m.context?.game!=='IN_GAME'||m.context?.motion==='EVA'||m.source==='demo'&&m.demoStop)forgetSeat();
    else if(m.flags?.hasVehicle&&m.ship){
     if(decks()?.fromSeat)decks().close();
     recentShip=m.ship;confirmedWalk=false;outsideSince=null;outside=false;
    }
    const terminal=CrewStation.terminal(m?.context);
-   const walk=!!(!stale&&m&&(!m.flags?.hasVehicle||(m.flags.onFoot&&terminal))&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk||terminal)));
+   const walk=!!(!stale&&!waiting&&m&&(!m.flags?.hasVehicle||(m.flags.onFoot&&terminal))&&m.context?.game==='IN_GAME'&&m.context?.motion!=='EVA'&&(m.flags?.onFoot||m.context?.motion==='SEATED'&&!m.context?.turret&&(!recentShip||confirmedWalk||terminal)));
    if(!walk){
     monitor.update(null,false);
     outsideSince=null;
@@ -780,7 +818,7 @@ const GroundNav=(()=>{
    const progress=c.total>0&&Number.isFinite(c.completed)?'  '+c.completed+'/'+c.total:'';
    txt(quest.querySelector('small'),c.title?'任务 / CONTRACT'+progress:'所在地点 / REPORTED');
    txt(quest.querySelector('b'),c.title||Utility.placeName(loc.system,loc.place,loc.zh)||(window.StarDisplay?.en?'Location pending':'位置待更新'));
-   txt(quest.querySelector('span'),c.objective||'点此查看路线 / ROUTE DETAILS  ↗');
+   txt(quest.querySelector('span'),c.objective||'点此查看路线 / ROUTE DETAILS  ↗︎');
    const sky=(loc.time?(loc.timeBasis==='reference'?'参考时间 ':'当地时间 ')+loc.time+'  '+(FlightPages.phases[loc.phase]||''):'');
    if(sky!==lastHint){lastHint=sky;q('.walk-sky').replaceChildren(...sky.split(/(:)/).map(a=>a===':'?el('span','time-sep',a):a))}
    for(const box of meter.children){
@@ -837,5 +875,5 @@ const GroundNav=(()=>{
    return decks()?.fromSeat||!q('.sl-walk-monitor').hidden?recentShip:null
   }};
  }
- return {mount};
+ return {mount,waitingForVehicle,driverSeat,previewVehicle,forDisplay};
 })();

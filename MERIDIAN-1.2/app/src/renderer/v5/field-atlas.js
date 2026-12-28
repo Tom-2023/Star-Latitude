@@ -21,7 +21,7 @@
   if(key)return ({Crypt:'密室','Last Resort':'避难所',Wasteland:'荒原'})[key[2]]+(key[1]==='Vault door'?'门':'卡机');
   const n=s.match(/^(.*) ([A-Z]|\d+)( · express lift)?$/);return n&&text[n[1]]?text[n[1]]+' '+n[2]+(n[3]?' 快梯':''):s
  };
- const objective={tram:['穿梭与轨道','Transit','#84dcff','⇌'],core:['核心','Core','#f9b680','◎'],med:['医疗','Medical','#ff978b','✚'],power:['设备','Hardware','#e7d18f','ϟ'],print:['制卡机','Printer','#ffcb75','▤'],in:['入口','Access','#7fe9db','▸'],exit:['撤离','Exfil','#95efb3','↗'],lift:['电梯','Lift','#cab4ff','↕'],ladder:['爬梯','Ladder','#cab4ff','≡'],fuse:['保险丝','Fuse','#e7ce9c','ϟ'],door:['门禁','Door','#ff9785','‖'],air:['气闸','Airlock','#8bd8ff','◫'],terminal:['终端','Terminal','#ffcf89','▰'],relay:['继电器','Relay','#ffc98f','◇'],hatch:['检修口','Hatch','#9ddcea','⊡'],room:['房间','Room','#b6d6e5','·']};
+ const objective={tram:['穿梭与轨道','Transit','#84dcff','⇌'],core:['核心','Core','#f9b680','◎'],med:['医疗','Medical','#ff978b','✚'],power:['设备','Hardware','#e7d18f','ϟ'],print:['制卡机','Printer','#ffcb75','▤'],in:['入口','Access','#7fe9db','▸'],exit:['撤离','Exfil','#95efb3','↗︎'],lift:['电梯','Lift','#cab4ff','↕'],ladder:['爬梯','Ladder','#cab4ff','≡'],fuse:['保险丝','Fuse','#e7ce9c','ϟ'],door:['门禁','Door','#ff9785','‖'],air:['气闸','Airlock','#8bd8ff','◫'],terminal:['终端','Terminal','#ffcf89','▰'],relay:['继电器','Relay','#ffc98f','◇'],hatch:['检修口','Hatch','#9ddcea','⊡'],room:['房间','Room','#b6d6e5','·']};
  const floor=i=>plan?.guide||plan?.tour?plan.sections[i].code:'E'+String(i+1).padStart(2,'0');
  // A path is the ordered list of supported room adjacencies. Door state,
  // travel time, distances and the user's current room are deliberately absent.
@@ -176,14 +176,14 @@
   <div class="sf-status" aria-live="polite"></div></section>
   <aside>${plan?`<div class="sf-picks">${plan.tour?btn('prev','‹','aria-label="'+t('上一张','Previous sheet')+'"')+'<b data-chapter></b>'+btn('next','›','aria-label="'+t('下一张','Next sheet')+'"'):btn('from','')+btn('to','')+btn('reset',t('清除','Reset'))}</div>
   <div class="sf-filters"><input data-find aria-label="${t('搜索本图','Search this map')}" placeholder="${plan.tour?t('搜地标或环节','Landmark or step…'):t('搜房间、卡机或层号','Room, printer, level…')}"><select aria-label="${t('分类','Filter')}" data-pick="sort"><option value="">${t('全部','All')}</option>${Object.keys(objective).filter(k=>plan.pins.some(p=>p[1]===k)).map(k=>'<option value="'+k+'">'+objective[k][en?1:0]+'</option>').join('')}</select></div><div class="sf-pins"></div>`:''}
-  <section class="sf-info"><b>${t('地图来源','Map sources')}</b><span>${esc(en?area.desc:area.caption)}</span><div class="sf-sources">${area.keys.map(k=>'<a href="'+esc(links[k][1])+'" target="_blank" rel="noreferrer noopener" data-source="'+k+'">'+esc(en&&links[k][2]||links[k][0])+' ↗</a>').join('')}</div></section></aside></div>
+  <section class="sf-info"><b>${t('地图来源','Map sources')}</b><span>${esc(en?area.desc:area.caption)}</span><div class="sf-sources">${area.keys.map(k=>'<a href="'+esc(links[k][1])+'" target="_blank" rel="noreferrer noopener" data-source="'+k+'">'+esc(en&&links[k][2]||links[k][0])+' ↗︎</a>').join('')}</div></section></aside></div>
   <footer><strong>${plan?.guide?t('地标分区','Landmarks'):plan?.tour?t('任务流程图','Objective sequence'):plan?t('房间连接示意','Room connections'):t('资料索引','Reference index')}</strong><span>${plan?.guide?t('连线表示途经地标，箭头标出单向段。按场内标牌核对方向，图中距离无比例。','Schematic links. Arrows show one-way segments. Follow signs in game.'):plan?.tour?t('箭头表示任务先后与分支，非实测距离。请按本局标记确认。','Arrows show tasks and branches, not physical distances. Check mission markers.'):plan?t('手选起终点 · 门禁与方向须现场确认 · 未经 5.0 实飞复核','Set endpoints manually · Verify locks and direction in game · Not confirmed on 5.0'):t('无已核实的室内平面图 · 点击来源查证','No verified floor plan · See sources')}</span></footer></div>`;
   if(plan){
    const map=node('.sf-map');bindMap(map);window.SLMapLens.expand(root,root.hasAttribute('data-map-full'));resize.observe(node('.sf-stage'));refresh();
   }else{
    if(area.brief){
     node('.sf-stage').innerHTML='<section class="sf-reference sf-facts"><small>'+esc(t(zones[sys]+'　/　'+area.en,names[sys]+'　/　Station record'))+'</small><h2>'+esc(t(area.zh,area.en))+'</h2><dl>'+area.brief.map(([k,l,v,w])=>'<dt>'+esc(t(k,l))+'</dt><dd>'+esc(t(v,w))+'</dd>').join('')+'</dl></section>';
-    if(area.id==='far-3-5')node('.sf-facts').insertAdjacentHTML('beforeend',btn('super',t('查看主管站分层图 ↗','Open SUPVISR floors ↗'),'class="sf-lookup"'));
+    if(area.id==='far-3-5')node('.sf-facts').insertAdjacentHTML('beforeend',btn('super',t('查看主管站分层图 ↗︎','Open SUPVISR floors ↗︎'),'class="sf-lookup"'));
     node('.sf-status').textContent=t('仅站点资料 · 未核实室内布局','Station record only · Floor plan unavailable');
     return
    }
@@ -383,7 +383,7 @@
    const r=plan.rooms[id],[lo,top]=project(id,r[4],r[5]),[hi,btm]=project(id,r[6],r[7])
    const u=Math.abs(hi-lo)/2,v=Math.abs(btm-top)/2
    if(u<55||v<41)continue
-   const dest=plan.sections[plan.rooms[other][0]],tag=esc(dest.code)+' ↗'
+   const dest=plan.sections[plan.rooms[other][0]],tag=esc(dest.code)+' ↗︎'
    p.push('<g data-layer="'+plan.rooms[other][0]+':0" transform="translate('+(x+u-45)+' '+(y+v-22)+')" class="sf-district-step"><rect width="39" height="17" rx="3" fill="#203c58"/><text x="19" y="12" font-size="11" fill="#bfd3f4" text-anchor="middle">'+tag+'</text><title>'+esc(t(dest.zh,dest.en))+'</title></g>')
   }
  }
@@ -414,7 +414,7 @@
    tiles.set(sector,[cx,cy,(l+r)/2,(top+btm)/2,k]);
    if(overview){
     const [left,up]=screen(cx-cw/2,cy-ch/2);
-    p.push('<rect x="'+(left+4)+'" y="'+(up+5)+'" width="'+(cw*view.zoom-8)+'" height="'+(ch*view.zoom-10)+'" rx="5" fill="none" stroke="#548195" stroke-opacity=".55" stroke-dasharray="5 5" pointer-events="none"/><g data-layer="'+level+':'+sector+'" cursor="pointer"><rect x="'+(left+12)+'" y="'+(up+13)+'" width="91" height="23" fill="#193746"/><text x="'+(left+20)+'" y="'+(up+29)+'" fill="#96ded9" font-size="13">'+floor(level)+' / '+t('分区','Area')+' '+(sector+1)+' ↗</text></g>');
+    p.push('<rect x="'+(left+4)+'" y="'+(up+5)+'" width="'+(cw*view.zoom-8)+'" height="'+(ch*view.zoom-10)+'" rx="5" fill="none" stroke="#548195" stroke-opacity=".55" stroke-dasharray="5 5" pointer-events="none"/><g data-layer="'+level+':'+sector+'" cursor="pointer"><rect x="'+(left+12)+'" y="'+(up+13)+'" width="91" height="23" fill="#193746"/><text x="'+(left+20)+'" y="'+(up+29)+'" fill="#96ded9" font-size="13">'+floor(level)+' / '+t('分区','Area')+' '+(sector+1)+' ↗︎</text></g>');
    }
   }
   const diagram=!classicGuide&&plan.guide&&plan.sections[level].diagram

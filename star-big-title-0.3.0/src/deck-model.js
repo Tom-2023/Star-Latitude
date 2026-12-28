@@ -24,6 +24,11 @@
     ['audio.mute','静音','Mute','切换星纬告警静音','Mute or restore Star Latitude alerts'],
     ['audio.up','音量＋','Vol +','调高星纬告警音量','Increase Star Latitude alert volume'],
     ['audio.down','音量－','Vol −','调低星纬告警音量','Decrease Star Latitude alert volume'],
+    ['tool.portlock','挂点锁','Ports','切换所有挂点锁','Toggle all item ports'],
+    ['tool.exitseat','紧急离席','Exit','紧急离席　按住 2 秒后松手','Emergency exit · Hold 2 s then release'],
+    ['tool.transform','切换变形','Transform','按当前舰船状态切换变形','Cycle ship transformation'],
+    ['tool.eject','座椅弹射','Eject','座椅弹射　按住 2 秒后松手','Eject · Hold 2 s then release'],
+    ['tool.turret1','遥控炮塔1','Turret 1','进入一号遥控炮塔','Enter remote turret 1'],
     ["wings.open","展翼","Deploy","展开机翼","Deploy wings"],
     ["wings.close","收翼","Fold","收起机翼","Fold wings"],
     ["qt.toggle","量子单位","QT unit","切换量子时间和距离","Switch quantum units"],
@@ -95,7 +100,7 @@
     ['tool.door', '舱门', 'Doors', '切换舱门', 'Toggle doors'],
     ['tool.lock', '锁切换', 'Locks', '切换舱门锁', 'Toggle door lock'],
     ['tool.atc', '管制', 'ATC', '呼叫空管', 'Request traffic control'],
-    ['tool.cargo', '装货区', 'Bay', '申请装货区', 'Request loading area'],
+    ['tool.cargo', '装卸区', 'Cargo', '申请装卸区', 'Request a cargo loading area'],
     ['tool.dock', '对接', 'Dock', '申请或取消对接', 'Toggle docking request'],
     ['tool.power', '主电源', 'Power', '切换主电源', 'Toggle main power'],
     ['tool.engine', '引擎', 'Engine', '切换引擎电源', 'Toggle engines'],
@@ -231,6 +236,15 @@
     ["app.setup", "教程", "Guide", "打开使用教程", "Open connection guide"],
     ["app.connect", "主程序", "Home", "回到连接与启动", "Show connections and startup"],
     ["app.titles", "地点大字", "Titles", "打开地点大字设置", "Open location titles"],
+    ['read.speed','速度','Speed','显示参数 · 速度（米每秒） · 只读','Readout · Speed in m/s · Read-only'],
+    ['read.altitude','高度','Altitude','显示参数 · 海拔高度（米） · 只读','Readout · Altitude in metres · Read-only'],
+    ['read.shield','护盾','Shield','显示参数 · 护盾总量 · 只读','Readout · Shield strength · Read-only'],
+    ['read.h2','氢燃料','Hydrogen','显示参数 · 氢燃料余量 · 只读','Readout · Hydrogen fuel · Read-only'],
+    ['read.boost','加力','Boost','显示参数 · 加力余量 · 只读','Readout · Boost reserve · Read-only'],
+    ['read.heading','航向','Heading','显示参数 · 航向角度 · 只读','Readout · Heading in degrees · Read-only'],
+    ['read.qf','量子油','QT fuel','显示参数 · 量子燃料余量 · 只读','Readout · Quantum fuel · Read-only'],
+    ['read.hull','船体','Hull','显示参数 · 船体完整度 · 只读','Readout · Hull integrity · Read-only'],
+    ['read.radarAltitude','离地','Radar alt','显示参数 · 雷达离地高度（米） · 只读','Readout · Radar altitude in metres · Read-only'],
     ['none','空白','Empty','不执行操作','No action'],
     ['page.turn','翻页','Pages','旋转切换键盘页面','Turn to change control pages'],
     ['view.turn','视图','Views','旋转切换仪表','Turn to change instrument view'],
@@ -239,6 +253,7 @@
   const actions = Object.freeze(entries.filter(row=>!row[0].endsWith('.turn')).map(row=>row[0]));
   // Extra controls are an allowlist. They require a current panel permission and a
   // positive response; they never fall through to local shortcuts or generic inputs.
+  const physicalOnly=Object.freeze(actions.slice(actions.indexOf('tool.portlock'),actions.indexOf('wings.open')));
   const extras=Object.freeze(actions.slice(actions.indexOf('wings.open'),actions.indexOf('panel.auto')));
   const views=Object.freeze(['auto','cruise','quantum','combat','map','cargo','mining','salvage']);
   const panels=Object.freeze(Object.fromEntries(views.map(v=>[v==='map'?'map.show':'panel.'+v,v])));
@@ -373,6 +388,56 @@
     }
     return {modelId:d.modelId,pages};
   }
+  // One optional two-page preset. No changes to factory or user layouts.
+  function n4ParameterProfile(device){
+    if(!n4Pro(device))throw new TypeError('N4 Pro required');
+    const page=(upper,step)=>({keys:[...upper,'gear.toggle','lights.toggle','atc.request','tool.ping',step],
+      stripMode:'instruments',knobs:['none','none','tool.fclight','none'].map((press,j)=>({press,turn:j===3?'page.turn':'none'}))});
+    return {dialOnly:true,pages:[
+      page(['read.speed','read.altitude','read.shield','read.h2','read.boost'],'page.next'),
+      page(['read.heading','read.qf','read.hull','read.radarAltitude','read.shield'],'page.prev')
+    ]};
+  }
+  const isMeter=k=>typeof k==='string'&&k.startsWith('read.');
+  function meters(keys,strip){
+    const f=strip?.flight,phase=f?.phase==='live'?'live':f?.phase==='unseated'?'unseated':'waiting';
+    const out={phase};
+    if(phase!=='live')return out;
+    for(const key of keys.filter(isMeter)){
+      const name=key.slice(5);
+      const value=['shield','boost','hull'].includes(name)?strip[name]:f[name];
+      const min=name==='altitude'?-1000000:0;
+      const max={heading:359,speed:1e6,altitude:1e8,radarAltitude:1e8}[name]??100;
+      out[name]=Number.isSafeInteger(value)&&value>=min&&value<=max?value:null;
+    }
+    return out;
+  }
+  const guardKey=k=>isMeter(k)||k==='tool.exitseat'||k==='tool.eject';
+  const flightStrip=mode=>mode==='route'||mode==='systems'||mode==='instruments';
+  function n4FlightProfile(device){
+    if(!n4Pro(device))throw new TypeError('N4 Pro required');
+    const page=(keys,stripMode,buttons)=>({keys:keys.split(' '),stripMode,
+      knobs:buttons.map((press,i)=>({press,turn:i===3?'page.turn':'none'}))});
+    return {dialOnly:true,pages:[
+      page('tool.portlock lock.toggle tool.exitseat tool.transform tool.eject tool.dock tool.cargo vtol.toggle tool.turret1 tool.fclight',
+        'route',['tool.mode','none','map.show','contract.open']),
+      page('tool.fcstagger tool.fcgimbal atc.request tool.doortoggle coupled.toggle tool.shield tool.engine tool.weapon tool.ready gear.toggle',
+        'systems',['map.show','none','tool.mode','none'])
+    ]};
+  }
+  // Only catalogue IDs, category codes and bounded numbers. No mission
+  // text, player-supplied strings, account IDs, ship names or raw frames.
+  function readout(s,route){
+    if(!s||s.phase!=='live')return {phase:s?.phase==='unseated'?'unseated':'waiting'};
+    const num=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max?n:null;
+    const place=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?id:null;
+    return {phase:'live',master:['SCM','NAV','STEALTH'].includes(s.master)?s.master:null,
+      heading:num(s.heading,0,359),speed:num(s.speed,0,1000000),
+      altitude:num(s.altitude,-1e6,1e8),vsi:num(s.vsi,-100000,100000),
+      place:place(s.place),region:place(s.region),
+      ...(route?{task:num(s.task,0,20),done:num(s.done,0,999),total:num(s.total,1,999)}:
+        {h2:pct(s.h2),qf:pct(s.qf),decoy:num(s.decoy,0,9999),noise:num(s.noise,0,9999)})};
+  }
   function normalizeProfile(device, profile) {
     const d=deckModel(device,profile?.modelId,profile?.dialOnly);
     if (!Array.isArray(profile?.pages) || !profile.pages.length) return defaultProfile(device,d.modelId);
@@ -383,12 +448,13 @@
       const keys=Array.from({length:d.rows*d.cols},(_,i)=>
         locked(d,'key',i) || choose(input?.keys?.[i],actions));
       const knobs=Array.from({length:d.dials},(_,i)=>({
-        press:choose(input?.knobs?.[i]?.press,actions),
+        press:guardKey(input?.knobs?.[i]?.press)?'none':choose(input?.knobs?.[i]?.press,actions),
         turn:locked(d,'dial',i,'turn') || choose(input?.knobs?.[i]?.turn,turns)
       }));
       // On disk a model selected by auto-detection stores only the grid.
       // Revalidate against the model on the next authenticated registration.
-      const readout=n4Layout(d)&&(!d.model||n4Pro(d))&&input?.stripMode==='health'?{stripMode:'health'}:{};
+      const readout=n4Layout(d)&&(!d.model||n4Pro(d))&&(input?.stripMode==='health'||d.dialOnly&&flightStrip(input?.stripMode))?
+        {stripMode:input.stripMode}:{};
       const follow=input?.follow;
       if(followModes.includes(follow)&&!assigned.has(follow)) {
         assigned.add(follow);
@@ -429,7 +495,7 @@
   }
   function allowed(action, live) {
     return action==='page.prev'||action==='page.next'||(
-      actions.includes(action) && action!=='none' && live?.enabled?.[action]===true
+      actions.includes(action) && !isMeter(action) && action!=='none' && live?.enabled?.[action]===true
     );
   }
   // N4 Pro's strip is a read-only extension of four dial contexts. The
@@ -443,7 +509,8 @@
   const factory=defaultProfile(models.find(m=>m.id==='n4pro')).pages;
   function stripState(d,live,keys,knobs,mode='boost') {
     if(!n4Pro(d)||live?.v!==1)return;
-    const free=knobs[2]?.turn==='none'&&knobs[2]?.press==='none';
+    const cockpit=flightStrip(mode);
+    const free=cockpit||knobs[2]?.turn==='none'&&knobs[2]?.press==='none';
     const has=turn=>knobs.some(k=>k.turn===turn);
     const group=factory.findIndex(p=>p.keys.every((key,i)=>keys[i]===key)&&
       p.knobs.every((k,i)=>knobs[i]?.turn===k.turn&&knobs[i]?.press===k.press));
@@ -451,7 +518,10 @@
       v:1,group,
       volume:has('audio.turn')?pct(live.volume):null,
       view:has('view.turn')&&dialViews.includes(live.view)?live.view:null,
-      mode:mode==='health'?'health':'boost',boost:free?pct(live.boost):null,
+      mode:cockpit?mode:mode==='health'?'health':'boost',boost:free?pct(live.boost):null,
+      ...(mode==='instruments'?{flight:{phase:live.flight?.phase==='live'?'live':live.flight?.phase==='unseated'?'unseated':'waiting',
+        heading:readout(live.flight)?.heading??null,scene:followModes.includes(live.scene)?live.scene:null}}:
+        cockpit?{flight:readout(live.flight,mode==='route')}:{}),
       hull:free?pct(live.hull):null,shield:free?pct(live.shield):null,
       warning:free&&warnings.includes(live.warning)?live.warning:null
     };
@@ -473,9 +543,11 @@
     const label=action=>action==='none'?'':labels[action][lang];
     return {
       page:at,pages:count,lang,maker,model:d.model,modelId:d.modelId,
+      ...(keys.some(isMeter)?{meters:meters(keys,live?.strip)}:{}),
       ...(keys.some(id=>id==='gear.toggle'||id==='tool.gear')?{gearKind:['wheel','foot'].includes(live?.gearKind)?live.gearKind:'neutral'}:{}),
       ...(keys.includes('tool.shield')?{shieldHealth:shieldSnapshot(live?.shieldHealth)}:{}),
       rows:d.rows,cols:d.cols,dials:d.dials,
+      ...(n4Pro(d)&&live?.nativeRows===true?{nativeRows:true}:{}),
       revision:Number.isSafeInteger(live?.revision)?live.revision:0,
       ...(n4Pro(d)&&live?.strip?.v===1?{strip:stripState(d,live.strip,keys,knobs,normalized.pages[at].stripMode)}:{}),
       keys:keys.map(action=>({
@@ -493,7 +565,8 @@
     };
   }
   return Object.freeze({
-    models,actions,extras,turns,labels,descriptions,panels,desktop,validGrid,deckModel,defaultProfile,
-    normalizeProfile,migrateProfile,MAX_PAGES,followModes,deckState,locked,resolveTurn,allowed,n4Pro,dialViews,warnings,stripState
+    models,actions,physicalOnly,extras,turns,labels,descriptions,panels,desktop,validGrid,deckModel,defaultProfile,
+    normalizeProfile,migrateProfile,MAX_PAGES,followModes,deckState,locked,resolveTurn,allowed,n4Pro,dialViews,warnings,stripState,
+    n4FlightProfile,n4ParameterProfile,isMeter,guardKey,flightStrip
   });
 });

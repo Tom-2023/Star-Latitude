@@ -3,8 +3,10 @@ import format from './flight-totals.js'
 const valid=x=>/^-?\d{1,22}$/.test(String(x))
 const amount=(x,sign=true)=>(sign&&x>0n?'+':'')+x.toLocaleString('en-US')+' aUEC'
 const batch=24
-export function moments(rows,visits,all,options,z){
- const minute=t=>new Date(t).toLocaleString(z('zh-CN','en-GB'),{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+export function moments(rows,visits,all,options,z,bilingual=false){
+ const locale=z
+ if(bilingual)z=(a,b)=>a.trimEnd()+' / '+b
+ const minute=t=>new Date(t).toLocaleString(locale('zh-CN','en-GB'),{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
  const tracks=new Map(),next=all[all.indexOf(visits.at(-1))+1]
  for(const [i,v] of visits.entries()){
   const span=tracks.get(v.id)||{lo:i,hi:i}

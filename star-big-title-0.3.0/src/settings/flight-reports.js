@@ -1,4 +1,5 @@
 import {dailyDraw} from './flight-draw.js'
+import {flightShare} from './flight-share.js'
 import {signatureState} from './flight-signature.js'
 import {operation,totals} from './flight-usage.js'
 import {journey} from './flight-atlas.js'
@@ -18,7 +19,8 @@ export function flightHistory({api,z,flash}){
  }
  const posting=()=>root.hidden||document.hidden
  let range='last',id='',full=false,history=[],result,packet,lang,active=false,serial=0,dismiss='',working=false,tone,lastDraw=0
- const signature=signatureState(),oracle=dailyDraw({z,el,button})
+ const sharing=flightShare({api,z,el,button,flash})
+ const signature=signatureState(),oracle=dailyDraw({z,el,button,sharing})
  const units={mach:false,gm:false}
  function toggle(unit,who){
   units[unit]=!units[unit]
@@ -32,7 +34,7 @@ export function flightHistory({api,z,flash}){
  function exit(){selected(full?'detail':'summary');atlas?.close();atlas=null;draw();document.getElementById('workspace').scrollTop=0;void reload()}
  function openAtlas(){
   if(atlas)return
-  selected('atlas');serial++;atlas=journey({signature,oracle,root,z,el,button,select,list,date,block,flash,api,exit,initial:{range,id}})
+  selected('atlas');serial++;atlas=journey({signature,oracle,sharing,root,z,el,button,select,list,date,block,flash,api,exit,initial:{range,id}})
  }
  let hideBalance=false,refreshTimer,filter='all'
  const date=t=>new Date(t).toLocaleString(z('zh-CN','en-GB'),{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
@@ -69,8 +71,9 @@ export function flightHistory({api,z,flash}){
     value={sheets:out}
    }
    const reply=await api.flightReports('export',value)
-   if(reply?.ok)flash(z('飞行报告已保存','Flight report saved'))
-   else if(!reply?.canceled)err()
+   if(reply?.canceled)flash(z('已取消保存','Save canceled.'))
+   else if(reply?.ok)flash(z('飞行报告已保存','Flight report saved'))
+   else err()
   }catch{err()}finally{working=false;root.removeAttribute('aria-busy')}
  }
  function block(label,kind=''){
@@ -114,7 +117,7 @@ export function flightHistory({api,z,flash}){
     });pick.append(erase)
    }
   }
-  return [nav,pick]
+  return [nav,pick,...oracle.after()]
  }
  function preferences(){
   const area=el('details',null,'fl-options')
@@ -190,6 +193,36 @@ export function flightHistory({api,z,flash}){
   lang=cn;tone=palette();lastDraw=Date.now()
   const {rows,issue,partial,options}=packet
   root.replaceChildren(...controls())
+  if(range==='last'&&rows.length===1&&!rows[0].ships.length){
+   const aside=el('div',null,'fl-return')
+   const msg=el('span',z('本次连接尚未记录舰船。重新登录会另起一条记录。','No ship recorded in this session. Signing back in starts a new session.'))
+   const older=button(z('查看最近一次有船的记录','View last session with a ship'),async()=>{
+    if(older.disabled)return
+    older.disabled=true
+    const token=++serial
+    try{
+     const res=await api.flightReports('read',{range:'lastShip'})
+     if(token!==serial||range!=='last'||posting())return
+     if(!res?.ok){err();return}
+     if(!res.rows?.length){
+      msg.textContent=res.partial||res.issue==='read'?z('部分历史记录无法读取，请在「所有记录」里检查。','Some sessions could not be read. Check History.'):z('本机还没有记录到舰船。入座并连上游戏后再查看。','No ships recorded yet. Take a seat and check the game connection.')
+      return
+     }
+     const saved=await api.flightReports('read',{range:'list'})
+     if(token!==serial||range!=='last'||posting())return
+     const row=res.rows[0]
+     if(!saved?.ok||!saved.rows.some(r=>r.id===row.id)){err();return}
+     history=saved.rows
+     id=row.id;range='one';dismiss=''
+     selected('history')
+     await reload()
+    }catch{if(token===serial)err()}
+    finally{older.disabled=false}
+   })
+   older.dataset.lastShip=''
+   aside.append(msg,older)
+   root.append(aside)
+  }
   if(issue||partial)root.append(el('p',issue==='memory'?z('本机加密不可用　记录只在本次运行期间保留','Encryption unavailable. New reports are kept in memory only.'):z('有记录无法读写　请先导出本次报告并检查存储','Some records are unavailable. Export this session and check storage.'),'fl-warn'))
   if(!rows.length){
    result=null
@@ -202,15 +235,21 @@ export function flightHistory({api,z,flash}){
   const bar=el('div',null,'fl-actions fl-export'),caption=el('div')
   caption.append(el('b',rows[0].live?z('正在记录','Live'):z('本机记录','On this PC')),el('small',r.summary+'　'+date(rows[0].end)))
   const txt=button(z('导出文本','Export text'),()=>download('txt'))
-  const pic=button(z('导出图片','Export image'),()=>download('image'),'hot')
+  const pic=button(full?z('保存详细图','Save details'):z('保存图片','Save image'),()=>full?download('image'):sharing.save('report',card))
   txt.dataset.export='txt';pic.dataset.export='image'
   const privacy=button(hideBalance?z('显示余额','Show balance'):z('隐藏余额','Hide balance'),()=>{hideBalance=!hideBalance;draw();root.querySelector('[data-balance]').focus({preventScroll:true})})
   privacy.dataset.balance='';privacy.setAttribute('aria-pressed',String(hideBalance))
   privacy.title=z('同时控制文本和图片导出中的账户余额','Also controls balance visibility in exported images and text')
-  bar.append(caption,privacy,button(z('刷新','Refresh'),()=>reload()),txt,pic)
   const box=el('div',null,'fl-card')
   let card=sheet(r)
   box.append(card)
+  const share=button(z('分享报告','Share report'),()=>sharing.open({
+   kind:'report',canvas:card,title:z('分享飞行报告','Share flight report'),
+   note:z('只分享预览中的摘要，请先核对昵称和余额。'+(full?'要保留明细，请点「保存详细图」。':''),'Only this summary is shared. Check your name and balance.'+(full?' Choose Save details for the full report.':''))
+  }),'hot')
+  share.dataset.share='report'
+  root.querySelector('.fl-periods').append(share)
+  bar.append(caption,privacy,button(z('刷新','Refresh'),()=>reload()),txt,pic)
   const config=signature.field(z,()=>{
    r.nickname=signature.name()
    const fresh=sheet(r);fresh.ariaLabel=format.lines(r,false);fresh.setAttribute('role','img')
@@ -329,7 +368,7 @@ export function flightHistory({api,z,flash}){
  root.addEventListener('sl-report-view',e=>shortcut(e.detail))
  return ready=>{
   if(!ready||posting()){
-   if(!ready||root.hidden){active=false;signature.reset();oracle.reset();atlas?.close();atlas=null;clearInterval(refreshTimer);refreshTimer=null;serial++}
+   if(!ready||root.hidden){active=false;sharing.close();signature.reset();oracle.reset();atlas?.close();atlas=null;clearInterval(refreshTimer);refreshTimer=null;serial++}
    return
   }
   if(active){
@@ -340,7 +379,7 @@ export function flightHistory({api,z,flash}){
   active=true
   void reload()
   refreshTimer=setInterval(()=>{
-   if(oracle.busy()||atlas||posting()||working||!packet||!['last','1','3','7','30'].includes(range)||root.querySelector('details[open]')||root.contains(document.activeElement)||full||Date.now()-lastDraw<9000)return
+   if(oracle.busy()||sharing.busy()||atlas||posting()||working||!packet||!['last','1','3','7','30'].includes(range)||root.querySelector('details[open]')||root.contains(document.activeElement)||full||Date.now()-lastDraw<9000)return
    void reload()
   },10000)
  }

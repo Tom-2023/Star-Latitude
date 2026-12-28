@@ -353,11 +353,27 @@ function pageRuntime(view=new Map()){
  class WebResourceResponse{
   setResponseCode(value){this.code=value} setReasonMessage(){} setResponseMimeType(){} setResponseHeader(){} setResponseData(){}
  }
- const apis={WebResourceResponse,preferences,webview,scanCore,scanBarcode,abilityAccessCtrl,privateOrigin,parseScan,DeviceKey:runtimeState.DeviceKey,
+ // Exercise the actual handoff scheduling. Only the platform base is stubbed.
+ const frame=s.slice(s.indexOf('class PairFrame extends FrameCallback'),s.indexOf('@Entry'))
+ const PairFrame=Function('FrameCallback',"'use strict';\n"+stripTypeScriptTypes(frame)+'\nreturn PairFrame')(class {})
+ // In-memory only. Report tests never touch the system clipboard or package service.
+ const bundleManager={BundleFlag:{GET_BUNDLE_INFO_DEFAULT:0},getBundleInfoForSelf:async flags=>{
+  scope.versionRequests=(scope.versionRequests||0)+1
+  assert.equal(flags,0)
+  if(scope.bundleError)throw Error('Bundle service unavailable')
+  return {versionName:scope.bundleVersion}
+ }}
+ const pasteboard={
+  MIMETYPE_TEXT_PLAIN:'text/plain',ShareOption:{LOCALDEVICE:1},
+  createData:(mime,text)=>({mime,text,getProperty:()=>({}),setProperty(options){this.options=options}}),
+  getSystemPasteboard:()=>({setData:async data=>{scope.clipboard=data}})
+ }
+ const apis={PairFrame,WebResourceResponse,bundleManager,pasteboard,preferences,webview,scanCore,scanBarcode,abilityAccessCtrl,privateOrigin,parseScan,DeviceKey:runtimeState.DeviceKey,
   PhoneMic,Foreground,dashboardTicket:runtimeState.dashboardTicket,micPermission:()=>!!scope.granted}
  const Page=Function(...Object.keys(apis),"'use strict';\n"+stripTypeScriptTypes(code)+'\nreturn Index')(...Object.values(apis))
  const page=new Page()
- page.getUIContext=()=>({getHostContext:()=>({applicationInfo:{accessTokenId:100}})})
+ page.getUIContext=()=>({getHostContext:()=>({applicationInfo:{accessTokenId:100}}),
+  postFrameCallback:cb=>{if(scope.holdFrame)scope.frame=cb;else cb.onIdle()}})
  scope.origin='http://192.168.5.2:42880';scope.ticket=crypto.randomBytes(24).toString('base64url')
  scope.code=scope.origin+'/#pair='+scope.ticket
  Foreground.shown=true
@@ -422,6 +438,96 @@ test('ArkUI logic: wrong scan type, duplicate tap, and a late scanner result can
  assert.equal(page.url,'');assert.equal(page.scanning,false)
  scope.pending=Promise.resolve({scanType:0,originalValue:original});await page.scanReceiver()
  assert.equal(page.url,'')
+})
+async function pendingScan(page,scope){
+ const before=scope.scans
+ let resolve,reject
+ scope.pending=new Promise((ok,fail)=>{resolve=ok;reject=fail})
+ const task=page.scanReceiver()
+ await until(()=>scope.scans===before+1,'mock system scanner opened')
+ scope.pending=undefined
+ return {task,resolve,reject}
+}
+test('Harmony scanner cancellation and service failure unlock the same role for an explicit retry',async()=>{
+ for(const [code,event,hint] of [[1000500002,'scan_cancel',/已取消扫码/],[1000500001,'scan_failed',/暂时无法扫码/]]){
+  for(const desktop of [false,true]){
+   const {page,scope,Foreground}=pageRuntime()
+   page.chooseRole(desktop)
+   const scan=await pendingScan(page,scope)
+   Foreground.hide()
+   await page.scanReceiver()
+   page.chooseRole(!desktop)
+   Foreground.shown=true
+   scan.reject({code,message:scope.code})
+   await scan.task
+   assert.equal(page.url,'');assert.equal(page.device,undefined);assert.equal(page.nativeTicket,'')
+   assert.equal(page.scanning,false);assert.equal(page.asDisplay,desktop);assert.equal(scope.scans,1)
+   assert.match(page.hint,hint);assert.equal(page.journal.at(-1).split(' ').at(-1),event)
+   assert.ok(![page.hint,...page.journal].join(' ').includes(scope.ticket))
+   await page.scanReceiver()
+   assert.equal(scope.scans,2);assert.equal(page.scanning,false)
+   assert.ok(page.url.endsWith(desktop?'&sl-device=desktop':'&sl-device=phone'))
+   assert.equal(scope.asked+scope.links+scope.started,0)
+   page.aboutToDisappear()
+  }
+ }
+})
+test('Harmony system scanner can hand back one result after foreground restoration without starting audio',async()=>{
+ const {page,scope,Foreground}=pageRuntime()
+ scope.allow=true
+ await page.allowMic(true)
+ const scan=await pendingScan(page,scope)
+ Foreground.hide()
+ assert.equal(page.url,'');assert.equal(scope.links,0)
+ Foreground.shown=true
+ await page.scanReceiver()
+ scan.resolve({scanType:11,originalValue:scope.code})
+ await scan.task
+ assert.equal(scope.scans,1);assert.equal(page.scanning,false)
+ assert.ok(page.url.endsWith('&sl-device=phone'));assert.equal(page.micPhase,'authorization')
+ assert.equal(scope.asked,1);assert.equal(scope.links+scope.started,0)
+ assert.equal(page.onBackPress(),true);assert.equal(page.url,'');assert.equal(page.nativeTicket,'')
+})
+test('Harmony stale QR success, cancellation or failure cannot finish or alter a subsequent scan',async()=>{
+ for(const code of [0,1000500002,1000500001]){
+  const {page,scope}=pageRuntime()
+  page.chooseRole(true)
+  const old=await pendingScan(page,scope)
+  page.aboutToDisappear()
+  page.aboutToAppear()
+  page.chooseRole(true)
+  const current=await pendingScan(page,scope)
+  const before={hint:page.hint,journal:[...page.journal]}
+  if(code)old.reject({code})
+  else old.resolve({scanType:11,originalValue:scope.code})
+  await old.task
+  assert.equal(page.scanning,true);assert.equal(page.url,'')
+  assert.equal(page.hint,before.hint);assert.deepEqual(page.journal,before.journal)
+  current.resolve({scanType:11,originalValue:scope.code})
+  await current.task
+  assert.equal(scope.scans,2);assert.equal(page.url,scope.code+'&sl-device=desktop')
+  assert.equal(page.scanning,false);assert.equal(scope.asked+scope.links,0)
+  page.aboutToDisappear()
+ }
+})
+test('Harmony report asks for its own bundle version only on copy and stays local on lookup failure',async()=>{
+ const {page,scope}=pageRuntime()
+ page.aboutToAppear()
+ await page.scanReceiver()
+ page.onBackPress()
+ assert.equal(scope.versionRequests,undefined)
+ const app=JSON.parse(readFileSync(join(root,'receivers/harmony/AppScope/app.json5'),'utf8')).app
+ for(const version of [app.versionName,'7.8.9',null]){
+  scope.bundleVersion=version
+  scope.bundleError=version===null
+  scope.clipboard=undefined
+  await page.copyReport()
+  const {text,options,mime}=scope.clipboard
+  assert.equal(text.split('\n')[0],'Star Latitude / HarmonyOS'+(version?' '+version:''))
+  assert.equal(mime,'text/plain');assert.equal(options.shareOption,1)
+  assert.ok(text.includes('scan_phone'));assert.ok(!text.includes(scope.ticket)&&!text.includes(scope.origin))
+ }
+ assert.equal(scope.versionRequests,3)
 })
 test('pending native capture invalidated by background shutdown never emits stale PCM or acknowledgement',async()=>{
  const r=runtime(),{state}=r,origin='http://10.1.2.3:42880'
@@ -589,5 +695,56 @@ test('Receiver: Harmony rejects stale, malformed and secret-bearing addresses on
   assert.equal(page.asDisplay,true)
   assert.ok(!view.get('origin'))
   assert.equal(scope.asked+scope.scans,0)
+ }
+})
+
+test('scan feedback precedes the system scanner and a destroyed or background page cannot launch it',async()=>{
+ for(const stop of ['exit','hide','idle','watchdog']){
+  const {scope,page,Foreground}=pageRuntime()
+  scope.holdFrame=true
+  const task=page.scanReceiver()
+  assert.equal(scope.scans,0);assert.equal(page.scanning,true)
+  await page.scanReceiver()
+  if(stop==='exit')page.aboutToDisappear()
+  if(stop==='hide')Foreground.shown=false
+  if(stop!=='watchdog')scope.frame.onIdle()
+  await task
+  scope.frame.onIdle();await Promise.resolve()
+  const opens=stop==='idle'||stop==='watchdog'
+  assert.equal(scope.scans,opens?1:0)
+  assert.equal(page.scanning,false);assert.equal(Boolean(page.url),opens)
+  assert.equal(scope.asked,0);assert.equal(scope.links,0)
+  assert.ok(!JSON.stringify(page.journal).includes(scope.ticket))
+  Foreground.shown=true
+ }
+})
+
+test('Harmony scan hands off after a busy frame without needing idle or watchdog',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ for(const stop of ['frame','hide','exit','idle']){
+  const {page,scope,Foreground}=pageRuntime()
+  scope.holdFrame=true
+  const task=page.scanReceiver()
+  assert.equal(page.scanning,true)
+  assert.equal(scope.scans,0)
+  t.mock.timers.tick(16)
+  scope.frame.onFrame(16000000)
+  scope.frame.onFrame(16000000)
+  assert.equal(scope.scans,0)
+  if(stop==='hide')Foreground.hide()
+  if(stop==='exit')page.aboutToDisappear()
+  if(stop==='idle')scope.frame.onIdle(3000000)
+  t.mock.timers.tick(1)
+  await Promise.resolve()
+  const expected=Number(stop==='frame'||stop==='idle')
+  assert.equal(scope.scans,expected,stop)
+  t.mock.timers.tick(100)
+  scope.frame.onIdle(3000000)
+  await task
+  assert.equal(scope.scans,expected)
+  assert.equal(page.scanning,false)
+  assert.equal(Boolean(page.url),Boolean(expected))
+  assert.equal(scope.asked+scope.links+scope.started,0)
+  Foreground.shown=true
  }
 })

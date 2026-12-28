@@ -7,6 +7,7 @@ const press = Object.freeze([
   'door.open', 'door.close', 'atc.request', 'vtol.toggle', 'lights.toggle',
   'map.show', 'view.next', 'view.prev', 'page.next', 'page.prev',
   'audio.mute', 'audio.up', 'audio.down',
+  'tool.portlock', 'tool.exitseat', 'tool.transform', 'tool.eject', 'tool.turret1',
   'wings.open', 'wings.close', 'qt.toggle', 'ship.open', 'cargo.open',
   'medical.open', 'mode.nav', 'mode.scm', 'mode.quantum', 'mode.weapons',
   'engineering.open', 'armory.open', 'contract.open', 'mineral.list', 'view.back',
@@ -50,6 +51,7 @@ const press = Object.freeze([
   'panel.cargo', 'panel.mining', 'panel.salvage',
   'app.reports', 'app.recorder', 'app.alerts', 'app.voice',
   'app.displays', 'app.setup', 'app.connect', 'app.titles',
+  'read.speed', 'read.altitude', 'read.shield', 'read.h2', 'read.boost', 'read.heading', 'read.qf', 'read.hull', 'read.radarAltitude',
   'none'
 ]);
 const turn = Object.freeze(['page.turn', 'view.turn', 'audio.turn', 'none']);

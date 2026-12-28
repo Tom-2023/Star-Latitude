@@ -32,7 +32,8 @@ function identify(family, raw, info = {}, choice = {}) {
   if (!id || !info || !choice) return null;
   const type = bounded(info.type, 65535) ? info.type : -1;
   const dock = family === 'streamdock';
-  const size = info.size || {};
+  const dimension=x=>dock && typeof x==='string' && /^[1-9]\d?$/.test(x)?Number(x):x;
+  const size={rows:dimension(info.size?.rows),columns:dimension(info.size?.columns),dials:dimension(info.size?.dials)};
   const reported = bounded(size.rows, 16, 1) && bounded(size.columns, 16, 1);
   const desc = String(info.name || '').slice(0, 120);
   const n4 = dock && /(?:^|[^A-Za-z0-9])N4(?:[\s_-]*PRO)?(?:$|[^A-Za-z0-9])/i.test(desc);
@@ -54,7 +55,7 @@ function identify(family, raw, info = {}, choice = {}) {
     cols = size.columns;
   }
   if (bounded(size.dials, 8)) dials = size.dials;
-  if (bounded(info.dials, 8)) dials = info.dials;
+  if (bounded(dimension(info.dials), 8)) dials = dimension(info.dials);
   if (choice.profile === 'n4' || choice.profile === 'n4-stripe') {
     if (!dock) return null;
     [model, rows, cols, dials] = ['MiraBox N4 Pro', 2, 5, 4];

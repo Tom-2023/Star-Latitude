@@ -6,6 +6,18 @@ const SLDeckPlans=(()=>{
  const cap=(n,a,b)=>Math.min(b,Math.max(a,n));
  const extras=typeof SLCabinBriefs!=='undefined'?SLCabinBriefs:require('./cabin-briefs.js');
  const data={...SLDeckPoints,...extras.catalog};
+ // The imported Syulen markers are a longitudinal projection: repeated
+ // lift dots there are not separate lifts. Index the interior from the pad.
+ const syulen={
+  ref:'syulen',rocket:true,first:0,
+  levels:[
+   ['入口层/Access',[['airlock',0,1],['grid',1,1],['rack',-1,0],['lift',0,0]]],
+   ['起居层/Habitation',[['bunk',-1,0],['wc',1,0],['desk',0,1],['lift',0,0]]],
+   ['驾驶舱/Cockpit',[['pilot',0,-1],['canopy',0,-2],['lift',0,0]]]
+  ]
+ }
+ data.syulen=syulen
+ data.syulenpyamexec={...syulen,shared:'syulen'}
  const tour=typeof CommandTourSpec!=='undefined'?CommandTourSpec:
   typeof module==='object'&&module.exports?require('./command-tour-spec.js'):null;
  for(const id of ['ironclad','ironcladassault']){
@@ -968,8 +980,38 @@ const SLDeckPlans=(()=>{
   };
   return d
  }
+ // Original sectional guide. Functional positions, not surveyed coordinates.
+ // https://api.star-citizen.wiki/comm-links/19601
+ // https://annabunches.net/posts/2025-12-18-starter-ships-4.5/
+ function syulenDeck(i,d){
+  d.rocket=true;d.level=i;d.catalog=true;d.info={};d.medics={};d.pois={}
+  d.levels=syulen.levels.map(([name])=>name.split('/'))
+  d.summary=[
+   ['从气闸进入　升降梯通往三层　6 × 1 SCU 货箱挂在艇外','Enter through the airlock. The lift serves all three decks. Six 1 SCU boxes mount outside.'],
+   ['起居层设有床铺和卫浴　小桌从舱壁展开','The middle deck has a bunk, a bathroom and a desk that folds out of the wall.'],
+   ['驾驶椅转向上方舷窗　落地姿态下舰艏朝上','The seat turns toward the overhead canopy. The bow points up when parked.']
+  ][i]
+  const parts={
+   airlock:['气闸','Airlock','exits','exit','底层气闸通向舱外　进舱后搭升降梯','Enter through the lower airlock, then take the lift.'],
+   grid:['外置货架','Racks','stores','bay','艇外共有三组货架　每组可挂两个 1 SCU 货箱','Three external racks take two 1 SCU containers each.'],
+   rack:['武器架','Gun rack','systems','arm','入口层的随身武器收纳架','The entry deck holds your personal weapons.'],
+   lift:['升降梯','Lift','exits','lift','一层入口　二层起居　三层驾驶舱','L1 access, L2 habitation, L3 cockpit.'],
+   bunk:['床铺','Bunk','bunks','bed','起居层的单人床位','Single bunk on the habitation deck.'],
+   wc:['卫浴','Bathroom','wash','base','起居层的独立卫浴','Enclosed bathroom on the habitation deck.'],
+   desk:['折叠桌','Desk','systems','base','从舱壁拉出桌面使用','The desk folds out of the cabin wall.'],
+   pilot:['驾驶椅','Pilot seat','systems','helm','入座后座椅翻转升起　面向舰艏','The pilot seat rotates and rises to face the bow.'],
+   canopy:['舷窗','Canopy','systems','helm','停在地面时　前方舷窗位于驾驶椅上方','On the pad, the forward canopy is above the pilot seat.']
+  }
+  for(const [key,x,y] of syulen.levels[i][1]){
+   const [zh,en,topic,cls,cn,us]=parts[key]
+   d.rooms.push({k:key,kind:key,x,y,zh,en,cls})
+   d.tags[key]=topic;d.info[key]=[cn,us]
+  }
+  return d
+ }
  function layout(m,i){
   const deck=m.refPlan, [label,raw]=deck.levels[i],d=D.sheet(),id=m.base;
+  if(deck.rocket)return syulenDeck(i,d);
   const {rooms,points,pass}=arrange(raw,m,i);
   d.bw=1200;d.bh=512;d.catalog=true;d.overview=deck.kind;d.shared=deck.shared;d.surfaceVehicle=m.ship.kind==='surface';d.info={};d.pois={};d.medics={};
   if(id==='ironclad'||id==='ironcladassault')return ironcladDeck(m,i,d);
@@ -1050,6 +1092,14 @@ const SLDeckPlans=(()=>{
  function adapt(m){
   const id=m.base;
   let ref=data[id]||data[m.ship.id];
+  if(ref?.rocket){
+   m.refPlan=ref;m.open=ref.first
+   m.decks=ref.levels.map(([label,parts])=>{
+    const [zh,en]=label.split('/')
+    return {zh,en,columns:parts.map(([k])=>[k]),kind:'survey'}
+   })
+   return m
+  }
   if(!ref)return m;
   const labels=chartFor(m)?.labels;
   if(labels)ref={...ref,levels:ref.levels.map(([name,q],i)=>[labels[i]||name,q])};

@@ -64,8 +64,39 @@ const FlightPages=(()=>{
   cargo.innerHTML='<div class="cargo-stats"><div><span>额定货舱 <small>CAPACITY</small></span><strong></strong></div><div><span>运输目标 <small>OBJECTIVES</small></span><strong></strong></div></div><div class="cargo-progress"><i></i></div><div class="cargo-job"><small>跟踪任务 / CONTRACT</small><b></b><span></span></div><div class="cargo-stop"></div>';
   rail.before(combat,cargo);host.append(tabs);
   const loader=document.createElement('button');loader.className='cargo-request';loader.dataset.key='cargo';loader.textContent='申请装卸区 / LOADING AREA';
-  loader.onclick=()=>FlightDeck.press('cargo');
+  FlightDeck.guardGesture(loader,'cargo');
+  loader.onclick=()=>{if(!loader.hidden&&!loader.disabled&&page==='cargo')FlightDeck.press('cargo')};
   const end=document.createElement('div');end.className='cargo-end';cargo.append(end);end.append(cargo.querySelector('.cargo-stop'),loader);
+  // A local help surface, never a second command. The game chooses the
+  // destination and does not return allocation or autoload progress to us.
+  const tip=document.createElement('button');tip.type='button';tip.className='sl-loading-tip';tip.hidden=true;
+  tip.setAttribute('aria-haspopup','dialog');cargo.append(tip);
+  const how=Utility.popup(host,'sl-loading-help','装卸区申请','F11 / COMMS MFD');
+  function loadingSteps(){
+   const en=isEn(),locked=!!lastModel?.control?.locked,missing=!FlightDeck.enabled(lastModel,'cargo');
+   const title=en?'Request a loading area':'申请装卸区';
+   const close=how.panel.querySelector('header button');
+   close.textContent=en?'Back　×':'返回　×';close.setAttribute('aria-label',en?'Back':'返回');
+   how.panel.setAttribute('aria-label',title);write(how.panel.querySelector('header strong'),title);
+   const lines=en?[
+    locked?'Touch control is off. Allow it on the paired PC or use in-game Comms.':missing?'No dedicated loading action is available. No request was sent.':'Check your in-game marker. A hangar or docking collar is for berthing.',
+    'Open Comms (default F11) or the Comms MFD. Hail the station’s cargo or loading service directly, if listed.',
+    'Wait for a loading zone marker. Follow the station’s instructions. A freight elevator alone does not confirm automatic loading.',
+    'If the action is missing, check Options → Comms, FOIP, VR & Head Tracking → Game Telemetry Actions → Yes.'
+   ]:[
+    locked?'触控未授权。请在电脑配对页允许触控，或使用游戏内通讯。':missing?'当前没有独立装卸区指令，未发出申请。':'先看游戏内的分配标记。机库和对接口用于停靠。',
+    '打开通讯（默认 F11）或通讯 MFD。如列表里有本站货运或装卸服务，直接呼叫该项。',
+    '等游戏标出装卸区，再按站点提示操作。看到货梯不代表已获自动装卸区。',
+    '缺少操作时，在游戏选项 → 通讯、面部捕捉、VR 和头瞄中，将「游戏遥测操作」设为「是」。'
+   ];
+   how.body.replaceChildren(...lines.map(line=>Object.assign(document.createElement('p'),{textContent:line})));
+   write(how.foot,en?'Cargo → F11 tip · This guide sends no request.':'货运页 → F11 提示可重看，本说明不会发送请求。');
+   how.body.scrollTop=0;
+  }
+  tip.onclick=()=>{
+   if(tip.hidden||tip.disabled||page!=='cargo')return;
+   showTabs(false);loadingSteps();how.panel.hidden=false;
+  };
   // Local navigation, deliberately outside FlightDeck's [data-key] dispatch.
   function routeKey(where){
    const b=document.createElement('button');
@@ -85,6 +116,36 @@ const FlightPages=(()=>{
   const cruisePlan=routeKey('cruise'),cargoPlan=routeKey('cargo');
   bar.insertBefore(cruisePlan,bar.querySelector('[data-view]'));
   end.insertBefore(cargoPlan,loader);
+  const cargoList=document.createElement('button');
+  cargoList.type='button';cargoList.className='sl-cargo-key';cargoList.hidden=true;
+  cargoList.setAttribute('aria-haspopup','dialog');
+  cargoList.onclick=()=>{if(!cargoList.hidden&&!cargoList.disabled){showTabs(false);window.SLCargoPlan.open()}};
+  const capacityRow=cargo.querySelector('.cargo-stats');
+  const actions=document.createElement('nav'),marketKey=document.createElement('button');
+  actions.className='sl-cargo-actions';
+  marketKey.className='sl-cargo-key sl-market-key';
+  marketKey.type='button';marketKey.hidden=true;
+  marketKey.setAttribute('aria-haspopup','dialog');
+  marketKey.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m2 7 9-5 9 5-9 5-9-5Zm0 0v10l8 4m1-9v5"/><circle cx="16.5" cy="16" r="4"/><path d="m19.4 19 3 3"/></svg>';
+  const keyLabel=(key,cn,en,briefCN,briefEN)=>{
+   const full=document.createElement('i'),short=document.createElement('i');
+   key.append(full,short);
+   return english=>{
+    const label=english?en:cn;
+    if(key.title===label)return;
+    key.title=label;key.setAttribute('aria-label',label);
+    full.textContent=label;short.textContent=english?briefEN:briefCN;
+   }
+  };
+  const updateMarket=keyLabel(marketKey,'矿物与商店','Minerals & shops','查货价','Prices');
+  const updateManifest=keyLabel(cargoList,'合约配载','Manifest','配载','Load');
+  marketKey.onclick=()=>{
+   if(marketKey.disabled||marketKey.hidden||page!=='cargo'||!lastModel?.flags?.hasVehicle)return;
+   showTabs(false);
+   window.SLCargoMarket?.open({host,trigger:marketKey,model:lastModel});
+  };
+  actions.append(cargoList,marketKey);
+  capacityRow.insertBefore(actions,capacityRow.lastElementChild);
   const job=cargo.querySelector('.cargo-job'),detail=Utility.popup(host,'job-detail','跟踪任务','CONTRACT');
   job.setAttribute('role','button');job.tabIndex=0;job.title='展开完整任务 / DETAILS';
   let spokenContract=false;
@@ -116,6 +177,7 @@ const FlightPages=(()=>{
   let page='home',side='nav',phase='',lastModel=null,drag=null,signature='',shown='',instrument='';
   let previousPin='auto',override=false;
   const view=(p,manual=true)=>{
+   if(manual)window.SLCargoPlan?.manualPage();
    if(manual&&previousPin!=='auto')override=true;
    if(!pages.includes(p)&&p!=='work')return;
    showTabs(false);page=p;side=p==='flight'||p==='combat'&&simple()?'power':'nav';
@@ -239,9 +301,17 @@ const FlightPages=(()=>{
   }
   function freight(m){
    const state=FlightDeck.state('cargo');
-   loader.hidden=m?.quantum?.state==='TRAVELING'||!FlightDeck.enabled(m,'cargo');
-   loader.dataset.state=state;loader.disabled=state==='sent'||state==='pending';
-   write(loader,state==='sent'?'已发送 / SENT':state==='pending'?'申请中 …':'申请装卸区 / CARGO');
+   const ruin=FlightDeck.cargoAtRuin(m),can=FlightDeck.enabled(m,'cargo')&&!m?.control?.locked;
+   const pilot=m?.context?.role==='PILOT'&&m.context.motion==='SEATED'&&!m.context.turret&&m.context.op!=='TURRET'&&m.context.menuOpen===false&&m.quantum?.state!=='TRAVELING';
+   const missing=pilot&&!can&&!m.control?.locked;
+   const hint=ruin?FlightDeck.cargoHint(isEn(),true):missing?(isEn()?'No loading action · F11 / Comms MFD → Cargo':'装卸指令不可用 · F11 或通讯 MFD → 货运'):'';
+   tip.hidden=!hint;
+   tip.disabled=!!m?.context?.menuOpen||host.inert;
+   if(hint)write(tip,hint);
+   loader.hidden=m?.quantum?.state==='TRAVELING'||!can&&!ruin;
+   loader.dataset.state=state;loader.disabled=!can||state==='sent'||state==='pending';
+   write(loader,isEn()?(state==='sent'?'Sent':state==='pending'?'Sending…':!can?'Unavailable':'Request loading'):(state==='sent'?'申请已发':state==='pending'?'发送中…':!can?'申请不可用':'申请装卸区'));
+   if(!how.panel.hidden&&(tip.hidden||tip.disabled))how.close();
    const c=m?.contract||{},cap=m?.ship?.cargoScu;
    const p=c.total>0&&Number.isFinite(c.completed);
    const stats=cargo.querySelectorAll('strong');
@@ -251,10 +321,12 @@ const FlightPages=(()=>{
    cargo.querySelector('.cargo-stop').hidden=false;
    cargo.querySelector('.cargo-job span').hidden=!c.objective;
    write(stats[0],num(cap)+' SCU');write(stats[1],p?c.completed+' / '+c.total:'—');
-   cargo.querySelector('i').style.width=(p?Math.max(0,Math.min(100,100*c.completed/c.total)):0)+'%';
+   cargo.querySelector('.cargo-progress > i').style.width=(p?Math.max(0,Math.min(100,100*c.completed/c.total)):0)+'%';
    write(cargo.querySelector('.cargo-job b'),c.title||'没有跟踪任务 / NO CONTRACT');
    write(cargo.querySelector('.cargo-job span'),c.objective||'目标未提供 / NO OBJECTIVE');
-   write(cargo.querySelector('.cargo-stop'),m?.quantum?.dest?'量子 / QT   '+m.quantum.dest:'任务详情 / DETAILS  ↗');
+   const stopLink=cargo.querySelector('.cargo-stop');
+   stopLink.classList.toggle('sl-opens-details',!m?.quantum?.dest);
+   write(stopLink,m?.quantum?.dest?'量子 / QT   '+m.quantum.dest:'任务详情 / DETAILS');
   }
   function update(m,travel,fight,pin='auto',height,still=false){
    if(simpleBefore!==simple()){
@@ -306,6 +378,10 @@ const FlightPages=(()=>{
    if(detail.panel.hidden)spokenContract=false;
    if(spokenContract&&(urgent||threat||host.inert||!m?.flags?.hasVehicle||m.context?.menuOpen||lastModel?.contract?.title!==m?.contract?.title||
       lastModel?.contract?.id!==m?.contract?.id||!(m?.contract?.title||m?.contract?.objective))){detail.close();spokenContract=false}
+   if(page!=='cargo'||urgent||m?.context?.menuOpen||host.inert||!m?.flags?.hasVehicle||lastModel?.ship?.name!==m?.ship?.name){
+    how.close();
+    if(window.SLCargoMarket?.visible)window.SLCargoMarket.close()
+   }
    if(page!=='cargo'&&!spokenContract||(!window.SLContractCard&&lastModel?.contract?.title!==m?.contract?.title))detail.close();
    else if(!detail.panel.hidden)window.SLContractCard?.update(detail,m);
    lastModel=m;const onDuty=capable&&page==='work';ops.update(m,onDuty,native,height,{planning:pinnedWork&&(!working||native!==m.context.op),urgent});host.dataset.page=page;host.dataset.view=side;
@@ -327,6 +403,14 @@ const FlightPages=(()=>{
    const planAvailable=!!launchPlan&&typeof SLHaulUI!=='undefined'&&m?.flags?.hasVehicle;
    cruisePlan.hidden=!planAvailable||page!=='home'||inQ;
    cargoPlan.hidden=!planAvailable||page!=='cargo';
+   cargoList.hidden=page!=='cargo'||!window.SLCargoPlan?.available();
+   cargoList.disabled=urgent||!!m?.context?.menuOpen;
+   marketKey.hidden=page!=='cargo'||!window.SLCargoMarket;
+   marketKey.disabled=cargoList.disabled;
+   actions.hidden=cargoList.hidden&&marketKey.hidden;
+   if(!cargoList.hidden)updateManifest(isEn());
+   if(!marketKey.hidden)updateMarket(isEn());
+   window.SLCargoPlan?.observe(m,{urgent,travel,fight,pin:requested,page,override,host});
    cruisePlan.disabled=cargoPlan.disabled=urgent||!!m?.context?.menuOpen;
    n.flight.hidden=onDuty||inQ||page==='combat'||page==='cargo';n.quantum.hidden=!inQ;
    n.map.hidden=side!=='nav';power.hidden=side==='nav'&&(page!=='combat'||circuits.panel.hidden);combat.hidden=page!=='combat';cargo.hidden=page!=='cargo';
@@ -366,6 +450,7 @@ const FlightPages=(()=>{
    return inQ;
   }
   function voice(id){
+   if(id==='view.back'&&!how.panel.hidden){how.close();return 'opened'}
    if(id==='view.back'&&!detail.panel.hidden){detail.close();spokenContract=false;return 'opened'}
    if(id!=='contract.open')return engineering.voice(id);
    const c=lastModel?.contract;

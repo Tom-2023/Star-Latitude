@@ -73,6 +73,8 @@ const FireControl=(()=>{
   const words=(index?s.slice(0,index.index):s).trim().split(/\s+/);
   const pos=words.filter(x=>Object.prototype.hasOwnProperty.call(directions,x));
   const key=words.filter(x=>!Object.prototype.hasOwnProperty.call(directions,x)).join('');
+  // A few turrets report only a direction. Accept a single known token, never arbitrary seat names.
+  if(!key&&words.length===1&&pos.length===1)return directions[pos[0]]+(index?' '+index[1]:'');
   if(!Object.prototype.hasOwnProperty.call(seatLabels,key))return raw;
   const suffix=pos.map(x=>directions[x]).join('');
   return seatLabels[key]+(index?' '+index[1]:'')+(suffix?' · '+suffix:'')
@@ -157,13 +159,18 @@ const FireControl=(()=>{
    if(key===shipKey&&figure.firstChild)return;
    shipKey=key;lastGuard='';
    const id='fcHull'+(++serial);
-   const row=ship&&typeof DeckIndex!=='undefined'&&DeckIndex.identify(ship);
-   // Draw the same plan as the gun plot. A family outline is a direction
-   // reference only and must not be labelled as a measured hull.
+   const row=ship&&typeof DeckIndex!=='undefined'&&(DeckIndex.identify(ship)||DeckIndex.byId?.get(ship.id));
+   // Prefer the flight and showroom models. The shield view can use their
+   // true footprint without moving any of the armoury's turret controls.
    const model=row&&(DeckIndex.profile(row)||{ship:row,base:row.base||row.id});
-   const modeled=model&&((typeof CommandTourSpec!=='undefined'&&CommandTourSpec.resolve?.(model.base))||
+   const plot=model&&typeof SLArmPlot!=='undefined'&&SLArmPlot;
+   const upright=!!plot?.vertical?.(model),order=upright?[3,2,0,1]:[0,1,2,3];
+   shield.dataset.bow=upright?'up':'left';
+   quads.forEach(({item},i)=>{item.dataset.direction=String(order[i])});
+   const guard=plot&&plot.guardShape?.(model,id);
+   const modeled=upright||guard||model&&((typeof CommandTourSpec!=='undefined'&&CommandTourSpec.resolve?.(model.base))||
     (typeof SLDeckPlans!=='undefined'&&SLDeckPlans.chartFor?.(model)));
-   const hull=model&&typeof SLArmPlot!=='undefined'?SLArmPlot.shape(model,false,id):'';
+   const hull=guard||(plot?plot.shape(model,false,id):'');
    const symbol='M50 240L420 135L690 135L785 40L936 40L884 165L968 198L968 282L884 315L936 440L785 440L690 345L420 345Z';
    const fallback='<defs><clipPath id="'+id+'"><path d="'+symbol+'"/></clipPath></defs>'+
     '<path d="'+symbol+'" class="sa-shell"/><path d="M150 240H880M480 150L692 240L480 330M855 189V291" class="sa-ribs"/>';
@@ -178,9 +185,9 @@ const FireControl=(()=>{
     '<ellipse cx="500" cy="240" rx="564" ry="304" stroke-dasharray="4 14"/><ellipse cx="500" cy="240" rx="463" ry="249" stroke-dasharray="28 17 3 10"/>'+
     '<path d="M-114 240H1120M500 -110V590" stroke-dasharray="15 9"/></g>'+
     (ship?(hull||fallback)+'<g clip-path="url(#'+id+')"><g class="fc-sweep"><rect width="180" height="480" fill="url(#'+id+'Pulse)"/><path d="M157 0V480" stroke="currentColor" stroke-width="4" stroke-opacity=".58"/></g></g>':'')+
-    '<g class="fc-sectors" fill="none" stroke-linecap="round">'+paths.map(d=>zone(d,'fc-arc')).join('')+
+    '<g class="fc-sectors" fill="none" stroke-linecap="round">'+order.map(i=>zone(paths[i],'fc-arc')).join('')+
       zone('M500 -90A590 330 0 1 1 499.9 -90','fc-bubble')+'</g>'+
-    '<path fill="currentColor" d="M-155 240L-111 200L-125 240L-111 280Z"/></svg>';
+    '<path fill="currentColor" d="'+(upright?'M500 -119L463 -83L500 -95L537 -83Z':'M-155 240L-111 200L-125 240L-111 280Z')+'"/></svg>';
    parts=Array.from(figure.querySelectorAll('.fc-arc'));
    bubble=figure.querySelector('.fc-bubble');
    shield.dataset.hull=!ship?'none':hull&&modeled?'model':'symbol'
@@ -214,7 +221,7 @@ const FireControl=(()=>{
     put(caption,lang(cn,us));put(number,pctText(value));
     drawArc(parts[i],value)
    });
-   put(orientation,!present?lang('未连接本舰','NO SHIP'):shield.dataset.hull==='symbol'?lang('◁ 舰艏示意','◁ BOW · REF'):lang('◁ 舰艏','◁ BOW'));
+   put(orientation,!present?lang('未连接本舰','NO SHIP'):shield.dataset.bow==='up'?lang('△ 舰艏','△ BOW'):shield.dataset.hull==='symbol'?lang('◁ 舰艏示意','◁ BOW · REF'):lang('◁ 舰艏','◁ BOW'));
    put(hpLabel,lang('船体','HULL'));put(hp,pctText(hull));guardFoot.dataset.tone=tone(hull);
    if(hull!=null)gauge.value=hull;
    gauge.hidden=hull==null;gauge.setAttribute('aria-label',hpLabel.textContent)
@@ -259,7 +266,7 @@ const FireControl=(()=>{
    put(task,text||lang('未追踪合约','No tracked contract'));
    if(objective.title!==text)objective.title=text;
    const count=contract?.total,done=contract?.completed;
-   put(step,text&&Number.isInteger(count)&&count>0&&Number.isInteger(done)&&done>=0&&done<=count?done+' / '+count:'↗');
+   put(step,text&&Number.isInteger(count)&&count>0&&Number.isInteger(done)&&done>=0&&done<=count?done+' / '+count:'↗︎');
    updateChart(q,value)
   }
   function render(){
@@ -357,10 +364,10 @@ const FireControl=(()=>{
    put(eta.caption,lang(urgency?'即将退出':'退出倒计时',urgency?'EXIT SOON':'QT EXIT'));
    put(eta.value,t===null?'—':String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));
    const label=text(m.contract?.title||m.contract?.objective,144).replace(/<\/?em\d{0,2}>/gi,'').replace(/\\n|[\r\n]+/g,' ');
-   put(orderLabel,lang('任务简报 ↗','BRIEFING ↗'));
+   put(orderLabel,lang('任务简报 ↗︎','BRIEFING ↗︎'));
    put(orderName,label||lang('未追踪合约','No contract'));
    if(order.title!==label)order.title=label;
-   put(pick,fit?lang('切换模板 ↗','Edit fit ↗'):lang('手动模板 ↗','Manual fit ↗'));
+   put(pick,fit?lang('切换模板 ↗︎','Edit fit ↗︎'):lang('手动模板 ↗︎','Manual fit ↗︎'));
    if(!job.panel.hidden)window.SLContractCard?.update(job,m)
   }
   const area=deck('div','fc-main',box),main=deck('div','fc-stack',area);
@@ -519,9 +526,9 @@ const FireControl=(()=>{
    const ws=last?.weapons?.available===false?[]:last?.weapons?.list||[];
    const dps=fit&&SLArms.guns[fit.id]?.dps*fit.count;
    const a=fit?{peak:Number.isFinite(dps)&&dps>0?dps:null,time:dps>0?hp/dps:null,count:fit.count,known:Number.isFinite(dps)?fit.count:0}:damageSummary(ws,find,hp);
-   put(compareLabel,(fit?.preset?lang('预设 · 模拟 ','Preset · test '):fit?lang('模板峰值 · 模拟 ','Template · test '):lang('本组峰值 · 模拟 ','Group peak · test '))+hp.toLocaleString('en-US')+' HP ↗');
+   put(compareLabel,(fit?.preset?lang('预设 · 模拟 ','Preset · test '):fit?lang('模板峰值 · 模拟 ','Template · test '):lang('本组峰值 · 模拟 ','Group peak · test '))+hp.toLocaleString('en-US')+' HP ↗︎');
    put(compareValue,a.peak===null?(a.count?lang('已核对 ','Matched ')+a.known+' / '+a.count:lang('编组未回传','No group')):showNumber(a.peak)+' DPS   ·   TTK '+timeLabel(a.time));
-   put(library,lang('武器详情与炮位配置  ↗','Weapons & mounts  ↗'))
+   put(library,lang('武器详情与炮位配置  ↗︎','Weapons & mounts  ↗︎'))
   }
   function drawDrawer(){
    if(drawer.hidden||!last)return;
@@ -737,7 +744,7 @@ const FireControl=(()=>{
    for(const [key,field,zh,us] of toggles){
     const button=buttons.get(key),v=data?.[field],known=typeof v==='boolean',ok=known&&canChange(last,key),busy=pending?.key===key;
     const flag=known?(key==='fclag'?(v?lang('后导','LAG'):lang('前导','LEAD')):v?lang('开','ON'):lang('关','OFF')):'—';
-    put(button.firstChild,lang(zh,us));put(button.lastChild,busy?'…':flag+(ok?' ↗':' ⓘ'));
+    put(button.firstChild,lang(zh,us));put(button.lastChild,busy?'…':flag+(ok?' ↗︎':' ⓘ'));
     const state=known?(v?'on':'off'):'na';
     if(button.dataset.value!==state)button.dataset.value=state;
     const enabled=ok&&!pending;

@@ -11,6 +11,8 @@ const TTL = 43200;
 const PAIR_MS = 120000;
 const MAX_DEVICES = 16;
 const MAX_BODY = 4096;
+const guarded = action=>action==='tool.exitseat'||action==='tool.eject';
+const MIN_HOLD_MS=1800, MAX_HOLD_MS=5000;
 const routes = Object.freeze({
   '/v1/decks/pair':['v','code','device'],
   '/v1/decks/input':['v','id','seq','at','device','control','index','phase','step','action'],
@@ -66,10 +68,11 @@ function validEvent(x,now) {
       !Number.isSafeInteger(x.index) || x.index<0 || x.index>63 ||
       x.control!=='key' && x.control!=='dial') return false;
   return x.phase==='press' && !Object.hasOwn(x,'step') ||
+    x.control==='key' && (x.phase==='hold'||x.phase==='cancel') && guarded(x.action) && !Object.hasOwn(x,'step') ||
     x.phase==='turn' && x.control==='dial' && (x.step===1||x.step===-1);
 }
 
-function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={}) {
+function createDeckBridge({apply, onChange, readState, profiles={}, details, port=PORT}={}) {
   // Tests bind an OS-assigned ephemeral port. No caller or plugin can change
   // the bind address, choose a network interface or open an arbitrary port.
   if (port!==0 && port!==PORT) throw new TypeError('Reserved local port');
@@ -99,6 +102,12 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
       if(index!==-1)item.page=index;
     }
     const state=deckState(item.device,item.profile,item.page,input);
+    // A page, seat, link or permission change invalidates the whole gesture.
+    // The identity object stays in the main process and is never serialized.
+    const hold=item.hold;
+    if (hold && (input.holdContext!==hold.context || item.page!==hold.page ||
+        state.keys[hold.index]?.action!==hold.action || !allowed(hold.action,input)
+    )) item.hold=null;
     const key=JSON.stringify({...state,revision:0});
     if (key!==item.lastRender) {
       item.lastRender=key;
@@ -118,7 +127,7 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     const devices=Array.from(sessions.values(),item=>{
       const state=effective(item);
       return {
-        ...item.device,paired:true,online:now-item.seen<4200,page:state.page,pages:state.pages,
+        ...details?.(item.device),...item.device,paired:true,online:now-item.seen<4200,page:state.page,pages:state.pages,
         revision:state.revision,profile:normalizeProfile(item.device,item.profile),
         lastInput:item.lastInput?{...item.lastInput}:null,state
       };
@@ -150,9 +159,10 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     if (!item || !profile || typeof profile!=='object') return null;
     const next=normalizeProfile(item.device,profile);
     if (next.modelId!==item.profile.modelId || item.page>=next.pages.length) item.page=0;
+    item.hold=null;
     item.profile=next;
     item.lastMode=null;
-    saved.set(id,next);
+    if (typeof profiles!=='function') saved.set(id,next);
     changedSoon();
     return normalizeProfile(item.device,next);
   }
@@ -160,6 +170,7 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     expire(Date.now());
     const item=sessions.get(id);
     if (!item || !Number.isSafeInteger(index) || index<0 || index>=item.profile.pages.length) return false;
+    item.hold=null;
     item.page=index;
     item.lastMode=modeOf(live(item).follow)||item.lastMode;
     changedSoon();
@@ -181,8 +192,8 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     if (sessions.size>=MAX_DEVICES && !sessions.has(device.id)) {
       changedSoon(); return respond(res,429,'limit');
     }
-    const profile=normalizeProfile(device,saved.get(device.id) ||
-      (Object.hasOwn(profiles||{},device.id) ? profiles[device.id] : undefined));
+    const profile=normalizeProfile(device,typeof profiles==='function'?profiles(device):
+      saved.get(device.id) || (Object.hasOwn(profiles||{},device.id) ? profiles[device.id] : undefined));
     const token=randomBytes(32).toString('base64url');
     const item={device,profile,token,seq:0,page:0,revision:0,lastRender:'',
       start:now,expiresAt:now+TTL*1000,seen:now,ids:new Map(),lastInput:null,lastAction:-Infinity};
@@ -197,24 +208,51 @@ function createDeckBridge({apply, onChange, readState, profiles={}, port=PORT}={
     if (data.seq<=item.seq || item.ids.has(eventId)) return respond(res,409,'duplicate');
     const {control,index,phase,step}=data;
     const context=live(item), state=effective(item,context);
+    const held=item.hold;
+    // Every new input consumes the pending gesture, even a wrong release.
+    item.hold=null;
+    if (phase==='cancel') {
+      item.seq=data.seq;item.ids.set(eventId,now);
+      return respond(res,200,'canceled',{state});
+    }
     const raw=control==='key'?state.keys[index]?.action:state.knobs[index]?.[phase];
     if (!raw || raw==='none') return respond(res,409,'unassigned');
     if ((Object.hasOwn(data,'action')||item.profile.pages.some(row=>row.follow)) && data.action!==raw) return respond(res,409,'changed');
     const action=phase==='turn'?resolveTurn(raw,step):raw;
-    if (!allowed(action,context)) return respond(res,409,'disabled');
-    if (applying || now-item.lastAction<70 || now-lastDispatch<35) return respond(res,429,'busy');
+    const protectedKey=guarded(action);
+    if (protectedKey && (control!=='key' || data.action!==action ||
+        !context.holdContext || typeof context.holdContext!=='object')) return respond(res,409,'disabled',{state});
+    if (protectedKey) {item.seq=data.seq;item.ids.set(eventId,now);}
+    if (!allowed(action,context)) return respond(res,409,'disabled',{state});
+    if (phase==='hold') {
+      if (!protectedKey) return respond(res,400,'invalid');
+      item.hold={context:context.holdContext,page:item.page,index,action,start:performance.now()};
+      return respond(res,200,'holding',{state});
+    }
+    if (protectedKey) {
+      if (!held || held.index!==index || held.action!==action || held.page!==item.page ||
+          held.context!==context.holdContext) return respond(res,409,'hold_required',{state});
+      const elapsed=performance.now()-held.start;
+      if (elapsed<MIN_HOLD_MS) return respond(res,409,'hold_short',{state});
+      if (elapsed>MAX_HOLD_MS) return respond(res,409,'hold_expired',{state});
+    }
+    // Paging one physical surface never consumes another surface's dispatch
+    // slot. Game inputs keep the global guard; nothing is queued or replayed.
+    const local=action==='page.next' || action==='page.prev';
+    if (now-item.lastAction<70 || !local && (applying || now-lastDispatch<35)) return respond(res,429,'busy');
     item.seq=data.seq;
     item.ids.set(eventId,now);
-    item.lastAction=lastDispatch=now;
+    item.lastAction=now;
+    if (!local) lastDispatch=now;
     const page=item.page;
     let success=true;
-    if (action==='page.next' || action==='page.prev') {
+    if (local) {
       item.page=(page+(action==='page.next'?1:-1)+state.pages)%state.pages;
     } else {
       if (typeof apply!=='function') return respond(res,409,'unavailable');
       applying=true;
       try {
-        const result=await apply(action,item.device);
+        const result=await apply(action,item.device,protectedKey?held.context:undefined);
         success=result!==false && result?.ok!==false;
       } catch { success=false; }
       finally { applying=false; }

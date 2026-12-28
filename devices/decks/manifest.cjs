@@ -32,8 +32,8 @@ function manifest(family) {
   return {
     ...(dock?{UUID:uuid}:{$schema:'https://schemas.elgato.com/streamdeck/plugins/manifest.json',UUID:uuid}),
     Name:'星纬 · Star Latitude', Category:'星纬 · Star Latitude',
-    Author:'Star Latitude',Description:'配对后可显示起落架、护盾分区，按需启用自动翻页。 Live gear and shield indicators, optional auto paging. Requires local pairing.',
-    Version:dock?'1.0.3':'1.0.2.0',SDKVersion:dock?3:2,
+    Author:'Star Latitude',Description:'每台独立配对和保存预设。支持起落架、护盾状态和自动翻页。 Pair each device for its own presets, gear and shield status and optional auto paging.',
+    Version:dock?'1.0.5':'1.0.4.0',SDKVersion:dock?3:2,
     Icon:icon('mark'), CategoryIcon:icon('category'),
     ...(dock?{CodePathWin:'plugin/index.js'}:{CodePath:'plugin/index.js'}),
     Nodejs:{Version:dock?'20':'24'},

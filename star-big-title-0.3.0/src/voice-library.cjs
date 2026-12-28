@@ -80,6 +80,7 @@ const spokenEnglish={
  'door.open':'open doors|open all the doors|open the ship doors|open all ship doors',
  'door.close':'close doors|close all the doors|close the ship doors|close all ship doors',
  'atc.request':'call ATC|contact the tower|request landing clearance|request takeoff clearance|request permission to land|contact air traffic control|hail ATC',
+ 'cargo.request':'request loading area|request a loading zone|request an unloading area|request cargo unloading|request a cargo loading zone',
  'power.on':'power on|turn on power|turn the power on|turn on the power|power up the ship|turn on ship power',
  'power.off':'power off|turn off power|turn the power off|turn off the power|power down the ship|turn off ship power',
  'engine.on':'engine on|start engine|start the engine|start engines|start the engines|turn on the engines|turn the engines on|power up engines',
@@ -174,12 +175,33 @@ function build(lang,desktop=false){
   require('./voice-home.cjs').sentences(lang,(id,text,value,kind)=>{
    if(!byName.has(norm(text)))add(id,text,value,kind)
   })
-  const items=spokenEntries(byName,zh)
-  const lib={items,valid,byName,head:items.length,ambiguous,desktop:true}
+  const pcmItems=spokenEntries(byName,zh)
+  // WinRT accepts a flat 16,384-item list. Preserve every destination and
+  // leave space for a named variant of each. PCM composes the full vocabulary.
+  const leading=new Set(),ranked=[]
+  for(const r of pcmItems){
+   if(r.kind==='base')continue
+   const key=r.id+'/'+r.value
+   if(!leading.has(key)){leading.add(key);continue}
+   const weight=/教程在哪里|怎么弄|那会儿|怎么用啊|^我想了解|^请问如何|^教我|^找到|^展开|^哪里|^找一下|^在哪里开|^怎么关掉|怎么接入|在哪儿开|^我想连接|^如何接入|如何配对|怎么连接啊|^帮我打开|^你能否/.test(r.text)?0:
+    /^(回放到第|标题音量设为|警报音量设为|把标题音量调到|把警报音量调到|往后跳|往回退)/.test(r.text)?1:2
+   if(weight!==2)ranked.push({r,weight})
+  }
+  const drop=Math.max(0,pcmItems.length-(16384-leading.size-550))
+  const skip=new Set(ranked.sort((a,b)=>a.weight-b.weight).slice(0,drop).map(x=>x.r))
+  const items=skip.size?Object.freeze(pcmItems.filter(x=>!skip.has(x))):pcmItems
+  const lib={items,pcmItems,valid,byName,head:items.length,ambiguous,desktop:true}
   cache.set(cacheKey,lib)
   return lib
  }
  for(const w of phrases(lang,false))add(w.id,w.text,undefined,'base')
+ if(!zh){
+  for(const [id,verbs] of [['gear.up',['retract','raise']],['gear.down',['lower','deploy','extend']]]){
+   for(const verb of verbs)for(const noun of ['gear','the gear','landing gear','the landing gear']){
+    for(const lead of ['','please ','can you '])add(id,lead+verb+' '+noun,undefined,'base')
+   }
+  }
+ }
  for(const [id,names] of Object.entries(dictionary)){
   const game=/^(mode|wings|lag)\./.test(id)
   let before=['']
@@ -197,6 +219,27 @@ function build(lang,desktop=false){
   }
  }
  if(zh){
+  // Explicit complete requests only. Spoken repairs may repeat the object,
+  // never a different direction. Nothing on the desktop emits these actions.
+  for(const [id,verbs] of [['gear.up',['收起','升起','收回','收上去','收起来','抬起','关掉','关闭']],['gear.down',['放下','打开','降下','放下来','放出来','展开','放出','开启']]]){
+   for(const verb of verbs){
+    const noun='起落架'
+    const tail=/[来去]$/.test(verb)
+    const forms=[noun+verb,'把'+noun+verb,...(tail?[]:[verb+noun,noun+verb+noun])]
+    for(const form of forms)for(const prefix of ['','帮我','请','给我'])add(id,prefix+form,undefined,'base')
+   }
+  }
+  for(const [id,names] of [...Object.entries(systems),['lights',['灯光|大灯']],['vtol',['垂直起降']],['coupled',['耦合|偶合']]]){
+   for(const on of [true,false]){
+    const key=id+(on?'.on':'.off'),verb=on?'打开':'关闭',kind=Object.hasOwn(vocabulary,key)?'base':'control'
+    for(const noun of names[0].split('|')){
+     adds(key,[noun+verb,noun+(on?'开启':'关掉'),'帮我'+verb+noun,'帮我把'+noun+verb],undefined,kind)
+    }
+   }
+  }
+  for(const [id,verbs] of [['door.open',['打开','开启']],['door.close',['关闭','关上']]]){
+   for(const verb of verbs)for(const noun of ['舱门','船门'])adds(id,[noun+verb,verb+noun,'帮我'+verb+noun,'把'+noun+verb],undefined,'base')
+  }
   // Put spoken variants in the recognizer vocabulary, not just in a help search index.
   // Switch directions are never inferred from a similar sounding transcript.
   for(const [id,list] of Object.entries({
@@ -208,6 +251,7 @@ function build(lang,desktop=false){
    'door.close':'舱门全关|全关舱门|关一下舱门|把舱门全关了',
    'lock.on':'上锁舱门|把舱门锁上','lock.off':'解开门锁|把舱门解锁',
    'atc.request':'叫一下塔台|叫塔台|帮我联系一下塔台',
+   'cargo.request':'申请装货区|申请卸货区|请求装卸区|请求装货区|请求卸货区|申请货运装卸区|请申请装货区|请申请卸货区',
    'power.on':'开电源|开一下电源|把电源打开|给全船上电|给我通电',
    'power.off':'关电源|关一下电源|把电源关了|把电源关掉|关闭全船电源',
    'mode.quantum':'开量子|开一下量子|把量子打开|切到量子|换成量子模式',
@@ -257,6 +301,8 @@ function build(lang,desktop=false){
   }
  }
  adds('film.play',zh?['打开PV','播放PV','打开最近的PV','播放最近的PV','打开上一个PV']:['open PV','play PV','open last briefing','open the last briefing','play the last briefing'],'recent')
+ // Seat-neutral requests are resolved at dispatch using the live seat.
+ adds('tour.play',zh?['打开舰船导览','播放舰船导览','重播舰船导览','打开船舶导览','播放当前导览','重播当前导览','打开当前导览','打开当前席位导览','播放当前席位导览','重播当前席位导览','再放一次导览','再播一次导览','再看一次导览','我想看导览','给我放一下导览','给我介绍一下这艘船','介绍一下这艘船','播放登舰介绍','打开座位导览','打开这艘船的导览','打开本船导览','来个导览','开始导览','带我参观一下','重新看导览','看一下导览','打开导揽','播放导揽','打开导蓝']:['start tour','start the tour','start the ship tour','show me around','give me a tour','give me a ship tour','play my tour','replay my tour','play the tour for my seat','play the tour again','show me around the ship','play the current tour','show me the ship tour'],'current')
  // Keep the last watched film separate from the current mission or current body.
  for(const verb of zh?['打开','播放','重播','重放','重新播放']:['open ','play ','replay ','show ']){
   const words=(key,cn,en)=>{
@@ -361,8 +407,20 @@ function build(lang,desktop=false){
   if(/[\u3400-\u9fff]/.test(name)!==zh||/^\d+$/.test(name))continue
   addNames('deck.name',name,[name],zh?['切到#','切换到#','切换#','查看#甲板']:['switch to #','show deck #'])
  }
- const items=spokenEntries(byName,zh)
- const lib={items,valid,byName,head,ambiguous}
+ const pcmItems=spokenEntries(byName,zh)
+ // A flat constraint has room for 16,384 phrases including wake+action.
+ // Keep every action and named destination and its key forms. The larger
+ // compositional PCM grammar and typed input retain every spoken synonym.
+ const seenDest=new Set(),extra=[]
+ if(zh)for(const row of pcmItems){
+  const key=row.id+'/'+row.value
+  if(!seenDest.has(key)){seenDest.add(key);continue}
+  if(row.value==null||['tour.play','film.play'].includes(row.id))continue
+  if(/^(?:星图查看|看一下|查看.+的步行导航|打开.+的步行导航|切换到|舰船查询|显示|想去|看看|查一下)|(?:的购买地点|的售卖地点|卖的地点|有什么服务|在哪里|怎么去|在哪里买|的星图)$/.test(row.text))extra.push(row)
+ }
+ const omit=new Set(extra.slice(0,Math.max(0,pcmItems.length-13100)))
+ const items=omit.size?Object.freeze(pcmItems.filter(x=>!omit.has(x))):pcmItems
+ const lib={items,pcmItems,valid,byName,head,ambiguous}
  cache.set(lang,lib)
  return lib
 }

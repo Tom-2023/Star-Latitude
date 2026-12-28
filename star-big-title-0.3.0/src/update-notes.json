@@ -2,9 +2,87 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.5.2",
-  "edition": "Pilot 05",
+  "version": "0.6.0",
+  "edition": "Pilot 06",
   "history": [
+    {
+      "version": "0.6.0",
+      "date": "2026-12-28",
+      "changes": [
+        [
+          "new",
+          "updates",
+          "欢迎试用星纬 0.6。先看一遍操作演示，想重看时去「帮助」。建议先备份个人设置和按键布局。",
+          "Welcome to Star Latitude 0.6. Take the tour and replay it anytime in Help. Back up your settings and button layouts before updating."
+        ],
+        [
+          "new",
+          "voice",
+          "喊一声「你好伊森」，可以直接说「详细记录」或「音频设置」。桌面默认等 10 秒，可调至 6～20 秒。麦克风识别语言可以跟随界面，也能单独选。",
+          "Say “Hey Eason,” then ask for flight details or audio settings. The desktop listens for 10 seconds by default. Choose 6–20 seconds and set the speech language independently or follow the app."
+        ],
+        [
+          "change",
+          "voice",
+          "液态玻璃保留专属提示音。经典和战术简报保留桌面唤醒声，收到指令后回应「Copy that」。游戏内用当前舰船的导览音色。",
+          "Liquid Glass keeps its own chimes. Classic and Tactical Briefing keep their original wake sound and reply “Copy that” when a command is accepted. In flight, both replies match the ship’s tour voice."
+        ],
+        [
+          "new",
+          "cargo",
+          "在货运面板按任务和站点分配货位。只给 SCU 时会估算箱型，手动改箱数后可重新排布。清点只改星纬里的记录。",
+          "Plan cargo by contract and stop. When only the SCU total is available, adjust the suggested container sizes and repack. Inventory changes stay in Star Latitude."
+        ],
+        [
+          "new",
+          "display",
+          "抵达导览与星系介绍可分别开关，也能逐站选择。自动播放默认在副屏开启，手机要单独开启。",
+          "Choose which location and system tours play on arrival. Autoplay defaults to on for the second display and off for phones."
+        ],
+        [
+          "new",
+          "audio",
+          "船厂提醒、操作回应、护盾与船体警报可以单独设置。可选英文或中文、原声或预制音效。中文默认 1.15 倍速。",
+          "Set safety messages, control feedback, shield warnings and hull alerts separately. Choose English or Chinese and dry or processed audio. Chinese defaults to 1.15× speed."
+        ],
+        [
+          "change",
+          "display",
+          "「设置 → 显示校准」能开启轻量模式。动效立即精简，重启后还会减少显存占用。",
+          "Enable Lightweight mode in Settings → Display calibration to simplify effects now. Restart the app to apply additional graphics memory savings."
+        ],
+        [
+          "change",
+          "updates",
+          "双 4K 屏与 926 × 428 模拟手机上做了对照，分辨率调低通常更省资源。实测配置与限制见「帮助 → 适配情况」。",
+          "We compared two 4K displays and a simulated 926 × 428 phone. Lower resolutions can reduce resource use. See Help for test hardware and limitations."
+        ],
+        [
+          "fix",
+          "audio",
+          "进出量子航行时会复核短暂亮起的推进故障灯。持续故障仍会提醒。",
+          "Transient thrust warnings are checked again when entering or leaving quantum travel. Persistent faults still trigger an alert."
+        ],
+        [
+          "fix",
+          "display",
+          "修正登上地面载具时座位与车型分批传回导致副屏停在步行地图的问题。",
+          "Fixed the second display staying on the walking map when seat and vehicle data arrive separately."
+        ],
+        [
+          "fix",
+          "voice",
+          "修正搜索按钮挡住标志、切换页面后唤醒失灵和未唤醒就出现处理动画的问题。",
+          "Fixed the overlapping search icon, wake-up issues after switching pages and a processing animation that appeared before wake-up."
+        ],
+        [
+          "fix",
+          "updates",
+          "下载时可切换来源，支持续传和完整性检查。遇到网络问题可在更新页面重试。",
+          "Switch download sources, resume interrupted downloads and check file integrity from the update screen."
+        ]
+      ]
+    },
     {
       "version": "0.5.2",
       "date": "2026-12-28",

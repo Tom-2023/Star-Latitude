@@ -46,6 +46,7 @@
   const fresh=!!latest&&now-receivedAt<1800;
   const m=fresh?latest:null;
   const ship=m?.flags?.hasVehicle?m.ship:null;
+  const surfacePreview=GroundNav.previewVehicle(m);
   const traveling=!!ship&&m.quantum?.state==='TRAVELING';
   setMakerPalette(ship?{makerKey:Cockpit.code(ship)}:null,!fresh);
   const edition=window.latitudePrefs?.instruments==='simple'?'simple':'plus';
@@ -65,13 +66,14 @@
    coveredSeat=seat;
    // Close the pilot-only layer before resizing the two on-foot maps.
    // Still process the complete sample for contracts, briefings and alerts.
-   if(!ship&&!root.hidden)root.hidden=true;
+   if(!ship&&!surfacePreview&&!root.hidden)root.hidden=true;
    display.update(m,!fresh,steady||quiet);
    nextPanelAt=now+460
   }
   const ground=!ship&&!!document.querySelector('.ground-nav:not([hidden])');
-  const idle=Departure.update(!ship&&!ground,m,steady||quiet);
-  if(root.hidden!==!!(idle||!ship))root.hidden=!!(idle||!ship);
+  const idle=Departure.update(!ship&&!surfacePreview&&!ground,m,steady||quiet);
+  const hide=idle||(!ship&&!surfacePreview);
+  if(root.hidden!==hide)root.hidden=hide;
   welcomeOnJoin(m);
   FlightStatus.update(m,!fresh,steady||quiet);
   EmergencyWarning.update(m,!fresh,steady||quiet);
@@ -82,13 +84,14 @@
   window.__monitorStats={id:traveling?'quantum':ship?'cruise':walking?'walking':'clock',home:traveling?'quantum':ship?'flight':walking?'ground':'standby',stale:!fresh,mode:showcase?'demo':'live',fps:10};
   if(reported!==window.__monitorStats.id){reported=window.__monitorStats.id;mon.report({id:reported})}
  }
- function clear(){latest=null;receivedAt=-Infinity;seq=null}
- mon.onHardware(()=>{});
+ function clear(){window.SLCargoPlan?.reset?.();latest=null;receivedAt=-Infinity;seq=null}
+ mon.onHardware(IdleInstrument.hardware);
+ mon.onIdleMedia?.(IdleInstrument.media);
  mon.onTelemetry(m=>{
   if(showcase||m?.source!=='live')return;
   const s=m.frameSeq??m.timestamp;
   if(s!=null&&seq!=null){if(s===seq)return;try{if(BigInt(s)<BigInt(seq)&&performance.now()-receivedAt<1800)return}catch{}}
-  seq=s;latest=m;receivedAt=performance.now();
+  window.SLCargoPlan?.frame?.(m);seq=s;latest=GroundNav.forDisplay(m);receivedAt=performance.now();
  });
  mon.onTelemetryStatus(s=>{Departure.status(s);if(!showcase&&s?.kind!=='connected')clear()});
  let queuedRender=0

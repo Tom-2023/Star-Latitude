@@ -63,6 +63,10 @@ def bundle(revision, android=False):
     if not re.fullmatch('[a-f0-9]{40}', revision):
         raise ValueError('Source revision must be a full git commit')
     subprocess.run(['node', 'tools/notes.cjs', '--check'], cwd=BASE, check=True)
+    # View demo is shipped with both instruments. Refresh shared resources
+    # before assembling, then verify the exact result from the working tree.
+    for mode in ('--sync', '--check'):
+        subprocess.run(['node', 'tools/sync-demo-060.cjs', mode], cwd=BASE, check=True)
     cfg = json.loads((BASE/'star-big-title-0.3.0/src/update-notes.json').read_text(encoding='utf8'))
     version = cfg['version']
     base = 'Star-Latitude-' + version + '-win-x64'

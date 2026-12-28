@@ -138,7 +138,7 @@ test('independent severe-fault routes remain disabled when explicitly turned off
 })
 test('rate, altitude and short time to ground use held samples only',()=>{
  const {state,next}=session(),i=state.flight.instruments
- Object.assign(i,{radarAltitude:430,altitude:870,verticalSpeedIndicator:-29})
+ Object.assign(i,{radarAltitude:3000,altitude:3870,verticalSpeedIndicator:-29})
  next(0);assert.equal(next(179),undefined)
  assert.equal(next(180).key,'sink')
  i.radarAltitude=105;next(890);assert.equal(next(1040).key,'terrain')

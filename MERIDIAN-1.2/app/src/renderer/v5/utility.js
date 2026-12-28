@@ -16,10 +16,30 @@ const Utility=(()=>{
   const S=window.StarStatements
   return S.exportText(S.select([w],{key:'session'}),details,demo,!!window.StarDisplay?.en)
  }
+ // Server metrics sit in the same two slots as the balance switch. Keep a
+ // valid reading usable when the other one has not arrived yet.
+ function netStatus(m){
+  const a=m?.telemetry
+  const server=Number.isFinite(a?.serverFps)&&a.serverFps>=0,ping=Number.isFinite(a?.ping)&&a.ping>=0
+  if(server&&ping)return ''
+  if(server)return 'ping'
+  if(ping)return 'server'
+  return a?.debugAvailable===false?'debug':'waiting'
+ }
+ function netHint(m){
+  const en=window.StarDisplay?.en
+  switch(netStatus(m)){
+   case 'debug':return en?'No debug data · Tap FPS':'未收到调试数据 · 点 FPS'
+   case 'server':return en?'Waiting for server FPS':'等待服务器帧率'
+   case 'ping':return en?'Waiting for ping':'等待游戏延迟'
+   case 'waiting':return en?'Waiting for game stats · Tap FPS':'等待网络统计 · 点 FPS'
+   default:return ''
+  }
+ }
  function wallet(host,targets,before,ground=false){
   const local=(a,b)=>window.StarDisplay?.en?b:a,S=window.StarStatements
   const inline=el('div','cash-strip');inline.hidden=true
-  inline.innerHTML='<button class="cash-value" title="点按切回网络统计"><span>余额 aUEC</span><b></b></button><button class="cash-open">明细 <small>↗</small></button>'
+  inline.innerHTML='<button class="cash-value" title="点按切回网络统计"><span>余额 aUEC</span><b></b></button><button class="cash-open">明细 <small>↗︎</small></button>'
   before.before(inline)
   const dialog=popup(host,'cash-panel',local('余额明细','Balance history'),'aUEC'),body=dialog.body
   body.innerHTML='<div class="cash-picker"></div><div class="cash-sum"></div><div class="cash-hint"></div><div class="cash-list"></div><textarea aria-label="可复制账单" hidden readonly></textarea>'
@@ -106,9 +126,54 @@ const Utility=(()=>{
    }
    list.append(batch)
   }
+  let netState='',netLanguage,netHelp
+  function showStatsHelp(){
+   if(!netHelp){
+    netHelp=popup(host,'sl-net-help',local('游戏网络统计','Game network stats'),'FPS  /  PING')
+    const balance=el('button','sl-net-balance')
+    balance.onclick=()=>{if(data){netHelp.close();showing=true;render()}}
+    netHelp.foot.append(balance)
+   }
+   const text=netState==='debug'?local(
+    '游戏还没有发来调试数据。请在游戏设置中检查下列选项。',
+    'The game has not sent debug data. Check these settings in Star Citizen.'):
+    netState==='server'?local(
+     '已收到游戏延迟。服务器上报帧率后，FPS 会自动显示。',
+     'Ping is live. FPS will appear when the server reports it.'):
+    netState==='ping'?local(
+     '已收到服务器帧率。游戏上报网络往返时间后，延迟会自动显示。',
+     'Server FPS is live. Ping will appear once the game reports a round trip.'):
+    local('等待游戏服务器连接和统计数据。进入游戏后，读数会自动更新。',
+     'Waiting for the game server connection and its statistics. Readings update automatically in game.')
+   const {panel,body,foot}=netHelp
+   const title=local('游戏网络统计','Game network stats')
+   panel.setAttribute('aria-label',title);put(panel.querySelector('strong'),title)
+   put(panel.querySelector('header button'),local('返回 ×','Back ×'))
+   body.replaceChildren(el('p','',text))
+   if(netState==='debug'){
+    body.append(el('p','',local('游戏设置 → 通讯、FOIP、VR 与头部追踪','Options → Comms, FOIP, VR & Head Tracking')),
+     el('b','',local('游戏遥测调试信息 · Game Telemetry Debug Info → 是','Game Telemetry Debug Info → Yes')))
+   }
+   body.append(el('p','',local('这里显示游戏服务器帧率和游戏往返延迟。无需打开远程遥测。',
+    'These are server FPS and in-game ping. Remote telemetry is not required.')))
+   foot.firstChild.hidden=!data;put(foot.firstChild,local('查看余额','Show balance'))
+   panel.hidden=false
+   panel.querySelector('header button').focus({preventScroll:true})
+  }
+  function updateStats(m){
+   const state=m?netStatus(m):'',en=!!window.StarDisplay?.en
+   if(netLanguage===en&&state===netState)return
+   netLanguage=en;netState=state
+   netHelp?.close()
+   targets.forEach((a,i)=>{
+    const missing=!!state&&state!==(i===0?'ping':'server')
+    a.toggleAttribute('data-net-help',missing)
+    a.title=missing?local('点按查看游戏网络统计说明','Tap for game network help'):local('点按查看余额 / aUEC','Tap for balance / aUEC')
+   })
+  }
   for(const a of targets){
-   a.title='点按查看余额 / aUEC';a.setAttribute('role','button');a.tabIndex=0
-   a.onclick=()=>{if(data){showing=true;render()}}
+   a.setAttribute('role','button');a.tabIndex=0
+   a.onclick=()=>{if(a.hasAttribute('data-net-help'))showStatsHelp();else if(data){showing=true;render()}}
    a.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();a.click()}}
   }
   inline.firstChild.onclick=()=>{showing=false;render()}
@@ -131,7 +196,9 @@ const Utility=(()=>{
   }
   dialog.foot.querySelector('.copy-sum').onclick=()=>copy(false)
   dialog.foot.querySelector('.copy-full').onclick=()=>copy(true)
-  function update(m,blocked){
+  function update(m,blocked,statsAllowed=true){
+   updateStats(statsAllowed?m:null)
+   if(netHelp&&!netHelp.panel.hidden)netHelp.foot.firstChild.hidden=blocked||!m?.wallet
    const a=m?.wallet
    if(blocked||!a||data&&(data.start!==a.start||isDemo!==(m.source==='demo'))){
     if(data||showing){resetHistory();showing=false;data=null;record='';list.replaceChildren();body.querySelector('.cash-sum').replaceChildren();input.value='';render()}
@@ -182,9 +249,9 @@ const Utility=(()=>{
   const buttons={};
   const actions=[['atc','申请起降','ATC'],['cargo','申请装卸区','CARGO'],['dock','申请对接','DOCK']];
   for(const [k,zh,en] of actions){
-   const b=buttons[k]=el('button');b.dataset.key=k;b.append(el('b','',zh),el('small','',en));b.onclick=()=>FlightDeck.press(k);tools.append(b)
+   const b=buttons[k]=el('button');b.dataset.key=k;b.append(el('b','',zh),el('small','',en));FlightDeck.guardGesture(b,k);b.onclick=()=>FlightDeck.press(k);tools.append(b)
   }
-  const guide=el('button','service-guide','地勤 ↗');guide.hidden=true;tools.append(guide);
+  const guide=el('button','service-guide','地勤服务');guide.hidden=true;tools.append(guide);
   const sheet=popup(host,'service-sheet','着陆服务','LANDING SERVICES');
   const en=()=>!!window.StarDisplay?.en;
   let onPad=false;
@@ -307,8 +374,9 @@ const Utility=(()=>{
    const recent=port?.source==='recent',manual=!named&&!airport;
    const place=named?placeName(map.system,named.name,named.zh):en()?'Station pending':'等待站点定位';
    const caption=recent?['最近定位','LAST SEEN']:named?['本站服务','LOCAL']:['空管服务','ATC'];
+   const ruin=FlightDeck.cargoAtRuin(m);
    if(!manual||!facility?.name){
-    put(n['service-label'],en()?caption[1]:caption.join(' / '));
+    put(n['service-label'],ruin?(en()?'F11 · Cargo':'F11 · 货运'):en()?caption[1]:caption.join(' / '));
     put(n.facility,place);
     n.facility.title=place;
    }else n.facility.title=n.facility.textContent;
@@ -317,7 +385,7 @@ const Utility=(()=>{
    for(const [k,zh,english] of actions){
     const b=buttons[k],enabled=FlightDeck.enabled(m,k);
     b.hidden=k!=='atc'&&(!enabled||manual);
-    b.title=k==='atc'?(en()?'Request ATC. Wait for in-game clearance.':'呼叫空管，以游戏内实际许可为准') :'';
+    b.title=k==='atc'?(en()?'Request ATC. Wait for in-game clearance.':'呼叫空管，以游戏内实际许可为准'):k==='cargo'&&ruin?FlightDeck.cargoHint(en()):'';
     b.setAttribute('aria-disabled',String(!enabled));
     const phase=FlightDeck.state(k);
     if(b.dataset.state!==phase)b.dataset.state=phase;
@@ -328,12 +396,12 @@ const Utility=(()=>{
     put(b.firstChild,phase==='sent'?local('已发送','Sent'):phase==='pending'?local('发送中','Sending'):local(zh,english));
     put(b.lastChild,en()&&!pending?'':english);
    }
-   guide.hidden=false;put(guide,en()?'SERVICE ↗':'地勤服务 ↗');
+   guide.hidden=false;put(guide,en()?'SERVICE':'地勤服务');
    if(!sheet.panel.hidden&&sheet.panel.dataset.parked!==String(parked)){
     sheet.panel.dataset.parked=String(parked);explain([...choices.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'));
    }
   }
   return {update};
  }
- return {wallet,popup,services,bill,placeName,shortPlace};
+ return {wallet,popup,services,bill,placeName,shortPlace,netHint};
 })();

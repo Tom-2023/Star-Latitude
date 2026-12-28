@@ -229,7 +229,200 @@ const DeckSurface=(()=>{
  }
  const allRooms=(d,topic)=>d.rooms.filter(q=>tagged(d,q.k,topic));
  const count=(d,topic)=>d?allRooms(d,topic).length:0;
- function drawSheet(d,{en,portrait,topic,focus}){
+ // The Syulen is a tail-sitter. Neither the shell nor the cabin plan is
+ // rotated to imitate the other ships. Both panes use a uniform fit.
+ let syulenHull=''
+ function syulenSection(){
+  if(syulenHull)return syulenHull
+  const ink=['#6aa6dc','#b798fa','#82f9ff','#ffca84']
+  const line=['#90bcff','#d7c1ff','#bdffff','#ffe4b3']
+  const co=Math.cos(.265),si=Math.sin(.265),pitch=.207
+  const project=([x,y,z])=>{
+   const a=x*co-y*si,b=y*co+x*si
+   return [208+16.75*a,404+16.75*(b*Math.sin(pitch)-z*Math.cos(pitch)),b*Math.cos(pitch)+z*Math.sin(pitch)]
+  }
+  let body=''
+  if(typeof SLArmPlot!=='undefined'&&SLArmPlot.syulenBody){
+   const faces=SLArmPlot.syulenBody().faces.map(({points,ink})=>{
+    const xyz=points.map(project)
+    return {xyz,ink,z:xyz.reduce((s,v)=>s+v[2],0)/xyz.length}
+   }).sort((a,b)=>a.z-b.z)
+   for(const {xyz,ink:k,z} of faces){
+    const shape='M'+xyz.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'
+    const edge=k>1?.63:z<0?.23:.51
+    body+='<path d="'+shape+'" fill="'+ink[k]+'" fill-opacity="'+(k===2?.28:k===3?.53:z<0?.075:.155)+'" stroke="'+line[k]+'" stroke-width=".94" stroke-opacity="'+edge+'"/>'
+   }
+  }else{
+   // A compact vertical fallback also works in the standalone map viewer.
+   body='<g fill="#988ae333" stroke="#c7b4ef"><path d="M208 76L171 145 154 186 156 293 177 326 208 349 239 326 260 293 262 186 245 145Z"/>'+
+    [-1,1].map(s=>'<path transform="translate(208 0) scale('+s+' 1)" d="M45 205L102 242 177 128 145 305 184 390H148L107 323 46 284Z"/>').join('')+
+    '<path d="M166 168L199 310 166 448H137L148 295Z"/></g>'
+  }
+  const pad='<ellipse cx="208" cy="403" rx="201" ry="46" stroke="#bc99f85c" stroke-dasharray="3 7"/>'+
+   '<ellipse cx="208" cy="403" rx="174" ry="37" stroke="#84e7e755"/>'+
+   many(3,j=>{
+    const a=j*2*Math.PI/3,[x,y]=project([11.57*Math.sin(a),11.57*Math.cos(a),0])
+    return '<g data-landing-leg="'+j+'"><ellipse cx="'+x+'" cy="'+y+'" rx="26" ry="6" fill="#b2eeff30" stroke="#bae8ff96"/>'+
+     '<path d="M208 403L'+x+' '+y+'" stroke="#c6d8ff68" stroke-dasharray="5 6"/></g>'
+   })
+  syulenHull='<g data-sl-hull="syulen" data-bow="up" pointer-events="none">'+pad+body+'</g>'
+  return syulenHull
+ }
+ function syulenSheet(d,{en,portrait,topic,focus,width,height,clear,side}){
+  const W=(width||1200)-(side||0),H=height||510,h=H-(clear||0),stacked=portrait
+  const say=(z,e)=>en?e:z
+  const tint='#90f7f0',lav='#d8c2ff',warm='#ffc885',edge='#8c98df'
+  const selected=d.level,labels=d.levels
+  const serial=(i)=>'L'+(i+1)
+  const color=(k)=>({airlock:tint,grid:warm,rack:lav,lift:tint,desk:warm,bunk:lav,wc:tint,pilot:warm,canopy:lav})[k]
+  const txt=(x,y,msg,s,fill='#edf6ff',anchor='middle',wide=0)=>
+   '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+fill+'" font-size="'+s+'" font-weight="620" letter-spacing="'+wide+'" stroke="#0c152c" stroke-opacity=".88" stroke-width="3.2" paint-order="stroke">'+esc(msg)+'</text>'
+  const line=(str,stroke=edge,w=1.55,fill='none',more='')=>'<path d="'+str+'" stroke="'+stroke+'" stroke-width="'+w+'" fill="'+fill+'" '+more+'/>'
+  const dia=(x,y,r)=>'M'+x+' '+(y-r)+'l'+r+' '+r+' -'+r+' '+r+' -'+r+' -'+r+'Z'
+  const defs='<defs>'+
+   '<linearGradient id="su-hold" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#252350"/><stop offset=".5" stop-color="#142438"/><stop offset="1" stop-color="#484580"/></linearGradient>'+
+   '<linearGradient id="su-inner" x1="0" x2=".9" y1="0" y2=".8"><stop stop-color="#465587"/><stop offset=".47" stop-color="#21365b"/><stop offset=".8" stop-color="#182637"/><stop offset="1" stop-color="#373c6a"/></linearGradient>'+
+   '<linearGradient id="su-glass" x1=".35" x2=".6" y1="0" y2="1"><stop stop-color="#90f9fe" stop-opacity=".85"/><stop offset=".61" stop-color="#708ec7" stop-opacity=".3"/><stop offset="1" stop-color="#88cafc" stop-opacity=".48"/></linearGradient>'+
+   '<radialGradient id="su-orbit"><stop stop-color="#597aac" stop-opacity=".56"/><stop offset="1" stop-color="#3c2b79" stop-opacity="0"/></radialGradient>'+
+   '</defs>'
+  const levelTag=(i)=>{
+   const y=[263,208,154][i],active=selected===i,ch=active?tint:lav
+   const region=active?'#60e6dc59':'#27315970'
+   return '<g class="ds-room" tabindex="0" role="button" data-sl="deck:'+i+'" data-floor="L'+(i+1)+'" aria-label="'+esc(serial(i)+' '+say(...labels[i]))+'" aria-pressed="'+active+'">'+
+    '<title>'+esc(say(...labels[i]))+'</title>'+
+    line('M157 '+(y-23)+'l28 -7h45l28 7v42l-28 8h-45l-28 -8Z',ch,active?2.6:1.3,region)+
+    line('M157 '+(y+17)+'l28 7h45l28 -7M161 '+(y-15)+'h17m59 0h18',ch,2)+
+    (active?line('M177 '+(y+20)+'h62',tint,5):'')+
+    line('M260 '+y+'h90l8 -8h28',ch,active?2.4:1.35)+
+    '<path d="'+square(379,y-25,85,49,11)+'" class="ds-space" color="'+ch+'"/>'+
+    line(square(382,y-22,79,43,9),ch,active?2:1,active?tint:'#151f39')+
+    '<text x="422" y="'+(y+9)+'" font-size="29" text-anchor="middle" fill="'+(active?'#102d3a':'#ede8ff')+'">'+serial(i)+'</text>'+
+    '<rect x="364" y="'+(y-26)+'" width="112" height="53" fill="transparent"/></g>'
+  }
+  const hero='<g data-section="vertical">'+
+   '<ellipse cx="213" cy="241" rx="229" ry="226" fill="url(#su-orbit)"/>'+
+   line('M208 52V402',tint,1.3,'none','stroke-dasharray="4 7" opacity=".54"')+
+   line('M200 55L208 43L216 55',tint,2.6)+
+   txt(208,29,say('舰艏朝上   /   BOW','BOW UP'),23,tint,'middle',1.1)+
+   syulenSection()+[2,1,0].map(levelTag).join('')+
+   '<g pointer-events="none" data-shaft="L1 L2 L3">'+
+   line('M200 129V289h16V129Z',tint,1.2,'#032c45c9')+
+   many(20,n=>line('M203 '+(134+n*7.9)+'h10','#9eeaf5aa',1.1))+
+   many(3,n=>line(dia(208,[263,208,154][n],8),'#c5f9ff',1.8,n===selected?'#ffffff':'#267a97'))+
+   line('M202 143l6 -5 6 5M202 276l6 5 6 -5',tint,2.1)+
+   '</g></g>'
+  // Independent, foreshortened cutaway of the selected cabin. The wall,
+  // deck ring and fittings are separate solids, not a stretched side view.
+  const poly=(pts,z=0)=>'M'+pts.map(([x,y])=>x.toFixed(1)+' '+(y-z).toFixed(1)).join('L')+'Z'
+  const band=(p,z,hue,top,side='#151833',w=1.8)=>{
+   let out=''
+   for(let n=0;n<p.length;n++){
+    const a=p[n],b=p[(n+1)%p.length]
+    if(a[0]<b[0])continue
+    out+=line(poly([a,b,[b[0],b[1]+z],[a[0],a[1]+z]]),hue,1,side)
+   }
+   return out+line(poly(p),hue,w,top)
+  }
+  const oct=(x,y,rx,ry,cut=.34)=>[
+   [x-rx*(1-cut),y-ry],[x+rx*(1-cut),y-ry],[x+rx,y-ry*(1-cut)],[x+rx,y+ry*(1-cut)],
+   [x+rx*(1-cut),y+ry],[x-rx*(1-cut),y+ry],[x-rx,y+ry*(1-cut)],[x-rx,y-ry*(1-cut)]
+  ]
+  const ring=(r,y=246)=>Array.from({length:12},(_,j)=>{const a=(j+.5)*Math.PI/6;return [320+r*Math.cos(a),y+.735*r*Math.sin(a)]})
+  const slab=band(ring(182),21,'#93addd','url(#su-inner)','#252550',2.2)+
+   [175,161,108,96].map(r=>line(poly(ring(r)),'#b8b7f690',1.2)).join('')+
+   many(12,n=>line(poly([ring(164)[n],ring(107)[n]]),'#94a0db84',1.2))+
+   many(6,n=>line(poly([ring(177)[2*n],ring(177)[2*n+1]]),n%2?tint:lav,2.7))+
+   many(4,n=>line('M'+(302+n*12)+' 319v36','#afc6fd66',1.1))
+  const wall=many(6,n=>{
+   const a=ring(177)[n+5],b=ring(177)[n+6],x=a[0],y=a[1],u=b[0],v=b[1]
+   const stripe=(t,h)=>[x+(u-x)*t,y+(v-y)*t-h]
+   return line(poly([a,b,[u,v-49],[x,y-49]]),'#93a4ce',1.35,'url(#su-hold)')+
+    line(poly([stripe(.08,5),stripe(.92,5),stripe(.92,35),stripe(.08,35)]),'#7186b6',1.1,'#14204380')+
+    line('M'+stripe(.06,43)+'L'+stripe(.94,43),n%2?lav:tint,2.5)+
+    many(3,i=>line('M'+stripe(.56+i*.12,12)+'L'+stripe(.56+i*.12,22),'#748fc6',1.5))
+  })
+  const liftY=selected===2?308:239
+  const lift=band(oct(320,liftY,47,33),10,tint,'#194158')+
+   line(poly(oct(320,liftY,38,26)),tint,1,'#22495e')+
+   many(4,n=>line('M296 '+(liftY-12+8*n)+'h48','#85c8e266',1.3))+
+   line('M307 '+(liftY+12)+'v-22l-7 7m7 -7 7 7m18 -9v22l7 -7m-7 7 -7 -7',tint,3.3)
+  const objects={lift}
+  if(selected===0){
+   // Three two-box pairs belong outside the pressure hull.
+   const crate=(x,y)=>band(oct(x,y,18,12,.25),17,warm,'#805a44','#473442')+
+    line('M'+(x-12)+' '+(y-7)+'l24 14m0 -14l-24 14m-2 10v9m28 -9v9',warm,1.4)
+   objects.grid='<g data-external-scu="6">'+[[155,271],[494,118],[499,300]].map(([x,y],j)=>
+    '<g data-rack="'+j+'">'+line('M'+(x-11)+' '+(y+18)+'l35 12 17 -16',warm,3.8)+crate(x-13,y-13)+crate(x+13,y+13)+'</g>').join('')+'</g>'
+   objects.airlock=band(oct(320,366,57,33),11,tint,'#172440')+
+    line('M273 374v-55l14 -17h66l14 17v55Z',tint,2.1,'url(#su-hold)')+
+    line('M282 375v-51l11 -11h54l11 11v51M320 313v60M293 345h17m20 0h17',tint,2.4)+
+    many(4,n=>line('M'+(282-n*2)+' '+(379+n*8)+'h'+(76+n*4),'#a7f7f6',4.2))
+   objects.rack=band(oct(218,173,38,44),12,lav,'#272849')+
+    line('M179 180l21 -70h48l9 12 -17 79h-53Z',lav,1.8,'#222640')+
+    many(3,n=>line('M'+(198+n*15)+' 185l5 -31 -3 -4 4 -15 4 1 2 -13 4 2 -3 26 -3 5 -4 29Z','#e5deff',1.3,'#9284c6'))+
+    line('M183 169l64 0',lav,2)
+  }else if(selected===1){
+   objects.bunk='<g transform="rotate(20 205 193)">'+band(oct(205,193,42,77),21,lav,'#372d57')+
+    band(oct(205,186,36,66),8,lav,'#8172a0')+band(oct(205,137,27,13),4,'#e9eaff','#bbb4d7')+
+    line('M171 164h68v62l-10 19h-49l-9 -19Z',lav,1.6,'url(#su-inner)')+
+    many(4,n=>line('M178 '+(174+11*n)+'l18 6h20l17 -6','#8f96b8',1.5))+'</g>'
+   objects.wc=band(oct(427,174,44,48),22,tint,'#17283e')+
+    line('M385 182V121l16 -28h47l20 24v64l-22 13v-54l-11 -20h-22l-13 20v57Z',tint,1.8,'url(#su-glass)')+
+    band(oct(423,168,17,12),15,'#c4f7ff','#87b1cb')+line('M403 108h38M433 132v15m7 -15v10m-14 -10v10',tint,2)
+   objects.desk=band(oct(395,315,58,25),8,warm,'#644b53')+
+    line('M341 313l15 -12h75l13 12H341M352 322v15m85 -15v15',warm,1.5)+
+    line('M378 311l-3 -25h39l2 25Z','#aee7ff',1.4,'#273c60')+
+    line('M381 293h26m-24 5h13',tint,1.5)
+  }else{
+   objects.canopy=line('M202 181L229 105 291 64H349L411 105 438 181 395 157 320 139 245 157Z',lav,2.4,'url(#su-glass)')+
+    line('M229 105L320 90 411 105M291 64L245 157M349 64L395 157M320 90V139M206 174L248 142 320 126 392 142 434 174',tint,1.8)
+   const desk=[1,-1].map(s=>'<g transform="translate(320 0) scale('+s+' 1)">'+
+    band(oct(95,232,38,47),18,lav,'url(#su-inner)')+
+    line('M57 214l18 -49 51 12 8 42Z',tint,1.8,'#183b5c')+
+    many(3,n=>line('M'+(75-n*3)+' '+(177+n*12)+'l'+(34+n*4)+' 4',tint,1.5))+
+    line('M80 252l5 -20 20 4 -2 18Z','#baccff',1.5,'#515c91')+'</g>').join('')
+   objects.pilot=desk+band(oct(320,232,56,38),12,warm,'#333151')+
+    line('M285 233L279 176 295 148H345L361 176 355 233Z',warm,2.1,'url(#su-hold)')+
+    line('M303 153h34l6 16h-46Z M292 181l19 14h18l19 -14 -5 40h-46Z',warm,1.9,'#8b6370')+
+    band(oct(320,232,37,23),9,warm,'#694455')+
+    line('M275 216v28m90 -28v28M257 152Q280 107 331 121m-11 -10l11 10 -14 6',warm,4)
+  }
+  const pins={
+   airlock:[293,351,78,380],grid:[507,313,562,385],
+   rack:[198,150,78,108],lift:selected===2?[343,316,562,339]:selected===1?[293,254,78,339]:[347,228,562,224],
+   bunk:[184,169,78,126],wc:[449,145,562,105],desk:[439,308,562,344],
+   pilot:[289,179,78,145],canopy:[367,95,562,98]
+  }
+  const room=q=>{
+   const k=q.k,[px,py,x,y]=pins[k],left=x<320,edgeX=x+(left?71:-71),a=left?1:-1
+   const active=focus===k||tagged(d,k,topic),hue=active?'#fff':color(k)
+   const second=k==='grid'?'6 × 1 SCU':en?'':q.en.toUpperCase()
+   const label=say(q.zh,q.en)
+   return '<g class="ds-room su-room'+(active?' picked':'')+'" data-room="'+k+'" data-sl="room:'+k+'" role="button" tabindex="0" aria-label="'+esc(label)+'" aria-pressed="'+active+'" color="'+hue+'">'+
+    '<title>'+esc(d.info[k][en?1:0])+'</title>'+objects[k]+
+    line('M'+px+' '+py+'L'+(edgeX+10*a)+' '+y+'H'+edgeX,hue,active?3.4:2)+
+    line(dia(px,py,active?8.5:6),hue,2,'#13263c')+
+    line(square(x-72,y-34,144,68,11),hue,active?3.1:1.3,active?'#315c7c':'#122338eb')+
+    '<path class="ds-space" d="'+square(x-72,y-34,144,68,11)+'"/>'+
+    line('M'+(x-22)+' '+(y+33)+'h44',hue,active?5:2.7)+
+    txt(x,y+(second?-2:8),label,en?23:26)+
+    (second?txt(x,y+21,second,17,hue):'')+
+    '<rect data-hit="'+k+'" x="'+(x-75)+'" y="'+(y-42)+'" width="150" height="84" fill="transparent"/></g>'
+  }
+  const detail='<g data-section="cabin"><ellipse cx="320" cy="236" rx="263" ry="204" fill="url(#su-orbit)"/>'+
+   txt(320,35,serial(selected)+'   ·   '+say(...labels[selected]),28,tint,'middle',1.2)+
+   slab+wall+d.rooms.map(room).join('')+'</g>'
+  const fit=(content,x,y,w,h,bw,bh)=>{
+   const scale=Math.min(w/bw,h/bh)
+   return '<g transform="translate('+(x+(w-bw*scale)*.5)+' '+(y+(h-bh*scale)*.5)+') scale('+scale+')">'+content+'</g>'
+  }
+  const sw=Math.min(W,h*2.6),x=(W-sw)*.5,part=stacked?h*.507:sw*.439
+  const panes=stacked?fit(hero,0,0,W,part,480,465)+fit(detail,0,part,W,h-part,640,440):
+   fit(hero,x,0,part,h,480,465)+fit(detail,x+part,0,sw-part,h,640,440)
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="ds-plan ds-rocket" data-axis="'+(stacked?'vertical':'wide')+'" data-deck="'+serial(selected)+'" viewBox="0 0 '+(width||W)+' '+H+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="'+say('苏伦号竖向剖面','Syulen vertical section')+'">'+defs+panes+'</svg>'
+ }
+ function drawSheet(d,{en,portrait,topic,focus,width,height,clear,side:barInset}){
+  if(d.rocket)return syulenSheet(d,{en,portrait,topic,focus,width,height,clear,side:barInset})
   const local=(z,e)=>en?e:z;
   const w=d.bw,h=d.bh,flip=portrait;
   const ht=flip?w:h,wt=flip?h:w,sign=flip?' transform="translate('+h+' 0) rotate(90)"':'';
@@ -289,7 +482,7 @@ const DeckSurface=(()=>{
  }
  function sheetFor(m,i){
   const d=m.refPlan?SLDeckPlans.layout(m,i):matrices[m.base]?.(m,i);
-  return typeof SLArms==='undefined'?d:SLArms.decorate(m,i,d)
+  return d?.rocket||typeof SLArms==='undefined'?d:SLArms.decorate(m,i,d)
  }
  function storage(m,i,d){
   const key=m.ship.id+':'+(m.kit||'')+':'+i+':'+m.decks[i].columns.flat().join('.');
@@ -300,7 +493,7 @@ const DeckSurface=(()=>{
   const local=(z,e)=>en?e:z;
   const mode=(a,z,e)=>act('dsfilter:'+a,local(z,e),o.topic===a?'on':'','aria-pressed="'+(o.topic===a)+'"');
   const dense=m.decks.length>4&&!d.isIron;
-  const deckMenu=dense?'<label class="dr-switch">'+local('甲板','Deck')+' <select data-level aria-label="'+local('切换甲板','Select deck')+'">'+m.decks.map((l,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+String(j+1).padStart(2,'0')+'　'+local(l.zh+' / '+l.en,l.en)+'</option>').join('')+'</select></label>':m.decks.map((l,j)=>act('deck:'+j,'<b>'+local(l.zh,l.en)+'</b><small>'+(en?'D'+(m.refPlan?j+1:m.decks.length-j):l.en.toUpperCase())+'</small>',j===i?'on':'','aria-pressed="'+(j===i)+'"')).join('');
+  const deckMenu=dense?'<label class="dr-switch">'+local('甲板','Deck')+' <select data-level aria-label="'+local('切换甲板','Select deck')+'">'+m.decks.map((l,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+String(j+1).padStart(2,'0')+'　'+local(l.zh+' / '+l.en,l.en)+'</option>').join('')+'</select></label>':m.decks.map((l,j)=>act('deck:'+j,'<b>'+(d.rocket?'L'+(j+1)+' · ':'')+local(l.zh,l.en)+'</b><small>'+(en?'D'+(m.refPlan?j+1:m.decks.length-j):l.en.toUpperCase())+'</small>',j===i?'on':'','aria-pressed="'+(j===i)+'"')).join('');
   const has=t=>[...d.rooms,...d.ann].some(r=>t.includes(r.cls));
   const filters=mode('all','全部','All')+[['exits','出入口','Exits'],['corridor','走廊','Halls'],['guns','炮位','Gunnery'],['stores','货运','Cargo'],['bunks','铺位','Bunks'],['wash','卫浴','Heads'],['med','医疗','Medical'],['bays',d.isIron?'车位':d.rooms.some(q=>q.kind==='garage')?'车库':'机库',d.isIron?'Parking':'Bays'],['systems','设备','Systems']].filter(([key])=>count(d,key)).map(args=>mode(...args)).join('');
   const meds=m.areas.map(b=>act('key:'+b.key,'<span>✚</span> T'+b.tier+' <small>× '+b.count+'</small>','ds-med','aria-label="T'+b.tier+' '+local('医疗床再生范围','regeneration range')+'"')).join('');
@@ -313,9 +506,9 @@ const DeckSurface=(()=>{
   const label=!selected&&o.topic!=='all'?local('已高亮 '+count(d,o.topic)+' 处',count(d,o.topic)+' highlighted'):m.kit==='refinery'&&i===1?local('规划方案','CONCEPT'):selected?local(selected.zh,selected.en):local('楼层提示','DECK NOTES');
   return '<div class="ds-bar'+(d.catalog?' dr-bar':'')+'"><nav class="ds-tabs">'+deckMenu+'</nav><nav class="ds-filters">'+filters+'</nav><div class="sl-config">'+profiles+'</div></div>'+
    '<section class="ds-stage"><div class="ds-plot"></div>'+
-   '<div class="ds-corner"><b>'+(d.surfaceVehicle?local('载具方位','VEHICLE'):d.overview==='seat'?local('座舱位置','COCKPIT'):d.overview?local('舱段方位','ORIENTATION'):local('甲板平面','DECK PLAN'))+'</b><small>'+(d.review?local('舰体等比 · 舱位示意','HULL TO SCALE • LAYOUT GUIDE'):(d.catalog&&!d.overview?'CSG　·　':'')+(d.overview?local('功能示意','SCHEMATIC'):local('方向示意 · 非比例','SCHEMATIC')))+'</small></div>'+
+   (d.rocket?'':'<div class="ds-corner"><b>'+(d.surfaceVehicle?local('载具方位','VEHICLE'):d.overview==='seat'?local('座舱位置','COCKPIT'):d.overview?local('舱段方位','ORIENTATION'):local('甲板平面','DECK PLAN'))+'</b><small>'+(d.review?local('舰体等比 · 舱位示意','HULL TO SCALE • LAYOUT GUIDE'):(d.catalog&&!d.overview?'CSG　·　':'')+(d.overview?local('功能示意','SCHEMATIC'):local('方向示意 · 非比例','SCHEMATIC')))+'</small></div>')+
    '<div class="ds-tools">'+[['ccw','↶','向左转 90°','Left 90°'],['north','↑','原图朝向','Original orientation'],['cw','↷','向右转 90°','Right 90°']].map(([opt,g,z,e])=>'<button data-opt="'+opt+'" title="'+local(z,e)+'" aria-label="'+local(z,e)+'">'+g+'</button>').join('')+act('mapzoom:in','＋','','aria-label="Zoom in"')+act('mapzoom:reset',Math.round(o.zoom*100)+'%','ds-reset','aria-label="Fit"')+act('mapzoom:out','−','','aria-label="Zoom out"')+'<button data-expand>⛶</button></div>'+
-   (d.idris?'<div class="ds-key ds-traffic"><span>'+local('主廊','Main')+'</span><span>'+local('支路','Branch')+'</span><span>'+local('楼梯与升降梯','Stairs & lifts')+'</span></div></section>':'<div class="ds-key">'+(has(['exit'])?'<span>'+local('出入口','ACCESS')+'</span>':'')+(has(['amber'])?'<span>'+local('炮位','GUNS')+'</span>':'')+(has(['med'])?'<span>'+local('病房','WARD')+'</span>':'')+'</div></section>')+
+   (d.rocket?'</section>':d.idris?'<div class="ds-key ds-traffic"><span>'+local('主廊','Main')+'</span><span>'+local('支路','Branch')+'</span><span>'+local('楼梯与升降梯','Stairs & lifts')+'</span></div></section>':'<div class="ds-key">'+(has(['exit'])?'<span>'+local('出入口','ACCESS')+'</span>':'')+(has(['amber'])?'<span>'+local('炮位','GUNS')+'</span>':'')+(has(['med'])?'<span>'+local('病房','WARD')+'</span>':'')+'</div></section>')+
    '<footer class="ds-bottom"><div class="ds-course"><b>'+esc(label)+'</b><span>'+esc(msg)+'</span></div>'+
    (adjust|| (meds?'<div class="ds-beds"><b>'+local('再生范围','RANGE')+'</b>'+tune+meds+'</div>':''))+'</footer>'
  }
@@ -331,11 +524,16 @@ const DeckSurface=(()=>{
    if(size===lastSize||width===0||height===0)return;
    if(!lastSize)host.querySelector('.ds-tabs .on')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
    lastSize=size;
-   const portrait=width<height*.93;
+   const portrait=d.rocket?window.innerWidth<window.innerHeight:width<height*.93;
    const mode=portrait?'vertical':'wide';
    if(o.axis&&o.axis!==mode){o.labels={};o.offset=[0,0]}
    o.axis=mode;
-   box.innerHTML=drawSheet(d,{...o,en,portrait});
+   const bar=d.rocket?host.querySelector('.ds-tools'):null
+   // Keep the side rail out of narrow cabins while leaving space for 7 controls.
+   if(bar)bar.style.flexDirection=portrait&&width<540?'row':''
+   const side=bar&&bar.offsetHeight>bar.offsetWidth?bar.offsetWidth+width*.027:0
+   const clear=bar&&!side?Math.min(height*.24,bar.offsetHeight+height*.035):0
+   box.innerHTML=drawSheet(d,{...o,en,portrait,width,height,clear,side});
    if(d.catalog){
      const svg=box.querySelector('.ds-plan'),unit=Math.min(width/svg.viewBox.baseVal.width,height/svg.viewBox.baseVal.height);
      const z=cap(Math.min(width,height)*.036,12,22);
@@ -349,7 +547,7 @@ const DeckSurface=(()=>{
      host.querySelector('.ds-reset').textContent=Math.round(k.zoom*100)+'%';
     const rotate=host.querySelector('[data-opt=north]');
     if(rotate){
-     const deg=(k.turn+(portrait?0:270))%360;
+     const deg=(k.turn+(portrait||d.rocket?0:270))%360;
      rotate.textContent=['↑','→','↓','←'][deg/90]+(d.surfaceVehicle?(en?' FRONT':' 前'):(en?' FORE':' 艏'));
     }
    }});

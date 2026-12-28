@@ -53,13 +53,45 @@ const StarAlert=(()=>{
   }
   return pcm
  }
+ // A key may have a spoken line or a bell selected on the PC. Honour the
+ // explicit classification first. Old senders have a small spoken-only set.
+ const spokenKeys=new Set(['ejectVoice','easonAck','cabinPA','traffic','terrain','sink','pull','gearCheck',
+  'welcomeCaptain','welcomePilot','welcomeEngineer','welcomeGunner','welcomeTorpedo'])
  function player(onBlock=()=>{}){
   let ctx,active,voice,duckUntil=0,voiceSerial=0,leased=0,serial=0,flightId=0,endTimer=null;
   const clips=new Map();let retained=null;
+  let speech=1,bus
+  function setSpeechVolume(value){
+   const next=Number.isInteger(value)&&value>=0&&value<=100?value/100:1
+   if(next===speech)return
+   const toggle=(speech===0)!==(next===0)
+   speech=next
+   if(bus&&ctx.state!=='closed'){
+    const t=ctx.currentTime,param=bus.gain
+    param.cancelScheduledValues(t)
+    param.setValueAtTime(param.value,t)
+    param.linearRampToValueAtTime(speech,t+.012)
+   }
+   // A silent evacuation call must not attenuate the separate bell. Changing
+   // this slider never renews a warning or reschedules its source stop.
+   if(toggle&&active?.key==='eject'&&active.leased&&active.until>ctx.currentTime){
+    const t=ctx.currentTime,amp=active.amp.gain
+    amp.cancelScheduledValues(t)
+    blendWarning(active,t)
+   }
+  }
+  function spokenOutput(){
+   if(!bus){
+    bus=ctx.createGain()
+    bus.gain.value=speech
+    bus.connect(ctx.destination)
+   }
+   return bus
+  }
   function open(){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return null;
-   if(!ctx||ctx.state==='closed'){ctx=new Audio();clips.clear()}
+   if(!ctx||ctx.state==='closed'){ctx=new Audio();bus=null;clips.clear()}
    return ctx
   }
   async function enable(){
@@ -85,7 +117,7 @@ const StarAlert=(()=>{
    const data=decode(packet.pcm),buf=ctx.createBuffer(1,data.length,16000)
    buf.copyToChannel(data,0)
    const src=ctx.createBufferSource(),gain=ctx.createGain()
-   src.buffer=buf;src.connect(gain);gain.connect(ctx.destination)
+   src.buffer=buf;src.connect(gain);gain.connect(spokenOutput())
    gain.gain.value=level(packet.volume)
    const t=ctx.currentTime
    duckUntil=t+buf.duration+.16
@@ -121,6 +153,14 @@ const StarAlert=(()=>{
    const offset=Math.max(-1,Math.min(1,(balance-50)/50))
    return .33+offset*(offset<0?.25:.39)
   }
+  function blendWarning(item,t){
+   const end=Math.max(duckUntil,item.remoteUntil||0)
+   const duck=item.key==='eject'&&speech>0&&t<end
+   const vol=level(item.volume)
+   item.amp.gain.setTargetAtTime(vol*(duck?voiceBed(item.balance):1),t,duck?.025:.068)
+   if(duck&&end<item.until)item.amp.gain.setTargetAtTime(vol,end,.068)
+   item.amp.gain.setTargetAtTime(0,item.until,.015)
+  }
   function refresh(id,volume,balance,remoteVoiceMs){
    const item=active;if(!id||!item||!item.leased||flightId!==id)return;
    const t=ctx.currentTime;
@@ -130,14 +170,12 @@ const StarAlert=(()=>{
    // The other endpoint has a different audio clock. Use a bounded duration,
    // never a wall-clock timestamp, a second voice or a second gain multiplier.
    const remote=item.key==='eject'&&Number.isFinite(remoteVoiceMs)&&remoteVoiceMs>0&&remoteVoiceMs<=10000?remoteVoiceMs/1000:0
-   const duck=item.key==='eject'&&(t<duckUntil||remote>0)
-   item.amp.gain.setTargetAtTime(level(volume)*(duck?voiceBed(item.balance):1),t,duck?.025:.068);
-   if(remote>0&&remote<.94&&duckUntil<=t+remote)item.amp.gain.setTargetAtTime(level(volume),t+remote,.068);
-   item.amp.gain.setTargetAtTime(0,t+.94,.015);
+   item.remoteUntil=t+remote
+   blendWarning(item,t)
    item.source.stop(t+1.03);
    clearTimeout(endTimer);endTimer=setTimeout(()=>{if(item===active)stop(false)},1080)
   }
-  async function play(key,volume,explicit=false,variant,id=0,step,custom,balance,remoteVoiceMs){
+  async function play(key,volume,explicit=false,variant,id=0,step,custom,balance,remoteVoiceMs,speechLine){
    if(!keys.includes(key)||!custom&&!available(key,variant)||!Number.isFinite(volume)||volume<=0)return false;
    if(id&&id===flightId&&active?.leased){refresh(id,volume,balance,remoteVoiceMs);return true}
    // If this player's lease ran out during a brief interruption, a fresh
@@ -167,7 +205,8 @@ const StarAlert=(()=>{
      attack.gain.setValueCurveAtTime(envelope,ctx.currentTime,custom&&key==='missile'&&variant==='fighter-zh'?.016:.5);
      source.connect(attack);attack.connect(amp)
     }else source.connect(amp);
-    amp.connect(ctx.destination);
+    const spoken=typeof speechLine==='boolean'?speechLine:spokenKeys.has(key)||variant==='fighter-zh'
+    amp.connect(spoken?spokenOutput():ctx.destination);
     const item={source,amp,key,volume,balance,leased:!!id};
     source.onended=()=>{source.disconnect();attack?.disconnect();amp.disconnect();if(active===item){active=null;flightId=0;clearTimeout(endTimer)}};
     active=item;
@@ -190,9 +229,9 @@ const StarAlert=(()=>{
    }
    if(custom&& (typeof custom!=='string'||custom.length>426668))return;
    if(id)retained=custom?{id,key:packet.key,pcm:custom}:null;
-   return play(packet.key,packet.volume,explicit,packet.variant,id,packet.step,custom,packet.evacBalance,packet.remoteVoiceMs)
+   return play(packet.key,packet.volume,explicit,packet.variant,id,packet.step,custom,packet.evacBalance,packet.remoteVoiceMs,packet.speech)
   }
-  return {enable,stop,play,hear,ready:()=>ctx?.state==='running'}
+  return {enable,stop,play,hear,setSpeechVolume,ready:()=>ctx?.state==='running'}
  }
  return {keys,audio,player,available,shaped}
 })();

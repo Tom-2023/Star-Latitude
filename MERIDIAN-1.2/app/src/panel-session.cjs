@@ -27,6 +27,26 @@ const launchArgs=host?.args||process.argv;
 const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,safeStorage,dialog,shell}=require('electron');
 const path=require('node:path'),fs=require('node:fs');
 const {HardwareSampler}=require('./hardware.cjs');
+const idleMedia=host?.idleMedia||null
+const mediaProtocols=new Set()
+function bindLocalMedia(w){
+ const protocol=w.webContents.session?.protocol
+ if(!idleMedia||!protocol?.handle||mediaProtocols.has(protocol))return
+ protocol.handle('sl-idle',request=>{
+  if(closing||!localVisible()||scene!=='clock'||demo)return new Response(null,{status:404})
+  return idleMedia.local(request)
+ })
+ mediaProtocols.add(protocol)
+}
+function sendLocalMedia(){
+ if(idleMedia&&!closing&&!demo&&scene==='clock'&&localVisible())send('idle-media',idleMedia.packet(false))
+}
+function refreshMedia(){
+ if(closing||demo)return
+ sendLocalMedia()
+ eachPhone(h=>h.wallpaper())
+}
+
 const panelChrome=require('./renderer/panel-chrome.js');
 
 const {physical,pick,layout}=require('./displays.cjs');
@@ -34,7 +54,19 @@ const name='Star Latitude Panels',root=path.resolve(__dirname,'..'),ui=path.join
 if(!host)app.setName(name);
 if(!host)app.setAppUserModelId('StarLatitude.Panels');
 const profile=path.join(app.getPath('appData'),'Star Latitude Instruments');
-const consoleFile=path.join(app.getPath('appData'),'Star Latitude','latitude.json');
+const consoleFile=path.join(host?.profileDir||path.join(app.getPath('appData'),'Star Latitude'),'latitude.json');
+const idleMain=Object.freeze(['cpu','gpu','ram','vram','gpuPower'])
+const idleFields=new Set([...idleMain,'gpuTemp','gpuFan','cpuTemp','cpuPower'])
+function standbyPrefs(s={}){
+ const a=Array.isArray(s.idleStatsFields)?[...new Set(s.idleStatsFields.slice(0,9).filter(k=>idleFields.has(k)))]:[]
+ return {
+  idleStats:s.idleStats===true,
+  idleStatsLayout:['tiles','rings'].includes(s.idleStatsLayout)?s.idleStatsLayout:'strip',
+  idleStatsPreset:['custom','all'].includes(s.idleStatsPreset)?s.idleStatsPreset:'main',
+  idleStatsFields:a.length?a:[...idleMain]
+ }
+}
+
 const readDisplay=()=>{
  let settings={};try{settings=JSON.parse(fs.readFileSync(consoleFile,'utf8'))||{}}catch{}
  const native=app.isReady()?(app.getPreferredSystemLanguages()[0]||app.getLocale()):'zh'
@@ -56,6 +88,7 @@ const readDisplay=()=>{
  if(greeting.mode==='seat')greeting.lines=[];
  // A receiver needs timing only. Never send a local path or a custom sound.
  const audioEnabled=settings.audioEnabled!==false;
+ const speechVolume=Number.isInteger(settings.speechVolume)&&settings.speechVolume>=0&&settings.speechVolume<=100?settings.speechVolume:100
  const tourVolume=Number.isInteger(settings.alertVolume)?Math.max(0,Math.min(100,settings.alertVolume)):55;
  const speechTime=key=>{
   if(!audioEnabled||!tourVolume||!['computer','phone'].includes(settings.alerts?.[key]))return 0;
@@ -72,7 +105,7 @@ const readDisplay=()=>{
   }catch{}
   return true
  };
- return {...require('./narration.cjs').preferences(settings),displayTune,audioEnabled,briefingVoice:settings.briefingVoice!==false,tourSignals:!!host,tourVoice:settings.tourVoice!==false&&tourVolume>0,tourVolume,tourCaptions:settings.tourCaptions!==false,tourGreetingCaptain:speechTime('welcomeCaptain'),tourGreetingPilot:speechTime('welcomePilot'),tourCabin:speechTime('cabinPA'),pilotControls:settings.pilotControls==='independent'?'independent':'classic',originBoot:settings.originBoot==='carry'?'carry':'classic',idleNews:settings.idleNews!==false,pilotTour:settings.pilotTour!==false,phoneBriefings:settings.phoneBriefings===true,nyxBriefing:settings.nyxBriefing!==false,missionBriefings:settings.missionBriefings!==false,captainTour:settings.captainTour===true,qvTrigger:['off','arrival'].includes(settings.qvTrigger)?settings.qvTrigger:'contract',instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto','planet','violet'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:audioEnabled&&Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
+ return {...standbyPrefs(settings),...require('./narration.cjs').preferences(settings),displayTune,lowMemory:settings.lowMemory===true,audioEnabled,speechVolume,briefingVoice:settings.briefingVoice!==false,tourSignals:!!host,tourVoice:settings.tourVoice!==false&&tourVolume>0,tourVolume,tourCaptions:settings.tourCaptions!==false,tourGreetingCaptain:speechTime('welcomeCaptain'),tourGreetingPilot:speechTime('welcomePilot'),tourCabin:speechTime('cabinPA'),pilotControls:settings.pilotControls==='independent'?'independent':'classic',originBoot:settings.originBoot==='carry'?'carry':'classic',idleNews:settings.idleNews!==false,pilotTour:settings.pilotTour!==false,phoneBriefings:settings.phoneBriefings===true,nyxBriefing:settings.nyxBriefing!==false,arrivalAuto:settings.arrivalAuto!==false,systemAuto:settings.systemAuto!==false,arrivalMuted:Array.isArray(settings.arrivalMuted)?settings.arrivalMuted:[],missionBriefings:settings.missionBriefings!==false,captainTour:settings.captainTour===true,qvTrigger:['off','arrival'].includes(settings.qvTrigger)?settings.qvTrigger:'contract',instruments:settings.instruments==='simple'?'simple':'plus',greeting,theme:['glass','briefing'].includes(settings.theme)?settings.theme:'orbit',glassTone:['graphite','auto','planet','violet'].includes(settings.glassTone)?settings.glassTone:'mist',desktopPage:page(settings.desktopPage),phonePage:page(settings.phonePage),phoneSound:audioEnabled&&Object.values(settings.alerts||{}).includes('phone')&&settings.alertVolume!==0,language:en?'en':'zh',pixelShift:settings.pixelShift!==false,boot:Number.isInteger(n)&&(n===0||n>=3&&n<=30)?n:-1}
 }
 let displayPrefs=readDisplay();
 const tr=(cn,en)=>displayPrefs.language==='en'?en:cn;
@@ -81,6 +114,12 @@ if(!host)app.setPath('userData',profile);
 const miningReference=require('./mining-reference.cjs');miningReference.init(profile);
 const armsRef=require('./arms-sync.cjs').singleton;armsRef.init(profile);
 const mineJournal=require('./mining-log.cjs').miningLog(profile);
+const cargoJournal=require('./cargo-journal.cjs').create(profile);
+function cargoPlan(row,edit=false){
+ if(demo||!needed()||!latest||Date.now()-latest.timestamp>2600)return {error:'offline'};
+ return cargoJournal.request(row,edit)
+}
+app.once('before-quit',()=>cargoJournal.disconnect());
 function mineLog(row){
  if(demo||!needed()||!latest)return {error:'offline'};
  return mineJournal.forModel(row,latest,miningReference.read()||require('./renderer/v5/mining-data.js'))
@@ -198,7 +237,7 @@ function publish(kind,label){
  if(!demo&&linkKind!==kind)diagnostics.link(kind,label);
  linkKind=kind;
  replaySignal();
- if(kind!=='connected')latest=null;
+ if(kind!=='connected'){latest=null;cargoJournal.disconnect()}
  send('telemetry-status',{kind,paired:connected()});publishBoth('status',{kind});
  if(!['connecting','idle'].includes(kind)&&kind!==lastKind){log('link '+kind);lastKind=kind}
  updateTray()
@@ -228,7 +267,10 @@ function monitorHardware(){
  if(arg(launchArgs,'deck-only')&&(localVisible()||connected()))startMineWatch();
  const useClock=(localVisible()&&scene==='clock')||slots.some(s=>s.host?.active&&s.host.idle);
  news.set(!closing&&displayPrefs.idleNews,!demo&&useClock,displayPrefs.language);
- if(!closing&&useClock)hardware.start();
+ if(!closing&&useClock&&displayPrefs.idleStats){
+  hardware.start(displayPrefs.lowMemory,displayPrefs.idleStatsPreset==='custom'?displayPrefs.idleStatsFields:
+   displayPrefs.idleStatsPreset==='all'?[...idleFields]:[...idleMain,'cpuTemp','gpuTemp'])
+ }
  else {hardware.stop();lastSample=null}
 }
 // The desktop slot may be the local panel or a second laptop. Prefer the local panel if both exist.
@@ -279,6 +321,7 @@ function visibility(){
  const show=localVisible();
  send('control',{visible:show,steady,displayPrefs});
  if(show){
+  sendLocalMedia()
   send('telemetry-status',{kind:linkKind,paired:connected()});
   if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
   if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample)
@@ -323,6 +366,7 @@ const touch=require('./touch-consent.cjs').consent(profile,Date.now,index);
 let pairSequence=index*100000000,touchIssue=false;
 const phoneEnabled=()=>!!bridge?.active&&!demo&&touch.enabled(bridge.session);
 function emitTouch(){
+ if(bridge?.active)phoneMic?.offer?.(bridge)
  if(bridge?.active&&evacuation())bridge.send('evacuation',phoneEnabled()?evacuation():0);
  if(latest&&!demo&&Date.now()-latest.timestamp<500)bridge?.frame(latest);
  updateTray();pushPair();
@@ -345,7 +389,7 @@ function finish(value){
  touchIssue=!touch.confirm(s,value.period);
  if(!touchIssue&&update){
   const on=value.autoConnect;
-  touchIssue=!(on?remembered.save(bridge.net,bridge.port,s.verified):remembered.forget());
+  touchIssue=!(on?remembered.save(bridge.net,bridge.port,s.verified,s.origin):remembered.forget());
   if(!touchIssue){
    bridge.send('remember-view',on);
    persist()
@@ -406,7 +450,7 @@ async function bindPhone(value,force=false,silent=false){
  const saved=remembered.network(choices);
  const current=saved||choices.find(x=>x.address===value)||choices.find(x=>x.name===adapter)||choices[0];
  clearTimeout(expiryTimer);clearTimeout(standbyTimer);clearTimeout(closeTimer);
- if(!bridge)bridge=new MobileHost({receiverTrust:remembered,phoneMic,voiceViewReceipt:viewRelay.receipt,narrate:v=>{if(!demo&&!closing&&bridge?.active)narrator.receive(bridge,v)},mineLog,walletHistory,silenceAlarm:id=>!closing&&!demo&&host?.muteEvacuation?.(id),voiceWake:valid=>host?.voice?.()?.wake('phone',valid)===true,replayState:packet=>{
+ if(!bridge)bridge=new MobileHost({idleMedia,receiverTrust:remembered,webProfile:profile,phoneMic,voiceViewReceipt:viewRelay.receipt,narrate:v=>{if(!demo&&!closing&&bridge?.active)receiveNarration(bridge,v)},mineLog,cargoPlan,walletHistory,silenceAlarm:id=>!closing&&!demo&&host?.muteEvacuation?.(id),voiceWake:valid=>host?.voice?.()?.wake('phone',valid)===true,replayState:packet=>{
    if(!demo&&!closing&&(unit()!=='desktop'||!localVisible()))host?.replay?.event(unit(),packet)
   },pinView:key=>host?.pinView?.(unit(),key),siteCatalog:host?.siteCatalog,armsCatalog:armsRef.read,stationQuotes:(site,update)=>require('./station-quotes.cjs').singleton.site(site,update),change:mobileEvent,state:()=>({...mode(),unit:unit()}),press:(a,b)=>manual(a,b,unit()==='desktop'?'remote':'phone'),permitted:phoneEnabled});
  if(remembered.exists()&&!saved&&!force&&!bridge.active){
@@ -421,6 +465,10 @@ async function bindPhone(value,force=false,silent=false){
   catch{if(id===epoch){retrySaved();lanError=tr('无法启动，请检查网卡和专用网络权限。','Check your adapter and private network permissions.');sync();pushPair()}return}
  }
  if(!mobile||id!==epoch||closing)return;
+ if(!force&&remembered.secure?.()&&!remembered.available(bridge.secureOrigin)){
+  lanError=tr('安全网页地址已变或证书不可用。请检查原证书和端口，或更换设备重新配对。','Saved HTTPS address unavailable. Check the certificate and port, or pair again.');
+  bridge.stop();retrySaved();sync();pushPair();return
+ }
  if(!silent&&(force||!known()))issueCode(force&&known());
  else{bridge.dismissRequest();bridge.pin=null}
  waitForResume();
@@ -432,7 +480,7 @@ async function bindPhone(value,force=false,silent=false){
   if(!bridge)return;
   bridge.dismissRequest();bridge.pin=null;
   if(!known())bridge.stop();
-  else if(remembered.exists()&&!bridge.session&&!remembered.available(bridge.origin)){
+  else if(remembered.exists()&&!bridge.session&&!remembered.available(bridge.origin)&&!remembered.available(bridge.secureOrigin)){
    bridge.stop();retrySaved()
   }
  }
@@ -451,6 +499,8 @@ async function bindPhone(value,force=false,silent=false){
   const ticket=bridge?.ticket();
   return {
   choices:choices.map(({address,name})=>({address,name})),current:bridge?.net?.address,
+  secureAddress:bridge?.secureOrigin||'',secureModules:ticket?.secure?.modules,
+  secureConnection:!!bridge?.secureOrigin&&bridge?.session?.origin===bridge.secureOrigin,secureProblem:bridge?.secureProblem||'',
   address:bridge?.origin||'',active:!!bridge?.active,known:known(),autoConnect:remembered.exists(),
   canRemember:!!bridge?.session?.canRemember&&!!bridge.session.verified&&!demo,
   canTouch:!!bridge?.active&&!demo,touch:!!phoneEnabled()&&!demo,sequence:pairSequence,
@@ -476,6 +526,13 @@ async function bindPhone(value,force=false,silent=false){
    open:()=>bindPhone(bridge?.net?.address),reloadPhone,forgetTouch,grant:changeTouch};
 }
 const slots=[makeSlot(0),makeSlot(1)];
+function receiveNarration(source,v){
+ if(v?.op==='arrival'){
+  if(!closing&&!demo&&/^arrival-\d\d$/.test(v.key)&&['start','end','hold'].includes(v.phase))host?.arrivalStatus?.({key:v.key,phase:v.phase})
+  return
+ }
+ narrator.receive(source,v)
+}
 const narrator=require('./narration.cjs').makeRelay({
  prefs:()=>displayPrefs,
  deliver:(to,packet)=>{
@@ -544,23 +601,27 @@ function restartLink(){
  if(demo||!needed()){publish(demo?'demo':'idle');return}
  publish('idle');
  const {LiveService}=require('./telemetry/live-service.cjs');
- link=new LiveService({
+ const session=new LiveService({
    address:'127.0.0.1:2942',protoDir:path.join(__dirname,'telemetry','proto'),password:host?'':secret(),attach:host?.attach,
    cashBook:host?.cashBook,makeStore:host?null:()=>require('./telemetry/ledger.cjs').historyStore(profile,safeStorage),
    onCapabilities:diagnostics.capabilities,
-   onFrame:(model,debug)=>{
+   atcIssued:()=>{
+    if(!demo&&!closing&&link===session&&linkKind==='connected'&&needed())host?.atcIssued?.()
+   },
+   onFrame:(model,debug,actorName)=>{
      if(model.contract&&host?.contractReference){
       try{
        const reference=host.contractReference(model.contract);
        if(reference)model.contract={...model.contract,reference};
       }catch{} // A missing localization must never interrupt telemetry.
      }
+     model.cargoBrief=cargoJournal.observe(model,actorName);
      latest=model;diagnostics.frame(model,debug);send('telemetry',model);eachPhone(b=>b.frame(model));replayFrame(model)
    },
    onStatus:s=>publish(s.kind,s.label),
    log:{error:msg=>{if(String(msg).startsWith('Telemetry model mapping'))diagnostics.error();const code=String(msg).split(':')[0];if(code!==lastLine){log('service '+code.slice(0,70));lastLine=code}}}
  });
- link.start()
+ link=session;link.start()
 }
 function setTarget(value){
  windowOnly=false;preferred=value;
@@ -593,6 +654,7 @@ function chooseMode(isDemo,asWindow,short=false,quick=false){
 function outputStatus(){
  const android=slots.filter(s=>s.host?.active).map(s=>s.host.session?.androidCode).filter(Boolean);
  return {right:!closing&&desktop,phone:!closing&&mobile,paired:!closing&&connected(),autoConnect:!closing&&mobile&&slots.some(s=>s.autoConnect()),devices:slots.filter(s=>s.host?.active).length,units:slots.filter(s=>s.host?.active).map(s=>s.unit()),
+  filmReady:!closing&&!demo&&((localVisible()&&loaded&&scene!=='clock')||slots.some(s=>s.host?.active&&!s.host.idle&&(s.unit()==='desktop'||displayPrefs.phoneBriefings===true))),
   androidCode:!closing&&android.length?Math.min(...android):0,
   touch:!closing&&slots.some(s=>s.enabled),verified:!closing&&slots.some(s=>s.host?.active&&!!s.host.session?.verified),remembered:!closing&&slots.some(s=>s.host?.active&&s.touch.matches(s.host.session)),
   link:closing?'off':demo?'demo':linkKind,live:!closing&&!!latest&&!demo&&Date.now()-latest.timestamp<2600}
@@ -682,7 +744,7 @@ function place(force=false){
    maximizable:normal,minimizable:normal,resizable:normal,movable:normal,
    icon:path.join(root,'assets','icon.ico'),title:name+(demo?' DEMO':' LIVE'),
    webPreferences:webPreferences('preload.cjs')});
- win=w;minimized=false;guarded=null;secureWindow(w);
+ win=w;minimized=false;guarded=null;secureWindow(w);bindLocalMedia(w);
  w.on('minimize',()=>{if(w===win){minimized=true;visibility()}});
  w.on('restore',()=>{if(w===win){minimized=false;visibility()}});
  w.on('closed',()=>{if(w===win){win=null;loaded=false;if(!closing){if(mobile||host){desktopVisible(false);persist()}else app.quit()}}});
@@ -694,7 +756,7 @@ function place(force=false){
  });
  w.loadFile(path.join(ui,demo?'demo.html':'index.html'),{query:{lang:displayPrefs.language,boot:String(displayPrefs.boot),shift:displayPrefs.pixelShift?'on':'off'},hash:demo&&tour?'tour':demo&&highlights?'highlights':''}).then(()=>{
    if(w!==win||!alive(w))return;
-   loaded=true;syncFocus(true);replayWatch();voiceState();evacuationState();
+   loaded=true;syncFocus(true);replayWatch();voiceState();evacuationState();sendLocalMedia();
    send('telemetry-status',{kind:linkKind});
    if(lastSample&&Date.now()-lastSample.at<4500)send('hardware',lastSample);
    if(latest&&!demo&&Date.now()-latest.timestamp<500)send('telemetry',latest);
@@ -737,14 +799,23 @@ else{
  app.on('window-all-closed',()=>{}); // Both outputs can be off while the tray is alive.
  return app.whenReady().then(()=>{
   displayPrefs=readDisplay()
+  const unsubscribeMedia=idleMedia?.subscribe(refreshMedia)
+  app.once('before-quit',()=>{
+   unsubscribeMedia?.()
+   for(const proto of mediaProtocols)proto.unhandle('sl-idle')
+   mediaProtocols.clear()
+  })
   const checkPrefs=()=>{
    const next=readDisplay();if(JSON.stringify(next)===JSON.stringify(displayPrefs))return
-   const tuningOnly=JSON.stringify({...displayPrefs,displayTune:next.displayTune})===JSON.stringify(next)
+   const tuningOnly=JSON.stringify({...displayPrefs,displayTune:next.displayTune,lowMemory:next.lowMemory,speechVolume:next.speechVolume})===JSON.stringify(next)
+   const perfChanged=JSON.stringify(standbyPrefs(displayPrefs))!==JSON.stringify(standbyPrefs(next))
+   if(perfChanged)lastSample=null
    displayPrefs=next
-   if(!tuningOnly){narrator.refresh();updateTray();monitorHardware()}
+   if(!tuningOnly){narrator.refresh();updateTray()}
    for(const w of [win,settings,pairWindow])if(alive(w))w.webContents.send('display-prefs',displayPrefs)
    if(!tuningOnly)for(const w of [settings,pairWindow])if(alive(w))panelChrome.paint(w,displayPrefs)
    publishBoth('display-prefs',displayPrefs)
+   monitorHardware()
   }
   fs.watchFile(consoleFile,{interval:800,persistent:false},checkPrefs)
   app.once('before-quit',()=>fs.unwatchFile(consoleFile,checkPrefs))
@@ -764,7 +835,11 @@ else{
    if(action==='swap'){
     if(!connected()||slots.some(s=>s.host?.approval))return;
     flipped=!flipped;persist();pushPair();updateTray();
-    for(const slot of slots)if(slot.host?.active)slot.host.send('mode',{demo,highlights,tour,swapTo:slot.unit()});return
+    for(const slot of slots)if(slot.host?.active){
+      slot.host.reports.revoke()
+      slot.host.send('mode',{demo,highlights,tour,swapTo:slot.unit()})
+     }
+     return
    }
    if(action==='stop'){
     if(!currentSlot().stop(true))return;
@@ -790,6 +865,10 @@ else{
    if(demo||!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return false;
    return host?.pinView?.('desktop',key)===true
   });
+  ipcMain.handle('cargo-plan',(e,row)=>{
+   if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
+   return cargoPlan(row,true)
+  });
   ipcMain.handle('mine-log',(e,row)=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return {error:'offline'};
    return mineLog(row)
@@ -802,6 +881,14 @@ else{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
    return typeof stamp==='string'&&/^\d{0,16}$/.test(stamp)?host?.siteCatalog?.(stamp)||null:null
   });
+  // A single host refreshes the quotes. Connected displays receive just a
+  // notification and read the cached index only while the market is open.
+  const offMarket=require('./station-quotes.cjs').singleton.subscribe(()=>{
+   if(closing||demo)return
+   if(localVisible()&&loaded)send('market-updated',true)
+   publishBoth('market-updated',true)
+  })
+  app.once('before-quit',offMarket)
   ipcMain.handle('station-quotes',(e,site,refresh)=>{
    if(!alive(win)||!localVisible()||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame)return null;
    return require('./station-quotes.cjs').singleton.site(site,refresh===true&&!demo).then(r=>r&&{...r,demo:!!demo})
@@ -824,7 +911,7 @@ else{
   })
   ipcMain.on('panel-narrate',(event,packet)=>{
    if(!closing&&!demo&&alive(win)&&(localVisible()||packet?.op==='stop')&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame)
-    narrator.receive(event.sender,packet)
+    receiveNarration(event.sender,packet)
   })
   ipcMain.on('panel-voice-view-reply',(event,sequence,status)=>{
    if(!demo&&!closing&&alive(win)&&localVisible()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame)
@@ -838,7 +925,7 @@ else{
   ipcMain.on('renderer-status',(e,s)=>{
     if(!alive(win)||e.sender!==win.webContents)return;
     if(s?.error){diagnostics.fault('renderer');log('renderer error / '+String(s.error).replace(/[^A-Za-z0-9_.-]/g,'').slice(0,32));return}
-    if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();updateTray()}
+    if(typeof s?.id==='string'&&/^[a-z]{2,16}$/.test(s.id)&&scene!==s.id){scene=s.id;monitorHardware();sendLocalMedia();updateTray()}
   });
   ipcMain.handle('v5-setting',(e,action,key)=>{
    if(host)return 'denied';
@@ -866,7 +953,12 @@ else{
      clearTimeout(screenTimer);screenTimer=setTimeout(()=>place(),380);
    })
   }
-  hardware=new HardwareSampler(s=>{if(!needed())return;lastSample=s;if(scene==='clock')send('hardware',s);eachPhone(b=>b.sample(s))});
+  hardware=new HardwareSampler(s=>{
+   if(closing||!displayPrefs.idleStats||!needed())return
+   lastSample=s
+   if(scene==='clock'&&localVisible())send('hardware',s)
+   eachPhone(b=>b.sample(s))
+  });
   if(desktop)place(true);
   if(mobile){
    if(!demo)for(const slot of slots)slot.restore();
@@ -880,22 +972,34 @@ else{
   });
   return {handle:handleSecond,refreshAudio:checkPrefs,refreshDisplay:checkPrefs,read:outputStatus,phoneMic,replayWatch,useDeck,deck,voiceState,viewAction,evacuationState,
    boardingSpeech:(key,ms)=>{
-    if(closing||demo||!['welcomeCaptain','welcomePilot','cabinPA'].includes(key)||!Number.isInteger(ms)||ms<0||ms>15000)return
+    if(closing||demo||!['welcomeCaptain','welcomePilot','cabinPA','safetyHold'].includes(key)||!Number.isInteger(ms)||ms<0||ms>15000)return
     // No audio, hull identifiers or custom file names on the control channel.
     if(localVisible())send('control',{boarding:{key,ms}})
-    for(const slot of slots)if(slot.unit()==='desktop'&&slot.host?.active)slot.host.send('tour-speech',{key,ms})
+    for(const slot of slots)if(slot.host?.active&&(slot.unit()==='desktop'||displayPrefs.phoneBriefings===true))slot.host.send('tour-speech',{key,ms})
    },
    brief:key=>{
-    if(closing||demo||!['tsg','hathor','onyx','orison','nyx'].includes(key))return
-    if(key==='tsg'?displayPrefs.qvTrigger==='off':key==='nyx'?!displayPrefs.nyxBriefing:!displayPrefs.missionBriefings)return
-    if(localVisible()&&scene!=='clock')send('control',{brief:key})
+    const stop=key==='arrival-stop'
+    const location=/^arrival-(?:\d\d|stanton|nyx|pyro)$/.test(key)
+    if(closing||demo||!stop&&!location&&!['tsg','hathor','onyx','orison','nyx'].includes(key))return false
+    if(location){
+     if(displayPrefs.arrivalMuted?.includes(key)||(/^arrival-\d/.test(key)?displayPrefs.arrivalAuto:displayPrefs.systemAuto)===false)return false
+    }else if(!stop&&(key==='tsg'?displayPrefs.qvTrigger==='off':key==='nyx'?!displayPrefs.nyxBriefing:!displayPrefs.missionBriefings))return false
+    let offered=false
+    if(localVisible()&&(stop||scene!=='clock')){send('control',{brief:key});offered=true}
     for(const s of slots){
-     if(!s.host?.active||s.host.idle)continue
-     if(s.unit()==='desktop'||displayPrefs.phoneBriefings)s.host.send('brief',{key,full:true})
+     if(!s.host?.active||s.host.idle&&!stop)continue
+     if(stop||s.unit()==='desktop'||displayPrefs.phoneBriefings){s.host.send('brief',{key,full:true});offered=true}
     }
+    return offered
    },
    announcementHull:()=>!closing&&!demo&&latest?.ship&&Date.now()-latest.timestamp<2600?
     {className:latest.ship.className,size:latest.ship.size,padType:latest.ship.padType}:undefined,
+   reportPhone:value=>{
+    const target=!closing&&mobile&&!demo&&slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host
+    return target?target.reports.offer(value):{ok:false,reason:'offline'}
+   },
+   quantumPhone:()=>!closing&&mobile&&!demo&&displayPrefs.audioEnabled!==false?
+    slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host.music:null,
    alertPhone:cue=>{
     if(closing||demo||(!displayPrefs.audioEnabled&&cue&&cue.live!=='stop'))return false;
     const b=slots.find(s=>s.unit()==='phone'&&s.host?.active)?.host;

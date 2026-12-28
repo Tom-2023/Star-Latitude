@@ -1,18 +1,25 @@
 'use strict'
-// Only microphone intent, shortcut, device selection and language are persistent. Authorization,
-// seat epoch, command results and the six-second window never go on disk.
+// Only microphone preferences, the shortcut, language and desktop duration persist.
+// Authorization, seat epochs, commands and the live deadline stay in memory.
 const fs=require('node:fs'),path=require('node:path')
 const {windowsEngine,validInput}=require('./voice-engine.cjs')
 const voiceKeys=require('./voice-keycodes.cjs')
 const {isIntent,build}=require('./voice-library.cjs')
-const WINDOW=6000, RETURN_DELAY=800
+const WINDOW=6000, DESKTOP_SECONDS=10, RETURN_DELAY=800
+const START_LIMIT=8000,CHECK_LIMIT=7000
+const validSeconds=n=>Number.isInteger(n)&&n>=6&&n<=20
+const desktopDuration=v=>validSeconds(v?.desktopSeconds)&&v.desktopSeconds!==DESKTOP_SECONDS?{desktopSeconds:v.desktopSeconds}:{}
+const modes=['interface','system','zh','en']
+const languagePrefs=v=>({...modes.includes(v.langMode)&&{langMode:v.langMode},...typeof v.wakeBoost==='boolean'&&{wakeBoost:v.wakeBoost}})
 const defaults=()=>({manual:false,continuous:false,remote:false,lang:'zh'})
 function config(v){
  if(!v||typeof v!=='object'||!['en','zh'].includes(v.lang)||
     ['manual','continuous'].some(k=>typeof v[k]!=='boolean')||
     v.remote!==undefined&&typeof v.remote!=='boolean'||v.shortcut!==undefined&&!voiceKeys.valid(v.shortcut))return null
  if(v.input!==undefined&&!validInput(v.input))return null
+ if(v.langMode!==undefined&&!modes.includes(v.langMode)||v.wakeBoost!==undefined&&typeof v.wakeBoost!=='boolean')return null
  return {lang:v.lang,manual:v.manual,continuous:v.continuous,remote:false,
+  ...desktopDuration(v),...languagePrefs(v),
   ...(v.shortcut&&v.shortcut!==voiceKeys.presets[0]?{shortcut:v.shortcut}:{}),
   ...(v.input&&v.input!=='default'?{input:v.input}:{})}
 }
@@ -36,9 +43,49 @@ function storage(dir){
  return {read,save}
 }
 function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{},watchKey=null,usage=null,assistant=null,gameFront=null,bringDesk=null,
- engine=windowsEngine(packaged),now=Date.now,store=storage(dir),schedule=setTimeout,unschedule=clearTimeout}){
+ assistantEnabled=true,interfaceLanguage=null,systemLanguage='zh',engine=windowsEngine(packaged),now=Date.now,store=storage(dir),schedule=setTimeout,unschedule=clearTimeout}){
+ let powered=assistantEnabled!==false
  let confirmUsage
  let prefs=config(store.read())||defaults(),closed=false,started=false,suspended=false,probed=false,probing=null,languages={}
+ let kws='',ui=interfaceLanguage,preparingWake=false
+ // Explicit false is permanent. Existing consent can use an already
+ // installed detector, never initiate a download on startup.
+ if(prefs.continuous&&prefs.wakeBoost===undefined&&engine.wakeInstalled?.())prefs.wakeBoost=true
+ function prepareWake(){
+  if(preparingWake||!prefs.continuous||!prefs.wakeBoost||!engine.installWake||engine.wakeInstalled?.())return
+  preparingWake=true;notify(true)
+  void engine.installWake().then(ok=>{
+   if(!ok||closed||!prefs.continuous||!prefs.wakeBoost||!permitted())return
+   // Never interrupt an active turn or grant a new permission.
+   if(!busy&&!armedUntil&&listener&&phase==='standby'){end();status('waiting');checkLater(45)}
+  }).catch(()=>{}).finally(()=>{preparingWake=false;if(!closed)notify(true)})
+ }
+ let wakeMiss,missed=false,missVisibleAfter=0
+ function clearMiss(){
+  if(wakeMiss!==undefined)unschedule(wakeMiss)
+  wakeMiss=undefined;missed=false
+ }
+ function signalMiss(){
+  // Local settings feedback only. Never display or log what was heard.
+  if(!prefs.continuous||phase!=='standby'||seat!==HOME||missed||now()<missVisibleAfter||seat!==pilot())return
+  missed=true;missVisibleAfter=now()+4000
+  wakeMiss=schedule(()=>{clearMiss();if(!closed&&phase==='standby')notify(true)},1800)
+  wakeMiss?.unref?.()
+  notify(true)
+ }
+ function scope(){
+  const f=foreground()
+  return f==='game'?'game':f==='desk'&&assistant?.active()?'desk':'away'
+ }
+ const mode=v=>v.langMode||(ui?'interface':v.lang)
+ const requested=v=>({interface:ui||v.lang,system:systemLanguage==='zh'?'zh':'en'})[mode(v)]||mode(v)
+ const supported=(v,lang)=>!!languages[lang]&&(!v.input||!engine.selected||engine.selected(v.input,lang))
+ function effective(v){
+  const want=requested(v),other=want==='zh'?'en':'zh'
+  if(!['interface','system'].includes(mode(v))||!probed||supported(v,want)||!supported(v,other))return want
+  return other
+ }
+ prefs.lang=requested(prefs)
  let listener=null,revision=0,seat='',armedUntil=0,phase='off',reason='',output='',last='',origin=''
  let timer,expiry,returnCue,probeError='',delay=0,readyAfter=0,waitSince=0,selecting=false,stopping=false,armAfterStart=false
  let remoteAllowed=null,streaming=null
@@ -61,7 +108,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  // The panel may be created after the settings window. Watching the native
  // handshake changes the UI only: never claim the stream on a ready event.
  function attachPhone(){
-  if(closed||!started)return
+  if(closed||!started||!powered)return
   const adapter=panels()?.phoneMic||null
   if(adapter===observed)return
   unwatch?.();unwatch=null
@@ -178,9 +225,11 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   finally{linking=false}
  }
 
+ let followup='',awaitNext=false
  const validSession=()=>origin!=='phone'||remoteAllowed?.()===true
  let busy=false,batch=0,acknowledged=0,rejected=0
- const permitted=()=>started&&enabled()&&!suspended&&!closed&&!meter?.running&&any(prefs)
+ let desktopQueue=false,sequence=0
+ const permitted=()=>powered&&started&&enabled()&&!suspended&&!closed&&!meter?.running&&any(prefs)
  const HOME='@console'
  // Foreground is re-read at wake, at recognition and before the completion
  // cue. A running game in the background does not own the microphone.
@@ -223,9 +272,10 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    }})
   }catch{keyState='conflict'}
  }
- const summary=()=>({...visible(),desktop:onDesktop(),keyState,meter:meter?{...meter}:null,phone:mobile()?.status?.()||null,prefs:{...prefs},languages:{...languages},probed,probeError,acknowledged,rejected})
+ const summary=()=>({...visible(),desktop:onDesktop(),sequence,queued:desktopQueue||phase==='starting'&&armAfterStart&&origin==='console',followup:seat===HOME&&armedUntil?followup:'',keyState,kws,preparingWake,wakeInstalled:engine.wakeInstalled?.()===true,scope:scope(),cue:missed?'miss':'',systemLanguage,interfaceLanguage:ui,requestedLanguage:requested(prefs),meter:meter?{...meter}:null,phone:mobile()?.status?.()||null,prefs:{...prefs},languages:{...languages},probed,probeError,acknowledged,rejected})
  function notify(localOnly=false){
   if(closed)return
+  ++sequence
   bindKey()
   if(canWake())win.slVoiceWake=()=>wake('deck')
   else delete win.slVoiceWake
@@ -234,6 +284,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(!localOnly)panels()?.voiceState?.(forPanel())
  }
  function status(next,why='',result='',action=''){
+  if(next!=='standby')clearMiss()
   phase=next;reason=why;output=result;last=action
   notify()
  }
@@ -260,11 +311,12 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   returnCue?.unref?.()
  }
  function endProcess(){
+  clearMiss();missVisibleAfter=0
   clearReturn()
   ++revision
   const old=listener
   listener=null
-  armedUntil=0;armAfterStart=false
+  armedUntil=0;armAfterStart=false;desktopQueue=false;awaitNext=false;followup=''
   unschedule(expiry);expiry=undefined
   old?.close();cutSource()
  }
@@ -278,17 +330,33 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   timer=schedule(tick,ms)
   timer?.unref?.()
  }
+ // Window activation can lag a pointer press. Only observe focus, never steal
+ // it. A queued click is tied to this window and cannot follow focus to a game.
+ function refocus(){
+  if(permitted()&&phase==='waiting'&&!listener)checkLater(50)
+ }
+ function blur(){
+  if(desktopQueue){desktopQueue=false;notify(true)}
+  if(!permitted()||seat!==HOME||!listener)return
+  if(phase==='starting'&&armAfterStart&&origin==='console'){
+   end();status('waiting');checkLater();return
+  }
+  checkLater(50)
+ }
+ win.on?.('focus',refocus)
+ win.on?.('blur',blur)
  function fail(why){
   end()
   status('error',why)
  }
- let deviceFollowup=false
- function arm(followup=false){
+ function arm(step=''){
   if(!listener||!permitted()||busy||armedUntil)return false
-  deviceFollowup=followup
-  armedUntil=now()+WINDOW
+  awaitNext=false;followup=step
+  // Snapshot the duration now. A slider change never extends a live mic.
+  const windowMs=seat===HOME?(prefs.desktopSeconds??DESKTOP_SECONDS)*1000:WINDOW
+  armedUntil=now()+windowMs
   const id=revision
-  expiry=schedule(()=>{if(id===revision&&armedUntil)finish('timeout','')},WINDOW)
+  expiry=schedule(()=>{if(id===revision&&armedUntil)finish('timeout','')},windowMs)
   expiry?.unref?.()
   status('listening')
   clearReturn()
@@ -296,6 +364,16 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   return true
  }
  function finish(result,action){
+  // A successful turn was already acknowledged. Let its optional
+  // continuation expire quietly, without a second timeout cue.
+  const quiet=result==='timeout'&&followup==='next'
+  followup='';awaitNext=false
+  if(result==='cancel')clearReturn()
+  if(quiet&&listener&&prefs.continuous){
+   clearReturn();busy=false;remoteAllowed=null;armedUntil=0
+   unschedule(expiry);expiry=undefined;origin='';readyAfter=0;delay=0
+   status('standby');checkLater(270);return
+  }
   if(result==='timeout'&&seat===HOME&&seat===pilot()&&armedUntil&&canUse()&&validSession()){
    try{announce('timeout',true)}catch{}
   }
@@ -304,26 +382,62 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(prefs.continuous&&listener){
    armedUntil=0;unschedule(expiry);expiry=undefined
   }else endProcess()
-  delay=now()+1650;readyAfter=now()+980
+  awaitNext=!!(listener&&prefs.continuous&&seat===HOME&&origin!=='phone'&&
+   (result==='opened'||result==='unchanged')&&permitted()&&validSession()&&seat===pilot())
+  delay=now()+(awaitNext?1050:1650);readyAfter=now()+(awaitNext?280:980)
   status('result','',result,action)
   checkLater(250)
  }
  async function accepted(word){
   const ms=now()
-  if(!permitted()||!listener||!['listening','standby'].includes(phase)||busy||ms<readyAfter)return
+  // Only a focused desktop may keep the same confirmed conversation.
+  // A foreground/seat change discards the turn, including pending answers.
+  if(!permitted()||!listener||busy)return
+  const nextTurn=phase==='result'&&seat===HOME&&prefs.continuous&&(word.id==='wake'||word.prompt===true)
+  const early=phase==='result'&&awaitNext&&seat===HOME&&(word.id==='cancel'||ms>=readyAfter)
+  if(!nextTurn&&!early&&(!['listening','standby'].includes(phase)||ms<readyAfter&&word.id!=='cancel'))return
   if(!validSession()||seat!==pilot()){end();status('waiting');checkLater();return}
-  if(!armedUntil&&word.id==='wake'&&prefs.continuous){origin='wake';arm();return}
   if(armedUntil&&ms>=armedUntil){finish('timeout','');return}
-  if(word.id==='cancel'&&armedUntil){finish('cancel','');return}
+  if(word.id==='cancel'&&(armedUntil||early)){finish('cancel','');return}
+  if(word.id==='wake'&&prefs.continuous){
+   if(armedUntil&&followup==='next'&&seat===HOME){
+    // A quiet follow-up has no prompt. Give one audible acknowledgment
+    // if the user asks for Eason again, without extending the mic timer.
+    followup='';origin='wake';clearReturn();status('listening')
+    try{announce('wake',true)}catch{}
+   }else if(!armedUntil){
+    if(nextTurn){clearReturn();readyAfter=0;delay=0}
+    origin='wake';arm()
+   }
+   return
+  }
   const route=isIntent(word,prefs.lang)
   if(!route||(seat===HOME)!==(route==='desk'))return
-  if(!armedUntil&&!(prefs.continuous&&word.prompt===true))return
-  if(!armedUntil)origin='wake'
+  if(!armedUntil&&!early&&!(prefs.continuous&&word.prompt===true))return
+  // A brief device label is an answer, not a request for help. A complete
+  // "connect HarmonyOS" or "how do I pair my Huawei phone?" is still direct.
+  const name=String(word.text||'').replace(/\s+/g,'').toLowerCase()
+  if(route==='desk'&&word.id==='desk.learn'&&word.value==='harmony'&&followup!=='device'&&
+    !/(?:连|配对|接入|绑定|安装|下载|教程|扫码|怎么|如何|使用|添加|设置|connect|pair|setup|install|guide|tutorial|how|use|scan|add)/.test(name))return
+  // Some microphones return only 石墨 for a clipped 实体控制台.
+  // Limit the ambiguous two-syllable reply to the explicit theme picker.
+  const deckPage=route==='desk'&&word.id==='desk.page'&&word.value==='decks'
+  if(route==='desk'&&word.id==='desk.skin'&&word.value==='glassTone/graphite'&&
+     followup!=='theme'&&/^(?:石墨|石墨色)(?:啊|吧)?$/.test(name))return
+  if(!deckPage&&followup==='theme'&&armedUntil){
+   if(route!=='desk')return
+   if(word.id==='desk.find'&&word.value==='nyxBriefing'&&require('./voice-assistant.cjs').isNyxAnswer(word.text)){
+    word=require('./voice-library.cjs').resolve(prefs.lang==='zh'?'尼克斯一皮肤':'Nyx theme',prefs.lang,true)
+   }
+   if(word?.id!=='desk.skin'||!/^(?:theme|glassTone)\//.test(word.value))return
+  }
+  if(!armedUntil&&word.prompt===true)origin='wake'
   const turn=revision
-  if(deviceFollowup&&armedUntil&&(route!=='desk'||word.id!=='desk.learn'||!['ios','android','harmony','laptop'].includes(word.value)))return
+  if(followup==='device'&&armedUntil&&(route!=='desk'||word.id!=='desk.learn'||!['ios','android','harmony','laptop'].includes(word.value)))return
   const askDevice=route==='desk'&&word.id==='desk.learn'&&word.value==='choose'
-  busy=true
-  if(!prefs.continuous&&!askDevice){listener.close();listener=null;cutSource()}
+  const askTheme=route==='desk'&&word.id==='desk.find'&&word.value==='appearance'
+  busy=true;clearReturn();awaitNext=false;followup=''
+  if(!prefs.continuous&&!askDevice&&!askTheme){listener.close();listener=null;cutSource()}
   unschedule(expiry);armedUntil=0
   status('sending','','',word.id)
   let reply='blocked'
@@ -344,8 +458,8 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   }catch{}
   // Continue the same visible desktop request for a single clarification.
   // Do not start another listener or extend access into the game.
-  if(askDevice&&reply==='opened'&&listener&&validSession()&&seat===HOME&&seat===pilot()&&permitted()){
-   busy=false;readyAfter=now()+190;arm(true);return
+  if((askDevice||askTheme)&&reply==='opened'&&listener&&validSession()&&seat===HOME&&seat===pilot()&&permitted()){
+   busy=false;readyAfter=now()+190;arm(askTheme?'theme':'device');return
   }
   finish(reply,word.id)
   if(['sent','unchanged','opened'].includes(reply))replyAfterCommand(word.id,ms)
@@ -356,9 +470,11 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   seat=key
   waitSince=now()
   try{
-   listener=engine.listen({desktop:key===HOME,input:current(),lang:prefs.lang,locale:languages[prefs.lang],continuous:prefs.continuous,
+   kws=prefs.wakeBoost&&prefs.continuous?'loading':''
+   listener=engine.listen({wakeBoost:prefs.wakeBoost===true,desktop:key===HOME,input:current(),lang:prefs.lang,locale:languages[prefs.lang],continuous:prefs.continuous,
     emit(kind,data){
      if(token!==revision||!permitted())return
+     if(kind==='kws'){kws=data?'ready':'unavailable';notify(true);return}
      if(kind==='ready'){
       if(!seat||!validSession()||seat!==pilot()){end();status('waiting');checkLater();return}
       if(current()==='phone'){
@@ -374,11 +490,15 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
       end();status('waiting');checkLater();return
      }
      if(kind==='error'){fail(data);return}
+     if(kind==='reject'&&!armedUntil){signalMiss();return}
      if(kind==='reject'&&armedUntil){
       rejected++;status('listening','confidence')
       return
      }
-     if(kind==='match')void accepted(data)
+     if(kind==='match'){
+      if(data?.id!=='wake'&&!data?.prompt&&!armedUntil)signalMiss()
+      void accepted(data)
+     }
     }})
    status('starting');checkLater(200)
    return true
@@ -390,13 +510,17 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   if(!canUse()){fail('offline');return}
   const key=pilot()
   if(listener&&(seat!==key||phase!=='result'&&!validSession())){end();status('waiting');checkLater();return}
-  if(listener&&phase==='starting'&&now()-waitSince>8000){fail('runtime');return}
+  if(listener&&phase==='starting'&&now()-waitSince>=START_LIMIT){fail('start-timeout');return}
   if(phase==='result'&&output==='sent'&&now()<delay&&panels()?.deck?.confirmed?.(last,seat)){
    try{confirmUsage?.()}catch{}
    confirmUsage=null;status('result','','confirmed',last)
   }
   if(phase==='result'&&now()>=delay){
-   origin=''
+   if(awaitNext&&prefs.continuous&&listener&&key===HOME&&seat===key&&validSession()){
+    readyAfter=0
+    if(arm('next')){checkLater(270);return}
+   }
+   awaitNext=false;origin=''
    status(listener?'standby':key?'ready':'waiting')
   }
   if(!listener&&phase!=='result'){
@@ -409,7 +533,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  }
  function wake(source,authorized){
   if((source==='console'?(!permitted()||!assistant?.active()||!languages[prefs.lang]||!canUse()):(!canWake()||!['key','test','deck'].includes(source)))||
-    phase==='error'||armedUntil||busy||now()<readyAfter)return false
+    phase==='error'||armedUntil||busy||now()<readyAfter&&source!=='console')return false
   const target=foreground()
   if(!target)return false
   // Only a deliberate hardware input may restore Star Latitude. Never grab
@@ -420,9 +544,14 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   const key=pilot()
   if(!key||listener&&key!==seat){end();status('waiting');checkLater();if(!key)return false}
   if(target!==foreground()||(key===HOME)!==(target==='desk'))return false
+  if(source==='console'){
+   if(target!=='desk'||key!==HOME)return false
+   clearReturn();readyAfter=0
+  }
   if(listener&&phase==='starting'){
-   if(armAfterStart||source!=='deck'&&source!=='key')return false
-   origin=source;armAfterStart=true;return true
+   if(armAfterStart&&origin==='console'&&source==='console')return true
+   if(armAfterStart||!['deck','key','console'].includes(source))return false
+   origin=source;armAfterStart=true;notify(true);return true
   }
   origin=source
   remoteAllowed=source==='phone'?authorized:null
@@ -430,12 +559,23 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   armAfterStart=true
   return startProcess(key)
  }
+ // Checking speech packs and waiting for the panel are separate from opening
+ // the mic. Never leave an unresolved check (or a click) pending indefinitely.
+ async function bounded(work){
+  let limit
+  try{
+   return await Promise.race([work,new Promise((_,reject)=>{
+    limit=schedule(()=>reject(new Error('check-timeout')),CHECK_LIMIT)
+    limit?.unref?.()
+   })])
+  }finally{unschedule(limit)}
+ }
  async function probe(force=false){
   if(probing)return probing
   if(probed&&!force)return
   probing=(async()=>{
-   try{languages=await engine.probe();probeError=''}
-   catch{languages={};probeError='runtime'}
+   try{languages=await bounded(engine.probe());probeError=''}
+   catch(err){languages={};probeError=err?.message==='check-timeout'?'check-timeout':'runtime'}
    finally{probed=true;probing=null}
   })()
   await probing
@@ -451,14 +591,26 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   status('checking')
   await probe()
   if(id!==batch||!permitted())return
-  if(!languages[prefs.lang]){await receive(false);if(id===batch)fail(probeError||'language');return}
-  await receive(true)
+  prefs.lang=effective(prefs)
+  if(!supported(prefs,prefs.lang)){
+   fail(probeError||'language')
+   try{await bounded(receive(false))}catch{}
+   return
+  }
+  try{await bounded(receive(true))}
+  catch(err){if(id===batch&&permitted())fail(err?.message==='check-timeout'?'check-timeout':'runtime');return}
   if(id!==batch||!permitted())return
   if(!assistant&&!panels()?.deck?.voiceSeat){fail('runtime');return}
+  if(desktopQueue){
+   desktopQueue=false
+   if(assistant?.active()&&foreground()==='desk'&&canUse()&&wake('console'))return
+   if(phase==='error')return
+  }
   tick()
  }
  async function run(action,arg){
   if(!enabled()||closed)return {ok:false,reason:'denied'}
+  if(!powered&&!['off','read'].includes(action))return {ok:false,reason:'off'}
   // Read only the same offline vocabulary the selected recognizer uses.
   // Do not attach a phone, probe a device or send an audio event for a lookup.
   if(action==='assist'){
@@ -484,6 +636,22 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   attachPhone()
   const result=(ok=true,reason='')=>({ok,reason,state:summary()})
   if(action==='read')return result()
+  if(action==='languageMode'){
+   // Changing a language or an engine can never grant mic access.
+   if(!modes.includes(arg)||any(prefs)||selecting||meter?.running)return result(false,'denied')
+   const next={...prefs,langMode:arg}
+   next.lang=effective(next)
+   if(!store.save(next))return result(false,'storage')
+   prefs=next;notify(true);return result()
+  }
+  if(action==='desktopSeconds'){
+   if(!validSeconds(arg))return result(false,'duration')
+   if((prefs.desktopSeconds??DESKTOP_SECONDS)===arg)return result()
+   const next=config({...prefs,desktopSeconds:arg})
+   if(!next||!store.save(next))return result(false,'storage')
+   prefs=next;notify(true)
+   return result()
+  }
   if(action==='devices'){
    try{return {...result(),devices:await engine.devices()}}catch{return result(false,'device')}
   }
@@ -501,10 +669,35 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    const why=await test(arg);return result(!why,why)
   }
   if(action==='stopTest'){stopTest('',true);return result()}
-  if(action==='probe'){await probe(true);notify();return result(!probeError,probeError)}
-  if(action==='wakeDesk'){const ok=wake('console');return result(ok,ok?'':'waiting')}
+  if(action==='probe'){
+   await probe(true)
+   if(permitted()&&prefs.lang!==effective(prefs)&&!busy&&!armedUntil)await sync()
+   notify();return result(!probeError,probeError)
+  }
+  if(action==='wakeDesk'){
+   if(!permitted())return result(false,reason||(meter?.running?'testing':'off'))
+   if(!assistant?.active()||foreground()!=='desk')return result(false,'focus')
+   if(!canUse()||reason==='paused')return result(false,'offline')
+   if(phase==='checking'){
+    if(!desktopQueue){desktopQueue=true;notify(true)}
+    return result()
+   }
+   if(listener&&phase==='starting'&&now()-waitSince>=START_LIMIT)fail('start-timeout')
+   if(phase==='error'&&['stopped','runtime','language','start-timeout','check-timeout'].includes(reason)){
+    if(reason==='language'||reason==='runtime'||reason==='check-timeout')probed=false
+    const restart=sync(),turn=batch
+    desktopQueue=true;notify(true)
+    void restart.catch(()=>{if(turn===batch&&permitted())fail('runtime')})
+    return result()
+   }
+   if(!permitted()||phase==='error')return result(false,reason||(meter?.running?'testing':'off'))
+   if(armedUntil&&seat===HOME)return result(true)
+   const ok=wake('console')
+   return result(ok,ok?'':busy?'busy':'waiting')
+  }
   if(action==='wake'){const ok=wake('test');return result(ok,ok?'':'waiting')}
   if(action==='cancel'){
+   if(desktopQueue){desktopQueue=false;notify(true);return result()}
    if(!listener||busy)return result(false,'inactive')
    if(phase==='starting'){end();status('waiting');checkLater()}
    else finish('cancel','')
@@ -534,7 +727,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   }
   if(action==='off'){
    batch++;stopTest();end();disconnect();suspended=false
-   prefs={...defaults(),lang:prefs.lang,...(prefs.shortcut?{shortcut:prefs.shortcut}:{})}
+   prefs={...defaults(),lang:prefs.lang,...languagePrefs(prefs),...desktopDuration(prefs),...(prefs.shortcut?{shortcut:prefs.shortcut}:{})}
    const ok=store.save(prefs)
    await sync()
    return result(ok,ok?'':'storage')
@@ -548,6 +741,7 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
   try{
    await probe(true)
    if(id!==batch||!enabled()||closed)return result(false,'denied')
+   next.lang=effective(next)
    if(!languages[next.lang])return result(false,probeError||'language')
    if(next.input&&engine.selected&&!engine.selected(next.input,next.lang))return result(false,'language')
    if(next.input&&next.input!=='phone'){
@@ -563,6 +757,9 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
      disconnect();return result(false,'offline')
     }
    }
+   // Mic consent may have been awaiting a device probe while the slider changed.
+   delete next.desktopSeconds
+   Object.assign(next,desktopDuration(prefs))
    if(!store.save(next)){
     if(claim)disconnect()
     return result(false,'storage')
@@ -570,12 +767,14 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
    end();if(next.input!=='phone')disconnect()
    prefs=next;suspended=false
    await sync()
+   if(arg.wakeBoost===true&&prefs===next)prepareWake()
    return result(true)
   }finally{selecting=false}
  }
  function start(){
   if(!started&&!closed&&enabled()){
    started=true
+   if(!powered){prefs={...prefs,manual:false,continuous:false,remote:false};return}
    attachPhone()
    if(any(prefs))void sync().catch(()=>fail('runtime'))
   }
@@ -589,10 +788,42 @@ function create({dir,win,packaged,panels,enabled,receive,settings,announce=()=>{
  }
  function close(){
   if(stopping)return
+  win.removeListener?.('focus',refocus)
+  win.removeListener?.('blur',blur)
   stopping=true;closed=true;releaseKey();++batch;unwatch?.();unwatch=null;stopTest();end();disconnect(true);observed=null
   delete win.slVoiceWake;delete win.slVoiceListening
   Promise.resolve(receive(false)).catch(()=>{})
  }
- return {start,close,suspend,wake,run,visible,forPanel,summary,attachPhone}
+ // A master-off is a revocation, not merely a hidden widget. A later
+ // power-on never grants a microphone or restores an old wake shortcut.
+ function power(v){
+  if(closed||powered===v)return true
+  powered=v===true
+  if(!powered){
+   ++batch;stopTest();end();disconnect(true);suspended=false
+   unwatch?.();unwatch=null;observed=null
+   prefs={...prefs,manual:false,continuous:false,remote:false}
+   const saved=store.save(prefs)
+   releaseKey();status('off',saved?'':'storage')
+   Promise.resolve(receive(false)).catch(()=>{})
+   return saved
+  }
+  attachPhone();notify(true)
+  return true
+ }
+ async function setInterface(lang){
+  if(closed||!['zh','en'].includes(lang)||lang===ui)return
+  ui=lang
+  if(mode(prefs)!=='interface'){notify(true);return}
+  const previous=prefs.lang
+  prefs.lang=effective(prefs)
+  if(!permitted()||previous===prefs.lang||phase==='error'&&reason!=='language'){
+   notify(true);return
+  }
+  // Invalidate old-language matches before starting a recognizer. Never
+  // restore a manual one-shot or an off / suspended microphone.
+  await sync()
+ }
+ return {start,close,suspend,wake,run,visible,forPanel,summary,attachPhone,power,setInterface}
 }
 module.exports={create,config,storage,WINDOW}

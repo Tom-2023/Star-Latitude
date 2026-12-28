@@ -9,3 +9,4 @@
 **/proto/NOTICE -text
 *.wav binary
 *.pem text eol=lf
+/tools/wake-060/Get-WakeModel.ps1 -text

@@ -61,6 +61,15 @@ const systemSigns={
 const gunTools={fcstagger:'stagger',fcgimbal:'gimbal',fclag:'lag',fclight:'amplify',fcline:'lines',fcsingle:'single',fcfade:'fade'};
 const related={gear:'gear.toggle',lock:'lock.toggle',atc:'atc.request',lights:'lights.toggle',vtol:'vtol.toggle',coupled:'coupled.toggle',scan:'mode.scan',nav:'mode.nav',scm:'mode.scm'};
 const specials={
+ 'read.speed':'M12 71A40 40 0 1 1 84 71M19 65H27M25 32L32 38M48 18V26M48 58L72 34M41 58A7 7 0 1 1 55 58A7 7 0 1 1 41 58M24 81H72',
+ 'read.altitude':'M20 83V13H42M20 33H32M20 51H42M20 68H32M20 83H42M63 82V12M50 26L63 12L76 26M50 69L63 82L76 69',
+ 'read.shield':'M48 9L81 20V46Q81 73 48 88Q15 73 15 46V20ZM29 40H66M29 53H59M29 66H47',
+ 'read.h2':'M47 8Q76 44 76 60A29 28 0 0 1 18 60Q18 44 47 8ZM32 43V67M48 43V67M32 55H48M55 57Q66 53 66 60L55 72H66',
+ 'read.boost':'M8 24L31 48L8 72M30 24L53 48L30 72M52 24L75 48L52 72M13 84H83M72 84V75',
+ 'read.heading':'M10 48A38 38 0 1 1 86 48A38 38 0 1 1 10 48M48 11V20M48 76V85M10 48H20M76 48H86M36 36L72 24L60 60L24 72ZM36 36L60 60',
+ 'read.qf':'M48 9L80 28V68L48 87L16 68V28ZM56 21L32 50H48L41 74L66 43H50Z',
+ 'read.hull':'M48 10L83 55L69 69L48 55L27 69L13 55ZM48 17V55M21 82H41M48 82H65M72 82H80',
+ 'read.radarAltitude':'M12 84H84M26 34L48 14L70 34M48 14V58M35 45L48 58L61 45M19 69H29M42 69H54M67 69H77',
  'map.open':'M12 42A30 30 0 0 1 72 42M12 42A30 30 0 0 0 51 71M26 58L36 36L58 26L48 48ZM60 73H88M74 59V87',
  'map.close':'M12 42A30 30 0 0 1 72 42M12 42A30 30 0 0 0 51 71M26 58L36 36L58 26L48 48ZM60 73H88',
  'qt.time':'M34 9H62M48 9V20M20 19L29 28M76 19L67 28M48 20A33 33 0 1 1 47.9 20M48 32V54L63 63',
@@ -74,6 +83,11 @@ const specials={
  'mode.salvage':'M8 21H28L37 36L28 49H8ZM88 21H68L59 36L68 49H88ZM30 56L44 82M66 56L52 82M41 46H55M47 15V29',
  'mode.scan':'M49 10A38 38 0 1 1 47 10M48 48L78 25M48 48V10M22 49A26 26 0 0 0 48 74M24 30H35M30 24V36M61 58H72M67 52V64',
  'tool.door':'M10 11H86V85H10ZM48 11V33M48 63V85M26 37L15 48L26 59M70 37L81 48L70 59M15 48H81',
+ 'tool.portlock':'M10 32V17H25M71 17H86V32M10 64V79H25M71 79H86V64M27 40H69V75H27ZM35 40V29A13 13 0 0 1 61 29V40M48 54V62',
+ 'tool.exitseat':'M43 14H14V82H43M59 28L82 48L59 68M28 48H82M8 33H18M8 65H18',
+ 'tool.transform':'M47 12L35 45L13 55V70L39 63L47 84L55 63L81 70V55L59 45ZM10 33L25 18M10 18V33H25M86 33L71 18M86 18V33H71',
+ 'tool.eject':'M27 30L48 9L69 30M48 11V33M27 40V61L35 70H62L72 82M32 83H53M38 47A8 8 0 1 1 54 47A8 8 0 1 1 38 47M46 56V61L64 60',
+ 'tool.turret1':'M12 79H84M26 79L32 64H64L70 79M16 64V44L30 34L53 42L64 54V64ZM51 39L80 14L87 22L60 49M72 48L79 43V63M73 63H85',
  'tool.doortoggle':'M10 10H86V86H10ZM48 10V38M48 58V86M21 59V36L33 24H67M75 37V60L63 72H29M57 14L67 24L57 34M39 62L29 72L39 82',
  'tool.cargo':'M13 69V85H83V69M23 36H73V71H23ZM43 36V71M53 36V71M48 7V25M36 12L48 25L60 12',
  'tool.dock':'M11 14H27L33 27V69L27 82H11ZM85 14H69L63 27V69L69 82H85ZM33 33H63M33 63H63M40 48H56',
@@ -388,6 +402,58 @@ function liveKey(id,b,ink,status,style){
  if(!art)return glyph(id,b.id,ink);
  return '<g fill="none" stroke="'+ink+'" stroke-width="'+b.width+'" stroke-linejoin="round" stroke-linecap="'+cap+'" transform="translate(48 48) skewX('+(type==='gear'?0:b.lean)+') translate(-48 -48)">'+art+'</g>';
 }
+// A shared aircraft control panel. Keep the lower 25 units free for the host label.
+// These shapes appear on the real PNG keys and on the editor preview.
+const flightKeys=new Set(('tool.portlock lock.toggle tool.exitseat tool.transform tool.eject tool.dock tool.cargo vtol.toggle tool.turret1 tool.fclight '+
+ 'tool.fcstagger tool.fcgimbal atc.request tool.doortoggle coupled.toggle tool.shield tool.engine tool.weapon tool.ready gear.toggle lights.toggle tool.ping').split(' '));
+function panelArt(id,b,ink){
+ const stroke=(d,w=1,a=.5)=>'<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="'+w+'" opacity="'+a+'"/>';
+ const fill=(d,a)=>'<path d="'+d+'" fill="'+ink+'" opacity="'+a+'"/>';
+ const ticks=(x,y,n,step,dx,dy)=>Array.from({length:n},(_,i)=>'M'+(x+i*step)+' '+y+'l'+dx+' '+dy).join('');
+ let v='',mx='translate(16 6) scale(.665)';
+ switch (b.id){
+ case 'gama':
+  v=fill('M48 5L90 36L48 68L6 36ZM48 13L18 36L48 59Z',.09)+
+    stroke('M8 40L32 58M65 58L89 39M19 36L36 23M60 23L77 36',1,.44)+
+    fill('M6 30L16 36L6 42ZM90 30L80 36L90 42ZM48 62L54 66L48 70L42 66Z',.78)+
+    fill('M48 9L86 36H48Z',.08);
+  mx='translate(20 9) scale(.58)'; break;
+ case 'orig':
+  v=fill('M1 43Q19 70 48 62T95 22V42Q87 69 63 69H21Q5 69 1 43Z',.1)+
+    stroke('M5 35C5 72 73 84 91 30M8 32Q15 12 35 12',1.2,.45)+
+    stroke('M16 50C30 70 65 67 78 53',1,.3);
+  mx='translate(17 3) scale(.63)'; break;
+ case 'drak':case 'argo':case 'grin':case 'tmbl':
+  v=stroke('M8 30V63H19M89 26V63H75',2,.7)+fill('M74 21H85V54H74Z',.11)+
+   stroke(ticks(10,57,4,5,-3,5),2,.92)+stroke('M75 27H84M75 32H81M75 37H84M75 42H81M75 47H84',2,.58);
+  mx='translate(12 9) scale(.60)'; break;
+ case 'aegs':case 'anvl':
+  v=stroke('M12 29L7 34V51L20 64H34M84 29L89 34V51L76 64H62',1.7,.7)+
+    fill('M8 23L18 33V50L8 40ZM88 23L78 33V50L88 40Z',.25)+stroke('M37 65H59M42 68H54',1,.6);
+  mx='translate(19 8) scale(.61)'; break;
+ case 'misc':
+  v=stroke('M5 31V48Q5 65 21 65H75Q90 65 90 49V29',1.5,.55)+
+   fill('M8 27H16V56Q8 53 8 43ZM88 27H80V56Q88 53 88 43Z',.22)+stroke(ticks(34,64,5,7,0,4),2,.56);
+  mx='translate(18 5) scale(.63)'; break;
+ case 'rsi':
+  v=stroke('M9 45V60H39L46 65H68L87 46V31M12 46V55H25',1,.42)+
+   fill('M14 58H32L29 62H14ZM84 47L71 60H76L84 52Z',.66)+stroke(ticks(74,18,3,4,-3,5),1.5,.85);
+  mx='translate(16 4) scale(.64)'; break;
+ case 'crus':
+  v=stroke('M3 30H22L31 24M93 30H74L65 24M24 60L48 67L72 60',1,.46)+
+    fill('M5 35L23 39L30 53L12 47ZM91 35L73 39L66 53L84 47Z',.13);
+  mx='translate(19 9) scale(.60)'; break;
+ case 'banu':case 'xnaa':case 'espr':
+  v=stroke('M6 32Q9 61 48 66Q87 61 90 32M17 20Q21 33 11 45M79 20Q75 33 85 45',1.3,.5)+
+    fill('M22 50Q48 77 74 50Q47 68 22 50',.54);mx='translate(19 6) scale(.60)';break;
+ default:
+  v=stroke('M7 49V57H17M89 49V57H79M11 53Q48 80 85 28',1,.3)+fill('M9 27L13 31L9 35L5 31ZM83 54H90V58H83Z',.63);
+ }
+ // A guarded switch wears a physical shutter. No red indication for "armed",
+ // as the SDK does not publish arming state for either action.
+ if(id==='tool.exitseat'||id==='tool.eject')v+=stroke(ticks(28,64,9,5,-2,4),2,.9);
+ return {v,mx};
+}
 function face(id,maker,active=false,enabled=true,status,style) {
  const gear=keyState.feature(id)==='gear';
  const b=get(maker),live=keyState.index(id,enabled,status)>=0;
@@ -401,10 +467,11 @@ function face(id,maker,active=false,enabled=true,status,style) {
   `<rect x="1" y="1" width="94" height="69" rx="${b.radius*.58}" fill="${cap}"/>`;
  const overlay=id==='tool.shield'&&style?.shieldHealth?require('./shield-health.cjs').svg(b.id,style.shieldHealth):'';
  const body=gear||live?liveKey(id,b,ink,status,style):glyph(id,b.id,ink);
- const matrix=gear?'translate(19.2 3.6) scale(.6 .46)':'translate(16 6) scale(.665)';
+ const panel=!gear&&flightKeys.has(id)?panelArt(id,b,ink):null;
+ const matrix=gear?'translate(19.2 3.6) scale(.6 .46)':panel?.mx||'translate(16 6) scale(.665)';
  const flag=live?'<g stroke="'+ink+'" fill="none" stroke-linecap="round" stroke-width="2.6">'+
    (status==='pending'?p('M78 50L83 55L88 50M78 57L83 62L88 57'):status==='on'?p('M77 57L81 61L89 51'):p('M79 57H88'))+'</g>':
    on?'<circle cx="87" cy="61" r="3.5" fill="'+ink+'"/>':'';
- return `<rect width="96" height="96" fill="${base}"/>${shape}${rail}${overlay}<g opacity="${enabled?'1':'.43'}" transform="${matrix}">${body}</g>${gear?gearStatus(status,style?.lang,ink):''}${gear&&flag?'<g transform="translate(1 -23)">'+flag+'</g>':flag}`;
+ return `<rect width="96" height="96" fill="${base}"/>${shape}${rail}${panel?.v||''}${overlay}<g opacity="${enabled?'1':'.43'}" transform="${matrix}">${body}</g>${gear?gearStatus(status,style?.lang,ink):''}${gear&&flag?'<g transform="translate(1 -23)">'+flag+'</g>':flag}`;
 }
-module.exports={get,themes,glyph,face};
+module.exports={get,themes,glyph,face,flightKey:id=>flightKeys.has(id)};

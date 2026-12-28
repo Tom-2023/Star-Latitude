@@ -237,3 +237,15 @@ test('A running client checks on schedule or resume only when idle and permitted
  stop();assert.ok(cleared);assert.equal(power.listenerCount('resume'),0)
  now+=period;power.emit('resume');callback();assert.equal(calls,5)
 })
+
+test('orientation is shown once per installed release and separate from the help indicator',t=>{
+ const dir=temp(t),file=path.join(dir,'updates.json')
+ fs.writeFileSync(file,JSON.stringify({version:1,viewed:{'0.4.11':['guide','orientation']}}))
+ const current=stateStore(dir)
+ assert.ok(!current.read.has('orientation')&&!current.read.has('guide'))
+ assert.ok(current.seen('orientation'))
+ const again=stateStore(dir)
+ assert.ok(again.read.has('orientation')&&!again.read.has('guide'))
+ assert.ok(again.seen('guide'))
+ assert.ok(stateStore(dir).read.has('guide'))
+})

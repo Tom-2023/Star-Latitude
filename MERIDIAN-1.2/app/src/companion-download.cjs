@@ -5,9 +5,9 @@ const fs=require('node:fs'),http=require('node:http'),net=require('node:net'),pa
 const {createHash,randomBytes}=require('node:crypto');
 const QRCode=require('qrcode-terminal/vendor/QRCode');
 const {networks}=require('./mobile-host.cjs');
-const fileName='星纬-安卓测试版-0.2.1-13.apk';
-const apkHash='b4e85d727c71aa33dfbfb9e543227db58cb9e090b598661d64651f88a5bf1ca1';
-const versionCode=33,versionName='0.2.1-beta.13';
+const fileName='星纬-安卓测试版-0.2.1-14.apk';
+const apkHash='5e8e146e92bee93337781c588dc4ff5f63d544a763c2fef83987d7835a6ccb93';
+const versionCode=34,versionName='0.2.1-beta.14';
 const num=s=>s.split('.').reduce((x,v)=>(x<<8)|Number(v),0);
 function createDownload(folder,interfaces=networks,ttl=600000){
  let server,timer,serial=0;
@@ -26,7 +26,7 @@ function createDownload(folder,interfaces=networks,ttl=600000){
   if(createHash('sha256').update(bytes).digest('hex')!==apkHash)return {error:'digest'};
   if(ticket!==serial)return {error:'closed'};
   const token=randomBytes(21).toString('base64url');
-  const suffix='/'+token+'/Star-Latitude-13.apk';
+  const suffix='/'+token+'/Star-Latitude-14.apk';
   const expires=Date.now()+ttl;
   const h=http.createServer({requestTimeout:12000,headersTimeout:8000},(req,res)=>{
    const ip=req.socket.remoteAddress,host=item.address+':'+req.socket.localPort;
@@ -35,7 +35,7 @@ function createDownload(folder,interfaces=networks,ttl=600000){
     res.writeHead(404,{'Connection':'close'});res.end();return
    }
    res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Length':bytes.length,
-    'Content-Disposition':"attachment; filename=\"Star-Latitude-13.apk\"; filename*=UTF-8''"+encodeURIComponent(fileName),
+    'Content-Disposition':"attachment; filename=\"Star-Latitude-14.apk\"; filename*=UTF-8''"+encodeURIComponent(fileName),
     'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Connection':'close'});
    res.end(req.method==='HEAD'?undefined:bytes);
   });

@@ -522,6 +522,12 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 .cockpit .ready-button small{font-size:.66em}
 :is(.port-actions button,.cockpit .cargo-request,.cockpit .ready-button):is([data-state=pending],[data-state=sent]){background:#ffcb67;color:#2f2506}
 .cockpit .network{cursor:pointer;touch-action:manipulation}
+.network[data-net-help] b::after,.walk-net[data-net-help] b::after{content:"?";display:inline-block;color:var(--accent);font:600 .68em/1 var(--face,B),sans-serif;margin-left:.32em;vertical-align:.14em}
+.sl-net-help>section{width:min(93%,38em)}
+.sl-net-help main{line-height:1.45;overflow-wrap:anywhere;touch-action:pan-y}
+.sl-net-help main p{margin:.45em 0}
+.sl-net-help main b{color:var(--accent)}
+.sl-net-help footer{justify-content:flex-end}
 .cash-strip{display:flex;align-items:center;gap:.66em;height:85%;flex:none}
 .cash-strip .cash-value{border:0;text-align:right;line-height:1.08;padding:.15em 0}
 .cash-strip .cash-value span{display:block;font-size:.83em;color:var(--soft)}
@@ -591,6 +597,34 @@ body:has(.control-pad:not([hidden])) .notice-copy small,body:has(.control-pad:no
 .cargo-end{grid-row:4;display:flex;align-items:center;justify-content:space-between;gap:.4em}
 .cargo-end .cargo-stop{cursor:pointer;font-size:.89em}
 .cockpit .cargo-request{font-size:.9em;min-height:2.6em;padding:.2em 1em}
+.cockpit .cargo-data>.sl-loading-tip{grid-row:5;display:flex;justify-content:space-between;align-items:center;gap:.35em;min-width:0;white-space:normal;line-height:1.28;text-align:start;font:600 .9em/1.28 var(--face);background:var(--sub);color:var(--ink);border:1px solid var(--line);border-inline-start:.2em solid var(--accent);padding:.36em .56em;cursor:pointer}
+
+/* Draw the same small open arrow on all displays. It inherits the maker's
+   text colour. Keep the larger invisible touch target on the button itself. */
+.sl-phone-deck>span::after, .service-guide::after, .ground-help::after,
+.sl-from-helm::after, .cargo-stop.sl-opens-details::after, .cockpit .sl-loading-tip::after {
+ content:""; display:inline-block; width:.8em; height:.8em; margin-inline-start:.32em;
+ background:currentColor; vertical-align:-.005em; pointer-events:none; flex:none;
+ clip-path:polygon(8% 82%,73% 17%,23% 17%,23% 5%,95% 5%,95% 77%,83% 77%,83% 27%,18% 92%);
+}
+.cockpit .sl-loading-tip::after{color:var(--accent)}
+
+.cockpit .sl-loading-help>section{width:min(94%,39em);max-height:94%;box-sizing:border-box}
+.cockpit .sl-loading-help main{overflow:auto;margin:0;line-height:1.45;text-align:start}
+.cockpit .sl-loading-help p{margin:.5em 0}
+.cockpit .sl-loading-help p:first-child{color:var(--accent);font-weight:600}
+.cockpit .sl-loading-help footer{white-space:normal}
+.flight-notice[data-loading=true] .notice-copy{min-width:0;max-width:72vw;white-space:normal;overflow-wrap:anywhere}
+.flight-notice[data-loading=true] .notice-copy b{font-size:1em;letter-spacing:0}
+.flight-notice[data-loading=true] .notice-copy span{font-size:.93em;letter-spacing:0;line-height:1.32}
+body:has(.control-pad:not([hidden])) .flight-notice[data-loading=true] .notice-copy{display:grid;gap:.22em}
+body:has(.control-pad:not([hidden])[data-loading-hint]) .flight-notice[data-loading=true][data-kind=info]{display:none}
+.control-pad[data-loading-hint] footer span{line-height:1.18}
+@container(max-aspect-ratio:1){
+ .cockpit[data-page=cargo] .main-instruments:has(.sl-loading-tip:not([hidden])){grid-template-rows:clamp(45%,13em,62%) minmax(0,1fr)}
+ .cockpit .sl-loading-help header small{display:none}
+ .cockpit .sl-loading-help header button{white-space:nowrap}
+}
 .job-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
 @container(max-aspect-ratio:6/5){.cockpit .cargo-data{font-size:1em}.cockpit .cargo-stats strong{font-size:1.53em}}
 @container(max-aspect-ratio:6/5) and (min-aspect-ratio:3/4){.cockpit .cargo-data{font-size:.83em}}

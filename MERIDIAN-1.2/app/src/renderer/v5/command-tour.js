@@ -165,21 +165,25 @@
  function camera(scene,stage,at,t){
   const h=scene.hull,{cx,cy,width:w,height:b,portrait:vertical}=stage
   const high=h.decks.at(-1).z
-  const galaxy=h.id==='galaxy'
+  const galaxy=h.id==='galaxy',carrier=h.id==='liberator'
+  const approach=carrier?norm(t,0,9.4):0
+  const revised=h.family==='starfarer'||h.family==='600i'||h.id==='400i'||h.id==='asgard'
   function pose(q,u){
    const depth=q.layer>=0
-   const intro=q.i===0,end=q.id.startsWith('common.end'),dim=q.id.endsWith('.dim')
+   const intro=q.i===0,end=q.id.startsWith('common.end'),dim=q.id.endsWith('.dim')||q.id==='oi.size'||q.id==='ag.size'||podGuide(q.id)||couplingGuide(q.id)
    const stack=q.deck==='stack',guns=q.deck==='weapons'
    const yaw=(vertical?90:0)+(stack?(galaxy?-6:-12):dim?0:depth&&galaxy?0:depth?-4.5:guns?6+3*sin(t*.22):
-    end?9+u*5:intro?-23+u*5:q.i===1?-14+u*4:-8+u*3)
+    carrier?(end?-19+ease(u)*6:-33+approach*17):revised?(end?24-10*ease(u):intro?-29+6*ease(u):-23+7*ease(u)):end?9+u*5:intro?-23+u*5:q.i===1?-14+u*4:-8+u*3)
    // Keep the exterior at real L:B. For the cabin close-up the pitch
    // projects the working aspect of the approved deck sheet exactly.
    const pitch=stack?vertical?35:18:dim?90:depth&&galaxy?Math.asin(h.datum.sx/h.datum.sy)/rad:depth?(vertical?74:67):
-    guns?galaxy?-29-8*ease(u):50+4*cos(t*.35):end?galaxy?22+7*u:41-8*u:intro?22+8*u:q.i===1?33+4*u:41+4*u
+    guns?galaxy?-29-8*ease(u):50+4*cos(t*.35):carrier?(end?36-9*ease(u):21+14*approach):revised?
+      (h.family==='starfarer'?(end?-18-5*ease(u):intro?5+6*ease(u):11+4*ease(u)):(end?21+3*ease(u):intro?18+4*ease(u):22+5*ease(u))):
+      end?galaxy?22+7*u:41-8*u:intro?22+8*u:q.i===1?33+4*u:41+4*u
    const spread=stack?Math.min(h.length*.47/(h.decks.length-1),h.beam*.26):0
    const focus=h.decks[q.layer]
    const weight=0
-   const zoom=depth?1.085:stack?.98:dim?.95:guns?1.05:intro?.87+.11*ease(u):end?1.02-.035*u:1.01
+   const zoom=depth?1.085:stack?.98:dim?.95:guns?1.05:carrier?(end?1.01-.032*ease(u):.91+.097*approach):intro?.87+.11*ease(u):end?1.02-.035*u:1.01
    return {yaw,pitch,spread,zoom,weight,X:mix(h.length*.5,q.x,weight),Y:mix(h.minY+h.beam*.5,q.y,weight*.58),
     Z:focus?focus.z:stack?.5*(h.decks[0].z+high):h.height*.47,deck:depth?1:0,stack:stack?1:0,
     hull:depth?0:stack?0:guns?.49:1,dim:dim?1:0,guns:guns?1:0}
@@ -223,7 +227,7 @@
   // limit mid-flight, reverse the pan and then coast sideways. Fit only the
   // endpoints, dolly once, and carry a fixed physical point (the middle of the
   // entering deck) along the same interpolation as the camera's 3D rotation.
-  const moving=at.blend>0&&at.blend<1&&(galaxy||a.stack||last.stack||a.deck||last.deck)
+  const moving=at.blend>0&&at.blend<1&&(revised||galaxy||carrier||a.stack||last.stack||a.deck||last.deck)
   const lens=projection(m,!moving)
   const {raw,depth,zstep}=lens
   let {s,px,py}=lens
@@ -318,10 +322,10 @@
  }
  function drawSkin(c,scene,C,t){
   const h=scene.hull,[ink,soft]=h.colors,{P,point}=C
-  const palette=[ink,soft,h.colors[2]]
+  const palette=[ink,soft,h.colors[2],'#031320']
   const strength=C.hull
   // Keep a stable faint outer contour while layers separate.
-  if(h.id!=='galaxy')for(const p of h.parts)poly(c,p.map(([x,y])=>P(x,y,h.height*.415)),dark,.08,ink,.075+.11*strength,1.2)
+  if(h.id!=='galaxy'&&h.id!=='400i'&&h.id!=='asgard')for(const p of h.parts)poly(c,p.map(([x,y])=>P(x,y,h.height*.415)),dark,.08,ink,.075+.11*strength,1.2)
   if(strength<.005)return
   c.save();c.globalAlpha*=strength
   const first=norm(t,.06,1.67),scan=t<1.68?1.37*first-.17:((t-1.68)*.137)%1.24-.12
@@ -353,12 +357,12 @@
     if(top>0)drawFaces(order(1),top)
    }
   }else drawFaces(scene.body.faces.map(face=>[C.depth(face.mid),face]).sort((a,b)=>a[0]-b[0]),1)
-  if(h.id==='galaxy'){
+  if(h.id==='galaxy'||h.id==='liberator'||h.family==='600i'||h.id==='400i'){
    const overhead=norm(Math.abs(C.pitch),3,34),above=norm(C.pitch,-10,14)
    for(const rib of scene.body.edges){
     const side=rib.side<0?.23+.77*overhead:1
     const face=rib.aspect==='side'?1-.53*overhead:rib.aspect==='belly'?1-above:above
-    if(face*side>.02)line(c,rib.map(point),ink,(.12+.39*first)*face*side,rib.weight)
+    if(face*side>.02)line(c,rib.map(point),ink,(.12+.39*first)*face*side,rib.weight??.93)
    }
   }else for(const rib of scene.body.edges)line(c,rib.map(point),ink,.13+.38*first,1.08)
   if(h.id==='galaxy'){
@@ -382,6 +386,19 @@
      path([[86.7,25.74*side,12.5+up*1.8],[92.84,18*side,12.5+up*5.1],[98.35,18*side,z]],stripe,.83*lift*(mix(.22,1,norm(up*C.pitch,-16,2))))
      for(const offset of [-.3,.31])path([[104.8,16*side,z+offset],[109.93,15*side,z+offset],[109.93,13.1*side,z+offset]],'#92e7ff',.88*lift,.85)
     }
+   }
+  }
+  else if(h.id==='asgard'||h.id==='400i'){
+   // Recessed exhausts. Never paint the far nozzles over the opposite
+   // cheek when the camera crosses the bow.
+   const facing=norm(C.depth([1,0,0])-C.depth([0,0,0]),.02,.44)
+   if(facing>0)for(const [x,y,d,z] of h.engines)for(const side of [-1,1]){
+    const k=P(x,y*side,z),gain=first*facing
+    const a=h.id==='400i'?.39:.42,b=h.id==='400i'?.21:.48
+    const nozzle=[[-a,-b*.7],[-a*.81,-b],[a*.81,-b],[a,-b*.7],[a,b*.7],[a*.81,b],[-a*.81,b],[-a,b*.7],[-a,-b*.7]]
+    line(c,nozzle.map(([u,v])=>P(x,(y+u*d)*side,z+v*d)),ink,.57*gain,1.36)
+    halo(c,k[0],k[1],C.s*d*.91,ink,gain*(.19+.045*cos(t*1.64+x)))
+    for(const j of [-1,0,1])line(c,[P(x,(y-a*d*.8)*side,z+b*d*j*.63),P(x,(y+a*d*.8)*side,z+b*d*j*.63)],white,.69*gain,1.35)
    }
   }
   else for(const [x,y,d,zc] of h.engines)for(const side of y?[-1,1]:[1]){
@@ -706,6 +723,15 @@
       poly(c,plate(u,v,len,wid).map(p=>pt(...p)),hue,.19*weight,hue,.84*k,.95)
       if(detail==='berth')segment(u-len*.24,v-wid*.5,u-len*.24,v+wid*.5)
       if(detail==='table')segment(u,v-wid*.5,u,v+wid*.5)
+      if(detail==='seat'){
+       segment(u+len*.25,v-wid*.4,u+len*.25,v+wid*.4,1.19)
+       segment(u-len*.7,v-wid*.62,u-len*.7,v+wid*.62,1.25)
+      }
+      if(detail==='map'){
+       const r=Math.min(len,wid)*.42
+       line(c,oval(u,v,r,r,30).concat([[u+r,v]]).map(p=>pt(...p)),hue,k*1.3,1.18)
+       segment(u-r,v,u+r,v);segment(u,v-r,u,v+r)
+      }
      }
     }
     if(a.cells){
@@ -727,6 +753,20 @@
       segment(x+l*.36,y+b*.32*d,x+l*.36,y+b*.19*d,1)
      }
      for(const u of [-.32,-.10,.12])segment(x+l*u,y-b*.16,x+l*(u+.09),y),segment(x+l*u,y+b*.16,x+l*(u+.09),y)
+    }else if(h.id==='asgard'&&a.id==='cargo'){
+     // The two walkways remain clear of the load grid. No landing circle.
+     for(const s of [-1,1]){
+      const axis=y+s*b*.39
+      segment(x-l*.42,axis,x+l*.44,axis,1.11)
+      for(const m of [.26,.32,.38]){
+       const a=x+l*m
+       segment(a,axis-.27,a-.32,axis,1.29)
+       segment(a,axis+.27,a-.32,axis,1.29)
+      }
+     }
+    }else if(h.id==='400i'&&a.id==='garage'){
+     for(const s of [-1,1])segment(x-l*.39,y+s*b*.26,x+l*.39,y+s*b*.26,1)
+     for(const m of [-1,1])segment(x+l*m*.33,y-b*.26,x+l*m*.33,y+b*.26,1)
     }else if(a.kind==='bay'||a.kind==='garage'||a.kind==='tender'){
      const r=Math.min(l,b)*.32
      line(c,oval(x,y,r,r,40).concat([[x+r,y]]).map(p=>pt(...p)),hue,k,.96)
@@ -758,7 +798,7 @@
      const n=Math.max(3,Math.min(10,Math.round(l*.46)))
      for(let j=1;j<=n;j++){const u=x-l*.43+j*.86*l/(n+1);segment(u,y-.32*b,u,y+.32*b)}
     }
-    if((a.kind==='hab'||a.kind==='mess'||a.kind==='capt'||a.kind==='arms')&&a.l>7){
+    if((a.kind==='hab'||a.kind==='mess'||a.kind==='capt'||a.kind==='arms')&&a.l>7&&!Array.isArray(a.fittings)){
      for(const s of [-1,1])for(let j=0;j<3;j++){
       const u=x+l*((j-1)*.26),v=y+b*.31*s
       poly(c,plate(u,v,l*.21,b*.16).map(p=>pt(...p)),hue,k*.32,hue,k,.91)
@@ -900,6 +940,51 @@
   }
  }
 
+ // Keep one continuous overhead view through each set of short captions.
+ const podGuide=id=>id==='sfr.pods'||id==='sfr.size'||id==='sfr.total'
+ const couplingGuide=id=>id==='sfr.nozzle'||id==='sfr.collar'
+ // The displayed capacity is an example loadout, never a telemetry reading.
+ function transferGuide(c,s,C,at,en){
+  const id=at.q.id,showPorts=couplingGuide(id)
+  if(!podGuide(id)&&!showPorts)return
+  const k=(id==='sfr.nozzle'?norm(at.blend,.52,1):id==='sfr.pods'?norm(at.age,0,230):1)*
+   ((id==='sfr.total'||id==='sfr.collar')?1-norm(at.u,.91,1):1)
+  if(k<.005)return
+  const {P}=C,v=s.portrait,tone='#ffbb7d',light='#fff2d8',dark='#081b24'
+  c.save();c.globalAlpha*=k
+  const tag=(x,y,w,zh,eng,target,steer=1)=>{
+   const z=46
+   const start=[clamp(target[0],x+8,x+w-8),y+(steer===1?z:0)]
+   line(c,[start,[start[0],start[1]+steer*8],target],tone,.84,1.48)
+   ring(c,...target,5.3,tone,1,1.72)
+   ring(c,...target,2.1,light,1,1,0,TAU,true)
+   poly(c,[[x,y+6],[x+6,y],[x+w,y],[x+w,y+z-6],[x+w-6,y+z],[x,y+z]],dark,.91,tone,.49,.98)
+   label(c,en?eng:zh,x+10,y+(en?23:15.4),en?17:18,light,650,'left',1,w-20)
+   if(!en)label(c,eng,x+10,y+33.6,14.3,tone,530,'left',.96,w-20)
+  }
+  if(!showPorts)for(const side of [-1,1])for(const x of [57,69,81]){
+   const y=side*10.25
+   const project=(u,v)=>P(x+u,y+v,5.2)
+   const frame=[[-5.4,-1.93],[-4.21,-3.64],[-3.13,-4.19],[3.13,-4.19],[4.21,-3.64],[5.4,-1.93],[5.4,1.93],[4.21,3.64],[3.13,4.19],[-3.13,4.19],[-4.21,3.64],[-5.4,1.93]]
+   poly(c,frame.map(([a,b])=>project(a,b)),dark,.85,tone,.99,1.64)
+   poly(c,frame.map(([a,b])=>project(a*.85,b*.85)),tone,.18,tone,.42,.89)
+   for(const n of [-3.13,3.13])line(c,[project(n,-4),project(n,4)],tone,.81,1.38)
+   label(c,'12',...project(0,0),clamp(C.s*2.24,13.4,20),light,700,'center',1,C.s*5,true)
+  }
+  const aft=P(101.6,0,6.8),forward=P(10.7,0,4.27)
+  const W=Math.min(s.width*.52,379),w=Math.min(s.width*.42,272)
+  if(showPorts){
+   line(c,[[81,0,8.7],[91,0,6.9],[101.6,0,6.8]].map(C.point),tone,.99,3.3)
+   tag(s.left+s.width-w-15,v?s.foot-59:s.top+11,w,'舰尾加油臂　受油船对接处','Fuel connection at boom tip',aft,v?-1:1)
+   tag(s.left+15,s.top+11,w,'舰艏下方　人员对接口','Crew collar under the bow',forward)
+   const active=id==='sfr.nozzle'?aft:forward
+   ring(c,...active,10.5+1.3*Math.sin(at.age*.004),light,.88,1.72)
+  }else{
+   tag(v?s.left+17:s.cx-W*.42,s.top+11,W,'CR-60 油罐示例　6 × 12 SCU 共 72 SCU','CR-60 example   6 × 12 SCU = 72 SCU',P(v?51.65:69,v?10.25:-14.44,5.2))
+  }
+  c.restore()
+ }
+
  function notes(c,scene,s,C,at,t,en){
   const h=scene.hull,[ink,,flag]=h.colors,{P}=C,{q}=at
   if(q.deck==='stack'){
@@ -934,6 +1019,13 @@
      if(a.size&&g.every(item=>item.size===a.size))eng=g.length+' MOUNTS  /  '+a.size
      else eng+=' ×'+g.length
     }
+    if(q.id==='oi.cargo'&&a.group==='pods'){zh='两侧逃生舱';eng='ESCAPE PODS ON BOTH SIDES'}
+    if(q.id==='oi.rec'&&a.id==='mess'){zh='尾部休闲区　星图台';eng='AFT LOUNGE  /  CHART TABLE'}
+    if(q.id==='oi.crew'&&a.id==='capt'){zh='左舷舰长室';eng='PORT  /  CAPTAIN’S CABIN'}
+    if(q.id==='oi.crew'&&a.id==='crew'){zh='右舷舰员舱';eng='STARBOARD  /  CREW QUARTERS'}
+    if(q.id==='ag.bay'&&a.group==='entry'){zh='两侧舱门';eng='SIDE DOORS'}
+    if(q.id==='ag.hab'&&a.id==='crew'){zh='右舷双人铺位';eng='STARBOARD  /  TWO BUNKS'}
+    if(q.id==='ag.hab'&&a.id==='wash'){zh='左舷卫浴';eng='PORT  /  WASHROOM'}
     if(q.id==='gal.module'&&h.kit==='medical'){zh='医疗模块';eng='MEDICAL MODULE'}
     if(q.id==='gal.module'&&h.kit==='cargo'){zh='货运模块';eng='CARGO MODULE'}
     if(q.id==='id.pguns'){zh='有人炮塔';eng='8 MOUNTS  /  2 × S5'}
@@ -943,6 +1035,8 @@
     if(q.id==='pol.tubes')eng='4 × S10  /  TUBES'
     if(q.id==='a2.release'&&a.id==='bridge'){zh='驾驶舱 · 主驾驶席投弹';eng='COCKPIT  /  PILOT RELEASE'}
     if(q.id==='a2.bombs'&&a.group==='bombs'){zh+=' · S10 巨像 × 2';eng=(a.y>0?'PORT':'STBD')+'  /  2 × S10 COLOSSUS'}
+     if(q.id==='sfr.console'&&a.id==='bridge'){zh='驾驶席后方　加油控制台';eng='REFUELING CONSOLE BEHIND PILOT'}
+    if(q.id==='sfr.deploy'&&a.id==='bridge'){zh='加油控制台　展开加油臂';eng='DEPLOY BOOM FROM HERE'}
     if(q.id==='id.med')eng='1 × T2   •   4 × T3'
     if(q.id==='pol.med'&&i===0)eng='4 × T2   /   MEDICAL'
     if(a.group==='sideBays'){zh='左舷小车库 × 2';eng='PORT BAYS  /  02'}
@@ -1234,6 +1328,23 @@
   }
  }
 
+ // Measured pauses in Precision and Nourish. Keep one camera move and one
+ // audio cue through each pair of captions; no extra seek or timer on replay.
+ const cabinBreaks={
+  'ag.size':2170,'ag.bay':2280,'ag.grid':4570,'ag.hab':2890,'ag.guns':2440,
+  'oi.home':2130,'oi.size':2070,'oi.crew':3380,'oi.lift':2100,
+  'oi.cargo':2880,'oi.bike':2080,'oi.guns':1870
+ }
+ function cabinCaption(q,age){
+  const split=cabinBreaks[q.id]
+  if(!split)return q
+  const cut=q.en.indexOf(/^(?:oi\.(?:home|bike))$/.test(q.id)?', ':'. ')+1
+  const zh=q.zh.indexOf('　')
+  if(!cut||zh<1)return q
+  // Normalize only the visible model name; retain the original VO script.
+  const en=(age<split?q.en.slice(0,cut):q.en.slice(cut+1)).replace('X one bike','X1 bike')
+  return {en,zh:age<split?q.zh.slice(0,zh):q.zh.slice(zh+1)}
+ }
  function captions(c,s,scene,at,t,on,en){
   const q=at.q,[ink,soft,flag]=scene.hull.colors
   const middle=s.W/2,room=s.W-2*s.left
@@ -1258,7 +1369,8 @@
   }
   label(c,' ',0,0,p,white,600,'left',.1)
   const rows=[]
-  for(const [speaker,value,english] of [['伊森',q.zh,false],['Eason',q.en,true]]){
+  const caption=cabinCaption(q,at.age)
+  for(const [speaker,value,english] of [['伊森',caption.zh,false],['Eason',caption.en,true]]){
    const n=c.measureText(value).width
    if(n+c.measureText(speaker).width+18>room*1.076&&s.portrait){
     const cuts=[]
@@ -1295,6 +1407,7 @@
   drawWeapons(c,scene,C,at,t)
   dimensions(c,scene,s,C)
   notes(c,scene,s,C,at,t,en)
+  if(h.family==='starfarer')transferGuide(c,s,C,at,en)
   c.restore()
   rail(c,scene,s,C,at,t,en)
   strip(c,scene,s,C,at,t,en,options.logo)
@@ -1527,8 +1640,12 @@
   function adjust(now){
    if(!track)return
    const target=volume()*(now>=cabinAt&&now<cabinEnd ? .24 : 1)
-   const step=gainAt?1-Math.exp(-Math.max(0,now-gainAt)/(target<track.volume?60:210)):1
-   track.volume=clamp(mix(track.volume,target,step))
+   // Ramp the unscaled mix. The receiver owns the final speech level.
+   const current=root.SLNarration?.gain?.(track)??track.volume
+   const step=gainAt?1-Math.exp(-Math.max(0,now-gainAt)/(target<current?60:210)):1
+   const next=clamp(mix(current,target,step))
+   if(root.SLNarration?.setGain)root.SLNarration.setGain(track,next)
+   else track.volume=next
    gainAt=now
   }
   function drop(){
@@ -1814,10 +1931,12 @@
  function play(opt={}){
   if(live||!opt||root.document?.hidden||!['captain','pilot'].includes(opt.role)||!root.document?.body||!available(opt.ship))return false
   // The paired computer receiver reuses mobile.html. Its negotiated screen
-  // role outranks the transport's body attribute, never a phone request.
+  // role outranks the transport's body attribute. Any phone requires opt-in.
   const bodyDevice=document.body.dataset.device
   const receiver=root.latitudeUnit==='desktop'&&bodyDevice==='mobile'
-  if([root.latitudeUnit,receiver?'desktop':bodyDevice,opt.device].some(d=>/^(phone|mobile|tablet|android|iphone|ipad)$/i.test(d||'')))return false
+  const handset=[root.latitudeUnit,receiver?'desktop':bodyDevice,opt.device].some(d=>/^(phone|mobile|tablet|android|iphone|ipad)$/i.test(d||''))
+  if(handset&&(root.latitudePrefs?.phoneBriefings!==true||root.mobileMode?.demo||
+     (opt.role==='captain'?root.latitudePrefs.captainTour!==true:root.latitudePrefs.pilotTour===false)))return false
   const scene=compile(opt.ship,opt.timings,opt.role)
   if(!scene)return false
   const section=document.createElement('section'),canvas=document.createElement('canvas'),exit=document.createElement('button')
@@ -1859,7 +1978,7 @@
   s.hide=()=>finish('pagehide')
   s.resize=()=>{
    const width=section.clientWidth||root.innerWidth,height=section.clientHeight||root.innerHeight
-   const pixelRatio=Math.min(root.devicePixelRatio||1,Math.sqrt(2359296/(width*height)))
+   const pixelRatio=Math.min(root.devicePixelRatio||1,Math.sqrt((root.latitudePrefs?.lowMemory===true?786432:2359296)/(width*height)))
    canvas.width=Math.max(1,Math.round(width*pixelRatio))
    canvas.height=Math.max(1,Math.round(height*pixelRatio))
    if(s.phase!=='playing'){
@@ -1900,7 +2019,7 @@
     s.audio.sync()
     s.last=-Infinity
    }
-   if(cadence?cadence.due(s,now):now-s.last>=1000/36-1){
+   if(root.latitudePrefs?.lowMemory===true?now-s.last>=1000/18-1:(cadence?cadence.due(s,now):now-s.last>=1000/36-1)){
     const ms=s.audio.clock(now)
     if(options.captions!==showCaptions()){s.captions=options.captions=showCaptions();s.last=-Infinity}
     if(s.paused&&s.last!==-Infinity){s.raf=requestAnimationFrame(s.tick);return}

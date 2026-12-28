@@ -6,7 +6,7 @@ const voices=['factory','male','female','anchor','precision','horizon','nourish'
 const effects=['auto','pa','radio']
 const roles={welcomePilot:['驾驶员','Pilot'],welcomeCaptain:['舰长','Captain'],welcomeGunner:['炮手','Gunner'],welcomeEngineer:['工程师','Engineer'],welcomeTorpedo:['鱼雷操控员','Torpedo Officer']}
 const modes=['three','loop','40s']
-const defaults={evacMode:'three',evacBalance:50,voice:'factory',effect:'auto',subtitles:false,tour:false}
+const defaults={evacMode:'three',evacBalance:50,voice:'factory',effect:'auto',subtitles:true,tour:false}
 function options(o){
  if(!o||!voices.includes(o.voice)||!effects.includes(o.effect)||typeof o.subtitles!=='boolean'||(o.tour!==undefined&&typeof o.tour!=='boolean'))return null
  if(o.evacMode!==undefined&&!modes.includes(o.evacMode))return null
@@ -68,9 +68,15 @@ function bank(hull,prefs=defaults){
  if(industrial)voice='robot'
  else if(drake)voice='professor'
  else if(voice==='factory'){
-  if(touring)voice='nourish'
-  else if(military)voice=['anvl','mirai','mrai','aopo','krgr'].includes(maker)?'precision':'anchor'
-  else voice=['orig','crus','tumb','cnou','xian','tmbl'].includes(maker)?'nourish':'horizon'
+  // Use the same cast for the welcome, in-seat callouts and Eason.
+  // C2 and M2 are both listed as freighters but have different tour voices.
+  const castId=[p.deckId,p.deckBase].find(k=>k&&Object.hasOwn(captainCast,k))
+  const brand=makerAlias(maker),voicesByMaker=require('./crew-lines.cjs').makers
+  if(castId)voice=captainCast[castId]
+  else if(Object.hasOwn(voicesByMaker,brand))voice=voicesByMaker[brand][3]
+  else if(touring)voice='nourish'
+  else if(military)voice='anchor'
+  else voice=maker==='xian'?'nourish':'horizon'
  }else if(voice==='male')voice=military?'anchor':'horizon'
  else if(voice==='female')voice=military?'precision':'nourish'
  return {voice,military,small,touring,multi,effect:prefs.effect==='auto'?(small?'radio':'pa'):prefs.effect}
@@ -115,10 +121,10 @@ function make(key,hull={},prefs=defaults){
   const voice=distress(style)
   if(voice)return voice
  }
- const names=emergency?['anchor-evac']:[
-  style.voice+'-'+style.effect+'-'+suf,
-  ...(['professor','robot'].includes(style.voice)?[style.voice+'-pa-'+suf,'anchor-'+style.effect+'-'+suf]:[])
- ]
+ const specialist=style.voice==='professor'||style.voice==='robot'
+ const names=emergency?['anchor-evac']:specialist
+   ? [suf==='Captain'?style.voice+'-pa-Captain':style.voice+'-welcome-'+style.effect+'-'+suf]
+   : [style.voice+'-'+style.effect+'-'+suf]
  const clip=names.find(x=>!!read(x))
  if(!clip)return
  const raw=read(clip),short=style.military||style.effect==='radio'
@@ -135,10 +141,66 @@ function sample(name){
  if(!/^(?:navy-[abcde]|evac-(?:cabin|general)|(?:(?:fbw|777)-)?too-low-gear|(?:gear-(?:up|down|check)|radar-lock)(?:-male)?)$/.test(name))return
  return read(name)?.toString('base64')
 }
+const makerAlias=code=>({aopo:'xnaa',tumb:'tmbl',krgr:'krig',mirai:'mrai',grcy:'grin'})[code]||code
+const captainCast={
+ "400i": "nourish",
+ "600iexplorer": "nourish",
+ "600itouring": "nourish",
+ "890jump": "nourish",
+ "a2hercules": "anchor",
+ "asgard": "precision",
+ "c2hercules": "horizon",
+ "carrack": "horizon",
+ "carrackexpedition": "horizon",
+ "caterpillar": "professor",
+ "constellationmkivandromeda": "horizon",
+ "constellationmkivaquila": "horizon",
+ "constellationmkivphoenix": "nourish",
+ "constellationmkivphoenixemerald": "nourish",
+ "constellationmkivtaurus": "horizon",
+ "constellationmkivtauruswikelowarspecial": "horizon",
+ "constellationmkvcentaurus": "horizon",
+ "galaxy": "horizon",
+ "hammerhead": "anchor",
+ "hullc": "horizon",
+ "idrism": "anchor",
+ "idrisp": "anchor",
+ "ironclad": "professor",
+ "ironcladassault": "professor",
+ "liberator": "precision",
+ "m2hercules": "anchor",
+ "perseus": "anchor",
+ "polaris": "anchor",
+ "reclaimer": "robot",
+ "starfarer": "horizon",
+ "starfarergemini": "anchor",
+ "starlancermax": "horizon",
+ "starlancertac": "anchor",
+ "tiburon": "anchor"
+}
+// The welcome recordings and the command tours predate the 0.6 reply bank.
+// Use the recording actually cast for a tour, then the maker for uncast hulls.
+// The desktop keeps its original wake line and ignores stale ship telemetry.
+function easonReply(phase,hull,prefs=defaults,override='auto',desktop=false){
+ if(phase!=='wake'&&phase!=='return')return null
+ if(desktop&&phase==='wake')return make('easonAck',{},prefs)
+ const h=desktop?{}:details(hull||{})
+ const style=bank(h,prefs)
+ const voice=style.voice
+ const effect=desktop?style.effect:['pa','radio','dry'].includes(override)?override:style.effect
+ // The Reclaimer uses the Anchor master with offline mechanical processing.
+ const drySource=voice==='robot'&&effect==='dry'?'anchor':voice
+ const clip=drySource==='horizon'&&effect==='pa'&&phase==='return'?'eason-copy':
+     ['eason',drySource,effect,phase].join('-')
+ const raw=read(clip)
+ if(!raw)return null
+ const words=phase==='wake'?['我在听','Standing by.']:['收到','Copy that.']
+ return {clip,voice,effect,pcm:raw.toString('base64'),cues:cues([[0,raw.length/32,...words]])}
+}
 // The desktop glass sounds are UI cues. Neither cue is a ship announcement.
 function deskCue(phase){
- const name=phase==='timeout'?'glass-timeout':phase==='wake'||phase==='return'?'glass-wake':''
+ const name=phase==='timeout'?'glass-timeout':(phase==='wake'||phase==='return')?'glass-wake':''
  const pcm=name&&read(name)
  return pcm?{clip:name,pcm:pcm.toString('base64'),effect:'ui',cues:[]}:null
 }
-module.exports={deskCue,passengerHull,roles,voices,defaults,options,bank,make,sample}
+module.exports={details,deskCue,easonReply,passengerHull,roles,voices,defaults,options,bank,make,sample}

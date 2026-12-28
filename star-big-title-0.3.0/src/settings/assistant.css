@@ -11,7 +11,17 @@
 #sl-eason button::before,#sl-eason button::after{content:none}
 #sl-eason button svg{width:15px;height:15px;transition:rotate .45s cubic-bezier(.18,.85,.27,1)}
 #sl-eason .ea-more[aria-expanded=true] svg{rotate:180deg}
-#sl-eason button:focus-visible{outline:2px solid var(--ea-signal);outline-offset:-3px}
+#sl-eason button:not(.ea-wake):focus-visible{outline:2px solid var(--ea-signal);outline-offset:-3px}
+/* Keep the keyboard cue inside the moving disc / waveform. */
+html body #sl-eason button.ea-wake:focus{outline:none!important;box-shadow:none!important}
+html body #sl-eason button.ea-wake:focus-visible:not([data-pointer])::after{
+ content:"";pointer-events:none;position:absolute;inset:2px;border-radius:999px;
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ea-signal) 70%,transparent),
+            inset 0 0 6px color-mix(in srgb,var(--ea-signal) 28%,transparent)
+}
+@media(forced-colors:active){
+ html body #sl-eason button.ea-wake:focus-visible:not([data-pointer])::after{border:2px solid Highlight}
+}
 #sl-eason button.ea-wake{
  position:absolute;inset:0 auto auto 0;width:var(--ea-max);height:var(--ea-high);translate:-50% 0;
  transition:width .62s cubic-bezier(.26,.91,.21,1),translate .45s cubic-bezier(.23,.81,.23,1),scale .44s;overflow:visible;
@@ -81,7 +91,7 @@ html[data-skin=glass] #sl-eason .ea-glint:hover{
 }
 html[data-skin=glass] #sl-eason .ea-glint:active{scale:.99}
 html[data-skin=glass] #sl-eason:is([data-phase=listening],[data-phase=thinking]) .ea-glint{
- width:140px;min-width:125px;justify-content:center;
+ width:min(194px,var(--ea-width));min-width:min(168px,var(--ea-width));justify-content:center;
  background:radial-gradient(ellipse at 50% 100%,var(--ea-glow),transparent 84%),var(--ea-veil);
  box-shadow:inset 0 -2px 6px var(--ea-glow),inset 0 1px 3px #ffffff18,0 5px 20px var(--ea-glow);
 }
@@ -90,6 +100,12 @@ html[data-skin=glass] #sl-eason[data-phase=listening] .ea-glint{animation:ea-bre
 #sl-eason:is([data-phase=listening],[data-phase=thinking]) button.ea-more{display:none}
 #sl-eason:is([data-phase=listening],[data-phase=thinking]) .ea-hint{padding:0}
 #sl-eason[data-phase=listening] .ea-suggest{letter-spacing:1px}
+#sl-eason[data-phase=listening] button.ea-hint{padding-inline:18px 8px;gap:3px}
+#sl-eason[data-phase=listening] button.ea-hint::after{
+ content:'×';font:500 17px/1 system-ui,sans-serif;display:grid;place-items:center;
+ flex:0 0 18px;width:18px;height:18px;opacity:.8;pointer-events:none
+}
+#sl-eason[data-phase=listening] button.ea-hint:is(:hover,:focus-visible)::after{opacity:1}
 #sl-eason .ea-glint{isolation:isolate}
 #sl-eason .ea-glint *{text-shadow:inherit}
 #sl-eason button.ea-wake:hover{filter:none}
@@ -145,11 +161,11 @@ html[data-skin=glass] #sl-eason .ea-surface{
 html[data-skin=glass] #sl-eason .ea-twist{inset:23%;border-width:2px;transform:rotate(-33deg) scale(1.08,.69);box-shadow:0 0 3px #ffffffcf,inset 0 0 4px #fdf6ffb8;border-color:#ffffff95 #fff2ccad #ffe2f4e0 #8caed686}
 html[data-skin=glass] #sl-eason .ea-pin{inset:30%;rotate:38deg;scale:1.28 .78;border-color:#fffefad4 #fffefae8 #fff7ffae #f1f6ff9d;box-shadow:0 0 7px #ffffff78}
 html[data-skin=glass] #sl-eason .ea-pin:after{background:#fff;box-shadow:0 0 7px #fff5c9}
-html[data-skin=glass][data-tone=graphite] #sl-eason .ea-surface{background:radial-gradient(ellipse at 38% 20%,#ecf8ffcf,transparent 36%),radial-gradient(circle at 41% 51%,#56768d,#253341 61%,#a3b7c4);box-shadow:inset 1px 1px 1px #fffa,inset -1px -2px 4px #8dabd428,0 3px 9px #0b0e126b}
-html[data-skin=glass][data-glass-choice=planet] #sl-eason .ea-surface{inset:21%;background:radial-gradient(circle at 22% 25%,#fffbef,#ecc692 23%,#92684f 46%,#192636 71%);box-shadow:1px 3px 7px #14181e55,inset -1px 0 1px #ffd28a82}
+html[data-skin=glass][data-tone=graphite] #sl-eason .ea-surface{box-shadow:inset 1px 1px 1px #fffa,inset -1px -2px 4px #8dabd428,0 3px 9px #0b0e126b}
+html[data-skin=glass][data-glass-choice=planet] #sl-eason .ea-surface{inset:21%;box-shadow:1px 3px 7px #14181e55,inset -1px 0 1px #ffd28a82}
 html[data-skin=glass][data-glass-choice=planet] #sl-eason .ea-twist{inset:15%;transform:rotate(-24deg) scale(1.38,.39);border-color:transparent #fff6dc9e #ffedcc #fff8d281;border-width:1.8px;box-shadow:0 2px 6px #ffda9627}
 html[data-skin=glass][data-glass-choice=planet] #sl-eason .ea-pin{inset:16%;scale:1.25 .47;rotate:-24deg;border-color:#ffffff38;box-shadow:none}
-html[data-skin=briefing] #sl-eason .ea-surface{background:radial-gradient(circle,#ffb75b 16%,#fcac5640 23%,transparent 54%);box-shadow:none;border:1.5px dashed #8cd3e8cc}
+html[data-skin=briefing] #sl-eason .ea-surface{box-shadow:none;border:1.5px dashed #8cd3e8cc}
 html[data-skin=briefing] #sl-eason .ea-surface:before,html[data-skin=briefing] #sl-eason .ea-surface:after,html[data-skin=briefing] #sl-eason .ea-pin:after{display:none}
 html[data-skin=briefing] #sl-eason .ea-twist{inset:28%;transform:rotate(45deg);border-radius:3px;border:1.6px solid #ffbd6c}
 html[data-skin=briefing] #sl-eason .ea-pin{inset:5%;border:none;rotate:0deg;scale:1;background:linear-gradient(to right,transparent calc(50% - 1px),#93cddf 50%,transparent calc(50% + 1px)),linear-gradient(transparent calc(50% - 1px),#93cddf 50%,transparent calc(50% + 1px));mask-image:radial-gradient(circle,transparent 42%,black 44%)}
@@ -199,10 +215,68 @@ html[data-skin] body #ea-devices>h2{width:100%;text-align:center;justify-content
 html[data-skin] body #ea-devices>div{display:grid;gap:9px}
 html[data-skin] body #ea-devices button{display:flex;justify-content:center;align-items:center;min-height:42px;text-align:center;padding:8px 18px;font-size:15px;line-height:1.35;font-weight:550;cursor:pointer}
 html[data-skin] body #ea-devices .ea-dismiss{margin:12px auto 0;min-width:98px}
+html[data-skin] body #ea-devices.ea-listening .ea-dismiss{min-width:min(100%,178px);gap:8px}
+html[data-skin] body #ea-devices.ea-listening .ea-dismiss::before{content:'×';font:500 18px/1 system-ui,sans-serif;position:static;inset:auto;width:auto;height:auto;background:none}
+html[data-skin] body #ea-devices button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(forced-colors:none){
- html[data-skin=glass] body dialog#ea-devices[open]{border-radius:27px;color:#fff;background:linear-gradient(132deg,rgba(90,139,168,.54),rgba(42,88,116,.63))!important;backdrop-filter:blur(22px) saturate(1.15);box-shadow:inset 0 1px #ffffff7a,0 18px 50px #142d483b}
+ html[data-skin=glass] body dialog#ea-devices[open]{border-radius:27px;color:#fff;background:var(--frost-menu,linear-gradient(132deg,rgba(90,139,168,.54),rgba(42,88,116,.63)))!important;backdrop-filter:blur(22px) saturate(1.15);box-shadow:inset 0 1px #ffffff7a,0 18px 50px #142d483b}
+ html[data-skin=glass][data-low-memory=on] body dialog#ea-devices[open]{backdrop-filter:none;background-color:#1f2d3f!important}
  html[data-skin=glass] body #ea-devices button{
   border-radius:18px;border:1px solid #f5feff40;color:white;background:linear-gradient(127deg,#ffffff29,#e9ffff0f);box-shadow:inset 0 1px 2px #ffffff27;
  }
  html[data-skin=glass] body #ea-devices button:is(:hover,:focus-visible){background-color:#e1f6ff22;border-color:#ffffff93}
 }
+
+/* One small optical surface. Registered colors interpolate even when a tint is
+   changed mid-transition. The automatic tint reads the sky's continuous mix. */
+@property --ea-mid {syntax:"<color>";inherits:false;initial-value:#3093ac}
+@property --ea-shade {syntax:"<color>";inherits:false;initial-value:#0a364b}
+@property --ea-wisp {syntax:"<color>";inherits:false;initial-value:#d1fffb}
+@property --ea-light {syntax:"<color>";inherits:false;initial-value:#e5fbff}
+html #sl-eason .ea-wake .ea-beacon .ea-surface{
+ --ea-mid:#39a7b8;--ea-shade:#10364a;--ea-wisp:#69dcc7;--ea-light:#ecffff;
+ background:radial-gradient(ellipse at 33% 18%,var(--ea-light),transparent 34%),
+  radial-gradient(ellipse at 72% 68%,var(--ea-wisp),transparent 41%),
+  radial-gradient(circle at 41% 47%,var(--ea-mid),var(--ea-shade) 72%,var(--ea-light) 89%);
+}
+html[data-skin=glass] #sl-eason .ea-beacon .ea-surface {
+ --ea-mid:#607d94;--ea-shade:#1f3042;--ea-wisp:#adcce5a3;--ea-light:#ecfaffdf
+}
+html[data-skin=glass][data-glass-choice=mist] #sl-eason .ea-beacon .ea-surface{
+ --ea-mid:#91d8f0c7;--ea-shade:#688cb7c2;--ea-wisp:#fff0dcda;--ea-light:#ffffffeb
+}
+html[data-skin=glass][data-glass-choice=violet] #sl-eason .ea-beacon .ea-surface{
+ --ea-mid:#aaa4ea;--ea-shade:#423a69;--ea-wisp:#fcd3ecd6;--ea-light:#fff6ffda
+}
+html[data-skin=glass][data-glass-choice=auto] #sl-eason .ea-beacon .ea-surface{
+ --ea-mid:color-mix(in srgb,#607d94,#91d8f0c7 var(--sl-dawn,0%));
+ --ea-shade:color-mix(in srgb,#1f3042,#688cb7c2 var(--sl-dawn,0%));
+ --ea-wisp:color-mix(in srgb,#adcce5a3,#fff0dcda var(--sl-dawn,0%));
+ --ea-light:color-mix(in srgb,#ecfaffdf,#ffffffeb var(--sl-dawn,0%))
+}
+html[data-skin=glass][data-glass-choice=planet] #sl-eason .ea-beacon .ea-surface{
+ --ea-mid:#ab7853;--ea-shade:#192837;--ea-wisp:#ebb4769c;--ea-light:#fff5e4
+}
+html[data-skin=briefing] #sl-eason .ea-beacon .ea-surface{
+ --ea-mid:#fab65b9b;--ea-shade:transparent;--ea-wisp:#d79d491a;--ea-light:#ffeddbb5
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-low-memory=on]) #sl-eason .ea-beacon .ea-surface{
+  transition-property:--ea-mid,--ea-shade,--ea-wisp,--ea-light,box-shadow,inset,border-color;
+  transition-timing-function:cubic-bezier(.45,0,.15,1);transition-duration:1.76s,1.76s,1.76s,1.76s,1.5s,1.05s,.88s;
+ }
+ html:not([data-low-memory=on]) #sl-eason .ea-beacon :is(.ea-twist,.ea-pin){
+  transition:transform 1.12s ease-in-out,scale 1.12s ease-in-out,rotate 1.12s ease-in-out,inset .95s ease,border-color 1.5s,box-shadow 1.5s,border-radius 1.1s;
+ }
+ html:not([data-low-memory=on]) #sl-eason[data-phase=idle] .ea-beacon{animation:ea-drift 7.6s ease-in-out infinite}
+ html:not([data-low-memory=on]) #sl-eason[data-phase=idle] .ea-surface::before{animation:ea-light 6.4s ease-in-out infinite}
+ html:not([data-low-memory=on]) #sl-eason[data-phase=idle] .ea-surface::after{animation:ea-pearl 9s linear infinite}
+ html:not([data-low-memory=on]):not([data-skin=briefing]) #sl-eason[data-phase=idle] .ea-beacon .ea-pin{animation:ea-arc 8s ease-in-out infinite}
+ html:not([data-low-memory=on]):not([data-skin=briefing]) #sl-eason[data-phase=idle] .ea-beacon .ea-pin::after{animation:ea-spark 5.2s ease-in-out infinite}
+}
+@keyframes ea-drift{0%,100%{transform:translate(-.5px,.6px)}36%{transform:translate(.95px,-1.65px)}70%{transform:translate(.4px,-.15px)}}
+@keyframes ea-light{0%,100%{transform:translate(-6%,1%) scale(.89);opacity:.7}48%{transform:translate(11%,12%) scale(1.02);opacity:1}}
+@keyframes ea-pearl{to{transform:rotate(1turn)}}
+@keyframes ea-arc{0%,100%{transform:rotate(-16deg)}39%{transform:rotate(28deg)}76%{transform:rotate(3deg)}}
+@keyframes ea-spark{0%,100%{transform:scale(.77);opacity:.65}45%{transform:scale(1.08);opacity:1}}
+html[data-low-memory=on] #sl-eason .ea-beacon,html[data-low-memory=on] #sl-eason .ea-beacon *{animation:none!important;transition:none!important}

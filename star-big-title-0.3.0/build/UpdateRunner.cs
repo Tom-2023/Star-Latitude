@@ -72,6 +72,25 @@ internal static class UpdateRunner {
    Require(inventory.Contains(In(dir,required)));
   CheckTree(dir,inventory,dirs);Require(inventory.Count==0);
  }
+ // A repair uses the authenticated NEW inventory, even if the old list is missing.
+ // Allow missing files, never claim an unrelated folder or take along untracked files.
+ static void RepairTarget(string dir,string ver,string id){
+  Plain(dir);
+  string marker=In(dir,Marker);
+  Plain(marker);
+  Require(new FileInfo(marker).Length<1024);
+  string[] head=File.ReadAllLines(marker,Encoding.UTF8);
+  Require(head.Length==3 && head[0]=="Tom-2023/Star-Latitude" && head[1]==ver && head[2]==id);
+  var known=new HashSet<string>(CI){In(dir,"SHA256.txt")};
+  var folders=new HashSet<string>(CI);
+  foreach(string line in File.ReadLines(In(stage,"SHA256.txt"),Encoding.UTF8)){
+   string p=In(dir,line.Substring(66));
+   Require(known.Add(p));
+   string parent=Path.GetDirectoryName(p);
+   while(!CI.Equals(dir,parent)){Require(Below(dir,parent));folders.Add(parent);parent=Path.GetDirectoryName(parent);}
+  }
+  CheckTree(dir,known,folders);
+ }
  static void Extract(string zip,string ver,string sha,string revision){
   Plain(zip);
   Require(!Directory.Exists(stage)&&Hash(zip)==sha);
@@ -133,7 +152,9 @@ internal static class UpdateRunner {
    Require(Regex.IsMatch(Path.GetFileName(path),@"^\.sl-stage-[0-9a-f]{32}$"));
    Plain(path);
    work=path;nonce=Path.GetFileName(work).Substring(Prefix.Length);outer=Path.GetDirectoryName(work);
-   Require(args.Length==5&&version.IsMatch(args[1])&&version.IsMatch(args[2])&&new Version(args[2])>new Version(args[1])&&digest.IsMatch(args[3])&&Regex.IsMatch(args[4],"^[a-f0-9]{40}$"));
+   bool repair=args.Length==6&&args[5]=="repair";
+   Require((args.Length==5||repair)&&version.IsMatch(args[1])&&version.IsMatch(args[2])&&
+    (repair?args[1]==args[2]:new Version(args[2])>new Version(args[1]))&&digest.IsMatch(args[3])&&Regex.IsMatch(args[4],"^[a-f0-9]{40}$"));
    error="install-parent";
    parent=Process.GetProcessById(Int32.Parse(args[0]));
    string exe=Path.GetFullPath(parent.MainModule.FileName);
@@ -144,13 +165,17 @@ internal static class UpdateRunner {
    Require(!CI.Equals(current,work)&&CI.Equals(Path.GetDirectoryName(current),outer));
    error="install-worker";
    string own=System.Reflection.Assembly.GetExecutingAssembly().Location;
-   Require(Hash(own)==Hash(In(current,"resources/StarLatitude.Update.exe")));
+   if(!repair)Require(Hash(own)==Hash(In(current,"resources/StarLatitude.Update.exe")));
    error="install-backup";
    stage=In(work,"next");
    backup=In(outer,"Star-Latitude-backup-"+args[1]+"-"+nonce.Substring(0,8));
    Require(!Directory.Exists(backup));
-   error="folder";CheckBundle(current,args[1],false);
+   error="folder";if(!repair)CheckBundle(current,args[1],false);
    error="package";Extract(In(work,"release.zip"),args[2],args[3],args[4]);
+   if(repair){
+    error="install-worker";Require(Hash(own)==Hash(In(stage,"resources/StarLatitude.Update.exe")));
+    error="folder";RepairTarget(current,args[1],args[4]);
+   }
    File.Delete(In(work,"release.zip"));
    Signal("ready");error="cancelled";
    for(int i=0;!File.Exists(In(work,"apply"));i++){
@@ -159,7 +184,7 @@ internal static class UpdateRunner {
    }
    if(!parent.WaitForExit(60000))return 4;
    exited=true;error="swap";
-   CheckBundle(current,args[1],false);
+   if(repair)RepairTarget(current,args[1],args[4]);else CheckBundle(current,args[1],false);
    MoveTree(current,backup);moved=true;
    MoveTree(stage,current);launched=true;
    error="boot";child=Run(false);

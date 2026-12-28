@@ -1,17 +1,18 @@
-import {draws} from './flight-draws.js'
+import {draws,ticketTier,drawPool,drawId} from './flight-draws.js'
+import {ticketImage} from './flight-share.js'
 
 // One optional draw per local calendar day. Never store names, balances or export choices here.
 const key='flight.daily.v1'
 const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-export function dailyDraw({z,button,el}){
- let openSheet,include=false,session,lastDay=day()
- function ticket(){
-  if(day()!==lastDay){lastDay=day();session=null;include=false}
+export function dailyDraw({z,button,el,sharing}){
+ let openSheet,include=false,session,lastDay=day(),completed=false
+ function ticket(locale=z){
+  if(day()!==lastDay){lastDay=day();session=null;include=false;completed=false}
   let data
   try{data=JSON.parse(localStorage.getItem(key))}catch{}
   if(data?.day===lastDay&&Number.isInteger(data.id)&&draws[data.id])session=data
   if(!session)return null
-  const id=session.id,cn=z(true,false),n=Math.floor(id/25),record=draws[id]
+  const id=session.id,cn=locale(true,false),n=ticketTier(id),record=draws[id]
   return {
    id,code:String(id+1).padStart(3,'0'),day:session.day,
    rank:cn?['下签','中签','上签','上上签'][n]:['Rough ride','Steady','Lucky','Stellar'][n],
@@ -42,6 +43,29 @@ export function dailyDraw({z,button,el}){
    svg('circle',{r:4,fill:'white',stroke:'none'}))
   w.append(ring,core);chart.append(w);return chart
  }
+ function actionsFor(item,status){
+  const save=button(z('保存航签','Save draw'),async()=>{
+   save.disabled=true
+   try{await sharing.save('ticket',ticketImage(item,z),status?text=>status.textContent=text:undefined)}
+   finally{save.disabled=false}
+  })
+  const share=button(z('分享航签','Share draw'),()=>sharing.open({
+   kind:'ticket',canvas:ticketImage(item,z),title:z('分享今日航签','Share daily draw'),
+   note:z('只分享这张航签，不包含飞行记录和余额。','Only this draw is shared. Your flight history and balance stay private.')
+  }))
+  save.dataset.export='ticket';share.dataset.share='ticket'
+  return [save,share]
+ }
+ function after(){
+  const item=ticket()
+  if(!completed||!item)return []
+  const strip=el('div',null,'fl-actions fd-next')
+  strip.append(el('strong',z('今日航签','Daily draw')+'  ·  '+item.title),...actionsFor(item))
+  const dismiss=button('×',()=>{completed=false;strip.remove()})
+  dismiss.ariaLabel=dismiss.title=z('收起航签操作','Hide draw actions')
+  strip.append(dismiss)
+  return [strip]
+ }
  function show(redraw){
   if(openSheet?.open)return
   const dlg=el('dialog',null,'fd-sheet'),prior=ticket()
@@ -59,24 +83,27 @@ export function dailyDraw({z,button,el}){
   function reveal(fresh){
    if(!ticket()){
     const random=crypto.getRandomValues(new Uint32Array(1))[0]
-    session={day:lastDay,id:Math.floor(random/4294967296*draws.length)}
+    session={day:lastDay,id:drawId(lastDay,random)}
     try{localStorage.setItem(key,JSON.stringify(session))}catch{}
    }
    const item=ticket()
+   top.querySelector('time').textContent=lastDay.replaceAll('-','  /  ')
    dlg.classList.toggle('fd-turn',fresh)
-   dlg.dataset.tier=String(Math.floor(item.id/25))
+   dlg.dataset.tier=String(ticketTier(item.id))
    body.replaceChildren(el('b',item.rank+'   /   '+item.code,'fd-level'),el('h2',item.title),el('p',item.line))
    const opt=el('label'),box=el('input')
    box.type='checkbox';box.checked=include;box.dataset.ticketOpt=''
    box.onchange=()=>{include=box.checked}
-   opt.append(box,z('随报告和动图一起分享','Include on report and animation'))
-   const ok=button(z('完成','Done'),()=>dlg.close(),'hot')
-   actions.replaceChildren(opt,ok)
+   opt.append(box,z('同时附在报告和航图上','Include on reports and charts'))
+   const status=el('small','','fd-status');status.setAttribute('role','status')
+   const ok=button(z('完成','Done'),()=>{completed=true;dlg.close()},'hot')
+   actions.replaceChildren(opt,...actionsFor(item,status),ok,status)
    if(fresh)ok.focus({preventScroll:true})
   }
   if(prior)reveal(false)
   else{
-   body.append(el('b',z('星际公民　/　100 签','STAR CITIZEN   /   100'),'fd-level'),el('h2',z('今天谁开船','Who’s flying today?')),el('p',z('每天一签　不抽也能分享航程','One per day. Your journey is yours to share either way.')))
+   const count=drawPool(lastDay).flat().length
+   body.append(el('b',z('星际公民　/　'+count+' 签','STAR CITIZEN   /   '+count),'fd-level'),el('h2',z('今天谁开船','Who’s flying today?')),el('p',z('每天一签　不抽也能分享航程','One per day. Your journey is yours to share either way.')))
    actions.append(dismiss,accept)
   }
   dlg.append(top,graphic,body,actions)
@@ -107,8 +134,8 @@ export function dailyDraw({z,button,el}){
   }
   return wrap
  }
- return {entry,field,pick:()=>include?ticket():null,busy:()=>!!openSheet,reset(){
-  include=false
+ return {entry,field,after,pick:locale=>include?ticket(locale):null,busy:()=>!!openSheet,reset(){
+  include=completed=false
   const dlg=openSheet;openSheet=null;dlg?.close()
  }}
 }

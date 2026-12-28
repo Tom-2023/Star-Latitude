@@ -1,20 +1,33 @@
 # 星纬 Android 接收器开发与复验
 
-2026-12-27，Windows 主程序 0.5.2 配套的 beta.13 本机候选。配合 [麦克风技术说明](../docs/PHONE-MIC-050.md) 使用。本文中的覆盖升级结果只涉及包身份、签名、内容和电脑升级提示。手机厂商的安装界面、权限提示和真实采集另外记录。
+2026-12-28，Windows 主程序 0.6.0 配套的 beta.14 本机候选。配合 [麦克风技术说明](../docs/PHONE-MIC-050.md) 使用。本文中的覆盖升级结果只涉及包身份、签名、内容和电脑升级提示。手机厂商的安装界面、权限提示和真实采集另外记录。
 
 ## 交付对象
 
 | 检查项 | 值 |
 |---|---|
-| 相对工作树根的安装包 | `out/星纬-安卓测试版-0.2.1-13.apk` |
-| 校验 | 同名 `.apk.sha256`，607805 字节 |
-| SHA-256 | `b4e85d727c71aa33dfbfb9e543227db58cb9e090b598661d64651f88a5bf1ca1` |
+| 相对工作树根的安装包 | `out/星纬-安卓测试版-0.2.1-14.apk` |
+| 校验 | 同名 `.apk.sha256`，628285 字节 |
+| SHA-256 | `5e8e146e92bee93337781c588dc4ff5f63d544a763c2fef83987d7835a6ccb93` |
 | 应用与入口 | `dev.starlatitude.companion`，`.MainActivity` |
-| 版本 | `0.2.1-beta.13`，versionCode 33。对照包 beta.8 至 beta.12，versionCode 28 至 32 |
+| 版本 | `0.2.1-beta.14`，versionCode 34。对照包 beta.8 至 beta.13，versionCode 28 至 33 |
 | 平台 | 最低 API 26，目标与编译 API 36，签名 v2 / v3 |
 | 清单权限 | 网络、相机、录音。相机、任意摄像头、自动对焦与麦克风都是可选硬件 |
 
-同签名和包名的原版 beta.8 至 beta.12 可以按系统提示覆盖安装。安装器选择「更新」，保留原数据。遇到签名冲突或待装版本过低先核对来源和版本，避免卸载或清数据导致保存的地址与设备密钥消失。模拟测试无法替特定系统确认升级保留行为。应用更新规则见 [Android Developers](https://developer.android.com/google/play/app-updates)。
+同签名和包名的原版 beta.8 至 beta.13 可以按系统提示覆盖安装。安装器选择「更新」，保留原数据。遇到签名冲突或待装版本过低先核对来源和版本，避免卸载或清数据导致保存的地址与设备密钥消失。模拟测试无法替特定系统确认升级保留行为。应用更新规则见 [Android Developers](https://developer.android.com/google/play/app-updates)。
+
+## beta.14 接收报告图片
+
+需要电脑端支持「转到手机」，并在已配对的手机仪表盘中查看。电脑发送后，先在手机打开预览。翻到所需的一页，点「保存或分享」，再从原生窗口选择保存、分享或取消。保存由 Android 文件选择器指定位置。分享由 Android 选择接收应用。旧接收端可用系统浏览器接收。预览并不等于已经保存到相册。
+
+- 仅前台手机仪表允许操作。副屏、演示、失联和过期请求无效。下载邀请有效两分钟，每一页总计最多读取三次，包含预览。取消原生窗口不会再读取文件。到限后从电脑重新发送。
+- 接口只接受同源、限定路径的当前页元数据。必须有近期实际触摸或键盘操作，再由本机独立确认。接收端从原主机重新请求当前页，拒绝跨源、重定向、范围响应、错误类型、超限长度和无效图片头尾。只支持 PNG 和 GIF。电脑每份 PNG 报告上限 24 MiB，每份 GIF 上限 65 MiB。
+- 保存使用 Android 的文件选择器，分享使用禁止外部直接访问的内容提供者。每次只给目的应用一个文件的临时只读权限，最多三分钟。分享副本仅在应用私有缓存，超时撤权清理，进程重启时也清除残留。接收应用自己保存的副本由该应用管理。
+- 没有增加存储权限或通用网页桥。普通仪表沿用局域网 HTTP，只用于可信私人网络。不要把配对码、图片地址或设备密钥发到群里。
+
+### 本地核验
+
+`tests/ReportImageTest.java` 与 `LocalPair.java`、`ReportImage.java` 可在 JDK 11 或以上单独编译。运行 `dev.starlatitude.companion.ReportImageTest` 时将测试临时目录作为参数。141 项通过。七个版本的 WebView 双布局模拟通过 252 项。权限、重连和扫码布局分别通过 35、22、3364 项。仍需真机复测系统保存、应用分享、撤销授权、切后台和旧版覆盖安装。
 
 ## beta.13 的仪表重连
 
@@ -75,9 +88,9 @@ python -X utf8 -B tools/test-phone-mic-apk.py
 node tools/test-apk-rollout.cjs
 ```
 
-最后两项需用原签的 beta.8 至 beta.13 六个包复验，仅读公有签名信息，无需读取签名凭据或安装 APK。构建新版本时更新清单与编号，设置既有签名环境后执行 `python -X utf8 -B Android-Star-Latitude/build_android.py`。同步生成独立摘要基准，保留历史安装包与验证记录。
+最后两项需用原签的 beta.8 至 beta.14 七个包复验，仅读公有签名信息，无需读取签名凭据或安装 APK。构建新版本时更新清单与编号，设置既有签名环境后执行 `python -X utf8 -B Android-Star-Latitude/build_android.py`。同步生成独立摘要基准，保留历史安装包与验证记录。
 
-产品验证和原生模拟日志概况见 [技术记录](../docs/PHONE-MIC-050.md)。技术检查报告位于 `out/qa1226/continuation/phone-mic/apk-verification-13.json`。原 `apk-verification-12.json` 和 beta.12 APK 均保留。
+产品验证和原生模拟日志概况见 [技术记录](../docs/PHONE-MIC-050.md)。技术检查报告位于 `out/qa1226/continuation/phone-mic/apk-verification-14.json`。原 beta.12、beta.13 的验证记录与 APK 均保留。
 
 ## beta.13 隔离复验
 

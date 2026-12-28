@@ -573,7 +573,22 @@ function shape(type='rover',id='ursa'){
      slab([[a-r*1.1,r*1.88],[a-r*.81,r*2.11],[a+r*.68,r*2.12],[a+r*1.2,r*1.61],[a+r*.66,r*2.29],[a-r*.85,r*2.29]],q*(width+.16),.63,'plate',.92)
     }
    }
-   if(/mule/.test(id))block(-half-.16,q*.78,.42,2.12,.16,.13,'accent')
+   if(id==='mule'){
+    // Front cargo mount, shown empty. The two pads grip a box from its
+    // sides. The mount has no live state here, so never show it deployed.
+    // Tie each hinge into a single cross-member, clear of the wheel hubs.
+    bias=2.8
+    if(q<0)block(-half+.055,0,.755,.31,1.96,.265,'steel',.82)
+    const x=-half
+    slab([[x+.36,.59],[x+.21,.9],[x-.10,.9],[x-.245,.76],
+          [x-.245,.51],[x+.03,.49]],q*.891,.35,'plate',.86)
+    slab([[x-.076,.75],[x-.27,.79],[x-.4,.68],[x-.4,.51],
+          [x-.314,.435],[x-.099,.483]],q*.953,.215,'steel',.81)
+    // A small inset contact pad and bright end cap read even on a phone.
+    block(x-.266,q*.817,.604,.233,.079,.196,'rubber',.76)
+    pane([[x-.405,q*.853,.657],[x-.405,q*1.053,.657],
+          [x-.405,q*1.053,.542],[x-.405,q*.853,.542]],'accent',.8,1.42,1)
+   }
    bias=3.1;block(-half+.02,q*width*.58,1.12,.13,.48,.146,'lamp')
   }
  }

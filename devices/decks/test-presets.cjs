@@ -7,6 +7,7 @@ const {launch}=require('../../tools/test-replay-platform.cjs')
 const {duty}=require('../../tools/test-replay-ui.cjs')
 const {build}=require('../../star-big-title-0.3.0/node_modules/esbuild')
 const {desk,clientFor,n4,alternate}=require('./test-desk.cjs')
+const {identify}=require('./devices.cjs')
 const layout=require('../../star-big-title-0.3.0/src/deck-model.js')
 const out=path.resolve(process.env.SL_QA_CAPTURE||'out/qa1226/continuation/remember-1227','presets')
 const root=path.resolve(__dirname,'../../star-big-title-0.3.0/src/settings')
@@ -17,7 +18,7 @@ async function main(){
  const {outputFiles:[{text}]}=await build({entryPoints:[path.join(root,'view.js')],bundle:true,format:'esm',write:false,minify:true,target:'chrome140'})
  const chrome=await launch(),page=await chrome.newPage({viewport:{width:1280,height:840}})
  const d=desk({dir:fs.mkdtempSync(path.join(out,'desk-')),mock:state=>page.evaluate(s=>window.deliverDeck?.(s),state).catch(()=>{})})
- let ticket,client
+ let ticket,client,second
  const errors=[],ops=[],checks=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,300))})
  page.setDefaultTimeout(4100)
@@ -31,7 +32,13 @@ async function main(){
  const saved=m=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),dataKey(m))
  const raw=m=>page.evaluate(k=>localStorage.getItem(k),dataKey(m))
  const edit=async(i,a)=>{await click(slot(i));await choose('#dk-press',a)}
- const fresh=async txt=>{await preset('new');await name(txt);await ok();assert.ok((await current()).startsWith(txt+' · '))}
+ const fresh=async txt=>{
+  const paired=await el(ph('apply')).isVisible()
+  await preset('new');await name(txt);await ok()
+  await el('#dk-presets .dk-stash-confirm:visible').waitFor({state:'hidden'})
+  if(paired)assert.equal(await current(),txt)
+  else assert.ok((await current()).startsWith(txt+' · '))
+ }
  const hasAlert=async()=>assert.ok((await el('#dk-presets [role=alert]').innerText()).length>0)
  const show=async()=>{
   await page.goto(source);await page.evaluate(()=>document.fonts.ready);await page.keyboard.press('Escape')
@@ -58,7 +65,7 @@ async function main(){
   await page.exposeFunction('reviewHost',()=>null)
   await page.exposeFunction('executeDeckQA',async(op,arg)=>{
    ops.push(op)
-   assert(['read','pair','save','revoke','stop','page'].includes(op),op)
+   assert(['read','pair','save','revoke','stop','page','importPresets','savePreset','previewPreset','deletePreset','loadPreset','renameDevice'].includes(op),op)
    const response=await d.instance.run(op,arg)
    if(response.invite){
     ticket={port:response.state.port,code:response.invite.code}
@@ -154,6 +161,8 @@ async function main(){
   console.log('visual checks',checks.length)
   await page.evaluate(()=>settings.change('language','zh'))
   await pair(n4)
+  assert.equal(ops.filter(k=>k==='importPresets').length,1)
+  assert.deepEqual((await d.instance.run('read')).state.devices[0].presets,['通用','夜航巡逻'])
   assert.equal((await saved(first)).items.length,2)
   await choose('#dk-preset','1')
   await preset('load');await wait(130)
@@ -172,6 +181,8 @@ async function main(){
   assert.equal(await el(follow).inputValue(),'quantum')
   assert(!/token|sessionId|device|anonymous|authorization|credential|nickname|serial|pairCode|accessCode/i.test(await raw(first)))
   await preset('delete');await ok();await client.refresh()
+  assert.deepEqual((await d.instance.run('read')).state.devices[0].presets,['通用'])
+  assert.equal((await saved(first)).items.length,2)
   assert.equal(client.state.keys[1].action,'door.close')
   await preset('example');await cancel()
   assert.equal(await el(slot(5)).getAttribute('data-mark'),'page')
@@ -213,7 +224,9 @@ async function main(){
   console.log('N4 example and live states')
   client.reset();await click(cmd('revoke'));await wait(165)
   await pair(alternate)
-  assert.equal(await el('#dk-device').evaluate(s=>s.options.length),1)
+  assert.equal(await el('#dk-device').evaluate(s=>s.options.length),2)
+  assert.equal(await el('#dk-device').inputValue(),alternate.id)
+  assert.equal(ops.filter(k=>k==='importPresets').length,2)
   await edit(1,'map.show');await choose(follow,'flight')
   await fresh('短途运输');await click(cmd('undo'))
   await preset('load')
@@ -226,6 +239,34 @@ async function main(){
   console.log('loopback',ops.join(' '))
   assert(await el(ph('example')).isHidden())
   const mini=layout.models.find(m=>m.id==='mini')
+  // Quota and corrupt-data protection apply to unpaired local templates.
+  // Paired devices now write to their independent host store instead.
+  assert.deepEqual((await d.instance.run('read')).state.devices[0].presets,['通用','短途运输'])
+  // A second Mini can use the same preset name but must not take over the
+  // first device's pages. Reset only the test client, never vendor profiles.
+  const side=identify('streamdeck','other-mini-for-test',{type:1,name:'Mini'}).device
+  const join=await d.instance.run('pair')
+  second=clientFor(side,join.state.port)
+  assert.equal(await second.pair(join.invite.code),true)
+  await second.refresh()
+  await page.waitForFunction(()=>document.querySelector('#dk-device').options.length===3)
+  assert.equal(await el('#dk-device').inputValue(),alternate.id)
+  await choose('#dk-device',side.id)
+  await page.waitForFunction(()=>document.querySelector('#dk-preset option')?.textContent==='通用')
+  await click(cmd('alias'));await el('#dk-alias').fill('副控台');await click(cmd('name-save'))
+  await edit(1,'gear.toggle');await fresh('短途运输');await click(cmd('undo'))
+  await preset('apply');await wait(150);await second.refresh();await client.refresh()
+  assert.equal(second.state.keys[1].action,'gear.toggle')
+  assert.equal(client.state.keys[1].action,'map.show')
+  const dual=(await d.instance.run('read')).state.devices
+  assert.equal(dual.find(x=>x.id===side.id).alias,'副控台')
+  assert.equal(dual.find(x=>x.id===side.id).activePreset,'短途运输')
+  assert.equal(dual.find(x=>x.id===alternate.id).alias,'')
+  assert.equal(ops.filter(k=>k==='importPresets').length,3)
+  assert.equal(d.log.length,0)
+  await choose('#dk-device','')
+  await choose('#dk-model',mini.id)
+  assert.deepEqual((await saved(mini)).items.map(item=>item.name),['通用'])
   const savedMini=await raw(mini)
   await page.evaluate(()=>{window.nativeWrite=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('quota')}})
   await preset('rename');await name('模拟限额');await ok();await hasAlert()
@@ -243,6 +284,6 @@ async function main(){
  }catch(e){
   await page.screenshot({path:path.join(out,'problem.png')}).catch(()=>{})
   console.log('stage',ops,await el('#dk-presets').innerText({timeout:450}).catch(()=>''));throw e
- }finally{client?.reset();await d.instance.close();await chrome.close()}
+ }finally{client?.reset();second?.reset();await d.instance.close();await chrome.close()}
 }
 main().catch(e=>{console.error(e.stack?.slice(0,1200));process.exitCode=1})

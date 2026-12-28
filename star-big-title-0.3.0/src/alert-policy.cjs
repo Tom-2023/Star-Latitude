@@ -49,28 +49,36 @@ function descentWindow(drop){
 }
 function detector(observe,getRules){
  const relatch={mamba:15000,pull:6000,eject:4300,missile:2000,terrain:4600,proximity:3800,system:5200}
+ // Only debounce an isolated *new* propulsion warning around a quantum
+ // boundary. Do not mask genuine persistent damage, drive failure or power loss.
+ let lastQT='',qtUntil=-Infinity,thrAt,waitingTHR=false
  let gearAt,gearClearAt,gearAnnounced=false,radarAnnounced=false,ruleSet
  let previousHealth,critical=false,last=-Infinity,craft='',seq,alert={},lastAt={},lastId='',lastSound=-Infinity,terrainAt,sinkAt,pullAt
  function clear(){
+  lastQT='';qtUntil=-Infinity;thrAt=undefined;waitingTHR=false
   gearAt=gearClearAt=undefined;gearAnnounced=radarAnnounced=false;ruleSet=undefined
   observe?.(null);previousHealth=undefined;critical=false;last=-Infinity;craft='';seq=undefined;alert={};lastAt={};lastId='';lastSound=-Infinity;terrainAt=sinkAt=pullAt=undefined
  }
  function tick(raw,settings,now=performance.now()){
   const v=raw?.vehicle?.state,x=raw?.actor?.state,g=raw?.game?.state
-  if(!v||raw.game?.menuOpen||g&&g!=='GAME_STATE_IN_GAME'||/_ON_FOOT$|_EVA$/.test(x?.locomotion||'')){
-   if(craft)clear();return
-  }
-  // Replayed frames are not fresh alerts, even after a pause. A new game
-  // session is explicitly reset by the connection lifecycle.
-  const n=raw.header?.sequence
+  // Reject old sequence numbers even for menu or walking packets. Only
+  // connection-level clear() should reset the last accepted sequence.
+  const n=raw?.header?.sequence
   if(n!=null){
    const value=String(n)
    if(!/^\d{1,20}$/.test(value)||seq!=null&&BigInt(value)<=BigInt(seq))return
   }
+  if(!v||raw.game?.menuOpen||g&&g!=='GAME_STATE_IN_GAME'||/_ON_FOOT$|_EVA$/.test(x?.locomotion||'')){
+   const mark=n!=null?String(n):seq
+   if(craft)clear()
+   seq=mark
+   return
+  }
   const id=[v.className,v.name].join('/')
   if(id!==craft){clear();craft=id}
   const rules=getRules?.()||ruleDefaults
-  if(last+800<now){
+  if(last+800<now||now<last){
+   if(now<last){lastQT='';qtUntil=-Infinity;thrAt=undefined;waitingTHR=false}
    gearAt=gearClearAt=terrainAt=sinkAt=pullAt=previousHealth=undefined
   }else if(ruleSet!==rules){
    if(ruleSet?.terrain!==rules.terrain)terrainAt=undefined
@@ -88,6 +96,7 @@ function detector(observe,getRules){
   const mamba=validHealth&&!critical&&previousHealth>.01&&v.health<=.01&&v.type==='VEHICLE_TYPE_SPACESHIP'
   if(validHealth&&v.health>.15)critical=false
   if(mamba)critical=true
+  const hpDrop=validHealth&&previousHealth!=null&&previousHealth-v.health>.0001
   previousHealth=validHealth?v.health:undefined
   const h=inst?.radarAltitude
   // Use the game's radar altitude and measured descent only in planetary flight.
@@ -98,7 +107,7 @@ function detector(observe,getRules){
   const drop=Number.isFinite(inst?.verticalSpeedIndicator)?-inst.verticalSpeedIndicator:NaN
   const qualifies=rule=>fly&&speedMatches(rule,inst.speed)
   const descent=rule=>drop>=Math.fround(rule.descent)
-  const risk=qualifies(terrain)&&h<=terrain.height&&descent(terrain)
+  const risk=qualifies(terrain)&&h<terrain.height&&descent(terrain)
   if(risk)terrainAt??=now
   else terrainAt=undefined
   if(qualifies(sink)&&h<=sink.height&&descent(sink))sinkAt??=now
@@ -128,7 +137,25 @@ function detector(observe,getRules){
   // RADR is a shared sensors indicator, not authoritative target-lock data.
   // Keep genuine fault chimes, suppress the speculative voice on known power-off.
   const sensors=v.power?.powerplants!==false&&v.power?.sensors!==false
+  const qt=String(v.quantumTravel?.state||'').replace(/^QUANTUM_TRAVEL_STATE_/,'')
+  // Some jumps go straight from travel to IDLE. Do not start a new
+  // grace period on every low-rate update or extend it beyond a real fault.
+  if(qt!==lastQT){
+   if(qt==='TRAVELING')qtUntil=now+1350
+   else if(qt==='COOLDOWN'||lastQT==='TRAVELING')qtUntil=now+500
+   lastQT=qt
+  }
+  const red=major(lamps?.thr)
+  if(!red){thrAt=undefined;waitingTHR=false}
+  else thrAt??=now
+  // A drive or power fault retains its own independent route. An impact or
+  // hull loss confirms risk immediately, even in the middle of a transition.
+  const transition=now<qtUntil||qt==='ALIGNING'&&now-thrAt<400
+  const suppressTHR=red&&v.type==='VEHICLE_TYPE_SPACESHIP'&&transition&&now-thrAt<1750&&
+   !hpDrop&&!major(lamps?.hit)&&!alert.engineAlarm
+  if(suppressTHR)waitingTHR=true
   const faults=Object.entries(faultKeys).map(([k,key])=>[key,major(lamps?.[k])&&
+   (k!=='thr'||!suppressTHR)&&
    (key!=='radarAlarm'||!radarAlarm.spoken||sensors)])
   const prox=warned(lamps?.prox)
   const current={
@@ -158,6 +185,9 @@ function detector(observe,getRules){
    const gap=announced?rule.interval*1000:1800
    return now-(lastAt[key]??-Infinity)>=Math.max(gap,(rule.clipMs||0)+250)
   }
+  // A new, confirmed THR may share a frame with an earlier warning.
+  // Re-evaluate on fresh red frames only, never replay a cleared or muted lamp.
+  if(waitingTHR&&current.engineAlarm&&!enabled(settings,'engineAlarm'))waitingTHR=false
   const launch=order.find(k=>{
    if(!enabled(settings,k)||!current[k])return false
    const since=now-(lastAt[k]??-Infinity)
@@ -166,7 +196,7 @@ function detector(observe,getRules){
    // the live lamp is still red. Preserve original group chime arbitration.
    if(k==='radarAlarm'&&(radarAlarm.spoken||radarAlarm.mode==='repeat'&&alert[k]))
     return sensors&&reminder(k,radarAlarm,radarAnnounced)
-   if(alert[k]||k==='proximity'&&enabled(settings,'traffic'))return false
+   if((alert[k]&&!(k==='engineAlarm'&&waitingTHR))||k==='proximity'&&enabled(settings,'traffic'))return false
    if((k==='sink'||k==='terrain')&&current.pull&&enabled(settings,'pull'))return false
    if(k==='sink'&&current.terrain&&enabled(settings,'terrain'))return false
    return since>=(relatch[k]??(k==='traffic'?3800:4600))
@@ -176,6 +206,7 @@ function detector(observe,getRules){
   if(!launch)return
   // One high-priority transition at once. A new ejection always preempts.
   if(now-lastSound<980&&order.indexOf(launch)>=order.indexOf(lastId)&&!(lastId==='terrain'&&launch==='pull'))return
+  if(launch==='engineAlarm')waitingTHR=false
   if(launch==='gearCheck')gearAnnounced=true
   if(launch==='radarAlarm')radarAnnounced=true
   lastAt[launch]=lastSound=now;lastId=launch
@@ -417,4 +448,4 @@ function variant(v){
  return /^orig[_ -](?:300i|315p|400i|600i|890[_ -]?jump)(?:[_ -]|$)/i.test(name)&&
  !/(?:combat|military|racing|racer)/i.test(name)?'civil':'combat'
 }
-module.exports={passengerShip,boarding,descentWindow,order,valid,blank,factory,importedOnly,sanitize,detector,driver,variant,chimeSize}
+module.exports={speakerContext,observedSwitches,passengerShip,boarding,descentWindow,order,valid,blank,factory,importedOnly,sanitize,detector,driver,variant,chimeSize}

@@ -152,7 +152,13 @@ internal static class Inputs {
     sealed class SoundPipe : Stream {
         readonly byte[] data=new byte[32000];
         int start,count;long position;bool done;
+#if SL_KWS
+        public WakeKws Spotter;
+#endif
         public void Feed(byte[] samples,int n) {
+#if SL_KWS
+            if(Spotter!=null)Spotter.Remember(samples,n);
+#endif
             lock(data) {
                 if(done)return;
                 if(count+n>data.Length)throw new IOException("Delayed input");
@@ -220,7 +226,7 @@ internal static class Inputs {
     // The JS list begins with the addressed calls. Accept only named forms
     // from that block, longest first, even if an older list has bare greetings.
     internal static string[] WakePhrases(IEnumerable<string> phrases) {
-        const string addressed=@"^(?:(?:你好|嘿|在吗|你在吗)?(?:伊森|依森|eason|eson)|(?:伊森|依森|eason|eson)(?:你好|在吗|你在吗)|(?:hello|hey|areyouthere)(?:eason|eson)|(?:eason|eson)areyouthere)$";
+        const string addressed=@"^(?:(?:你好|嗨|哈喽|嘿|在吗|你在吗)?(?:伊森|依森|eason|eson)啊?|(?:伊森|依森|eason|eson)(?:你好|在吗|你在吗)|(?:hello|hi|hey|areyouthere)(?:eason|eson)|(?:eason|eson)areyouthere)$";
         return phrases.TakeWhile(word=>System.Text.RegularExpressions.Regex.IsMatch(VoiceInput.Canon(word),addressed))
                       .OrderByDescending(word=>VoiceInput.Canon(word).Length).ToArray();
     }
@@ -249,6 +255,30 @@ internal static class Inputs {
         if(!ids.TryGetValue(key,out id)||wakes.Any(word=>VoiceInput.Canon(word)==key))return "REJECT";
         return "MATCH "+id+(prompt?" P":"");
     }
+    // Reject empty callbacks, isolated clicks and a near-silent noise floor.
+    // Check only the supplied utterance. Do not persist audio or open a device.
+    static bool HasSignal(RecognitionResult r) {
+        if(r==null||r.Audio==null)return false;
+        var audio=r.Audio;
+        if(audio.Duration.TotalMilliseconds<120)return false;
+        if(audio.Format.SamplesPerSecond!=16000||audio.Format.BitsPerSample!=16||audio.Format.ChannelCount!=1)return true;
+        using(var raw=new MemoryStream()){
+            try{
+                audio.WriteToAudioStream(raw);
+                var samples=raw.GetBuffer();
+                int voiced=0;
+                for(int i=0;i+640<=raw.Length;i+=640){
+                    long energy=0;
+                    for(int j=i;j<i+640;j+=2){
+                        int x=(short)(samples[j]|(samples[j+1]<<8));
+                        energy+=(long)x*x;
+                    }
+                    if(energy>=320L*48*48&&++voiced>=4)return true;
+                }
+                return false;
+            }finally{Array.Clear(raw.GetBuffer(),0,(int)raw.Length);}
+        }
+    }
     public static int Local(string tag,string device,List<string> phrases,Dictionary<string,int> ids, bool check) {
         bool remote=device=="phone";
         if(!remote&&!check)WatchParent();
@@ -256,6 +286,9 @@ internal static class Inputs {
         if(recognized==null){VoiceInput.Emit("ERROR language");return 3;}
         Endpoint dvc=remote||check?null:Find(device);
         if(!remote&&!check&&dvc==null){VoiceInput.Emit("ERROR device");return 3;}
+#if SL_KWS
+        using(var pending=VoiceInput.UseKws?new WakeKws.Pending(tag,ids):null)
+#endif
         using(var recognizer=new SpeechRecognitionEngine(recognized))
         using(var input=new SoundPipe()){
             var gb=new GrammarBuilder{Culture=recognized.Culture};
@@ -279,10 +312,10 @@ internal static class Inputs {
             Grammar conversation=null;
             if(zh&&wakes.Length>0){
                 var chatter=new[]{
-                    "你好","你好啊","你在吗","在吗","嘿","有人吗","请问在吗","谁在说话","谁啊",
+                    "你好","你好啊","嗨","哈喽","嗨你好","你在吗","在吗","嘿","有人吗","请问在吗","谁在说话","谁啊",
                     "你叫什么","你叫什么名字","你叫什么来着","你的名字是什么","你是谁","你怎么样",
                     "今天天气","今天的天气怎么样","天气怎么样","天气如何","明天会下雨吗","现在几点",
-                    "我在开船","你在哪儿","队友去哪里了","我在看屏幕","等我一下","等一下","谢谢你"
+                    "嗯","嗯嗯","哦","听得到吗","喂喂","收到","明白","我在开船","你在哪儿","队友去哪里了","我在看屏幕","等我一下","等一下","谢谢你"
                 }.Where(word=>!ids.ContainsKey(VoiceInput.Canon(word))).ToArray();
                 if(chatter.Length>0){
                     var other=new GrammarBuilder{Culture=recognized.Culture};
@@ -294,7 +327,7 @@ internal static class Inputs {
             if(wakes.Length>0){
                 var calls=new GrammarBuilder{Culture=recognized.Culture};
                 calls.Append(new Choices(wakes));
-                recognizer.LoadGrammar(new Grammar(calls));
+                recognizer.LoadGrammar(new Grammar(calls){Priority=2});
             }
             if(zh){
                 // Keep the name, replay verb and object separate. With 13k+
@@ -310,6 +343,69 @@ internal static class Inputs {
                     media.Append(new Choices(replay));
                     recognizer.LoadGrammar(new Grammar(media){Priority=1});
                 }
+                // Short names and navigation requests are complete desktop
+                // commands. Without its own path SAPI can prune e.g. 安卓
+                // before considering it in the 14k-entry optional prefix list.
+                // Only include existing labels. Never add an action to the map.
+                if(actions.Contains("连接安卓")&&actions.Contains("安卓教程")){
+                    // A short label following Eson can mask the final "在吗".
+                    // Keep short navigation names and their addressed forms
+                    // separate from the optional English-name branch.
+                    var shortNames=actions.Where(t=>t=="概览"||t=="平板").ToArray();
+                    if(shortNames.Length>0){
+                        var labelsOnly=new GrammarBuilder{Culture=recognized.Culture};
+                        labelsOnly.Append(new Choices(shortNames));
+                        recognizer.LoadGrammar(new Grammar(labelsOnly));
+                        var addressedNames=wakes.Where(n=>n!="Eson"&&n!="Eason").ToArray();
+                        if(addressedNames.Length>0){
+                            var addressed=new GrammarBuilder{Culture=recognized.Culture};
+                            addressed.Append(new Choices(addressedNames.SelectMany(n=>shortNames.Select(t=>n+t)).ToArray()));
+                            recognizer.LoadGrammar(new Grammar(addressed));
+                        }
+                        actions=actions.Except(shortNames).ToArray();
+                    }
+                    var nameCheck=wakes.Where(t=>(t=="伊森"||t=="依森"||t=="Eason"||t=="Eson")&&ids.ContainsKey(VoiceInput.Canon(t+"在吗"))).ToArray();
+                    if(nameCheck.Length>0){
+                        var checkIn=new GrammarBuilder{Culture=recognized.Culture};
+                        checkIn.Append(new Choices(nameCheck));
+                        checkIn.Append(new Choices(new[]{"在吗","在么","在嘛"}));
+                        recognizer.LoadGrammar(new Grammar(checkIn){Priority=2});
+                    }
+                    // Give a standalone reply a real path. Do not rank bare
+                    // phone model names above the wake word or mode names.
+                    var endings=actions.Where(t=>new[]{"拜拜","白白","取消","算了","退下","拜拜伊森","伊森拜拜","再见","先这样","不用了"}.Contains(t)).ToArray();
+                    if(endings.Length>0){
+                        var replies=new GrammarBuilder{Culture=recognized.Culture};
+                        replies.Append(new Choices(endings));
+                        recognizer.LoadGrammar(new Grammar(replies){Priority=2});
+                    }
+                    var shortTurns=actions.Where(t=>System.Text.RegularExpressions.Regex.IsMatch(t,
+                        @"^(?:换个?皮肤|换个?主题|(?:换个?|换成|切换到|切到)?(?:雾蓝|雾兰|木兰|木子|木紫|暮紫|石墨|昼夜|尼克斯一)(?:皮肤|主题|啊|吧)?|拜拜|白白|拜拜伊森|伊森拜拜|再见|先这样|退下|退下吧|先退下|算了|取消|不用了|停止监听)$")).ToArray();
+                    if(shortTurns.Length>0){
+                        var turns=new GrammarBuilder{Culture=recognized.Culture};
+                        turns.Append(new Choices(shortTurns));
+                        recognizer.LoadGrammar(new Grammar(turns){Priority=1});
+                    }
+                    var labels=new[]{
+                        "实体控制台","打开实体控制台","切换到实体控制台","去实体控制台","实体键盘","打开实体键盘","控制台","打开控制台","妙联宝",
+                        "所有记录","航程回顾","切换皮肤","声音设置","如何连接苹果手机","近三天","打开设置","安卓",
+                        "打开飞行报告","连接安卓","连接手机","如何连接安卓手机","近一天","近七天","详细记录",
+                        "飞行报告","音频设置","显示校准","记录设置","报告概览","今日航签","打开星图","打开详细记录",
+                        "伊森助手","桌面语音","打开音频设置","苹果","连接华为手机","如何连接华为手机","连接鸿蒙","手机","平板","换个皮肤"
+                    };
+                    var devices=actions.Where(t=>labels.Contains(t)).ToArray();
+                    if(devices.Length>0){
+                        var quick=new GrammarBuilder{Culture=recognized.Culture};
+                        quick.Append(new Choices(devices));
+                        recognizer.LoadGrammar(new Grammar(quick){Priority=1});
+                        if(wakes.Length>0){
+                            var named=new GrammarBuilder{Culture=recognized.Culture};
+                            named.Append(new Choices(wakes));
+                            named.Append(new Choices(devices));
+                            recognizer.LoadGrammar(new Grammar(named){Priority=1});
+                        }
+                    }
+                }
                 // Preserve the distinction between Nyx itself and the spoken
                 // planet numbers. Keep the general grammar for polite requests.
                 var locations=actions.Where(t=>t.StartsWith("尼克斯",StringComparison.Ordinal)).ToArray();
@@ -323,6 +419,11 @@ internal static class Inputs {
                 gb.Append(new Choices(actions));
                 recognizer.LoadGrammar(new Grammar(gb));
             }
+#if SL_KWS
+            var spotter=pending==null?null:pending.Get();
+            if(VoiceInput.UseKws)VoiceInput.Emit(spotter==null?"KWS unavailable":"KWS ready");
+            input.Spotter=spotter;
+#endif
             if(check){VoiceInput.Emit("LIST "+phrases.Count);return 0;}
             if(VoiceInput.Done.WaitOne(0))return 0;
             var fmt=new SpeechAudioFormatInfo(16000,AudioBitsPerSample.Sixteen,AudioChannel.Mono);
@@ -331,15 +432,23 @@ internal static class Inputs {
             recognizer.BabbleTimeout=TimeSpan.FromSeconds(4);
             recognizer.EndSilenceTimeout=TimeSpan.FromMilliseconds(290);
             recognizer.EndSilenceTimeoutAmbiguous=TimeSpan.FromMilliseconds(490);
-            recognizer.SpeechRecognized+=(sender,args)=>{
+            // Both grammar engines share this gate. Low-confidence SAPI text
+            // never executes. The optional local detector can only return a
+            // current vocabulary ID after checking the complete audio segment.
+            Action<RecognitionResult,bool> dispatch=delegate(RecognitionResult r,bool recognizedSpeech){
                 if(VoiceInput.Done.WaitOne(0))return;
-                var r=args.Result;
-                if(r==null||r.Grammar==conversation||r.Confidence<.74f){ VoiceInput.Emit("REJECT"); return; }
-                VoiceInput.Emit(MatchLocal(r.Text,ids,wakes,courtesy));
+                try{if(!HasSignal(r)){VoiceInput.Emit("REJECT");return;}}
+                catch{VoiceInput.Emit("REJECT");return;}
+                bool chatter=r!=null&&r.Grammar!=null&&r.Grammar==conversation;
+                string outcome=recognizedSpeech&&r!=null&&!chatter&&r.Confidence>=.74f?
+                    MatchLocal(r.Text,ids,wakes,courtesy):"REJECT";
+#if SL_KWS
+                if(spotter!=null)outcome=spotter.Decide(r,outcome,chatter);
+#endif
+                if(!VoiceInput.Done.WaitOne(0))VoiceInput.Emit(outcome);
             };
-            recognizer.SpeechRecognitionRejected+=(sender,args)=>{
-                if(!VoiceInput.Done.WaitOne(0))VoiceInput.Emit("REJECT");
-            };
+            recognizer.SpeechRecognized+=(sender,args)=>dispatch(args.Result,true);
+            recognizer.SpeechRecognitionRejected+=(sender,args)=>dispatch(args.Result,false);
             recognizer.RecognizeCompleted+=(sender,args)=>{
                 if(!VoiceInput.Done.WaitOne(0)){VoiceInput.Emit("ERROR stopped");VoiceInput.Done.Set();}
             };

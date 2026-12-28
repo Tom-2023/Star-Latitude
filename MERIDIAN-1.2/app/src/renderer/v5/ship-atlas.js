@@ -39,6 +39,9 @@ const ShipAtlas=(()=>{
   host=document.createElement('section');host.className='sl-atlas';host.hidden=true;
   host.setAttribute('aria-label',local('舰内导览','Ship directory'));host.setAttribute('role','dialog');
   host.tabIndex=-1;document.body.append(host);
+  // The automatic disembarkation map can stay behind a location film.
+  // Interacting with it makes this an active task which playback must respect.
+  for(const event of ['pointerdown','keydown','wheel','input'])host.addEventListener(event,()=>host.removeAttribute('data-passive'),{capture:true,passive:true});
   // Voice navigation must not destroy a manual cargo mix, weapon loadout,
   // hand-entered coordinates or a pending confirmation. Explicit touch wins.
   const trackEdit=e=>{
@@ -147,6 +150,7 @@ const ShipAtlas=(()=>{
   if(host.hidden)restore=document.activeElement;
   host.hidden=false;
   host.dataset.fromSeat=String(!!opts.fromSeat);
+  host.toggleAttribute('data-passive',!!opts.fromSeat&&!opts.manual);
   host.dataset.fromHelm=String(!!opts.fromHelm);
   host.dataset.persistent=String(!!opts.persistent);host.dataset.demo=String(!!opts.demo);
   if(opts.map)liveMap=opts.map;
@@ -249,7 +253,7 @@ const ShipAtlas=(()=>{
   if(zone==='med'||focus&&D.keys[focus][2]==='med'){
    headline=local('医疗与再生','Regeneration');
    selected=[];
-   extra=view.areas.map(z=>act('range:'+z.tier,'<b>'+local(...D.keys[z.key])+'　T'+z.tier+' × '+z.count+'</b><small>'+R.dist(R.radii[z.tier])+'　↗</small>','sl-bedtag')).join('');
+   extra=view.areas.map(z=>act('range:'+z.tier,'<b>'+local(...D.keys[z.key])+'　T'+z.tier+' × '+z.count+'</b><small>'+R.dist(R.radii[z.tier])+'　↗︎</small>','sl-bedtag')).join('');
    if(!extra)extra='<p>'+local('请按已安装的模块手选。','Choose the installed medical configuration.')+'</p>'
   }
   if(zone==='exits')headline=local('出入口','Access points');
@@ -303,7 +307,10 @@ const ShipAtlas=(()=>{
   const shipHull=hullShape(m)||(m.wide?'M22 149 L90 60 L200 38 H423 L458 53 H554 L600 80 V251 L549 279 H453 L427 298 H186 L80 270 L22 201 Z':
    m.cockpit?'M28 160 L115 109 L264 100 L406 32 L441 32 L459 90 H552 L595 118 V216 L552 246 H459 L441 302 H406 L264 237 L115 228 L28 184 Z':
    'M24 128 L101 61 L219 50 L269 25 H480 L514 61 L597 72 V266 L514 278 L480 314 H269 L219 289 L101 277 L24 210 Z');
-  const art='<svg class="sl-blue" aria-hidden="true" viewBox="0 0 620 338" preserveAspectRatio="none"><g vector-effect="non-scaling-stroke" fill="none"><path d="'+shipHull+'" class="sl-hull"/><path d="M5 169H615M310 7V331" stroke-dasharray="6 4"/><path d="M6 45V6H45M575 6H614V45M614 293V332H575M45 332H6V293M42 169H575M112 169V64M499 169V273"/><circle cx="310" cy="169" r="112" stroke-dasharray="1.5 7"/></g></svg>';
+  const profile=typeof SLArmPlot!=='undefined'&&SLArmPlot.compactHull?.(m);
+  const upright=profile&&SLArmPlot.vertical?.(m);
+  const art=profile?'<svg class="sl-blue" aria-hidden="true" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMid meet"><path class="sl-hull" fill="none" d="'+profile+'"/></svg>':
+   '<svg class="sl-blue" aria-hidden="true" viewBox="0 0 620 338" preserveAspectRatio="none"><g vector-effect="non-scaling-stroke" fill="none"><path d="'+shipHull+'" class="sl-hull"/><path d="M5 169H615M310 7V331" stroke-dasharray="6 4"/><path d="M6 45V6H45M575 6H614V45M614 293V332H575M45 332H6V293M42 169H575M112 169V64M499 169V273"/><circle cx="310" cy="169" r="112" stroke-dasharray="1.5 7"/></g></svg>';
   const node=k=>{
    const [z,e,c]=D.keys[k],beds=bedNames(k);
    const active=k===focus?' selected':'';
@@ -314,7 +321,7 @@ const ShipAtlas=(()=>{
   const block=col.map((keys,i)=>'<div class="sl-col">'+keys.map(node).join('')+'</div>').join('');
   const floors='<aside class="sl-levels"><h3>'+local('舱区','Sections')+' <small>/ '+String(m.decks.length).padStart(2,'0')+'</small></h3><div>'+deckMenu+'</div></aside>';
   const cap='<div class="sl-plan-title"><h2>'+nameplate(deck.zh,deck.en)+'</h2><small>'+local(axial?'舱位示意':'功能分区',axial?'SCHEMATIC':'DIRECTORY')+'</small></div>';
-  const heading=axial?'<div class="sl-axis"><span>◁ '+local('舰艏 FORE','FORE')+'</span><span>'+local('中段 MID','MID')+'</span><span>'+local('舰艉 AFT','AFT')+' ▷</span></div>':'';
+  const heading=upright?'<div class="sl-axis"><span>△ '+local('舰艏向上','BOW UP')+'</span><span>'+local('垂直升降井','LIFT SHAFT')+'</span><span>'+local('支脚向下','FEET DOWN')+' ▽</span></div>':axial?'<div class="sl-axis"><span>◁ '+local('舰艏 FORE','FORE')+'</span><span>'+local('中段 MID','MID')+'</span><span>'+local('舰艉 AFT','AFT')+' ▷</span></div>':'';
   const filters=[['all','总览','All'],['exits','出入口','Exits'],['stores','货运与机库','Cargo'],['guns','炮塔','Turrets'],['med','医疗','Medical']];
   const filtersHTML=filters.filter(([a])=>a==='all'||a==='guns'&&model.stats?.guns||a==='med'&&m.medical||m.decks.some(s=>s.columns.flat().some(k=>matches(k,a)))).map(([a,z,e])=>act('filter:'+a,local(z,e),zone===a?'on':'','aria-pressed="'+(zone===a)+'"')).join('');
   return '<div class="sl-toolbar"><nav>'+filtersHTML+'</nav><div class="sl-config">'+cfg+'</div></div>'+
@@ -343,7 +350,7 @@ const ShipAtlas=(()=>{
   }).join('');
   const head='<div class="sl-toolbar sl-filters"><strong>T'+tier+'　'+R.dist(r)+'</strong><div class="sl-config"><select data-system="1" aria-label="System">'+Object.entries(R.systems).map(([key,n])=>option(key,...n,s)).join('')+'</select><label>'+local('圆心','Centre')+'<select data-point="1" aria-label="Reference point">'+(origin.type==='manual'?option(origin.name,'手动坐标','Manual XYZ',origin.name):'')+R.points.filter(p=>p.sys===s&&p.type==='port').map(p=>option(p.name,title(p),p.name,origin.name)).join('')+'</select></label>'+act('coord','XYZ')+'</div></div>';
   const tiers=[...new Set(view.areas.map(a=>a.tier))].sort().map(t=>act('range:'+t,'T'+t,t===tier?'on':'')).join('');
-  return head+'<div class="sl-range-grid"><div class="sl-radar"><div class="sl-plan-title"><nav>'+tiers+'</nav>'+act('scope',scope==='local'?local('星系全图 ↗','System ↗'):local('复活半径 ↗','Radius ↗'))+'</div>'+R.chart(origin,tier,scope,en())+
+  return head+'<div class="sl-range-grid"><div class="sl-radar"><div class="sl-plan-title"><nav>'+tiers+'</nav>'+act('scope',scope==='local'?local('星系全图 ↗︎','System ↗︎'):local('复活半径 ↗︎','Radius ↗︎'))+'</div>'+R.chart(origin,tier,scope,en())+
    '<div class="sl-chart-label">'+escape(title(origin))+' · '+local('参考点','Reference')+'</div><div class="sl-xyz" hidden><h3>'+local('星系三维坐标（公里）','System coordinates (km)')+'</h3>'+xyz+act('xyz',local('使用坐标','Apply'))+'</div></div>'+
    '<aside class="sl-range-info"><h3>'+local('覆盖天体','Bodies in range')+'　'+bodies.length+' / '+all.filter(q=>q.type!=='port').length+'</h3><div class="sl-scroll"><ul>'+list('body')+'</ul><h3>'+local('区内站点与边界','Ports & boundaries')+'</h3><ul>'+ (list('port')||'<li>—</li>')+'</ul></div></aside></div>'+
    '<footer class="sl-foot">'+local('静态资料坐标 · 按球面最近距离计算，不代表已绑定或具备再生条件。','Static reference · nearest spherical surface. Check imprint and regeneration requirements in game.')+'</footer>'
@@ -372,6 +379,7 @@ const ShipAtlas=(()=>{
  function voice(id,ship,map,value){
   const visible=!!host&&!host.hidden;
   if(visible){
+   host.removeAttribute('data-passive');
    if(host.dataset.persistent==='true'||host.dataset.demo==='true'||mode==='pick'||
       host.hasAttribute('data-map-full')||edited||host.querySelector('.sa-pop:not([hidden]),.sl-xyz:not([hidden]),.ds-calibrate'))return 'blocked';
    if(id==='view.back'||id==='walk.open'){

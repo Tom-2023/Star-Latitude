@@ -86,9 +86,9 @@
     const xs=pts.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs)
     return bevel((a+b)*.5,z+e*.5,b-a,e)
    }),sidePanels,glassSide:bevel(gx,gz,gl*.91,h*.085),glassPlan:bevel(gx,gy,gl,gw),
-    louvers:o.vents||[],pods:arms.map(([z,h,engine])=>({z,h,engine})),cap,center}
+    louvers:o.vents||[],pods:arms.map(([z,h,engine])=>({z,h,engine})),cap,center,...o.drawing}
    if(o.sideSil)drawings[style].sideExtras.push(...o.sideSil)
-   install(id,style,cut,[...panels,...o.plates||[]],o.drives||[],o.floors,o.focus||0,o.mounts||[],
+   install(id,style,cut,[...(o.plan??panels),...o.plates||[]],o.drives||[],o.floors,o.focus||0,o.mounts||[],
     {extended:true,family:o.family||id,booms:arms.map(q=>q[3]),summary:o.summary,colors:palettes[row[2]],glazeZ:gz,
      blocks:o.blocks||[],ducts:o.ducts||[],gaps:o.gaps||[],margin:o.margin,openRail:o.openRail,hardware:o.hardware,turrets:o.turrets})
    aliases[id]=id
@@ -409,16 +409,19 @@
   // Public room directions, not a walkable survey. Do not turn the open
   // pads into an internal hangar. Cargo bays are on the starboard side.
   build('liberator',{
-   frame:[[0,11,7,3],[4,15.1,9,2],[12,16.3,11,1.3],[19,21,12.5,1],[26,24.5,14,1],
-    [32,25.5,14.5,1],[51,25.8,14.5,1],[58,25,14.5,1],[82,24.6,14.5,1],
-    [92,23,14.5,1],[103,22,13.4,1],[111,18.4,12.5,2],[116,12,10,3.4],[119,9,6,4]],
-   cap:[34.8,-17.5,17.1,9.4],spine:[63,0,57,22],glass:[31,-17.6,9,8.2,24],margin:.91,
-   vents:[[75,18,8,1.2],[95,15,6,1.4]],
-   fins:[[3.5,7.6,0,[[14,15],[19,23],[37,28],[91,30],[104,22],[100,18],[38,16]]],
-    [2.8,12.2,1,[[56,23],[67,30],[75,33.5],[98,33.5],[108,31],[109,25],[100,21],[70,21]]]],
-   blocks:[[35,-17.6,11,19,9.6,12.4],[43,-16.9,18,4,3,7.0],[53,18,13,26,8,4.3],
-    [19.8,0,10,23.5,22.7,2.9,1],[52,0,14.4,30,24,1.2,1],[86,0,14.4,30,24,1.2,1],[65,-17.8,14,10,8,5.4]],
-   ducts:[[91,109,27,8.5,4.6,5.5]],drives:[[109,27,8]],focus:1,summary:'3 PADS   /   16 SEATS   /   400 SCU',
+   // Low forward pad and a deep roller-door threshold. The raised carrier
+   // deck is flanked by two continuous shoulders and outboard engine pods.
+   frame:[[0,16.9,8.5,5.9],[4.7,19.1,10.4,3.1],[8,21.4,11.8,2.1],[20,22.7,13.7,1.5],
+    [29,23.6,15.4,1.35],[37,24.5,17.5,.9],[48,25,18,.5],[59,25,18,.5],[70,24,17.8,.9],
+    [81,23,17.5,1.4],[91,23,17.5,1.1],[102,21.7,16.9,2.5],[109.4,18.2,15.2,3.1],[115,14.2,14.9,3.6],[119,12.1,14.5,4.1]],
+   cap:[35.2,-17.7,12.6,7.45],spine:[74.2,0,59,23.6],glass:[31.8,-17.7,4.8,6.64,20.7],margin:.91,
+   fins:[[3.3,8.3,0,[[5.3,18.8],[8.7,25.6],[31,28.9],[48,29.1],[52,22.7],[43.5,20.1],[9.2,17.1]]],
+    [8.1,6.4,0,[[31,21.4],[35.8,29.6],[39,32.4],[52.3,33.5],[54,24.7],[58,21.7],[42.3,19.6]]],
+    [4.3,8.7,0,[[72,20.6],[79,28.2],[85,31.3],[96,30.5],[99,23.5],[95,19.7]]],
+    [9.5,14.8,1,[[78.2,15.2],[82.5,23.8],[102,24.4],[106.1,26],[114.5,26],[117.5,23.6],[117.5,15.5],[114,13.5],[106,13.5],[103.8,15.1]]]],
+   sideSil:[[[26,15.3],[30,19.8],[33,22.7],[39,22.7],[43,19.2],[58,18.3],[67,18.1],[83.2,19.4],[83,15.8]],
+    [[82,16.3],[88,20.1],[97,20.5],[104,23.4],[107,25],[114,25],[117.5,22],[117.5,11],[108,9.1],[83,11.5]]],
+   drives:[[117.45,19.75,11.6,17.2]],focus:1,summary:'3 PADS   /   16 SEATS   /   400 SCU',
    mounts:[arm('M1',65,-18,19,'右舷炮/Starboard','2 × S5','main'),arm('R1',62,17.4,17,'上遥控炮/Dorsal','2 × S3','remote'),
     arm('R2',96,0,2,'腹部遥控炮/Ventral','2 × S3','remote'),arm('D1',37,0,2,'近防/Point defense','S1','pdc'),arm('D2',38,16.7,17,'近防/Point defense','S1','pdc')],
    floors:[
@@ -427,7 +430,7 @@
      ['+power','power',78.7,4.8,6,4.5,'动力装置/Plant',70,pin],['+cool','cool',54.7,4.8,6,4.5,'冷却/Cooling',69,pin]
     ]),
     deck('garage',7.8,'车辆层/Vehicle deck','分区示意。前后坡道接贯通车库。左舷为搭载舱与对接口，右舷为独立货区。|Zonal guide. Two ramps serve the garage. Troops and collar to port, freight to starboard.',[
-     ['bow','ramp',11.5,0,12.3,15,'前坡道/Fwd ramp',90],['garage','garage',61.1,0,81.5,19,'贯通车库/Garage',106],
+     ['bow','ramp',23.2,0,12.3,15,'前坡道/Fwd ramp',90],['garage','garage',66.15,0,71.4,19,'贯通车库/Garage',106],
      ['stern','ramp',109,0,10.6,14.1,'后坡道/Aft ramp',90],
      ['hold','hold',62,-17,55,10.6,'右舷货区 · 400/Hold · 400',106,{subgrids:[[-17.5,0,8,4,4],[0,0,8,6,4],[17.5,0,5,4,4]]}],
      ['jump','jump',30.8,15.1,17,8.2,'搭载舱 · 16/Jump seats · 16',94,{cells:8}],
@@ -435,9 +438,9 @@
      ['heads','wc',56.7,13.8,4.6,3.3,'卫浴/Head',59],['port','lift',75.3,17.8,4.4,5.2,'左升降梯/Port lift',79],
      ['stbd','lift',99,-16.4,4.4,5.2,'右升降梯/Stbd lift',79]
     ]),
-    deck('flight',15,'飞行层/Flight deck','分区示意。三处露天起降位。左舷为整备室，右舷为舰桥、生活区和有人炮塔。|Zonal guide. Three open pads. Ready room to port. Command, living area and manned turret to starboard.',[
-     ['fore','upperPad',19.8,0,23.5,22.7,'前起降位/Fwd pad',95,{group:'pads'}],['mid','upperPad',52,0,30,24,'中起降位/Mid pad',95,{group:'pads'}],
-     ['aft','upperPad',86,0,30,24,'后起降位/Aft pad',95,{group:'pads'}],['ready','ready',55,18,26,8,'整备室/Ready room',98],
+    deck('flight',16.3,'飞行层/Flight deck','三处露天起降位。前方一处低于主甲板。左舷为整备室，右舷为舰桥、生活区和有人炮塔。|The forward pad sits below the two main pads. The ready room is to port. The bridge, crew quarters and manned turret are to starboard.',[
+     ['fore','upperPad',16.9,0,23.9,24.4,'前方低位/Lower pad',95,{group:'pads'}],['mid','upperPad',58.2,0,31,25.9,'中起降位/Mid pad',95,{group:'pads'}],
+     ['aft','upperPad',92,0,31,25.9,'后起降位/Aft pad',95,{group:'pads'}],['ready','ready',55,18,26,8,'整备室/Ready room',98],
      ['bridge','bridge',34.9,-17.5,16.6,8.7,'舰桥/Bridge',108],['bunks','hab',52.7,-17.5,15,8,'生活区/Habitation',96,sleep],
      ['gun','turret',65,-18,6.3,6.3,'有人炮塔/Turret',90],['port','lift',75.3,17.8,4.4,5.2,'左升降梯/Port lift',71],
      ['stbd','lift',99,-16.4,4.4,5.2,'右升降梯/Stbd lift',71]
@@ -456,6 +459,12 @@
     ['lib.guard','Two twin size-three remote turrets and two point-defense mounts complete the gun fit.','另有两座双联装 S3 遥控炮塔和两座近防炮','weapons','remote',['pdc']]
    ]
   })
+
+  // Echo the landing-pad offsets in the small top view, too.
+  hulls.liberator.panels=[[[4.95,0],[4.95,12.2],[28.85,12.2],[28.85,0]],[[29,11.75],[41,11.75]],
+   [[42.7,0],[42.7,12.95],[73.7,12.95],[73.7,0]],[[76.5,0],[76.5,12.95],[107.5,12.95],[107.5,0]],
+   [[4,15],[27,15],[41,15.43],[77,15.43]],[[78.8,15.1],[90,13.5],[115,13.5]],
+   [[116.2,23.8],[98,24.4],[85.2,24.3]],[[35,26.4],[41,31.4],[49.5,31.9],[51.3,23.2]]]
 
   // live: galaxy
   // The stock hull always has two small cargo grids by the aft hangar. Only a
@@ -898,30 +907,47 @@
    const port=['stairsP','stairs',33.6,15.3,7.9,3,'左舷楼梯/Port stairs',81]
    const egress=gem?[guns]:[]
    const service=[...(!gem?[guns]:[])]
+   // Three short service bays to either side of the stern passage. These
+   // are removable pods, not nozzles, ship fuel gauges or interior grids.
+   const bays=[57,69,81],rack=10.25
+   const podPlan=bays.map(x=>bevel(x,rack,11,8.45))
+   const servicePlan=[[48,1.7],[52,5.7],[86,5.7],[91,3.3],[99,2.4],[102,.8],[102,.03],[91,.4],[82,1.8]]
+   const cowl=[[20,10],[22,15.4],[27,18.5],[28.4,21.7],[32.7,24.25],[43.3,24.25],[49.5,22.7],[52,20.8],[52,16.2],[48,13],[40,10]]
+   const nacelle=[[49,11],[52,13.2],[63,15.25],[72,17.1],[83,17.1],[89,15.5],[96,14.7],[96,10.5],[91,9.9],[85,7.25],[72,7.25],[65,9.55]]
    build(id,{
     family:'starfarer',
-    frame:[[0,2.7,11,8.3],[4.6,6,13,6.2],[9,8.1,14.5,2.4],[15,9,15,2.3],[21,12,16.5,3.3],[26,17.7,18.8,2.8],[34,19.6,20.1,1.7],
-     [43,19.3,20.1,1.7],[49,17.6,19,3.8],[52,13.5,18.7,6.8],[62,12.3,18,7.5],[75,13.3,17.2,9.6],[87,12.3,17,9.4],
-     [95,10.5,16,8.6],[100,8.6,14.8,9],[102,6.6,14,10]],
-    cap:[10.1,0,10,10],spine:[41,0,15.7,9],glass:[6.7,0,6,10.7,12.6],
-    fins:[[2,13.6,1,[[21,10],[27,20],[34,24.25],[43,24.25],[52,20],[58,16],[53,10]]],
-     [2,9.2,0,[[51,8],[55,17],[83,17.1],[91,12],[94,6],[78,1.4],[55,1.4]]],
-     [11,6.1,1,[[64,10],[71,17],[86,17],[98,14],[99,9],[93,8],[75,6]]]],
-    vents:[[32,14,6,1.45],[52,9,5,1.2],[80,9,7,1.1]],
-    ducts:[[25,50,19.8,8,4.3,6],[72,98,13,13.6,3.3,3.8],[53,87,3.1,5.4,2.53,4.65,9],[54,87,8.8,5.4,2.53,4.65,9],[54,86,14.4,5.4,2.53,4.65,9]],
-    blocks:[[33,0,17.7,17,10,3.1],[58,0,15.9,14,10,3.8],[47,0,17.5,4,6,6.8],...(gem?[[4.3,0,11.4,6.5,6,1.9]]:[])],
-    drives:[[50,20,6.1],[98,13,5.1]],summary:'6 FUEL PODS   /   3 MAN   /   2 × '+fore,
+    frame:[[0,gem?4.8:3.6,10.6,6.9],[1.7,6.3,12,5.4],[5,8.1,13.2,3.2],[10,9.25,14.1,2.6],[15,9.55,14.3,2.6],
+     [20,11.65,15.3,2.5],[24,15.75,18.5,2],[29,17.2,20.4,1.6],[37,17.8,20.5,1.4],[45,16.6,20.1,1.6],[49.6,14.05,19.4,2.7],
+     [52,12,18.2,8.95],[58,11.8,18.5,9],[66,11.6,18.4,9],[72,11.55,18,9.3],[81,11.55,17.6,9.3],[88,11.45,16.8,8.9],
+     [92,10.5,16.2,8.4],[96,7.7,15,8.45],[98.1,4.25,13.2,8.6],[99,2.05,11.8,6.7],[102,.8,7.8,5.8]],
+    cap:[11.5,0,7.6,11],spine:[62,0,18,6],glass:[6.7,0,6,10.7,12.6],
+    fins:[[2,14.8,1,cowl],[10.2,7.6,1,nacelle],...podPlan.map(p=>[.96,8.48,0,p]),[4.8,2.8,0,servicePlan]],
+    drawing:{
+     sideExtras:[[[20,8],[27,16.1],[33,17],[48,15],[52,11.6],[52,4.3],[48,1.8],[30,1.8],[24,3.7]],
+      ...bays.map(x=>bevel(x,5.2,11,8.45)),[[64,12],[74,17],[86,17],[96,14.7],[96,10.4],[87,9.6],[68,9.6]],
+      [[81,8.95],[88,8.3],[101,7.8],[102,6.9],[102,5.8],[97,5.9],[87,6.2],[81,7.8]]],
+     glassPlan:[[1.95,0],[3.2,5.8],[7,8.65],[11,9],[9.5,7.3],[6,5.6],[5.5,0],[6,-5.6],[9.5,-7.3],[11,-9],[7,-8.65],[3.2,-5.8]],
+     glassSide:[[1.9,10.9],[4.1,12.2],[11.7,12],[9.8,10.4],[2.4,10.1]],
+     sidePanels:[...bays.flatMap(x=>[bevel(x,5.2,8.45,7.2),...[-3,3].map(d=>bevel(x+d,5.2,.65,8.34))]),
+      bevel(61.8,14.5,13,4),bevel(81.6,14.5,18,4.9),bevel(34.6,18.6,16,3.25)]},
+    plan:[cowl,nacelle,...podPlan,servicePlan,...bays.flatMap(x=>[-3.2,3.2].map(d=>bevel(x+d,rack,.63,8.35))),
+     bevel(36.6,5.4,22,7),bevel(39.8,20,14,4.7),bevel(81.5,12.35,17.4,4.25),
+     [[16.5,1],[20.9,1],[28,5.8],[26,11.2],[20,8.6],[17,7.4]],
+     [[52,4.2],[65,4.2],[71,6.9],[85,6.9],[89,5.6],[67,5.6],[61,3.1],[52,3.1]],
+     ...(gem?[bevel(2.3,2.2,2.2,3.1),bevel(24.5,12.95,5.7,3.3)]:[bevel(2.4,2.35,3.4,4.3)])],
+    vents:[[34,19,7,1.6],[72,12,5,1.4]],
+    drives:[[51.8,19.8,5,8.6],[95.9,12.75,4.9,13.5]],summary:'6 FUEL PODS   /   3 MAN   /   2 × '+fore,
     focus:2,mounts:[...side('P',1,14.3,4.4,8.6,'驾驶员炮/Pilot','2 × S4','pilot'),
      arm('M1',31.3,0,18.4,'前背炮/Main','2 × '+fore,'main'),...side('M',2,91,8.1,12.5,'尾炮/Aft','2 × S3','tail')],
     floors:[
-     deck('hold',4.27,'货运与对接/Hold & dock','对接口在舰艏下方，货舱右侧的楼梯上行。|Collar under the bow. Stairs to starboard of the hold.',[
-      ['dock','dock',10.7,0,6.3,5.5,'对接口/Collar',96],['link','pass',19.6,0,9.6,3,'对接通道/Access',58],
+     deck('hold',4.27,'货运与对接/Hold & dock','舰艏下方为人员对接口　受油船在舰尾加油臂末端对接|Crew board under the bow. The refueling connection is at the tip of the aft boom.',[
+      ['dock','dock',10.7,0,6.3,5.5,'人员对接口/Crew collar',96],['link','pass',19.6,0,9.6,3,'对接通道/Access',58],
       ['grid','hold',36.6,0,10,7.7,'主货格/Main grid',112,{mesh:[7,5,5]}],
       ['+side','hold',36.6,5.65,7.65,3,'侧货格/Side grid',71,{mesh:[5,2,5]}],
       ['+alcove','hold',41.8,7.9,2.8,2.8,'小货格/Alcove',55,{mesh:[2,2,2]}],
       ['hatch','ramp',47.3,0,2.3,9,'货舱门/Hatch',85],star
      ],[[1.6,14,0,31,0],[1.6,32,0,28,-2,28,-10,34,-13],[1.6,47,0,44,0,44,-12,40,-14]]),
-     deck('bridge',9.28,'舰桥与通廊/Bridge','舰桥后有逃生舱。货舱上层走道连接两侧楼梯。|Escape pods aft of bridge. Cargo gallery links both stairways.',[
+     deck('bridge',9.28,'舰桥与通廊/Bridge','加油控制台在驾驶席后方　从这里展开舰尾加油臂|Use the console behind the pilot to deploy the refueling boom.',[
       ['bridge','bridge',9.5,0,8.6,6,'舰桥/Bridge',111],['+pods','pod',18.9,3.55,6.3,3,'逃生舱/Escape pods',85],
       ['link','pass',27.6,0,3.3,17,'货舱入口/Gallery',76],['ladder','ladder',31.3,-11.2,2.4,2,'爬梯/Ladder',70],star,port,...egress
      ],[[1.9,14,0,27,0,27.6,10,31,15.4],[1.65,27.6,-8.4,31.2,-11.1,37,-13.4]]),
@@ -941,9 +967,16 @@
     ],
     lines:[
      [v+'.home',gem?"You're aboard the Starfarer Gemini, the military refueling variant.":"You're aboard the Starfarer, a MISC refueling ship.",gem?'这里是星际远航者双子座军用加油舰':'这里是 MISC 星际远航者加油舰'],
-     ['sfr.dim','Length overall, one hundred and two meters. The six external fuel pods are separate from the cargo hold.','全舰长一百零二米  六个外挂燃料罐单独计算  不占用货舱'],stack,
+     ['sfr.dim','Length overall, one hundred and two meters. The six external fuel pods are separate from the cargo hold.','全舰长一百零二米  六个外挂燃料罐单独计算  不占用货舱'],
+     ["sfr.pods","Three pods on each side.","两舷各有三只油罐"],
+     ["sfr.size","With CR-60s fitted, each holds twelve SCU.","装配 CR-60 时　每只容量为十二 SCU"],
+     ["sfr.total","That's seventy-two in all.","六只合计七十二 SCU"],stack,
      ['sfr.hold','The docking collar is low in the bow. Behind it, the cargo grids hold two hundred and ninety-one units.','对接口在舰艏下方  后面是货舱  容量二百九十一个标准货运单位','hold','dock',['link','grid','side','alcove']],
+     ["sfr.nozzle","For refueling, line up with the tip of the aft boom,","加油时请对准舰尾加油臂末端"],
+     ["sfr.collar","not the docking collar under the bow.","别对准舰艏下方的人员对接口"],
      ['sfr.bridge','The starboard stairs take you up to the gallery. Head forward for the escape pods and the bridge.','右舷楼梯上到货舱走道  朝前经过逃生舱就是舰桥','bridge','bridge',['pods','stairsS']],
+     ["sfr.console","The refueling console is just behind the pilot's seat.","加油控制台就在驾驶席后方","bridge","bridge"],
+     ["sfr.deploy","Deploy the boom from there.","从这里展开加油臂","bridge","bridge"],
      ['sfr.eng','On the engineering deck, the gravity unit sits between the spacewalk airlock and the engine room.','工程层的重力装置在出舱气闸与工程间之间','eng','grav',['eva','eng']],
      ['sfr.exit','More escape pods flank the engine room. Look outboard for the maintenance passages.','工程间两侧也有逃生舱  再向外就是检修通道','eng','pods',['crawl','aft']],
      ['sfr.crew','One deck up, the mess separates the port dormitory from the captain’s quarters to starboard.','上层中间是公共休息区  左舷是宿舍  右舷是舰长室','main','mess',['bunks','capt']],
@@ -982,16 +1015,33 @@
     ['guestS','hab',28.85,-5.65,3.65,3.8,'右后客舱/Stbd aft',75,{...sleep,group:'guests'}],
     ['guestA','hab',34.1,-4.2,4.2,3.4,'后客舱/Aft suite',72,{...sleep,group:'guests'}]
    ]
+   // Shared Origin shell with a separate centre module. The roof, rear
+   // viewing gallery and panoramic bridge follow the sections, not boxes.
+   const vane=[[13,10],[20,14.65],[29,18.65],[39,22.6],[47,24.78],[54,25.77],[59.5,26],[65,25.77],[70,24.95],
+    [75,23.16],[79,21.14],[82,18.85],[84.8,15.66],[85.2,14.7],[82,15.4],[77,17.2],[72,18.1],[64,18.85],[52,18.45],[31,13.9]]
+   const nacelle=[[40,15.8],[50,19.7],[56,20.4],[61,20.48],[69,19.72],[77,17.46],[84,14.23],[88.9,11.7],
+    [89.25,8.1],[86,8.4],[80,9.8],[71,11.7],[63,12.05],[50,11.8]]
+   const window=[[.95,0],[2.1,4.3],[4.85,7.83],[9.9,10.05],[14.8,11.08],[11.9,9.24],[10,5.5],[9.5,0],[10,-5.5],[11.9,-9.24],[14.8,-11.08],[9.9,-10.05],[4.85,-7.83],[2.1,-4.3]]
    build(id,{
     family:'600i',margin:.65,
-    frame:[[0,.9,12,10.7],[1.25,3.9,12.95,9.4],[3.2,6.7,13.6,8.2],[6,9.2,14.2,7.2],[10,11.4,14.7,5.9],[17,13.55,15.4,4],
-     [25,15.1,16.2,2.1],[34,16.35,16.9,1.35],[44,18.25,17,.7],[54,19.7,16.9,1],[62,19.8,16.65,1.8],[68,18,15.7,2.4],
-     [74,14.4,14.6,3.3],[80,12.15,13.4,5.4],[86,9.85,12.1,6.3],[90,6.5,11.2,7.1],[91.5,4.4,10.7,7.7]],
-    cap:[9.35,0,10,8.4],spine:[54,0,18.3,11.5],glass:[6.75,0,6.3,8.9,13.85],
-    fins:[[3.7,5.6,0,[[13,10],[23,15],[35,20.2],[46,23.9],[54,25.65],[59.5,26],[65,25.8],[73,23.66],[81,19],[85,14.3],[81,11],[67,12],[50,16],[29,11]]],
-     [3.85,6.4,1,[[44,17],[55,18.7],[67,17.5],[81,11],[89,9],[89,12.3],[80,17.6],[63,22.6],[53,22.2]]]],
-    drives:[[86,12.2,3.5],[89,4.4,3.2]],ducts:[[67,85,14,7.7,2.5,2.7],[72,90,5,8.7,2.3,2.25]],
-    vents:[[46,14,8,.94],[68,9,5,1.2]],gaps:[[29,0,13.5,9.65,16.82],[54,0,14.8,9,17.09]],
+    frame:[[0,1.3,10.5,8.8],[.72,3.3,11.5,7.95],[2.5,6.55,12.75,6.9],[5.4,8.98,13.8,5.55],[10,11.1,14.85,4.2],[16,13.3,15.73,2.9],
+     [23,14.82,16.25,1.8],[31,16.04,16.7,1.22],[39,17.45,16.89,.76],[47,17.91,17,.65],[55,18.07,16.78,.83],[62,17.35,16.34,1.34],
+     [68.9,15.44,15.9,2.35],[74,13.66,15.12,3.47],[79,11.45,14.09,4.73],[84,9.15,12.53,5.7],[88,6.54,11.6,6.35],[90.35,4.4,10.79,7.05],[91.5,2,10.25,7.74]],
+    cap:[15.3,0,6.7,8.8],spine:[30,0,exp?12.5:16.1,exp?11.2:13.1],glass:[6.75,0,6.3,8.9,13.85],
+    fins:[[4.1,4.9,0,vane],[4.5,6.1,1,nacelle]],
+    drawing:{glassPlan:window,glassSide:[[.77,9.6],[1.9,11.68],[5.4,13.08],[11.3,13.7],[14.2,13.58],[8.1,12.37],[3.77,11.1],[2.14,9.7]],
+     sideExtras:[[[14,7.7],[33,9.4],[57,10.6],[68,10.1],[77,9.13],[89.25,8.6],[89.25,5.1],[66,4.4],[51,4.64],[26,6.85]]],
+     sidePanels:[[[15.1,8.1],[30.5,10.3],[52,11.4],[66,10.7],[73,9.8],[54,10.1],[29,9.3]],
+      [[21.2,6.65],[35,4.73],[48.8,4.32],[65.8,5.12],[81.4,6.6],[65.4,4],[49,2.72],[36,3.25]],
+      [[50,16.42],[64,15.7],[74,14.2],[78.2,13.68],[68.5,14.1],[55,15.4]],
+      exp?bevel(26.3,2.6,11.85,1.34):bevel(30,11.5,15.7,1.25)]},
+    plan:[vane,nacelle,[[12,10],[27,12.05],[43,13.85],[54,14.8],[62,14.33],[68,13.3],[59,16.2],[51,16.4],[40,15.24],[20,12]],
+     [[29,1.45],[37,1.75],[43,4.1],[50,9.6],[45,8.14],[39,5.15],[35,4.7],[29,4.95]],
+     [[45,.32],[49,4.25],[57,8.86],[65,9.03],[73,7.88],[75,5.2],[64,6.6],[56,6.04],[51,2.7]],
+     [[17,10.2],[25,9.25],[35,9.7],[45,11.8],[31,11],[24,10.9],[20,11.2]],
+     [[61,22],[67,21.48],[76,19.1],[72,21.33],[64,23.12],[55,23.45]],
+     ...(exp?[bevel(28.5,5.4,8.8,2.25)]:[bevel(28.1,6,4.5,1.65),bevel(34,6,4.5,1.65)])],
+    drives:[[89,9.95,3.65,7.04],[90.4,3.1,3.4,8.88]],vents:[[55,17,5,1.73],[75,13,4,1.46]],
     focus:exp?2:1,summary:(exp?'EXPLORER':'TOURING')+'   /   3 × S5   /   2 REMOTE',
     mounts:[arm('P1',25.62,0,13.2,'驾驶员炮/Pilot','S5','pilot'),...side('P',2,58.55,20.25,9.6,'舷炮/Flank gun','S5','pilot'),
      arm('R1',38.45,0,4.42,'腹炮/Ventral','2 × S3','remote'),arm('R2',77.75,0,10.25,'背炮/Dorsal','2 × S3','remote')],
@@ -1221,45 +1271,63 @@
   // The pilot post and engine spaces share a level. The upper walkway only
   // covers the forward part of the bay. Do not infer an upper cockpit.
   build('asgard',{
-   frame:[[0,.7,5.7,4.1],[2,1.95,6.6,3.4],[4.5,3.3,7.8,2.6],[7,4.4,8.8,1.8],[9.3,5.8,9.55,1.5],
-    [13.25,6.7,10.45,1.3],[17.6,7.2,11.15,.5],[24,7.6,11.85,.5],[30.5,7.6,12,0],
-    [36.4,7.6,11.18,0],[39.6,7.4,9.4,.5],[43.9,6.8,6.4,.85],[46.8,6.3,1.45,.95]],
-   glass:[3.8,0,3.12,5,6.45],cap:[13.4,0,7.36,7.2],spine:[27.6,0,17.6,8.3],vents:[[7,3.5,4,.88],[21.3,5.6,6,1.09]],
+   // Broad angular cheeks straddle a separate raised flight deck. Keep
+   // open air between the four drives and the layered armoured hull.
+   frame:[[0,1.63,6.1,3.55],[1.7,2.07,7.36,3.23],[3.7,2.55,8.38,2.7],[4.27,4.6,8.62,2.34],
+    [6.8,6.29,8.89,1.44],[11.5,7.2,9.43,.88],[16.8,7.64,9.83,.45],[21.8,7.84,10.42,.05],
+    [35,7.87,10.29,.05],[40,7.46,9.6,.36],[43.9,7.12,8.91,.9],[45.14,6.65,6.42,1.26]],
+   glass:[2.88,0,4.9,3.98,7.63],cap:[11.62,0,8.99,6.84],spine:[28.17,0,20.2,5.88],vents:[[12,6.22,4,1],[29.19,6.11,6,1.17]],
    fins:[
-    [4.45,3,0,[[8,3.7],[12,11],[15,12.7],[19,12],[18,8.8],[15,4]]],[2.6,7,1,[[9.8,10.6],[10,13.8],[14.4,15],[17.2,13.4],[17.2,10.6]]],
-    [4,3.2,0,[[18.65,6],[19.2,14],[20.28,16.1],[25.3,16.1],[26.28,9.9],[29.1,9.9],[28,6]]],
-    [4,3.9,0,[[27.1,6],[31.4,12],[36.5,16],[41.8,14.8],[39.1,6]]],
-    [1.44,10.1,1,[[27.45,12.5],[30.5,16.2],[34,17.5],[41.8,19],[46.7,18.4],[48,17.7],[48,12.3],[39.6,10.3],[32.9,10.4]]]],
-   ducts:[[36.4,48,14.67,6.9,3.53,4.4],[11,16.5,12.47,6.4,2.2,2.9]],drives:[[47.7,14.7,5.1]],
-   blocks:[[8.16,0,.12,3.8,4.25,2.31],[28.12,0,10,6.7,4.4,1.3],[36.45,0,9,3.55,5.85,2.2]],
+    [3.63,3.86,0,[[1.54,3.06],[1.63,5.17],[7.13,7.82],[16.92,8.7],[17.23,6.21],[11.83,2.97],[4.86,2.45]]],
+    [4.91,2.26,0,[[9.01,6.53],[12.32,16.4],[16.22,16.23],[19.65,6.64]]],
+    [3.08,6.2,1,[[8.13,15.8],[9.7,17.81],[11.47,18.68],[17.32,18.68],[19.1,17.75],[19.12,14.29],[16.29,13.51],[10.38,13.95]]],
+    [4.68,2.31,0,[[29.94,7.06],[36.43,16.53],[40.24,16.33],[39.6,6.86]]],
+    [2.74,6.66,1,[[32.9,15.45],[35.21,18.13],[37.18,19],[45.18,19],[48,18.2],[48,14.15],[44.69,13.26],[36.6,13.46]]]],
+   drives:[[48,16.04,4.22,6.03],[19,16.19,3.68,6.2]],
+   plan:[bevel(13.71,16.18,6.9,3.28),bevel(40.68,16.2,10.63,3.73),bevel(20.66,1.8,5.44,2.49),
+    [[4.82,2.89],[8.78,6.92],[17.78,8.34],[15.79,4.11],[9.21,3.11]],[[16.25,4.07],[19.92,8.81],[31.27,8.34],[38.91,6.46],[39.22,4.5],[25.51,4.47]],
+    [[10.97,8.16],[13.14,13.8],[15.64,13.69],[16.43,8.7]],[[33.02,8.33],[36.96,13.68],[39.27,13.5],[38.43,8]],
+    bevel(38.33,2.5,10.06,1.21)],
+   drawing:{glassPlan:[[.54,-1.65],[.54,1.65],[2.73,2.14],[5.4,2.17],[4.67,1.43],[4.67,-1.43],[5.4,-2.17],[2.73,-2.14]],
+    glassSide:[[.54,5.91],[2.69,7.82],[5.03,8.21],[4.12,6.09],[1.47,5.54]],
+    sideExtras:[[[8.13,4.29],[9.9,3.14],[17.23,3.05],[19.12,3.83],[19.12,8.26],[17.23,9.28],[11.71,9.02],[8.13,6.8]],
+     [[32.9,4.51],[35,3.1],[41,2.78],[48,3.51],[48,8.57],[45,9.44],[37.2,9.08],[32.9,6.9]],
+     [[16.97,9.59],[17.58,11.94],[22.94,11.74],[24.48,9.41]]]},
    summary:'6 × S3    /    2 × S4    /    180 SCU',
    mounts:[arm('M1',8.14,0,1.9,'有人腹炮/Ventral turret','2 × S4','manned'),arm('P1',2.87,0,3,'前机炮/Nose guns','2 × S3','pilot'),
     arm('P2',8.64,4.56,6.6,'左机炮/Port gun','S3','pilot'),arm('P3',8.64,4.17,6.6,'左机炮/Port gun','S3','pilot'),
     arm('P4',8.64,-4.17,6.6,'右机炮/Starboard gun','S3','pilot'),arm('P5',8.64,-4.56,6.6,'右机炮/Starboard gun','S3','pilot')],
    floors:[
-    deck('main',2.77,'驾驶与车库/Flight & bay','车库和货网共用空间。两侧是人员出口，车辆走尾部坡道。|Shared vehicle and cargo bay. Side exits for crew, rear ramp for vehicles.',[
-     ['pilot','bridge',4.22,0,4.65,4.1,'驾驶舱/Cockpit',115],
-     ['front','eng',9.38,0,4,6.13,'前工程区/Forward systems',89],['aft','eng',14.02,0,4.95,8.7,'后工程区/Engineering',82],
-     ['drive','drive',11.91,0,1.67,1.49,'量子引擎/Drive',66,pin],['+power','power',13.05,5.24,1.56,1.51,'电源/Power',55],
-     ['ladder','ladder',16.58,0,1.32,1.36,'爬梯/Ladder',89,pin],['+entry','exit',20.18,6.67,2.65,1.15,'侧门/Side door',87],
-     ['cargo','garage',28.1,0,18.33,11.54,'车库 · 180/Bay · 180',108,{subgrids:[[.37,0,9,5,4]]}],
-     ['ramp','aft',39.6,0,3.95,11.54,'尾坡道/Aft ramp',95]
-    ],[[1.25,16.8,0,18.9,0]]),
-    deck('upper',5.62,'上层走道/Upper passage','从车库前端爬梯上楼。右舷是铺位，左舷是卫浴。|Ladder at the front of the bay. Bunks to starboard, washroom to port.',[
-     ['walk','pass',10.62,0,7.12,5.3,'上层通道/Upper corridor',88],
-     ['rack','rack',10.43,-1.31,1.75,.76,'武器架/Gun rack',64,pin],
-     ['ladder','ladder',16.58,0,1.32,1.36,'爬梯/Ladder',103],['wash','wc',16.38,4.27,2.65,2.56,'卫浴/Washroom',86],
-     ['crew','hab',16.38,-4.27,2.65,2.56,'铺位/Bunks',96,sleep],['+shield','shield',13,5.41,1.43,1.29,'护盾/Shield',44]
-    ],[[1.1,14.1,0,16.58,0],[1.08,16.58,-2.94,16.58,2.94]])
+    deck('main',2.77,'驾驶舱与车库/Cockpit & bay','两侧舱门通往车库　车辆走尾坡道　装车时须扣除车辆所占货位|Both side doors open into the bay. Vehicles use the aft ramp and share the cargo grid.',[
+     ['pilot','bridge',4.08,0,4.5,3.98,'驾驶舱/Cockpit',115,{fittings:[[3.82,0,1.26,.91,'seat']],nav:['驾驶舱在工程区前方','The cockpit is forward of engineering.']}],
+     ['front','eng',9.16,0,4.83,6.93,'前工程区/Forward systems',87,{corners:[[6.745,-2.09],[8.13,-3.465],[11.575,-3.465],[11.575,3.465],[8.13,3.465],[6.745,2.09]]}],
+     ['aft','eng',14.03,0,4.55,9.53,'工程区/Engineering',92,{nav:['穿过工程区可往舰艏驾驶舱','Head forward through engineering to the cockpit.']}],
+     ['drive','drive',12.06,0,1.52,1.43,'量子引擎/Drive',66,pin],['+power','power',13.05,5.66,1.56,1.31,'电源/Power',55],
+     ['ladder','ladder',16.82,0,1.26,1.4,'爬梯/Ladder',91,{pin:true,nav:['车库前方　上层通往铺位和卫浴','At the front of the bay. Climb to the bunks and washroom.']}],
+     ['+entry','exit',20.06,6.92,2.74,1.16,'侧门/Side door',87,{nav:['左右舷侧门通往同一座车库','Both side doors open into the same bay.']}],
+     ['cargo','garage',28.13,0,20.42,12.47,'车库 · 180 SCU/Bay · 180 SCU',108,{subgrids:[[1.24,0,9,5,4]],
+      corners:[[17.92,-4.86],[19.18,-6.235],[37.34,-6.235],[38.34,-5.25],[38.34,5.25],[37.34,6.235],[19.18,6.235],[17.92,4.86]],
+      nav:['空舱可装 180 SCU　车辆占用同一块货网','180 SCU when empty. Vehicles share the cargo grid.']}],
+     ['ramp','aft',41.58,0,6.2,10.52,'尾坡道/Aft ramp',95,{corners:[[38.48,-5.26],[43.87,-5.26],[44.68,-4.74],[44.68,4.74],[43.87,5.26],[38.48,5.26]],nav:['车辆从舰尾上坡道　直接进入车库','Drive up the stern ramp into the bay.']}]
+    ],[[1.20,6.11,0,6.99,0],[1.21,16.16,0,18.47,0]]),
+    deck('upper',5.62,'上层生活区/Crew deck','从车库前端上爬梯　右舷有两张铺位　卫浴在左舷|Climb the ladder at the front of the bay. Two bunks to starboard, washroom to port.',[
+     ['walk','pass',10.77,0,7.74,5.89,'上层通道/Upper passage',79],
+     ['rack','rack',10.46,-1.47,2.04,.76,'武器架/Weapon rack',64,pin],
+     ['galley','mess',10.46,1.39,2.16,.92,'小厨房/Galley',66,pin],
+     ['ladder','ladder',16.82,0,1.26,1.4,'爬梯/Ladder',103],
+     ['wash','wc',16.46,4.96,2.78,2.74,'卫浴/Washroom',86,{nav:['爬梯左舷侧　正对铺位','Port of the ladder, opposite the bunks.']}],
+     ['crew','hab',16.46,-4.96,2.78,2.74,'双人铺位/Two bunks',96,{fittings:[[16.46,-5.56,2.02,.77,'berth'],[16.46,-4.36,2.02,.77,'berth']],nav:['上层右舷　卫浴在对面','Upper deck, starboard. The washroom is opposite.']}],
+     ['+shield','shield',13.04,5.62,1.46,1.35,'护盾/Shield',44]
+    ],[[1.39,14.08,0,16.82,0],[1.49,16.46,-3.67,16.46,3.67]])
    ],
    lines:[
-    ['ag.home','This is the Asgard, a vehicle lander from Anvil Aerospace.','这里是铁砧航天的阿斯加德  车辆登陆舰'],
-    ['ag.size','Forty-eight meters overall. Two crew, a pilot and a gunner.','全舰长四十八米  编制两人  驾驶员和炮手'],stack,
-    ['ag.bay','Load vehicles up the stern ramp. Both side doors open into the same bay.','车辆从舰尾坡道驶入  左右两扇侧门也通往车库','main','cargo',['ramp','entry']],
-    ['ag.grid','You have one hundred and eighty cargo units if the bay is clear. Vehicles share that space.','空车库能装一百八十个标准货运单位  车辆也占这块空间','main','cargo'],
-    ['ag.engine','Ahead of the ladder, engineering separates the bay from the cockpit.','爬梯往舰艏走  穿过工程区就到驾驶舱','main','aft',['pilot','front','ladder']],
-    ['ag.hab','Up the ladder, bunks are to starboard. The washroom is opposite.','上层右舷是铺位  对面是卫浴','upper','crew',['ladder','wash']],
-    ['ag.guns','Six size threes fire forward. The lower turret covers the landing zone with two size fours.','前向火力是六门 S3  舰腹炮手用两门 S4 掩护着陆区','weapons','manned',['pilot']]
+    ['ag.home','This is the Asgard, a vehicle lander from Anvil Aerospace.','这是铁砧航天的阿斯加德车辆登陆舰'],
+    ['ag.size','Forty-eight meters overall. Two crew, a pilot and a gunner.','全长约 48 米　编制两人　驾驶员和炮手各一名'],stack,
+    ['ag.bay','Load vehicles up the stern ramp. Both side doors open into the same bay.','车辆从舰尾坡道驶入　两侧舱门也通往车库','main','cargo',['ramp','entry']],
+    ['ag.grid','You have one hundred and eighty cargo units if the bay is clear. Vehicles share that space.','空舱可装 180 SCU　车辆也占用这块空间','main','cargo'],
+    ['ag.engine','Ahead of the ladder, engineering separates the bay from the cockpit.','爬梯前方是工程区　再往前就是驾驶舱','main','aft',['pilot','front','ladder']],
+    ['ag.hab','Up the ladder, bunks are to starboard. The washroom is opposite.','上爬梯后右舷是铺位　对面是卫浴','upper','crew',['ladder','wash']],
+    ['ag.guns','Six size threes fire forward. The lower turret covers the landing zone with two size fours.','六门 S3 机炮朝前　舰腹炮塔用两门 S4 掩护着陆区','weapons','manned',['pilot']]
    ]
   })
 
@@ -1267,46 +1335,63 @@
   {
    const lift=['lift','lift',31.2,-2.1,1.63,1.65,'升降梯/Lift',87,pin]
    build('400i',{
-    frame:[[0,.48,5.9,5.3],[2,1.24,6.47,4.75],[7,1.69,6.9,4.66],[13,1.9,7.1,4.31],[17,2.27,7.66,4.12],
-     [21,3.65,8.37,3.08],[24,5.7,9.7,2.77],[27.6,6.85,10.73,2.1],[32.6,7.35,11.41,1.64],
-     [38,8.16,12.13,.61],[44,8.62,12.5,0],[48,7.55,12.2,.64],[52,5.14,10.9,2.26],[55.12,2.48,9,4.33],[56,1.48,7.4,5.26]],
-    cap:[26.87,0,6.4,6.8],spine:[39.61,0,14.53,4.4],glass:[26.7,0,3.84,10.47,10.58],vents:[[32.3,5.67,7,.8],[43.7,4.66,4,.71]],
-    fins:[[4.7,1.9,0,[[12,1.52],[17,3.1],[26,6],[34,10.65],[41,10.5],[41.5,6.88],[34,4.89],[25,3.4],[20,1.64]]],
-     [3,6.2,1,[[21,4.18],[25.47,7.34],[33,11.16],[39,14.37],[45.6,16],[50.3,15.78],[51.17,14.14],[48.8,10.7],[41,9.7],[32,7.46],[26,4.85]]]],
-    drives:[[50.1,13.8,2.57]],ducts:[[41.3,50.5,13.57,6.45,1.81,2.65]],
-    blocks:[[49,0,10.8,3.83,3.4,1.7],[48.1,0,.77,4.36,3.4,1.77]],
+    // A high ring of glass looks over the narrow beak. The cutback under
+    // the X1 bay and the turned-up wingtips must survive the small UI.
+    frame:[[0,.59,.79,.12],[1.35,.84,4.62,.3],[2.51,1.26,7.12,.71],[3.78,1.61,7.64,2.48],[5.35,1.82,7.96,4.38],
+     [7.4,1.92,8.02,5.19],[11.5,2.15,8.21,5.42],[16,2.46,8.38,5.27],[20.2,3.46,8.53,4.71],[23.7,4.84,8.8,3.44],
+     [27.64,6.32,9.07,1.92],[32.74,7.58,9.15,1.12],[38.6,8.47,9.15,1.01],[43.68,8.66,8.92,1.34],
+     [48.7,7.17,8.24,2.17],[52.2,5.04,7.26,3.2],[54.63,2.81,6.58,4.03],[56,.8,5.56,4.94]],
+    cap:[27.9,0,6.4,7.4],spine:[37.76,0,16.37,4.14],glass:[35.22,0,17.95,15.48,10.75],vents:[[8.55,1.26,6,1.13]],
+    fins:[[5.3,2.65,0,[[12,1.93],[20,3.36],[24.4,5.31],[30.31,8.46],[36.8,12.21],[42.1,15.41],[44.58,15.99],[46.24,15.99],
+     [47.41,14.48],[50.91,9.92],[55.4,3.37],[52.76,1.72],[26,2.85]]],
+     [6.39,3,0,[[40,14],[42.44,15.9],[46.5,16],[47.55,15.38],[45.22,14.32]]]],
+    drives:[[51.49,7.42,3.16,5.13]],
+    plan:[[[3.18,.76],[8.92,1.21],[18.64,1.86],[23.8,3.67],[20.16,1.22],[6.25,.41]],
+     [[21.88,3.85],[34.21,10.08],[41.54,14.52],[43.87,14.46],[38.35,10.33],[28,5.42]],
+     [[29.96,8.24],[44.72,15.23],[48.93,9.36],[44.81,8.76],[40.5,9.27]],bevel(37.35,3.51,8.29,1.59),bevel(44.8,11.64,4.51,1.21)],
+    drawing:{glassPlan:Array.from({length:40},(_,j)=>[35.27+10.37*Math.cos(j*Math.PI/20),8.24*Math.sin(j*Math.PI/20)]),
+     glassSide:[[24.65,8.89],[27.23,11.23],[33.46,11.61],[40.6,11.34],[45.78,10.43],[46.55,8.37],[33.83,9.08]],
+     sideExtras:[[[24.7,9.04],[26.32,11.1],[29.44,12.05],[35.89,12.49],[42.93,11.91],[45.7,10.73],[46.57,8.04]],
+      [[13.96,6.99],[30.31,8.22],[40.1,7.91],[45.3,9.36],[47.53,9.14],[48.78,6.12],[51.2,5.87],[50.1,4.31],[34.11,4.18],[24,4.7],[16.74,6.15]]]},
     focus:1,summary:'2 × S4   /   2 × 2 S3    /    42 SCU',
     mounts:[arm('R1',48.72,0,4.25,'舰腹遥控炮/Ventral remote','2 × S3','remote'),arm('R2',49.28,0,8.88,'舰背遥控炮/Dorsal remote','2 × S3','remote'),
      arm('P1',15.1,2.56,6.13,'机炮/Forward gun','S4','pilot'),arm('P2',15.1,-2.56,6.13,'机炮/Forward gun','S4','pilot')],
     floors:[
-     deck('cargo',4.12,'下层与货梯/Lower deck','舰艏 X1 车库独立升降。气闸接工程舱，后方为货梯。|The X1 bay has its own lift. Engineering aft of the airlock, cargo lift behind.',[
-      ['garage','garage',9.52,0,6.88,2.51,'X1 车库/X1 bay',98],
-      ['lock','lock',20.86,.12,8.79,3.91,'气闸/Airlock',99],['entry','entry',22,2.57,1.78,1.04,'入口/Entry',68],
-      ['eng','eng',28.68,0,6.6,7.1,'工程舱/Engineering',111],lift,
-      ['radar','radar',26.36,-4.38,1.78,1.51,'雷达/Radar',35],['shield','shield',28.43,-4.5,1.78,1.5,'护盾/Shield',40],
-      ['cool','cool',31.56,4.24,1.8,1.5,'冷却/Cooling',41,pin],['ladder','ladder',32.66,-1.76,.96,1.18,'爬梯/Ladder',58],
-      ['hold','freight',39.2,0,10.36,6.35,'货梯 · 42/Cargo · 42',107,{subgrids:[[0,0,7,3,2]]}],
-      ['drive','drive',35.54,4.74,1.9,1.86,'量子引擎/Drive',50],['power','power',35.54,-4.74,1.9,1.86,'电源/Power',60],
-      ['escS','pod',38.04,-6.36,2.34,1.38,'逃生舱/Escape pod',83,{group:'pods'}],
-      ['escP','pod',42.3,6.36,2.34,1.38,'逃生舱/Escape pod',83,{group:'pods'}]
-     ],[[1.47,32,0,34,0]]),
-     deck('bridge',8.02,'上层与舰桥/Upper deck','舰桥后方接生活区。左舷是舰长室，右舷是舰员舱。|Living quarters aft of bridge. Captain to port, crew to starboard.',[
-      ['bridge','bridge',26.8,0,6.22,7.35,'舰桥/Bridge',111],lift,
-      ['wash','wc',31.64,2.75,2.96,2.77,'卫浴/Washroom',83],
-      ['capt','capt',36.48,3.19,5.92,4.12,'舰长室/Captain',105,sleep],
-      ['crew','hab',36.24,-3.19,6.16,4.12,'舰员舱/Crew',103,sleep],
-      ['mess','mess',44.62,0,9.34,9.77,'尾部休闲区/Lounge',100,rec]
-     ],[[1.42,29.92,0,39.89,0],[1.22,31.18,0,31.18,-1.9]])
+     deck('cargo',4.12,'下层与货梯/Lower deck','舰艏的 X1 有独立升降台　工程区往前是气闸　往后是货梯|The X1 has its own lift in the bow. The airlock is forward of engineering and the cargo lift is aft.',[
+      ['garage','garage',9.52,0,6.88,2.51,'X1 升降台/X1 lift',98,{nav:['舰艏独立升降台　不占主货梯','A separate lift in the bow keeps the main cargo lift free.']}],
+      ['lock','lock',19.55,.18,9.28,4.52,'气闸/Airlock',99,{corners:[[14.91,-1.26],[16.41,-2.08],[24.19,-2.08],[24.19,2.44],[17.13,2.44],[14.91,1.62]]}],
+      ['entry','entry',21.91,2.83,1.82,.98,'入口/Entry',68,pin],
+      ['eng','eng',28.82,0,8.66,7.47,'工程区/Engineering',111,{nav:['往前通气闸　货梯在后方','The airlock is forward and the cargo lift is aft.']}],lift,
+      ['radar','radar',26.36,-4.73,1.78,1.51,'雷达/Radar',35],['shield','shield',28.43,-4.73,1.78,1.5,'护盾/Shield',40],
+      ['cool','cool',31.56,4.32,1.8,1.5,'冷却/Cooling',41,pin],['ladder','ladder',32.66,-1.76,.9,1.18,'爬梯/Ladder',58,pin],
+      ['hold','freight',40.22,0,12.96,9.54,'货梯 · 42 SCU/Lift · 42 SCU',107,{subgrids:[[0,0,7,3,2]],
+       corners:[[33.74,-3.35],[35.05,-4.77],[45.62,-4.77],[46.70,-3.41],[46.70,3.41],[45.62,4.77],[35.05,4.77],[33.74,3.35]],
+       nav:['货梯容量 42 SCU　两侧均有逃生舱','The lift carries 42 SCU. Escape pods line both sides.']}],
+      ['drive','drive',35.12,5.78,1.92,1.58,'量子引擎/Drive',50],['power','power',35.12,-5.78,1.92,1.58,'电源/Power',60],
+      ['escS','pod',38.13,-6.36,3.68,1.52,'逃生舱/Escape pods',83,{group:'pods',cells:2}],
+      ['escP','pod',42.33,6.36,3.68,1.52,'逃生舱/Escape pods',83,{group:'pods',cells:2}]
+     ],[[1.45,23.87,0,24.87,0],[1.52,32.82,0,34.38,0]]),
+     deck('bridge',8.02,'上层与舰桥/Bridge deck','从舰桥往后　左舷是舰长室　右舷是舰员舱　走廊尽头是休闲区|Aft of the bridge, the captain’s cabin is to port and the crew quarters to starboard. The lounge is at the end of the passage.',[
+      ['bridge','bridge',27.21,0,5.41,7.13,'舰桥/Bridge',111,{fittings:[[26.51,0,1.02,.89,'seat'],[27.36,-1.69,1.06,.89,'seat'],[27.36,1.69,1.06,.89,'seat']],
+       corners:[[24.505,-.97],[24.98,-2.18],[25.95,-3.565],[29.915,-3.565],[29.915,3.565],[25.95,3.565],[24.98,2.18],[24.505,.97]],
+       nav:['舰桥设三个席位　后方右舷有升降梯','Three seats on the bridge. The lift is just aft to starboard.']}],lift,
+      ['wash','wc',31.49,2.81,2.69,2.69,'卫浴/Washroom',83],
+      ['capt','capt',35.56,3.24,5.09,4.36,'舰长室/Captain’s cabin',105,{fittings:[[34.66,4.49,2.05,1.09,'berth'],[37.24,2.26,.74,1.8,'table']],nav:['左舷　隔着走廊正对舰员舱','Port side, across the passage from the crew quarters.']}],
+      ['crew','hab',35.65,-3.24,4.92,4.36,'舰员舱/Crew quarters',103,{fittings:[[35.75,-4.48,2.09,.91,'berth'],[35.75,-2.04,2.09,.91,'berth']],nav:['右舷　隔着走廊正对舰长室','Starboard, opposite the captain’s cabin.']}],
+      ['mess','mess',42.16,0,7.82,9.71,'尾部休闲区/Aft lounge',100,{fittings:[[39.55,2.87,1.83,1.48,'table'],[39.55,-2.78,1.55,2.36,'counter'],[43.49,0,1.83,2.43,'map']],
+       corners:[[38.25,-4.855],[42.65,-4.855],[44.21,-3.69],[45.41,-2.09],[46.07,-.85],[46.07,.85],[45.41,2.09],[44.21,3.69],[42.65,4.855],[38.25,4.855]],
+       nav:['沿中廊向后　餐桌和小厨房后方是星图台','Follow the passage aft. The chart table is beyond the galley and dining area.']}]
+     ],[[1.58,29.53,0,38.93,0],[1.17,31.21,1.48,31.21,-1.89]])
     ],
     lines:[
-     ['oi.home','This is the Origin four hundred i, a touring ship built for exploration.','这里是起源 400i  专为远征探索打造的旅行舰'],
-     ['oi.size','Fifty-six meters overall. Three seats on the bridge.','全舰长五十六米  舰桥设有三个席位'],stack,
-     ['oi.crew','Leaving the bridge, the captain’s cabin is to port. Crew quarters are opposite.','从舰桥往后  左舷是舰长室  对面是舰员舱','bridge','capt',['bridge','crew']],
-     ['oi.rec','Follow the passage aft to the lounge.','沿这条走廊一直往后  就到尾部休闲区','bridge','mess',['capt','crew']],
-     ['oi.lift','The lift takes you down to engineering. The airlock is just forward.','乘升降梯下到工程舱  往前就是气闸','cargo','eng',['lift','lock']],
-     ['oi.cargo','The cargo lift carries forty-two units. Escape pods flank the bay.','货梯可装四十二个标准货运单位  两侧设有逃生舱','cargo','hold',['pods']],
-     ['oi.bike','The X one bike travels separately, on its own lift at the bow.','舰艏有独立的 X1 车库和升降台  不占用货梯','cargo','garage'],
-     ['oi.guns','Two size fours forward. A pair of twin size three turrets covers the stern.','前方两门 S4  舰尾由两座双联装 S3 遥控炮塔掩护','weapons','remote',['pilot']]
+     ['oi.home','This is the Origin four hundred i, a touring ship built for exploration.','这是起源 400i　一艘适合探索的旅行舰'],
+     ['oi.size','Fifty-six meters overall. Three seats on the bridge.','全长约 56 米　舰桥有三个席位'],stack,
+     ['oi.crew','Leaving the bridge, the captain’s cabin is to port. Crew quarters are opposite.','离开舰桥后左舷是舰长室　对面是舰员舱','bridge','capt',['bridge','crew']],
+     ['oi.rec','Follow the passage aft to the lounge.','沿走廊往舰尾走就到休闲区','bridge','mess',['capt','crew']],
+     ['oi.lift','The lift takes you down to engineering. The airlock is just forward.','乘升降梯下到工程区　气闸就在前面','cargo','eng',['lift','lock']],
+     ['oi.cargo','The cargo lift carries forty-two units. Escape pods flank the bay.','货梯可装 42 SCU　货舱两侧设有逃生舱','cargo','hold',['pods']],
+     ['oi.bike','The X one bike travels separately, on its own lift at the bow.','X1 悬浮摩托单独存放　舰艏有专用升降台','cargo','garage'],
+     ['oi.guns','Two size fours forward. A pair of twin size three turrets covers the stern.','前方两门 S4 机炮　两座双联装 S3 炮塔守住舰尾','weapons','remote',['pilot']]
     ]
    })
   }

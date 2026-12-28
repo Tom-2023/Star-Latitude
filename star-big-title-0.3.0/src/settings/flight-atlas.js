@@ -1,5 +1,6 @@
 import {moments,clockwork} from './flight-moments.js'
 import {routeArt,animate} from './flight-map.js'
+import {chartLocale,hullName} from './flight-chart-layout.js'
 import {palette} from './flight-poster.js'
 import {usageSummary} from './flight-usage.js'
 const ymd=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
@@ -21,11 +22,16 @@ export function sites(visits){
  }
  return [...grouped.values()].sort((a,b)=>b.ms-a.ms||b.out-a.out)
 }
-export function journey({signature,oracle,root,z,el,button,select,list,date,block,flash,api,exit,initial}){
+export function journey({signature,oracle,sharing,root,z,el,button,select,list,date,block,flash,api,exit,initial}){
  const scope={contracts:true,changes:true,net:false,balance:false,page:0}
  let settings={...initial},mode='hop',style='theme',tab='path',selected='',series=0,stamp=0,closed=false,answer,visits=[]
  let start=ymd(Date.now()-604800000),end=ymd(Date.now()),skin,cn,release=()=>{},exporting=false,chunk=-1
  const container=document.getElementById('workspace')
+ // Only the bilingual preference persists. Never remember a nickname, draw
+ // or financial choices. UI language is independent of arrival title mode.
+ const pref='flight.chart.bilingual.v1'
+ let orientation='landscape',bilingual=false,carry,preview
+ try{bilingual=localStorage.getItem(pref)==='1'}catch{}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const name=v=>z(v.zh||v.name,v.name)
  const fail=()=>flash(z('无法读取或保存这段航程','Could not read or save this journey'))
@@ -75,7 +81,7 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
    void refresh(true)
   })
   custom.append(a,z('至','to'),b,apply);custom.hidden=settings.range!=='custom'
-  root.append(area,custom)
+  root.append(area,custom,...oracle.after())
   if(answer.partial||answer.issue||answer.rows.some(r=>r.legacy||r.truncated||r.chartUnavailable))
    root.append(el('p',z('部分记录不可用或缺少地点信息　这里只显示已记录的片段','Some reports or locations are unavailable. Only recorded entries are shown.'),'fl-warn'))
  }
@@ -85,12 +91,18 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
   const group=tabs([['wave',z('足迹扩散','Ripple')],['hop',z('逐站跃迁','Jump')]],mode,m=>{mode=m;redraw()},'atlasMode')
   const tracks=chunk<0?visits:visits.slice(chunk*180,(chunk+1)*180)
   const count=tracks.length
-  const events=moments(answer.rows,tracks,visits,scope,z)
-  const art=routeArt(tracks,mode,z,style,visits,{signature,events,fortune:oracle.pick()})
+  const locale=chartLocale(z,bilingual)
+  const events=moments(answer.rows,tracks,visits,scope,z,bilingual)
+  const options={signature,events,orientation,bilingual,fortune:oracle.pick(bilingual?(a=>a):z),
+   fortuneEn:bilingual?oracle.pick((a,b)=>b):null}
+  const art=routeArt(tracks,mode,z,style,visits,options)
   const timing=clockwork(count,events)
   let playing=!reduce.matches,frame=playing?0:count-.001,last=0,loop=0,hold=0,done=false
   let progress=playing?0:timing.duration
+  if(carry){({playing,frame,progress,done}=carry);carry=null}
   const c=art.canvas
+  c.dataset.orientation=orientation
+  c.dataset.bilingual=String(bilingual)
   c.className='fa-art';c.setAttribute('role','img')
   c.setAttribute('aria-label',z('所经星系与地点','Systems and places visited'))
   const slider=el('input')
@@ -142,22 +154,54 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
   }
   const resume=()=>{cancelAnimationFrame(loop);last=0;if(playing&&visible())loop=requestAnimationFrame(step)}
   document.addEventListener('visibilitychange',resume)
-  const encode=button(z('导出星图动图','Export GIF'),async()=>{
+  const snapshot=()=>{if(playing){playing=false;update()}return c}
+  const saveFrame=button(z('保存航图','Save chart'),()=>sharing.save('chart',snapshot()))
+  saveFrame.dataset.export='chart'
+  const variants=[
+   {key:'orientation',title:z('画幅','Layout'),value:orientation,
+    choices:[['landscape',z('横版','Landscape')],['portrait',z('竖版','Portrait')]]},
+   {key:'language',title:z('图中文字','Chart language'),value:bilingual?'both':'auto',
+    choices:[['auto',z('跟随界面','Match app')],['both',z('中英双语','Bilingual')]]}
+  ]
+  function reflow(key,value){
+   if(closed||exporting)return
+   if(key==='orientation')orientation=value
+   if(key==='language'){
+    bilingual=value==='both'
+    try{localStorage.setItem(pref,bilingual?'1':'0')}catch{}
+   }
+   // A format change rearranges the same stop and pulse phase.
+   carry={playing,frame,progress,done}
+   redraw()
+  }
+  preview=()=>{
+   const credit=signature.name(),token=stamp
+   return {canvas:snapshot(),variants,change:(key,value)=>{reflow(key,value);return preview()},
+    makeGif:(step,alive)=>animate(tracks,mode,z,step,()=>alive()&&!closed&&token===stamp,style,visits,{...options,signature:{name:()=>credit}})}
+  }
+  const share=button(z('分享航图','Share chart'),()=>{
+   sharing.open({kind:'chart',title:z('分享航图','Share chart'),...preview(),
+    note:z('图片为当前画面，动图为所选航程。请先核对昵称和收支。','The PNG shows this frame. The GIF covers your trip. Check your name and balance.')})
+  },'hot')
+  share.dataset.share='chart'
+  const encode=button(z('保存 GIF','Save GIF'),async()=>{
    if(exporting)return
    const token=stamp,alive=()=>!closed&&token===stamp&&c.isConnected&&!root.hidden
    const old=encode.textContent
    let cancel=false
    try{
-    exporting=true;encode.disabled=true;stop.hidden=false
+    exporting=true;encode.disabled=share.disabled=saveFrame.disabled=true;stop.hidden=false
     const credit=signature.name()
-    const gif=await animate(tracks,mode,z,p=>encode.textContent=Math.floor(p*100)+'%',()=>!cancel&&alive(),style,visits,{signature:{name:()=>credit},events,fortune:oracle.pick()})
+    const gif=await animate(tracks,mode,z,p=>encode.textContent=Math.floor(p*100)+'%',()=>!cancel&&alive(),style,visits,{...options,signature:{name:()=>credit}})
     if(!gif||cancel||!alive())return
-    const res=await api.flightReports('export',{gif})
-    if(res?.ok)flash(z('星图动图已保存','Animated chart saved'))
-    else if(!res?.canceled)fail()
+    const res=await api.flightReports('export',{gif,kind:'chart'})
+    if(res?.canceled)flash(z('已取消保存','Save canceled.'))
+    else if(res?.ok)flash(z('星图动图已保存','Animated chart saved'))
+    else fail()
    }catch{if(alive())fail()}
-   finally{encode.textContent=old;encode.disabled=false;stop.hidden=true;exporting=false}
-  },'hot')
+   finally{encode.textContent=old;encode.disabled=share.disabled=saveFrame.disabled=false;stop.hidden=true;exporting=false}
+  })
+  encode.dataset.export='gif'
   const stop=button(z('取消导出','Cancel'),()=>{stamp++});stop.hidden=true
   const paint=select(z('预览与导出配色','Preview and export colours'),[
    ['theme',z('跟随主题','Use theme')],['ice',z('通透浅色','Light')],['dark',z('暗黑色','Dark')],['fleet',z('按船型配色','Hull colours')],['clear',z('透明背景','Transparent')]
@@ -165,13 +209,18 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
   paint.dataset.atlasColors=''
   if(style==='clear')c.style.backgroundColor='#102336'
   actions.append(group,paint)
+  for(const {key,choices,title,value} of variants){
+   const group=tabs(choices,value,next=>reflow(key,next),key==='orientation'?'atlasOrientation':'atlasLanguage')
+   group.setAttribute('role','group');group.setAttribute('aria-label',title)
+   actions.append(group)
+  }
   if(visits.length>180){
    const choices=[['-1',z('全程概览','Full overview')]]
    for(let i=0;i<visits.length;i+=180)choices.push([String(i/180),(i+1)+' – '+Math.min(i+180,visits.length)])
    const parts=select(z('分段查看','Segments'),choices,chunk,n=>{chunk=Number(n);redraw()})
    actions.append(parts)
   }
-  const tools=el('div',null,'fl-tabs');tools.append(stop,encode)
+  const tools=el('div',null,'fl-tabs');tools.append(stop,saveFrame,encode,share)
   actions.append(tools)
   const fields=el('div',null,'fa-scopes')
   fields.append(signature.field(z,draw),oracle.entry(redraw),oracle.field(redraw))
@@ -196,15 +245,15 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
    })
    root.append(list(z('航程纪事','Journey log'),[z('时间','Time'),z('事件','Event'),z('内容','Details'),...(scope.changes?[z('变化','Amount')]:[])],items))
   }
-  const key=el('p',z('□ 空间站　△ 地面站　○ 城市或天体　·　点击站点可回看　·　按先后示意　断联处不连线','□ Station   △ Outpost   ○ City or body   ·   Select a stop to revisit it. Time ordered, not to scale. Gaps are left open.'),'fa-caption')
+  const key=el('p',locale('□ 空间站　△ 地面站　○ 城市或天体　·　点击站点可回看　·　按先后示意　断联处不连线','□ Station   △ Outpost   ○ City or body   ·   Select a stop to revisit it. Time ordered, not to scale. Gaps are left open.'),'fa-caption')
   root.append(key)
   const legs=tracks.flatMap((v,i)=>{
    if(!i||v.cut)return []
-   const model=el('span',v.ship?.label||z('未记录','Unknown'),'fa-model')
+   const model=el('span',hullName(v.ship,locale)||locale('未记录','Unknown'),'fa-model')
    model.style.setProperty('--route-tint',art.color(v))
    const go=button(clock(v.at),()=>{jump(i);c.scrollIntoView({block:'center'})})
    go.title=date(v.at)
-   return [[go,name(tracks[i-1]),name(v),model]]
+   return [[go,locale(tracks[i-1].zh||tracks[i-1].name,tracks[i-1].name),locale(v.zh||v.name,v.name),model]]
   })
   if(legs.length)root.append(list(z('分段航程','Legs'),[z('时间','Time'),z('起点','From'),z('到达','To'),z('乘坐舰船','Ship')],legs))
   if(count>180)root.append(el('small',z('全程动图会加速略过部分停留动画　可分段导出查看每一站','The overview accelerates stop animations. Export segments for every stop.')))
@@ -263,6 +312,6 @@ export function journey({signature,oracle,root,z,el,button,select,list,date,bloc
  void refresh(true)
  return {check(){
   // A clock-driven tint change must not cancel an in-flight GIF encoder.
-  if(!exporting&&(skin!==palette()||cn!==z(true,false)))redraw()
+  if(!exporting&&!sharing.busy()&&(skin!==palette()||cn!==z(true,false)))redraw()
  },close(){closed=true;release()}}
 }

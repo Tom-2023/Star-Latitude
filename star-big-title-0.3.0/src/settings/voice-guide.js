@@ -14,7 +14,8 @@ const sections=[
   ['机翼','Wings','wings.open wings.close'],
   ['舱门','Doors','door.open door.close'],
   ['门锁','Door locks','lock.on lock.off'],
-  ['塔台','Air traffic control','atc.request','呼叫塔台|请求起飞|请求降落','contact ATC|request takeoff|request landing']
+  ['塔台','Air traffic control','atc.request','呼叫塔台|请求起飞|请求降落','contact ATC|request takeoff|request landing'],
+  ['装卸区','Cargo loading','cargo.request','申请装卸区|申请装货区|申请卸货区','request a loading area|request cargo loading|request cargo unloading']
  ]],
  ['量子与模式','Quantum and modes','驾驶席 · 开关量子只切换导航模式。跃迁途中不执行。采矿、打捞需要对应船型。','Pilot · These commands switch navigation modes. You can’t switch during quantum travel. Mining and salvage require a compatible ship.',[
   ['量子导航','Quantum navigation','mode.quantum mode.exitqt','打开量子|关闭量子|进入量子导航模式|退出量子导航模式'],
@@ -62,21 +63,21 @@ const sections=[
   ['量子引擎售点','Drive shops','drive.shop','一级量子引擎哪里买|二级量子引擎哪里买|三级量子引擎在哪买|四级量子引擎在哪买','find size one quantum drive|find size two quantum drive|find size three quantum drive|find size four quantum drive'],
   ['矿表与分布','Ore data','mineral.list mineral.find','查看矿表|查看矿产分布|量子矿在哪挖','show mineral list|where to mine Quantainium']
  ]],
- ['导览、简报与监听','Tours, briefings and listening','「重播简报」播放上次看过的影片，「打开任务PV」只看正在追踪的合约。副屏登舰导览需要坐在对应岗位、接通主电源并开启该岗位的导览。','Replay the briefing plays the last film. Open the mission briefing follows your tracked contract. For a ship tour, take the matching seat, switch on ship power and enable that role’s tour on the second display.',[
+ ['导览、简报与监听','Tours, briefings and listening','「重播简报」播放上次看过的影片，「打开任务PV」只看正在追踪的合约。登舰导览需要坐在对应岗位、接通主电源并开启该岗位的导览。手机和平板还要在「副屏与动画」开启手机自动播放。','Replay the briefing plays the last film. Open the mission briefing follows your tracked contract. For a ship tour, take the matching seat, switch on ship power and enable the tour for your role. On phones and tablets, also enable mobile autoplay under Displays.',[
   ['任务和地点简报','Mission and location briefings','film.play','打开任务PV|重播简报|打开当前地点介绍|打开尼克斯一介绍|重播围攻奥里森|重播玛瑙设施|重播哈索尔|重播战术打击群','open the mission briefing|replay last briefing|open the location introduction|open the nyx one introduction|replay siege of orison|replay onyx|replay hathor|replay tactical strike group'],
-  ['登舰导览','Boarding tours','tour.play','打开导览|重播舰长欢迎语|播放驾驶员导览|打开舰长引导|重播驾驶员导引','open the ship tour|replay the welcome message for the captain|play the tour for the pilot|open the boarding tour for the captain'],
-  ['结束监听','Stop listening','cancel','取消|停止监听']
+  ['登舰导览','Boarding tours','tour.play','打开导览|再放一次导览|重播舰长欢迎语|播放驾驶员导览|打开舰长引导|重播驾驶员导引','open the ship tour|show me around|replay the welcome message for the captain|play the tour for the pilot|open the boarding tour for the captain'],
+  ['结束本轮','End the conversation','cancel','拜拜|白白|停止监听|取消','bye|stop listening|cancel']
  ]]
 ]
 function rows(groups,locale){
  const ix=locale==='zh'?3:4
- const consoleCommands=['星纬主程序和回放','Star Latitude and replay','让星纬或回放窗口保持在前台。点伊森波形、说唤醒词，或展开旁边的小箭头打字。语音控制关闭时仍可打字。','Keep Star Latitude or the replay window in front. Click Eason, say “Hey Eason” or click the arrow to type. You can type with the mic off.',[
-  ['找界面和设置','Pages and controls','desk.page desk.find','详细记录|打开详细记录|近三天|航程回顾|记录设置|音频设置|声音设置|尼克斯一怎么开|打开回放面板|警报在哪设置|试麦在哪|待机资讯在哪','flight details|open flight details|three days|journey|retention|audio settings|open recorder|where can I test my microphone'],
+ const consoleCommands=['星纬主程序和回放','Star Latitude and replay','星纬或回放在前台时，常驻唤醒后说「换个皮肤」，接着说「暮紫」。说「拜拜」或点正在听的小球结束本轮。麦克风关闭时可点箭头打字。','In desktop wake-word mode, try “Hey Eason”, “Change the theme”, then “Violet”. Say “bye” or click the listening orb to finish. Use the arrow to type with the mic off.',[
+  ['找界面和设置','Pages and controls','desk.page desk.find','详细记录|打开详细记录|近三天|所有记录|航程回顾|切换皮肤|记录设置|音频设置|声音设置|尼克斯一怎么开|打开回放面板|警报在哪设置|试麦在哪|待机资讯在哪','flight details|open flight details|three days|journey|retention|audio settings|open recorder|where can I test my microphone'],
   ['妙联宝连接与排查','Stream Dock setup','desk.dock','妙联宝怎么连|星纬按键在哪|找不到星纬按键|妙联宝连不上|打开插件目录|配对码填在哪','how to connect stream dock|check mirabox|where is the star latitude key|open plugin folder'],
   ['按设备学连接','Pairing','desk.learn','苹果手机怎么配对|安卓怎么连接|鸿蒙怎么连接|遥测在哪开','pairing on iPhone|how to connect android'],
   ['问使用方法','Ask for a tutorial','desk.topic','怎么免扫码|怎么配载|怎么唤醒你|怎么换按键|回放教程在哪里','how to reconnect|how to record'],
   ['显示和声音','Display and audio','desk.switch desk.number','关闭待机资讯|打开驾驶员导览|标题音量调到五十|警报音量调到六十','turn off standby news|set title volume to fifty'],
-  ['外观和标题','Themes and titles','desk.skin','换成雾蓝|切换到战术主题|换成标题B','switch to mist theme'],
+  ['外观和标题','Themes and titles','desk.skin','换成雾蓝|切换到战术主题|换成标题B','switch to mist theme|switch to Graphite|switch to Violet'],
   ['仪表录屏','Recording and playback','desk.record','开始录制双端|停止录制|打开最新回放','record both devices|stop recording|open replay'],
   ['回到某个事件','Find an event','desk.event','上一个切点|刚才盾掉光那会儿|下一次离舰|找一下刚才被锁定那段','next marker|when my shields went down'],
   ['定位和剪辑','Seek and trim','desk.seek desk.mark','跳到两分十秒|暂停回放|标记入点|标记出点','go to two minutes ten seconds|pause replay|mark in|mark out']

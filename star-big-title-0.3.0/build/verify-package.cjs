@@ -11,9 +11,10 @@ function check(dir){
  const packed=new Set(listPackage(archive).map(v=>v.replaceAll('\\','/').replace(/^\/+/,'')))
  const expected=new Set(['build/generated/runner.json','src/update-public.pem','src/update-notes.json','src/links.json',
   'src/obs-client.css','src/obs-client.js','src/replay-client.js',
+  'src/settings/ship-radio.css','src/settings/first-tour.css',
   'src/replay-shell.css','src/replay-shell.html','src/replay-shell.js','src/replay-timeline.css','src/replay-timeline.js',
   'src/ship-caption.html','src/ship-caption.css','src/ship-caption.js','src/settings/references.css',
-  'src/settings/decks.css','src/settings/voice.css','src/settings/chrome-theme.css','src/settings/mist-glass.css','src/settings/controls.css','src/settings/health.css','src/deck-model.js',
+  'src/settings/decks.css','src/settings/voice.css','src/settings/chrome-theme.css','src/settings/mist-glass.css','src/settings/controls.css','src/settings/health.css','src/settings/glass-unified.css','src/deck-model.js',
   'src/settings/index.html','src/settings/bundle.js','src/settings/style.css','src/settings/latitude.css','src/settings/skins.css','src/settings/signature.css','src/settings/mark.svg',
   'src/settings/app.ico','src/settings/nyx-1.webp','src/settings/LICENSES.txt','src/overlay.html','src/overlay.js','src/overlay.css','src/layout.js',
   'src/title-motion.js','src/title-face.js','src/title-themes.css','src/arrival.wav','src/cinematic-hit-04.wav','src/cinematic-04-short.wav','src/cinematic-04-long.wav','src/cinematic-classic-04-short.wav','src/cinematic-classic-04-long.wav','src/tactical-04-short.wav','src/tactical-04-long.wav','src/title-grains.js',
@@ -26,6 +27,11 @@ function check(dir){
  const voices=fs.readdirSync(path.join(home,'src/voices')).filter(file=>file.endsWith('.wav'))
  if(voices.length<77)throw Error('Missing boarding and alert recordings: '+voices.length)
  for(const file of voices)expected.add('src/voices/'+file)
+ for(const v of ['precision','anchor','professor','nourish','horizon'])for(const l of ['en','zh']){
+  const file='src/voices/fleet/'+v+'-'+l+'.slv'
+  expected.add(file)
+  if(hash(extractFile(archive,path.normalize(file)))!==hash(fs.readFileSync(path.join(home,file))))throw Error('Voice bank mismatch '+file)
+ }
  // OBS renders the packaged overlay, including the same maker logos and
  // the font files linked from its stylesheet. Verify these before shipping.
  const family='node_modules/@fontsource-variable/google-sans/'

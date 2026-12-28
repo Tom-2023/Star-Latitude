@@ -494,6 +494,8 @@ const IdleInstrument=(()=>{
   const buttons=[...host.querySelectorAll('#idle-press button')]
   const panes=new Float32Array(20),radii=new Float32Array(5)
   const nodes=surfaces.concat(buttons)
+  const meters=host.getElementsByClassName('idle-surface')
+  const banks=host.getElementsByClassName('idle-machine')
   let enabled=false,hover=null,pending=0,last=-1,px=0,py=0,globe=null,stars=[]
   const fine=n=>n.toFixed(1)+'px'
   function leave(){
@@ -507,8 +509,8 @@ const IdleInstrument=(()=>{
    // Status cards intentionally pass clicks through. Hit-test in viewport
    // space, so a moving grid and zoomed / mirrored views behave identically.
    let hit=null,r
-   for(let i=nodes.length-1;i>=0;i--){
-    const node=nodes[i]
+   for(let i=nodes.length+meters.length-1;i>=0;i--){
+    const node=i<nodes.length?nodes[i]:meters[i-nodes.length]
     if(node.disabled)continue
     r=node.getBoundingClientRect()
     if(!r.width||px<r.left||px>r.right||py<r.top||py>r.bottom)continue
@@ -561,12 +563,14 @@ const IdleInstrument=(()=>{
    const skyY=bounds.top+bounds.height*(.19+.18*Math.cos(t))
    const lowX=bounds.left+bounds.width*(.06+.13*Math.cos(t))
    const lowY=bounds.top+bounds.height*(1.06-.13*Math.sin(t))
-   const records=surfaces.map((node,i)=>{
+   // The bank shares one light sample, even when all nine sensors are shown.
+   // Keep the fixed WebGL refraction buffers limited to the original panes.
+   const records=(banks.length?[...surfaces,banks[0]]:surfaces).map((node,i)=>{
     const r=node.getBoundingClientRect(),a=r.width/2,b=r.height/2
-    if(!a||!b){panes[i*4+2]=0;return null}
+    if(!a||!b){if(i<surfaces.length)panes[i*4+2]=0;return null}
     const x=r.left+a,y=r.top+b
-    panes.set([x-bounds.left,y-bounds.top,a,b],i*4)
-    radii[i]=Math.min(a,b,parseFloat(getComputedStyle(node).borderTopLeftRadius)||0)
+    if(i<surfaces.length)panes.set([x-bounds.left,y-bounds.top,a,b],i*4)
+    if(i<surfaces.length)radii[i]=Math.min(a,b,parseFloat(getComputedStyle(node).borderTopLeftRadius)||0)
     // Compress grazing angles toward the corner, leaving a narrow hot rim
     // and a dimmer internal reflection on the opposing side of the pane.
     const at=(lx,ly)=>{
@@ -743,6 +747,7 @@ void main(){
   if(!selected)return
   if(tween)cancelAnimationFrame(tween)
   tween=0;selected=null;last=start=stamp=iris=autoLight=-1;old=ink=null
+  if(el&&window.latitudePrefs?.lowMemory===true&&el.width>2){el.width=el.height=2}
   delete host.dataset.idleFlow;delete host.dataset.idleAuto
   for(const key of ['amount','iris','auto'])host.style.removeProperty('--sl-sky-'+key)
   el?.remove()
@@ -762,20 +767,22 @@ void main(){
   const angle=Math.PI*2*(((low?3600:now)%cycle)/cycle)
   optics.light(!low&&(!remote||window.latitudeUnit==='desktop'),now,angle)
   if(mode==='planet'){deactivate();return}
-  const save=!!navigator.connection?.saveData
+  const compact=window.latitudePrefs?.lowMemory===true
+  const save=compact||!!navigator.connection?.saveData
   const change=selected!==mode||limited!==save
+  if(compact&&el&&el.width>2){el.width=el.height=2}
   limited=save
   if(change||quiet!==low){
    old=ink;start=old&&!low&&selected!==mode?now:-1;stamp=last=-1
    selected=mode;quiet=low
    host.dataset.idleAuto=String(mode==='auto')
   }
-  const scale=Math.min(1,window.devicePixelRatio||1,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))
+  const scale=Math.min(1,window.devicePixelRatio||1,Math.sqrt((compact?Math.min(budget,138240):budget)/Math.max(1,innerWidth*innerHeight)))
   const w=Math.max(2,Math.round(innerWidth*scale)),h=Math.max(2,Math.round(innerHeight*scale))
   const resize=!!el&&!failed&&!limited&&(el.width!==w||el.height!==h)
   const passive=low||failed||limited
   if(start>=0&&!tween)tween=requestAnimationFrame(step)
-  const period=start>=0?1000/(small?30:60):passive?(mode==='auto'?1000:Infinity):interval
+  const period=start>=0?1000/(small?30:60):passive?(mode==='auto'?1000:Infinity):compact?100:interval
   if(last>=0&&!resize&&now-last<period-1.5)return
   last=now
   const auto=mode==='auto'
@@ -801,6 +808,297 @@ void main(){
  return update
  }
 
+ // Standby uses desktop samples only. Do not probe this phone or create a
+ // second polling loop. Change the text and the gauges only on a new
+ // packet, language/layout change, or when the last packet expires.
+ function machine(host,foot){
+  let shown=false,layout='',preset='',source,english,last=null,at=-Infinity,pending=false,root,meters
+  const icons=[
+   '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="9" y="9" width="6" height="6" rx=".7"/>',
+   '<rect x="3" y="5" width="19" height="13" rx="2"/><path d="M1 3h2v17m4 1h7M7 9v5m3-5v5"/><circle cx="16" cy="11.5" r="3.2"/>',
+   '<path d="M2 6h20v10h-7v2H2zm4 12v-2m4 2v-2m9 0v2M6 9v3m4-3v3m4-3v3m4-3v3"/>',
+   '<path d="m2 8 10-5 10 5-10 5zm0 4 10 5 10-5M2 16l10 5 10-5"/>',
+   '<path d="M14 2 4 14h7l-1 8L20 9h-7z"/>',
+   '<path d="M10 13V5a2 2 0 1 1 4 0v8a4.5 4.5 0 1 1-4 0ZM17 5h3m-3 4h2M12 9v8"/><circle cx="12" cy="17" r=".9"/>',
+   '<circle cx="12" cy="12" r="2"/><path d="M10 11C1-1 21 0 13 10m1 2c15-2 3 15-1 2m-2 0C7 27-5 10 10 12"/>'
+  ]
+
+  const fields=[
+   ['cpu','CPU','CPU',0],['gpu','GPU','GPU',1],['ram','内存','RAM',2],['vram','显存','VRAM',3],
+   ['gpuPower','显卡功耗','GPU W',4],['gpuTemp','显卡温度','GPU °C',5],
+   ['gpuFan','显卡风扇','GPU FAN',6],['cpuTemp','CPU 温度','CPU °C',5],['cpuPower','CPU 功耗','CPU W',4]
+  ]
+  function create(){
+   root=document.createElement('div')
+   root.className='idle-machine';root.setAttribute('role','group')
+   meters=new Map(fields.map(([key,zh,en,icon])=>{
+    const item=document.createElement('div')
+    item.className='idle-reading';item.dataset.meter=key
+    item.innerHTML='<div class="idle-gauge" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="18" pathLength="100"/></svg><svg viewBox="0 0 24 24">'+icons[icon]+'</svg></div><span></span><b></b><em></em><i aria-hidden="true"></i>'
+    const [gauge,label,num,detail,bar]=item.children
+    return [key,{item,gauge,label,num,detail,bar,arc:gauge.firstElementChild.lastElementChild,zh,en}]
+   }))
+  }
+  const valid=n=>Number.isFinite(n)&&n>=0
+  const pct=n=>valid(n)&&n<=100?n:null
+  const temp=n=>Number.isFinite(n)&&n>=-60&&n<=180?Math.round(n)+'°C':''
+  const watts=n=>valid(n)?Math.round(n)+' W':''
+  const gb=n=>Number(n.toFixed(1))
+  function percent(n,extra=''){
+   const v=pct(n)
+   return [v==null?'':Math.round(v)+'%',extra,v]
+  }
+  function memory(used,total,unit,fraction){
+   const known=valid(used)&&(!valid(total)||used<=total&&total>0)
+   const part=pct(fraction)??(known&&valid(total)&&total>0?100*used/total:null)
+   const info=known?gb(used/unit)+(valid(total)?' / '+gb(total/unit):'')+' GB':''
+   return percent(part,info)
+  }
+  function print(el,text){if(el.textContent!==text)el.textContent=text}
+  let order=[]
+  function draw(){
+   const s=last||{}
+   const values={
+    cpu:percent(s.cpuLoadPct,preset==='main'?temp(s.cpuTempC):''),
+    gpu:percent(s.gpuLoadPct,preset==='main'?temp(s.gpuTempC):''),
+    ram:memory(s.memUsedGB,s.memTotalGB,1,valid(s.mem)?s.mem*100:null),
+    vram:memory(s.gpuMemoryUsedMB,s.gpuMemoryTotalMB,1024),
+    gpuPower:[watts(s.gpuPowerW)],cpuPower:[watts(s.cpuPowerW)],
+    gpuTemp:[temp(s.gpuTempC)],cpuTemp:[temp(s.cpuTempC)],gpuFan:percent(s.gpuFanPct)
+   }
+   root.setAttribute('aria-label',english?'Computer performance':'电脑性能')
+   for(const key of order){
+    const {item,label,num,detail,arc,bar,zh,en}=meters.get(key)
+    const [text,info,v]=values[key]
+    print(label,english?en:zh);print(num,text||'—');print(detail,info||'')
+    item.toggleAttribute('data-absolute',values[key].length===1)
+    item.toggleAttribute('data-missing',!text)
+    if(v!=null){
+     if(layout!=='strip')arc.style.strokeDashoffset=String(100-v)
+     else bar.style.transform='scaleX('+(v/100)+')'
+    }
+   }
+   pending=false
+  }
+  function receive(sample){
+   if(window.latitudePrefs?.idleStats!==true)return
+   last=sample||null;at=performance.now();pending=true
+  }
+  function update(visible,prefs,en){
+   if(!visible||prefs?.idleStats!==true){
+    if(shown){root.remove();delete host.dataset.idleStats;shown=false}
+    last=null;return
+   }
+   const choice=['tiles','rings'].includes(prefs.idleStatsLayout)?prefs.idleStatsLayout:'strip'
+   const mode=['custom','all'].includes(prefs.idleStatsPreset)?prefs.idleStatsPreset:'main'
+   if(!shown||layout!==choice||preset!==mode||source!==prefs.idleStatsFields){
+    if(!root)create()
+    preset=mode;layout=choice;source=prefs.idleStatsFields
+    const selected=mode==='custom'&&Array.isArray(source)?[...new Set(source)].filter(k=>meters.has(k)):[]
+    order=selected.length?selected:fields.slice(0,mode==='all'?9:5).map(f=>f[0])
+    host.dataset.idleStats=choice
+    root.dataset.count=String(order.length)
+    root.classList.toggle('dense',order.length>5)
+    root.classList.toggle('idle-surface',choice==='strip')
+    for(const {item,gauge} of meters.values()){
+     item.classList.toggle('idle-surface',choice==='tiles')
+     gauge.classList.toggle('idle-surface',choice==='rings')
+    }
+    root.replaceChildren(...order.map(key=>meters.get(key).item))
+    if(!shown)foot.before(root)
+    shown=pending=true
+   }
+   if(last&&performance.now()-at>=8000){last=null;pending=true}
+   if(english!==en){english=en;pending=true}
+   if(pending)draw()
+  }
+  return {update,receive}
+ }
+ // Two original stills, drawn once on selection at a bounded resolution.
+ // They do not need a network connection or compete with the animated globe.
+ function skyscape(canvas,key,compact){
+  const w=1600,h=1000,d=compact?.6:1
+  canvas.width=w*d;canvas.height=h*d
+  const c=canvas.getContext('2d',{alpha:false})
+  if(!c)return false
+  c.scale(d,d)
+  let seed=key==='dawn'?4133:6719
+  const rnd=()=>((seed=seed*16807%2147483647)-1)/2147483646
+  function stops(g,colors){colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+  function wash(x,y,r,colors){
+   c.fillStyle=stops(c.createRadialGradient(x,y,0,x,y,r),colors);c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  const dawn=key==='dawn'
+  c.fillStyle=stops(c.createLinearGradient(0,0,560,h),dawn?
+   ['#020c1e','#17335a','#44799f','#dea579']:['#050924','#1c123d','#252256','#0f162c'])
+  c.fillRect(0,0,w,h)
+  c.globalCompositeOperation='lighter'
+  if(dawn){
+   wash(1040,690,700,['#eb8942','#bf738369','#ff864100'])
+   wash(1040,690,206,['#fffde4','#ffd78796','#ff864100'])
+  }else{
+   wash(1440,180,840,['#087d9670','#1527554d','#08606e00'])
+   wash(490,810,705,['#ac457980','#ab40633b','#78003900'])
+   c.save();c.rotate(-.43)
+   for(let i=0;i<275;i++){
+    const x=1900*rnd()-460,y=650+200*Math.cos(x/244)+255*rnd()+106*rnd()
+    const color=x>590?'74,167,205':x>120?'166,123,242':'230,145,106'
+    wash(x,y,rnd()*172+35,['rgba('+color+',.04)','rgba('+color+',0)'])
+   }
+   c.restore()
+  }
+  for(let i=0;i<1550;i++){
+   const x=w*rnd(),y=h*rnd(),r=.3+1.5*Math.pow(rnd(),8)
+   if(i%70===0)wash(x,y,8+r*6,['#b8e4ff8c','#b8e4ff0d','#b8e4ff00'])
+   c.fillStyle='rgba(219,236,255,'+(.1+.74*rnd())+')'
+   c.fillRect(x,y,r,r)
+  }
+  if(!dawn){
+   c.save();c.translate(900,450);c.rotate(-.4)
+   for(let i=0;i<140;i++){
+    const y=(rnd()-.5)*12+i*1.6
+    c.strokeStyle=stops(c.createLinearGradient(-900,0,900,0),['#ffd9bc00','#f7a0a51c','#eed6ff53','#70beff36','#95eeff00'])
+    c.lineWidth=.52+1.35*rnd();c.beginPath();c.moveTo(-1100,y+200)
+    c.bezierCurveTo(-420,-130+i*3.15,32,-260+i*1.5,290,-90+i*.3)
+    c.bezierCurveTo(715,138-i*.25,780,-70-i*.7,1100,y-380);c.stroke()
+   }
+   c.restore()
+  }else{
+   // Distant sunrise on a thin atmospheric limb.
+   c.save();c.translate(1030,3100)
+   for(const [r,ink,width] of [[2470,'#95ccff14',100],[2464,'#78d3f72e',33],[2463,'#a6e6ff86',9],[2461,'#fff4d1',3]]){
+    c.strokeStyle=ink;c.lineWidth=width;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke()
+   }
+   c.globalCompositeOperation='source-over'
+   c.fillStyle=stops(c.createRadialGradient(0,0,2140,0,0,2460),['#080d1b','#0b1e37','#1c3d5d','#2f5373','#a6cce0'])
+   c.beginPath();c.arc(0,0,2460,0,Math.PI*2);c.fill();c.clip()
+   for(let i=0;i<550;i++){
+    const x=rnd()*w-1030,r=2260+194*rnd()
+    const y=-Math.sqrt(r*r-x*x)
+    c.beginPath();c.ellipse(x,y,rnd()*135+6,rnd()*7+.6,x/2360,0,Math.PI*2)
+    c.fillStyle='rgba(191,215,227,'+(.04*rnd())+')';c.fill()
+   }
+   c.restore()
+   wash(1044,622,231,['#ffe292ba','#ffa96725','#ff864100'])
+   wash(1044,622,34,['#ffffff','#fffa88d9','#ffed3400'])
+   c.save();c.translate(1044,622);c.scale(1,.014)
+   wash(0,0,540,['#ffffefef','#ee938c4c','#ff864100']);c.restore()
+  }
+  return true
+ }
+ // Closed media surfaces prevent a file name or a capability URL becoming
+ // a visible caption, link, tooltip or data attribute. Only the bridge's
+ // exact, origin-bound routes may be attached. A playlist keeps two decoded
+ // frames at most and only advances from the existing standby heartbeat.
+ function wallpaper(host,bed){
+  const local=location.protocol==='file:'
+  const route=local?/^sl-idle:\/\/asset\/[A-Za-z0-9_-]{32}\/(0|[1-9]\d{0,2})$/:/^\/sl-idle\/[A-Za-z0-9_-]{32}\/(0|[1-9]\d{0,2})$/
+  let current,pending,history,limited,config,run=false,index=0,due=0,failed=0
+  function validate(packet){
+   const {kind,key,urls,seconds}=packet||{}
+   if(kind==='builtin')return ['dawn','veil','nyx'].includes(key)?{kind,key}:null
+   if(!['image','video','folder'].includes(kind)||!Array.isArray(urls)||!urls.length||urls.length>(kind==='folder'?250:1))return null
+   for(const url of urls){
+    const m=typeof url==='string'&&route.exec(url)
+    if(!m||Number(m[1])>=250)return null
+   }
+   return {kind,urls:urls.slice(),seconds:[5,10,15,30,60,120,300].includes(seconds)?seconds:30}
+  }
+  function receive(packet){
+   const value=validate(packet)
+   if(config&&value&&config.kind===value.kind&&config.key===value.key&&config.urls?.length===value.urls?.length&&
+    (!value.urls||config.urls.every((url,i)=>url===value.urls[i]))){
+    if(config.seconds!==value.seconds){config=value;due=performance.now()+value.seconds*1000}
+    return
+   }
+   stop();config=value;index=0
+  }
+  function dispose(slot){
+   if(!slot)return
+   const {el,box,animation}=slot
+   animation?.cancel();el.onerror=el.onload=el.onloadeddata=null
+   if(el.tagName==='VIDEO'){el.pause();el.removeAttribute('src');el.load()}
+   else if(el.tagName==='IMG')el.removeAttribute('src')
+   box.remove()
+  }
+  function stop(){
+   if(!run)return
+   run=false;dispose(pending);dispose(history);dispose(current)
+   current=pending=history=null;due=failed=0
+   delete host.dataset.idleWall
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+  window.addEventListener('pagehide',stop)
+  function load(now){
+   const {kind,key,urls}=config
+   const video=kind==='video',art=kind==='builtin'&&key!=='nyx'
+   const box=document.createElement('div'),el=document.createElement(art?'canvas':video?'video':'img')
+   box.className='idle-wall';box.setAttribute('aria-hidden','true')
+   box.style.opacity='0'
+   el.style.cssText='display:block;width:100%;height:100%;object-fit:cover;pointer-events:none'
+   box.attachShadow({mode:'closed'}).append(el)
+   const slot=pending={box,el,started:now}
+   bed.after(box)
+   function error(){
+    if(slot===pending){pending=null;dispose(slot)}
+    else if(slot===current){stop();run=true}
+    else return
+    failed++
+    due=performance.now()+1800
+   }
+   function ready(){
+    if(slot!==pending)return
+    el.onload=el.onloadeddata=null
+    if(video)el.play().catch(error)
+    pending=null;failed=0
+    const old=current
+    if(old&&box.animate&&!limited){
+     // Keep the bottom frame fully opaque while the next one arrives.
+     old.box.after(box)
+     history=old
+     slot.animation=box.animate([{opacity:0},{opacity:1}],{duration:1100,easing:'ease-in-out'})
+     slot.animation.onfinish=()=>{if(history===old){dispose(old);history=null}}
+    }else dispose(old)
+    box.style.opacity='1';current=slot
+    host.dataset.idleWall=key||kind
+    due=performance.now()+(config.seconds||30)*1000
+   }
+   slot.error=el.onerror=error
+   if(art){
+    let drawn=false
+    try{drawn=skyscape(el,key,limited)}catch{}
+    if(drawn)ready()
+    else error()
+    return
+   }
+   // /sl-idle/ admission checks the fetch mode on paired HTTP(S) clients.
+   // Assign it before src on every image and video, including the next slide.
+   if(kind!=='builtin'&&/^https?:$/.test(location.protocol))el.crossOrigin='anonymous'
+   if(video){
+    el.muted=el.defaultMuted=el.loop=el.playsInline=el.autoplay=true
+    el.volume=0
+    el.disablePictureInPicture=true;el.disableRemotePlayback=true
+    el.preload='auto';el.onloadeddata=ready
+   }else{
+    el.alt='';el.decoding='async';el.referrerPolicy='no-referrer';el.onload=ready
+   }
+   el.src=kind==='builtin'?'idle-nyx.webp':urls[index]
+  }
+  function update(low){
+   if(!config||document.hidden||low&&config.kind==='video'){stop();return false}
+   if(run&&limited!==low)stop()
+   run=true;limited=low
+   const now=performance.now(),count=config.urls?.length||1
+   if(pending&&now-pending.started>20000)pending.error()
+   if(!pending&&!history&&now>=due&&failed<count&&(!current||count>1&&!low)){
+    if(current||failed)index=(index+1)%count
+    load(now)
+   }
+   return !!current
+  }
+  return {update,receive,stop}
+ }
+ let stats,media
  function mount(host){
   if(document.body.dataset.device==='mobile')host.dataset.menu='standby'
   const q=s=>host.querySelector(s),aside=q('aside'),grid=q('.depart-grid')
@@ -815,7 +1113,9 @@ void main(){
   foot.innerHTML='<span></span><img alt="">'
   foot.querySelector('img').onerror=()=>{foot.hidden=true}
   q('article').append(foot)
+  stats=machine(host,foot)
   host.prepend(bed)
+  media=wallpaper(host,bed)
   const optics=glassOptics(host),flow=standbyField(host,bed,optics)
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   let art='',palette='',last='',maker='',wasVisible=false
@@ -838,7 +1138,7 @@ void main(){
      el.style.setProperty('--phase',el.dataset.phase)
     }
    }
-   flow(main==='glass'?(mode==='auto'?'auto':choice):null,low,day)
+   flow(!media.update(low)&&main==='glass'?(mode==='auto'?'auto':choice):null,low,day)
    const action=low?'true':'false'
    if(action!==host.dataset.idleQuiet)host.dataset.idleQuiet=action
   }
@@ -859,6 +1159,7 @@ void main(){
   return function update(visible,model,steady,instant){
    if(!visible){
     if(wasVisible)flow(null,true,0)
+    stats.update(false);media.stop()
     if(model?.flags?.hasVehicle&&model?.ship&&(model.ship.makerKey||model.ship.manufacturer)!==last){
      last=model.ship.makerKey||model.ship.manufacturer
      maker=Cockpit.code(model.ship)
@@ -869,7 +1170,7 @@ void main(){
    }
    const prefs=window.latitudePrefs||{}
    const main=['glass','briefing'].includes(prefs.theme)?prefs.theme:'orbit'
-   const low=!!(motion.matches||steady||navigator.connection?.saveData)
+   const low=!!(prefs.lowMemory===true||motion.matches||steady||navigator.connection?.saveData)
    const selected=main==='glass'?prefs.glassTone:''
    // Keep the old descriptive tone for integrations. It never selects a
    // new visual subtree or a new palette while the automatic field is active.
@@ -880,9 +1181,10 @@ void main(){
    paint(main,tone,low,selected,day)
    launch(true,main,low);news(true,low)
    setBrand(maker,!!window.StarDisplay?.en)
+   stats.update(true,prefs,!!window.StarDisplay?.en)
    if(!wasVisible&&!low&&!host.classList.contains('idle-gathering')&&grid.animate)grid.animate([{opacity:.35},{opacity:1}],{duration:510,easing:'cubic-bezier(.18,.8,.32,1)'})
    wasVisible=true
   }
  }
- return {mount}
+ return {mount,hardware:s=>stats?.receive(s),media:packet=>media?.receive(packet),pause:()=>media?.stop()}
 })()

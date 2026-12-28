@@ -10,19 +10,19 @@
   ['boot','舰船启动','Ship startup',6200],
   ['ready','起飞准备','Preflight',7500],
   ['cruise','巡航仪表','Cruise',8500],
-  ['flight','飞行与供电','Systems',6000],
+  ['flight','飞行与供电','Flight & power',6000],
   ['quantum','量子航行','Quantum travel',14700],
   ['combat','护盾受击','Shield impacts',7000],
   ['missile','导弹来袭','Missile warning',4300],
   ['eject','紧急弹射','Emergency ejection',3800],
-  ['cargo','货运目标','Cargo',6500],
+  ['cargo','货运目标','Cargo objectives',6500],
   ['mine','采矿作业','Mining',7000],
   ['salvage','打捞作业','Salvage',7000],
   ['walk','步行导航','On foot',8500],
-  ['original','A　原版','A　Original',4050],
-  ['cinematic','B　地点','B　Location',7700],
-  ['military','C　战术简报','C　Briefing',7700],
-  ['engineering','D　红线字卡','D　Time card',4050],
+  ['original','A　原版','A　Original',3000],
+  ['cinematic','B　地点大字','B　Cinematic',7500],
+  ['military','C　战术简报','C　Briefing',7500],
+  ['engineering','D　危机字卡','D　Countdown',3000],
  ];
  const titleTypes=sheets.slice(-4);
  const el=(tag,cls='',label='')=>Object.assign(document.createElement(tag),{className:cls,textContent:label});
@@ -38,7 +38,7 @@
  const zone=k=>z({stanton:'斯坦顿',pyro:'派罗',nyx:'尼克斯'}[k]||k,k.slice(0,1).toUpperCase()+k.slice(1));
  const networkSystem=r=>r.station?.system||(['check','orbit','ruin'].includes(r.id)?'pyro':['levski','qv'].includes(r.id)?'nyx':'stanton');
  const nets=Object.values(FootRoutes.nets);
- let activeShip=findShip('400i')||ships[0],chosen=false,stop='orison';
+ let activeShip=findShip('400i')||ships[0],stop='orison';
  let place=planets.find(v=>/Seraphim Station/i.test(v.name))||planets[0];
  const entry=Date.now();
  const wallet={total:'1246380',at:entry,start:entry-58*3600000,rowCount:5,rows:[
@@ -49,8 +49,8 @@
  let lastModel=null,animationStamp='',bootDuration=0,nowTitle=null,tick=0,auxLabel='',nextPaint=null;
  const chapter=()=>sheets[index][0],isTitle=()=>index>=sheets.length-4;
  const chooseShip=()=>{
-  if(!chosen&&chapter()==='mine')return findShip('prospector')||activeShip;
-  if(!chosen&&chapter()==='salvage')return findShip('vulture')||activeShip;
+  if(chapter()==='mine'&&!/\bMining\b/i.test(activeShip.role))return findShip('prospector')||activeShip;
+  if(chapter()==='salvage'&&!/\bSalvage\b/i.test(activeShip.role))return findShip('vulture')||activeShip;
   return activeShip
  };
  const vessel=r=>{
@@ -73,7 +73,7 @@
   window.slTryingEdition=true;
   const root=document.documentElement,compact=root.dataset.instruments!=='simple';
   root.dataset.instruments=compact?'simple':'plus';
-  chosen=true;
+
   if(!['boot','ready','cruise','flight','combat','missile','cargo','mine','salvage'].includes(chapter()))go('combat')
   else if(chapter()==='missile'||chapter()==='boot')start(index,false)
  },'layout');
@@ -83,73 +83,10 @@
  dlg.setAttribute('aria-label',z('分类选看','Explore the showcase'));
  const backdrop=el('section','demo-letter-stage'),face=el('div','location-group');
  backdrop.hidden=true;face.innerHTML='<strong class="location-main"></strong><div class="location-sub"></div><div class="title-clock"></div>';
- backdrop.append(face);
+ const viewport=el('div','demo-title-viewport');
+ viewport.append(face);backdrop.append(viewport);
  document.body.classList.add('sl-showcase');
  document.body.append(backdrop,head,dlg);
- const css=el('style');
- css.textContent=String.raw`
-body.sl-showcase{--barH:clamp(40px,6.3vh,66px);--safeBar:calc(var(--barH) + max(env(safe-area-inset-top,0px),var(--sl-top,0px)))}
-body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpit,.ground-nav,.ship-boot,.control-pad,.departure){top:var(--safeBar)!important;padding-top:0!important}
-.demo-ribbon,.sl-demo-catalog{font:500 clamp(13px,1.65vh,19px)/1.25 B,'Microsoft YaHei UI',sans-serif;color:#e8f9ff;text-align:left;box-sizing:border-box}
-.demo-ribbon *,.sl-demo-catalog *{box-sizing:border-box;min-width:0}
-.demo-ribbon{position:fixed;inset:0 0 auto;height:var(--safeBar);z-index:1400;display:flex;align-items:center;gap:clamp(3px,1vw,20px);background:#0a1a27;border-bottom:1px solid #244456;padding:env(safe-area-inset-top,0px) max(1.8vw,env(safe-area-inset-right,0px)) 0 max(1.8vw,env(safe-area-inset-left,0px))}
-.sl-demo-mark{color:#8ce6d9;letter-spacing:.12em;font-size:.83em;border:1px solid #417476;padding:.36em .54em}
-.sl-demo-chapter{flex:1;display:flex;align-items:baseline;gap:1.1em;min-width:0}
-.sl-demo-chapter b{font-size:1.14em;white-space:nowrap}
-.sl-demo-chapter span{font-size:.89em;color:#9cbccc;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.demo-ribbon button,.sl-demo-catalog button,.sl-demo-catalog select,.sl-demo-catalog input{font:inherit;display:block;box-shadow:none;letter-spacing:normal;text-transform:none;background:#102738;border:1px solid #2a485b;border-radius:.4em;color:inherit;cursor:pointer;min-height:2.3em;padding:.48em .86em;touch-action:manipulation;margin:0;line-height:1.22}
-.demo-ribbon button{height:calc(var(--barH) - 8px);min-width:2em;min-height:28px;padding:0 .56em;font-weight:600;font-size:1.12em}
-.demo-ribbon :is([data-demo=prev],[data-demo=next]){font-size:1.6em;min-width:1.5em;padding:0 .2em}
-.demo-ribbon [data-demo=layout]{color:#a0ede0;white-space:nowrap;min-width:max-content;font-size:.94em}
-@media(max-width:560px){.demo-ribbon [data-demo=prev],.demo-ribbon [data-demo=repeat]{display:none}}
-.demo-ribbon [data-demo=browse],.sl-demo-catalog button[aria-pressed=true]{background:#94e4d8;color:#062032;border-color:#94e4d8;font-weight:700}
-.demo-ribbon button:is(:focus-visible,:hover),.sl-demo-catalog button:is(:focus-visible,:hover,[aria-current=true]){border-color:#a2efe2;outline-offset:2px}
-.sl-demo-meter{position:absolute;background:#83d7cd;bottom:-1px;height:2px;width:100%;left:0;transform-origin:left}
-.sl-demo-catalog[open]{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:.75em;position:fixed;inset:0;max-width:none;max-height:none;margin:auto;padding:1.25em;width:min(94vw,1080px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px));height:min(90dvh,790px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px));background:linear-gradient(135deg,#102838,#08151f 72%);border:1px solid #315264;border-radius:.8em;overflow:hidden;color-scheme:dark}
-.sl-demo-catalog .sl-demo-results{grid-row:5}.sl-demo-catalog::backdrop{background:#020b14dc}
-.sl-demo-catalog header{display:flex;align-items:center;justify-content:space-between;font-size:1.25em}
-.sl-demo-catalog header button{min-height:0;font-size:1.38em;line-height:1em;padding:.16em .46em}
-.sl-demo-catalog nav,.sl-demo-filters:not([hidden]){display:flex;gap:.4em}
-.sl-demo-catalog nav button,.sl-demo-filters :is(select,input){flex:1;white-space:nowrap}
-.sl-demo-catalog input{font-size:max(16px,1em)}
-.sl-demo-catalog p{padding:0;margin:0;color:#a7c6d6;line-height:1.45;font-size:.95em}
-.sl-demo-results{min-height:0;overflow:auto;display:grid;align-content:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:.5em;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#46707a transparent}
-.sl-demo-results button{min-height:4.1em;text-align:left;padding:.72em 1em;white-space:normal;touch-action:pan-y;overflow-wrap:anywhere}
-.sl-demo-results button[aria-current=true]{box-shadow:inset 3px 0 #8ce6d9;background:#18404b}
-.sl-demo-results small{display:block;margin-top:.33em;font-size:.84em;color:#a1c7d5}
-.demo-letter-stage{position:fixed;inset:var(--safeBar) 0 0;z-index:1300;pointer-events:auto;overflow:hidden;background:radial-gradient(ellipse at 98% 140%,#476675 0,#122c3c 56%,#366478 56.6%,#0b2333 58%,transparent 62%),linear-gradient(150deg,#07121d,#0b2235)}
-.demo-letter-stage[hidden],.sl-demo-catalog [hidden]{display:none!important}
-.demo-letter-stage .location-group{position:absolute;text-align:center;width:max-content;white-space:nowrap;font-family:Bahnschrift,'Microsoft YaHei UI',sans-serif}
-.demo-letter-stage .location-main,.demo-letter-stage .location-sub{display:block;font-weight:700;width:max-content;line-height:1.06}
-.demo-letter-stage [data-style=original] :is(.location-main,.location-sub){margin-inline:auto}
-.demo-letter-stage [data-style=original] .location-sub{letter-spacing:.19em;line-height:1.25}
-.demo-letter-stage .location-sub:empty{display:none}
-@media(max-width:720px){
- .demo-ribbon{gap:4px}.sl-demo-chapter{display:block}.sl-demo-chapter b,.sl-demo-chapter span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sl-demo-chapter b{font-size:1em}.sl-demo-chapter span{font-size:.8em}
- .sl-demo-catalog[open]{padding:.7em;gap:.55em}
- .sl-demo-catalog nav button,.sl-demo-filters :is(select,input,button){padding:.6em .2em}
- .sl-demo-results{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-demo-results button{padding:.65em}
-}
-@media(max-width:500px){.sl-demo-mark{display:none}.demo-ribbon button{font-size:1em}.sl-demo-filters:not([hidden]){flex-wrap:wrap}.sl-demo-filters input{order:2;flex-basis:100%}.sl-demo-catalog nav button{font-size:12px;flex:auto}}
-@media(max-height:480px){body.sl-showcase{--barH:38px}.sl-demo-catalog[open]{padding:.55em .9em;gap:.45em;height:calc(100dvh - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px) - 8px)}.sl-demo-catalog p{font-size:12px}.sl-demo-catalog header{font-size:1.1em}.sl-demo-results{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-demo-catalog nav button{min-height:32px}}
-.sl-demo-catalog[open]{grid-template-columns:minmax(0,1fr)}
-.sl-demo-catalog .sl-demo-results{grid-auto-rows:max-content}
-.sl-demo-catalog .sl-demo-results button{height:auto;max-height:none;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
-.sl-demo-results :is(b,small,span){display:block;text-overflow:clip;white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere;line-height:1.3}
-.sl-demo-results .fleet-choice{display:grid;grid-template-rows:1fr auto;min-width:0;border:1px solid #2a485b;border-radius:.4em;background:#102738;align-content:start}
-.sl-demo-results .fleet-choice button{display:flex;flex-direction:column;justify-content:start;align-items:stretch;padding:.72em .82em .54em;gap:.24em;border:0;background:transparent;border-radius:.4em .4em 0 0;text-align:left}
-.sl-demo-results .fleet-choice:is(:hover,:focus-within){border-color:#8ce6d9}
-.sl-demo-results .fleet-choice button[aria-current=true]{background:#18404b}
-.sl-demo-results .fleet-choice b{font-weight:650;font-size:1.07em;color:#f1f9ff}
-.sl-demo-results .fleet-choice small{margin:0;letter-spacing:.02em;color:#8ce6d9}
-.sl-demo-results .fleet-choice span{color:#b1cddc;font-size:.93em}
-.sl-demo-results .fleet-choice em{margin-top:auto;padding-top:.28em;font-size:.85em;color:#e3c69c;font-style:normal}
-.sl-demo-results .fleet-choice summary{cursor:pointer;padding:.53em .92em;color:#a9c8d9;font-size:.86em;border-top:1px solid #264351;line-height:1.3;touch-action:manipulation}
-.sl-demo-results .fleet-choice details[open] summary{color:#8ce6d9}
-.sl-demo-results .fleet-choice details span{padding:.2em .85em .78em;white-space:pre-line;user-select:text}
-@media(max-width:370px){.sl-demo-catalog[open] nav button{font-size:11px;padding:.5em .1em}.sl-demo-catalog[open] .sl-demo-results{gap:.34em}.sl-demo-results .fleet-choice button{padding:.62em}}
-`;
- document.head.append(css);
  function drawHeader(){
   const [,cn,us]=sheets[index];
   const main=auxLabel||z(cn,us);
@@ -178,7 +115,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   }
   started=true;index=n;auto=loop;paused=false;origin=null;ms=0;run++;lastModel=null;local={};auxLabel='';nextPaint=after;
   primary=vessel(chooseShip());span=sheets[n][3];animationStamp='';nowTitle=null;
-  backdrop.hidden=!isTitle();face.classList.remove('entering');face.style.opacity='';
+  backdrop.hidden=!isTitle();face.classList.remove('entering');face.style.opacity='';face.style.scale='';
   if(chapter()==='boot'){
    const pref=window.StarDisplay?.boot;
    bootDuration=pref>0?pref*1000:BootTiming.duration(primary);span=bootDuration+1350;
@@ -187,38 +124,92 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   drawHeader();
  }
  function go(key,loop=false,after){start(sheets.findIndex(s=>s[0]===key),loop,after)}
+ const placements={original:[50,50],cinematic:[7,45],military:[7,54],engineering:[2,54]};
+ function settings(key){
+  const [x,y]=placements[key],p=window.latitudePrefs||{};
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return {titleStyle:key,titleWidth:key==='engineering'?83:85,titleX:x,titleY:y,detailScale:100,
+   mode:en?'en':'both',titleSide:'left',customPlacement:false,titleTiming:'short',
+   motionB:p.motionB==='classic'?'classic':'new',motionC:p.motionC==='classic'?'classic':'new',
+   zoomMs:key==='original'&&!reduced&&p.quantumZoom===true?TitleMotion.RAMP_MS:0};
+ }
  function drawTitle(){
-  if(!nowTitle)return;
+  if(!nowTitle||backdrop.hidden)return;
   const w=backdrop.clientWidth,h=backdrop.clientHeight;
-  LatitudeLayout.place(face,nowTitle,w,h)
+  if(!w||!h)return;
+  viewport.style.transform='none';
+  // Portrait previews show the original widescreen face at a readable size,
+  // keeping its aspect ratio and margins instead of stretching the type.
+  const compact=w<h||w<600, sw=compact?1280:w,sh=compact?720:h;
+  viewport.style.width=sw+'px';viewport.style.height=sh+'px';
+  const bounds=LatitudeLayout.place(face,nowTitle,sw,sh);
+  if(!compact||!bounds)return;
+  const {x,y,w:bw,h:bh}=bounds;
+  const inset=e=>Math.max(0,parseFloat(getComputedStyle(backdrop).getPropertyValue(e))||0);
+  const left=inset('--demo-left'),right=inset('--demo-right'),available=Math.max(1,w-left-right);
+  const scale=Math.min(available*.86/Math.max(bw,1),h*.63/Math.max(bh,1));
+  const dx=left+(available-bw*scale)/2-x*scale,dy=(h-bh*scale)/2-y*scale;
+  viewport.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')'
  }
  function beginTitle(){
-  const key=chapter(),style={original:[78,50,50],cinematic:[83,7,58],military:[85,8,48],engineering:[83,10,52]}[key];
-  const data={title:place.name.toUpperCase(),subtitle:en?'':place.zh||'',body:place.body||'',maker:primary.manufacturer,
-   system:place.system,time:'17:42',timeBasis:'reference',timeLabel:'参考时间'};
-  nowTitle={titleStyle:key,titleWidth:style[0],titleX:style[1],titleY:style[2],detailScale:100,mode:en?'en':'both',titleTiming:'short'};
+  const key=chapter(),area=place.planet||place.body||'';
+  const owner=({Crusader:'Crusader Industries',ArcCorp:'ArcCorp',microTech:'microTech',Hurston:'Hurston Dynamics'})[area];
+  const data={title:place.name.toUpperCase(),subtitle:en?'':place.zh||'',body:area,
+   owner,maker:primary.manufacturer,system:place.system,time:referenceClock(),timeBasis:'deviceLocal'};
+  nowTitle=settings(key);
   face.querySelector('.location-main').textContent=data.title;
   face.querySelector('.location-sub').textContent=data.subtitle;
   TitleFace.apply(face,data,nowTitle);
   drawTitle();TitleMotion.play(face,nowTitle);
   const sch=TitleMotion.schedule(nowTitle);
-  span=Math.round(sch.total*1000+TitleMotion.RAMP_MS+220);
+  span=Math.round(sch.total*1000+nowTitle.zoomMs);
   syncTitle();
  }
  function syncTitle(){
   if(!nowTitle)return;
-  const t=ms-TitleMotion.RAMP_MS;
-  const zt=TitleMotion.zoom(ms/TitleMotion.RAMP_MS);
-  face.style.scale=String(zt.scale);face.style.opacity=t<0?String(zt.opacity):'';
+  const t=ms-nowTitle.zoomMs;
+  if(nowTitle.zoomMs){
+   const zt=TitleMotion.zoom(ms/nowTitle.zoomMs);
+   face.style.scale=String(zt.scale);face.style.opacity=t<0?String(zt.opacity):'';
+  }
   for(const a of face.getAnimations({subtree:true})){
    if(!Number.isFinite(a.effect?.getTiming().iterations))continue;
    if(a.playState!=='paused')a.pause();a.currentTime=Math.max(0,t)
   }
-  if(t>=TitleMotion.schedule(nowTitle).total*1000)face.style.opacity='0'
  }
  new ResizeObserver(drawTitle).observe(backdrop);
  document.fonts.ready.then(drawTitle);
  function pickSite(){if(planets.length<2)return;const i=planets.indexOf(place);place=planets[(i+1+Math.floor(Math.random()*(planets.length-1)))%planets.length]}
+ const stantonPoint=name=>AtlasData.points.find(p=>p.system==='stanton'&&p.name===name);
+ const launchPoint=stantonPoint('Crusader'),targetPoint=stantonPoint('microTech');
+ const legMetres=launchPoint?.xyz&&targetPoint?.xyz?Math.hypot(...launchPoint.xyz.map((n,i)=>n-targetPoint.xyz[i])):null;
+ const locations={mine:stantonPoint('ARC-L1 Wide Forest Station'),salvage:stantonPoint('CRU-L1 Ambitious Dream Station')};
+ const referenceClock=()=>{
+  const d=new Date();
+  return [d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
+ };
+ function jobModel(m,key,t){
+  const mining=key==='mine',zone=locations[key],code=mining?'ARC-L1':'CRU-L1';
+  const c=m.context,f=m.flight;
+  c.op=mining?'MINING':'SALVAGE';c.lastTool=mining?'minfract':'salboth';
+  c.armistice=false;
+  const body=zone?.body||(mining?'ArcCorp':'Crusader');
+  m.location={
+   map:{system:'stanton',body,place:code,level:'site',time:referenceClock(),timeBasis:'reference'},
+   hierarchy:['STANTON',body.toUpperCase(),code],
+   service:zone?{name:zone.name,nameZh:zone.zh,distanceM:null,quality:'reference'}:null
+  };
+  // The wreck and ore belt are in space. No inherited planetary altitude,
+  // boost, gravity, or 187 m/s cruise sample while positioning tools.
+  const speed=(mining?6:3)*Math.max(0,1-t/4)**2;
+  Object.assign(f,{speedMps:speed,heading:(mining?76:218)+Math.min(t,4)*.65,
+   altitude:undefined,radarAltitude:undefined,vsi:undefined,gForce:0,gPeak:0,
+   boost:{engaged:false,critical:false,reserves:1,output:0}});
+  m.resources.boost=100;
+  m.contract=mining?
+   {id:'demo-mine',title:z('扫描矿区','Survey the belt'),objective:z('扫描 ARC-L1 矿区','Scan the ARC-L1 belt'),completed:1,total:3}:
+   {id:'demo-salvage',title:z('残骸回收','Wreck recovery'),objective:z('回收 CRU-L1 附近的残骸','Salvage the wreck near CRU-L1'),completed:1,total:3};
+ }
  function makeModel(){
   const key=chapter(),t=ms/1000,i=Math.floor(ms/50);
   const foot=key==='walk',dock=key==='ready'||key==='boot',qt=key==='quantum',fight=['combat','missile','eject'].includes(key);
@@ -227,10 +218,10 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   Object.assign(m,{source:'demo',demoRun:run,timestamp:Date.now(),frameSeq:++frameId,bootAt:1,wallet,ship:foot?null:primary});
   Object.assign(m.flags,{hasVehicle:!foot,onFoot:foot,landed:dock});c.landedKnown=!foot;
   c.game='IN_GAME';c.motion=foot?'ON_FOOT':'SEATED';c.role=foot?'':'PILOT';
-  m.contract={title:z('行星间货运','Interplanetary freight'),objective:z('运送货物至新巴贝奇','Deliver the cargo to New Babbage'),completed:2,total:4,id:'demo'};
+  m.contract=(key==='cargo'||qt)?{title:z('奥里森 → 新巴贝奇','Orison → New Babbage'),objective:z('将货物送至新巴贝奇','Deliver the shipment to New Babbage'),completed:1,total:2,id:'demo-haul'}:null;
   if(foot){
    const n=FootRoutes.nets[stop];m.demoStop=stop;
-   m.location={map:{system:networkSystem(n),place:n.en,zh:n.zh,level:'site',time:'17:42',timeBasis:'reference'}};
+   m.location={map:{system:networkSystem(n),place:n.en,zh:n.zh,level:'site',time:referenceClock(),timeBasis:'reference'}};
    m.contract=null;return m
   }
   c.door='CLOSED';c.doorLock='UNLOCKED';c.lights=true;c.hud=false;c.vtol='RETRACTED';
@@ -240,7 +231,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   if(!qt){
    p.shield=true;m.flags.shieldPowered=true;m.defense.faces=[100,100,100,100];m.defense.shield=100;
    c.gear=dock?'DEPLOYED':'RETRACTED';
-   Object.assign(m.location.map,{time:'17:42',timeBasis:'reference',phase:'day'});
+   Object.assign(m.location.map,{time:referenceClock(),timeBasis:'reference'});
   }
   Object.assign(p,{gravity:true,sensors:true,emitter:true,generator:true,cooling:true,life:true});
   if(dock){
@@ -248,12 +239,12 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
    c.vtol='DEPLOYED';
    p.main=p.shield=p.weapon=p.engine=p.gravity=p.sensors=p.emitters=p.shieldGen=false
   }
-  if(qt&&m.quantum.state==='TRAVELING'){
+  if(qt&&m.quantum.state==='TRAVELING'&&legMetres){
    const progress=Math.max(0,Math.min(1,1-m.quantum.etaSeconds/8.3));
-   Object.assign(m.location.map,{origin:'Crusader',destination:'microTech',progress});
-   m.quantum.remainingM=30500000000*(1-progress);m.resources.qf=78-progress*17;
+   Object.assign(m.location.map,{origin:launchPoint.name,destination:targetPoint.name,progress});
+   m.quantum.remainingM=legMetres*(1-progress);m.resources.qf=78-progress*17;
    m.quantum.travelProgress=progress;
-   m.quantum.leg={progress,seconds:progress*8.3,km:30500000*progress,kmps:30500000/8.3,spentPct:progress*17,projectedPct:progress>=.25?17:null};
+   m.quantum.leg={progress,seconds:progress*8.3,km:legMetres*progress/1000,kmps:legMetres/8300,spentPct:progress*17,projectedPct:progress>=.25?17:null};
   }
   if(fight){
    const a=Math.min(4,Math.max(0,Math.floor((t-.15)/.95)));
@@ -261,11 +252,8 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
    m.defense.shield=Math.round(m.defense.faces.reduce((a,b)=>a+b,0)/4);
    m.defense.hull=key==='eject'?6:a===4?Math.max(28,100-Math.floor((t-3.95)*4)*6):100;
   }
-  if(key==='mine'||key==='salvage'){
-   const mining=key==='mine';c.op=mining?'MINING':'SALVAGE';c.lastTool=mining?'minfract':'salboth';
-   if(mining)Object.assign(m.location.map,{place:'ARC-L1',body:'ArcCorp'});
-  }
-  if(key==='cruise'&&starSystem!=='stanton'){m.location.map={system:starSystem,level:'system'};m.location.service=null}
+  if(key==='mine'||key==='salvage')jobModel(m,key,t);
+  if(key==='cruise'&&starSystem!=='stanton'){m.location={map:{system:starSystem,level:'system'},hierarchy:[starSystem.toUpperCase()],service:null}}
   if(key==='flight'||key==='cargo')m.demoPage=key;
   for(const [target,group] of [[c,local.context],[f,local.flight],[p,local.power],[f.ifcs,local.ifcs]])Object.assign(target,group);
   if(!p.shield){m.flags.shieldPowered=false;m.defense.faces=[0,0,0,0];m.defense.shield=0}
@@ -310,7 +298,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   origin=now;
   if(!paused&&ms>=span){
    if(auto){if(index===sheets.length-1)pickSite();start((index+1)%sheets.length,true)}
-   else{ms=span;setPaused(true);if(isTitle()){ms=TitleMotion.RAMP_MS+(TitleMotion.schedule(nowTitle).enter+.25)*1000;syncTitle()}}
+   else{ms=span;setPaused(true);if(isTitle()){ms=nowTitle.zoomMs+(TitleMotion.schedule(nowTitle).enter+.25)*1000;syncTitle()}}
   }
   if(!animationStamp&&chapter()==='boot'){ShipBoot.launch(primary,now,bootDuration,run,'pilot');animationStamp='boot'}
   if(isTitle())syncTitle();
@@ -372,6 +360,16 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
  const empty=()=>{if(!body.children.length)body.append(el('p','',z('未找到。试试中文、英文或缩写。','No matches. Try a name or abbreviation.')))};
  const tabs=[['scenes',z('功能','Scenes')],['fleet',z('船厂与船型','Fleet')],['title',z('地点大字','Titles')],['maps',z('地图','Maps')]];
  let starSystem='stanton',filterMaker='',region='',kind='foot',seenBefore=null;
+ function estimate(key,d){
+  if(key==='boot'){
+   const pref=window.StarDisplay?.boot;
+   return (pref>0?pref*1000:BootTiming.duration(vessel(activeShip)))+1350
+  }
+  if(Object.hasOwn(placements,key)){
+   const opts=settings(key);return TitleMotion.schedule(opts).total*1000+opts.zoomMs
+  }
+  return d
+ }
  function browse(id){
   if(!dlg.open){seenBefore={paused,run};dlg.showModal()}
   groups.replaceChildren();filters.replaceChildren();clearBody();
@@ -383,7 +381,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
   if(id==='scenes'){
    filters.hidden=true;
    hint.textContent=z('选一段单独看。点仪表可试操作，▶ 恢复循环。演示不控制游戏。','Pick a scene. Interact to pause, ▶ to loop. No commands reach the game.');
-   sheets.forEach(([key,cn,us,d],i)=>entryButton(z(cn,us),String(i+1).padStart(2,'0')+'  /  '+(en?Math.round(d/1000)+' s':us),()=>start(i,false),i===index,key))
+   sheets.forEach(([key,cn,us,d],i)=>entryButton(z(cn,us),String(i+1).padStart(2,'0')+'  /  '+(en?Math.round(estimate(key,d)/1000)+' s':us),()=>start(i,false),i===index,key))
   }
   if(id==='fleet'){
    let q='';
@@ -391,19 +389,19 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
     clearBody();
     for(const r of ships){
      if(filterMaker&&r.code!==filterMaker||!match([r.name,r.zh,r.code,...brand(r.code),...r.aliases||[]].join(' '),q))continue;
-     shipButton(r,()=>{activeShip=r;chosen=true;go('boot')},activeShip.id===r.id)
+     shipButton(r,()=>{activeShip=r;go('boot')},activeShip.id===r.id)
     }
     empty()
    };
-   hint.textContent=z('选船重播启动，后续沿用此船。作业演示仅用于查看页面。','Select a ship to preview startup and retain the theme. Work modes are illustrative.');
+   hint.textContent=z('选船后重播启动。采矿和打捞时会临时换用合适的船型，结束后恢复所选船型。','Choose a ship to replay startup. Mining and salvage use a suitable ship, then switch back to your selection.');
    const vendors=makers.map(k=>[k,en?brand(k)[2]:brand(k)[1]+' / '+brand(k)[2]]).sort((a,b)=>a[1].localeCompare(b[1]));
    addFilter([['',z('全部船厂','All makers')],...vendors],filterMaker,v=>{filterMaker=v;draw()},z('船厂','Maker'));
    finder(z('船名 / 型号 / 厂商','Name or model'),v=>{q=v;draw()});
-   filters.append(btn(z('推荐搭配','Defaults'),()=>{chosen=false;activeShip=findShip('400i')||ships[0];filterMaker='';go('boot')},'reset-fleet'));
+   filters.append(btn(z('推荐搭配','Defaults'),()=>{activeShip=findShip('400i')||ships[0];filterMaker='';go('boot')},'reset-fleet'));
    draw()
   }
   if(id==='title'){
-   hint.textContent=z('选择地点，再点样式预览。时间为排版示例。','Choose a location, then a style. The clock is an example.');
+   hint.textContent=z('选择地点后点样式预览。演示时钟显示本机时间。','Choose a location and style. The demo clock uses your device time.');
    let q='';const draw=()=>{
     clearBody();for(const [key,cn,us] of titleTypes)entryButton(z(cn,us),en?place.name:(place.zh||place.name)+' / '+place.name,()=>go(key),key===chapter(),key);
    };
@@ -440,7 +438,7 @@ body[data-mode=demo].sl-showcase>:is(#desktop-dashboard,#phone-dashboard,.cockpi
     }else{
      for(const r of ships){
       if(!match([r.name,r.zh,r.code,r.aliases,...brand(r.code)].join(' '),q))continue;
-      shipButton(r,()=>{activeShip=r;chosen=true;go('cruise',false,()=>ShipAtlas.open(primary,{demo:true,map:lastModel?.location?.map}))},activeShip.id===r.id,r.id)
+      shipButton(r,()=>{activeShip=r;go('cruise',false,()=>ShipAtlas.open(primary,{demo:true,map:lastModel?.location?.map}))},activeShip.id===r.id,r.id)
      }
     }
     empty()

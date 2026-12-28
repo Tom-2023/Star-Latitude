@@ -11,7 +11,7 @@ const actions={
  'vtol.on':['vtol',true], 'vtol.off':['vtol',false],
  'lock.on':['lock',true], 'lock.off':['lock',false],
  'door.open':['dooropen',true], 'door.close':['doorclose',false],
- 'atc.request':['atc',null]
+ 'atc.request':['atc',null],'cargo.request':['cargo',null]
 }
 function seat(m){
  if(!m||m.control?.locked===true||!m.control?.keys?.length||!m.ship?.className)return ''
@@ -62,7 +62,7 @@ function create({frame,pilot,manual}){
  // A sent request is never relabelled as completed on a timer. Only a
  // later telemetry frame showing the requested state can confirm it.
  function confirmed(cmd,source){
-  if(cmd==='atc.request'||!source)return false
+  if(cmd==='atc.request'||cmd==='cargo.request'||!source)return false
   const m=sample()
   return !!seat(m)&&source===voiceSeat()&&check(m,cmd).status==='unchanged'
  }

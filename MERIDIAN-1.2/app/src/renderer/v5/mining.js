@@ -308,7 +308,7 @@ const MinePanel=(()=>{
    q('.mc-plan span').textContent=planned?loc('仅配装规划','Planning only'):loc('本船配装','Current ship')
    status.textContent=stamp||[origin+' · 手输扫描值',source+' · '+origin,'SCMINER '+db.version+' · '+updated+(db.hosts?'':loc(' · 待更新',' · Update needed')),demo?'预览 · 记录仅本次有效':'记录保存在电脑上'][page];
    update.hidden=demo||![1,2].includes(page)||!window.monitor?.miningData;
-   action.textContent=['实采记录 ↗','返回扫描','返回扫描','下一块'][page];
+   action.textContent=['实采记录 ↗︎','返回扫描','返回扫描','下一块'][page];
     action.onclick=()=>{if(page===3){for(const k of ['mass','res','simres','inst','grade','peak'])input(k).value='';input('stage').value='0';input('boost').value=0;input('scan').value=input('simscan').value='0';for(const item of panel.querySelectorAll('[data-sim]'))item.checked=false;for(const slot of rig)delete slot.enabled;feedback.textContent=''}tab(page===0?3:0)};
   }
   const sim=()=>[...q('.mc-fittings').querySelectorAll('input[data-sim]')].map(b=>b.checked);
@@ -472,7 +472,7 @@ const MinePanel=(()=>{
     const entries=names.map(n=>{
      const hits=data.filter(z=>z.name===n),a=hits.map(z=>z.a).filter(Number.isFinite);
      const range=a.length?(Math.min(...a)===Math.max(...a)?pct(a[0]):number(Math.min(...a),1)+'–'+pct(Math.max(...a))):'依地形';
-     return [mineral(n),hits.length+' / '+count,range,loc('看分布','View')+' ↗']
+     return [mineral(n),hits.length+' / '+count,range,loc('看分布','View')+' ↗︎']
     });
     const t=table(['矿种 / ORE','覆盖点','丰度区间',loc('所在区域','Locations')],entries);
     Array.from(t.tBodies[0].rows).forEach((row,j)=>{const cell=row.cells[3];const b=el('button','',cell.textContent);cell.replaceChildren(b);b.onclick=()=>{pinned=true;input('find').value=names[j];stamp='';body.scrollTop=0;render()}});

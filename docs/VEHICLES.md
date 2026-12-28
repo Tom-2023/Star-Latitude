@@ -1,6 +1,6 @@
 # 舰内图与武备 · Vehicle register
 
-Pilot 05 · 5.0.0-LIVE.13468618 · [核对来源](../SOURCES.md)
+Pilot 06 · 5.0.0-LIVE.13468618 · [核对来源](../SOURCES.md)
 
 解压源码 ZIP 后，用浏览器打开 [逐艘清单](../星纬-舰船逐艘核对.html)。可以按厂商、年份、舱内精度和武备情况筛选。点船名看舱内图，点槽位数进入武备。公开图为辨向示意，不能定位玩家，不能测量距离。
 
@@ -229,8 +229,8 @@ These schematics identify deck areas, stations and seats. Variants may share lay
 | ESPR | 毒刺 / Stinger | [Wiki](https://starcitizen.tools/Special:Search?search=Stinger) | 座舱出入 | 1 | 型号 | 7 | — | — | 不绘制步行路径。 |
 | ESPR | 利爪 / Talon | [Wiki](https://starcitizen.tools/Special:Search?search=Talon) | 座舱出入 | 1 | 型号 | 2 | — | 1 | 不绘制步行路径。 |
 | ESPR | 利爪 伯劳 / Talon Shrike | [Wiki](https://starcitizen.tools/Special:Search?search=Talon%20Shrike) | 座舱出入 | 1 | 型号 | 2 | — | 1 | 不绘制步行路径。 |
-| GAMA | 速伦 / Syulen | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 3 | — | 1 | 切换楼层或放大查看标记。 |
-| GAMA | 速伦 焰火联合 / Syulen PYAM Exec | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 基础款 | 3 | — | 1 | 与 Syulen 共用结构。 |
+| GAMA | 速伦 / Syulen | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 3 | 型号 | 3 | — | 1 | 切换楼层或放大查看标记。 |
+| GAMA | 速伦 焰火联合 / Syulen PYAM Exec | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 3 | 基础款 | 3 | — | 1 | 与 Syulen 共用结构。 |
 | GREY | 锈刃 / Shiv | [CSG](https://citizen-starter-guide.com/star-citizen-ship-interiors/) | 甲板分区 | 1 | 型号 | 6 | — | — | 切换楼层或放大查看标记。 |
 | GRIN | 防御车 / MDC | [Wiki](https://starcitizen.tools/Special:Search?search=MDC) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |
 | GRIN | 战术车 / MTC | [Wiki](https://starcitizen.tools/Special:Search?search=MTC) | 地面载具 | 1 | — | — | — | — | 标注驾乘与操作位置。 |

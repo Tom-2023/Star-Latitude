@@ -1,0 +1,713 @@
+[
+ {
+  "id": "stanton:RR_ARC_LEO",
+  "system": "stanton",
+  "tier": "primary",
+  "key": "arrival-01",
+  "name_en": "Baijini Point",
+  "name_zh": "拜基尼站",
+  "length": 7.242
+ },
+ {
+  "id": "stanton:RR_HUR_LEO",
+  "system": "stanton",
+  "tier": "primary",
+  "key": "arrival-02",
+  "name_en": "Everus Harbor",
+  "name_zh": "埃弗勒斯港",
+  "length": 6.054
+ },
+ {
+  "id": "stanton:GrimHEX",
+  "system": "stanton",
+  "tier": "primary",
+  "key": "arrival-03",
+  "name_en": "Grim HEX",
+  "name_zh": "六角湾",
+  "length": 6.367
+ },
+ {
+  "id": "stanton:RR_MIC_LEO",
+  "system": "stanton",
+  "tier": "primary",
+  "key": "arrival-04",
+  "name_en": "Port Tressler",
+  "name_zh": "特雷斯勒港",
+  "length": 6.866
+ },
+ {
+  "id": "stanton:RR_CRU_LEO",
+  "system": "stanton",
+  "tier": "primary",
+  "key": "arrival-05",
+  "name_en": "Seraphim Station",
+  "name_zh": "炽天使空间站",
+  "length": 8.429
+ },
+ {
+  "id": "pyro:RR_P2_L4",
+  "system": "pyro",
+  "tier": "primary",
+  "key": "arrival-06",
+  "name_en": "Checkmate",
+  "name_zh": "死局空间站",
+  "length": 7.099
+ },
+ {
+  "id": "pyro:RR_P3_LEO",
+  "system": "pyro",
+  "tier": "primary",
+  "key": "arrival-07",
+  "name_en": "Orbituary",
+  "name_zh": "轨道讣闻站",
+  "length": 6.279
+ },
+ {
+  "id": "pyro:RR_P6_LEO",
+  "system": "pyro",
+  "tier": "primary",
+  "key": "arrival-08",
+  "name_en": "Ruin Station",
+  "name_zh": "废墟空间站",
+  "length": 6.885
+ },
+ {
+  "id": "nyx:delamar/levski",
+  "system": "nyx",
+  "tier": "primary",
+  "key": "arrival-09",
+  "name_en": "Levski",
+  "name_zh": "列夫斯基",
+  "length": 7.396
+ },
+ {
+  "id": "stanton:body:Stanton3",
+  "system": "stanton",
+  "tier": "planet",
+  "key": "arrival-10",
+  "name_en": "ArcCorp",
+  "name_zh": "弧光星",
+  "length": 7.077
+ },
+ {
+  "id": "stanton:body:Stanton2",
+  "system": "stanton",
+  "tier": "planet",
+  "key": "arrival-11",
+  "name_en": "Crusader",
+  "name_zh": "十字军",
+  "length": 6.657
+ },
+ {
+  "id": "stanton:body:Stanton1",
+  "system": "stanton",
+  "tier": "planet",
+  "key": "arrival-12",
+  "name_en": "Hurston",
+  "name_zh": "赫斯顿",
+  "length": 5.714
+ },
+ {
+  "id": "stanton:body:Stanton4",
+  "system": "stanton",
+  "tier": "planet",
+  "key": "arrival-13",
+  "name_en": "microTech",
+  "name_zh": "微科星",
+  "length": 6.878
+ },
+ {
+  "id": "pyro:body:Pyro3",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-14",
+  "name_en": "Bloom",
+  "name_zh": "盛放星",
+  "length": 5.921
+ },
+ {
+  "id": "pyro:body:Pyro2",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-15",
+  "name_en": "Monox",
+  "name_zh": "殁氧星",
+  "length": 7.081
+ },
+ {
+  "id": "pyro:body:Pyro1",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-16",
+  "name_en": "Pyro I",
+  "name_zh": "派罗 I",
+  "length": 6.566
+ },
+ {
+  "id": "pyro:body:Pyro4",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-17",
+  "name_en": "Pyro IV",
+  "name_zh": "派罗 IV",
+  "length": 6.116
+ },
+ {
+  "id": "pyro:body:Pyro5",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-18",
+  "name_en": "Pyro V",
+  "name_zh": "派罗 V",
+  "length": 6.956
+ },
+ {
+  "id": "pyro:body:Pyro6",
+  "system": "pyro",
+  "tier": "planet",
+  "key": "arrival-19",
+  "name_en": "Terminus",
+  "name_zh": "端点星",
+  "length": 6.59
+ },
+ {
+  "id": "nyx:body:Nyx2",
+  "system": "nyx",
+  "tier": "planet",
+  "key": "arrival-20",
+  "name_en": "Nyx II",
+  "name_zh": "尼克斯 II",
+  "length": 6.741
+ },
+ {
+  "id": "nyx:body:Nyx3",
+  "system": "nyx",
+  "tier": "planet",
+  "key": "arrival-21",
+  "name_en": "Nyx III",
+  "name_zh": "尼克斯 III",
+  "length": 7.287
+ },
+ {
+  "id": "stanton:RR_ARC_L1",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-22",
+  "name_en": "ARC-L1 Wide Forest Station",
+  "name_zh": "弧-L1 广袤森林站",
+  "length": 6.617
+ },
+ {
+  "id": "stanton:RR_ARC_L2",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-23",
+  "name_en": "ARC-L2 Lively Pathway Station",
+  "name_zh": "弧-L2 活力小径站",
+  "length": 8.228
+ },
+ {
+  "id": "stanton:RR_ARC_L3",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-24",
+  "name_en": "ARC-L3 Modern Express Station",
+  "name_zh": "弧-L3 摩登快车站",
+  "length": 7.778
+ },
+ {
+  "id": "stanton:RR_ARC_L4",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-25",
+  "name_en": "ARC-L4 Faint Glen Station",
+  "name_zh": "弧-L4 黯淡幽谷站",
+  "length": 7.933
+ },
+ {
+  "id": "stanton:RR_ARC_L5",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-26",
+  "name_en": "ARC-L5 Yellow Core Station",
+  "name_zh": "弧-L5 黄色核心站",
+  "length": 6.267
+ },
+ {
+  "id": "stanton:RR_CRU_L1",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-27",
+  "name_en": "CRU-L1 Ambitious Dream Station",
+  "name_zh": "十-L1 雄心伟梦站",
+  "length": 8.097
+ },
+ {
+  "id": "stanton:RR_CRU_L4",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-28",
+  "name_en": "CRU-L4 Shallow Fields Station",
+  "name_zh": "十-L4 轻浅田野站",
+  "length": 7.292
+ },
+ {
+  "id": "stanton:RR_CRU_L5",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-29",
+  "name_en": "CRU-L5 Beautiful Glen Station",
+  "name_zh": "十-L5 美丽峡谷站",
+  "length": 8.854
+ },
+ {
+  "id": "stanton:daymar/covalexshippinghubgundo",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-30",
+  "name_en": "Covalex Shipping Hub Gundo",
+  "name_zh": "科瓦莱克冈多货运中心",
+  "length": 5.292
+ },
+ {
+  "id": "stanton:RR_HUR_L1",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-31",
+  "name_en": "HUR-L1 Green Glade Station",
+  "name_zh": "赫-L1 绿色林地站",
+  "length": 6.649
+ },
+ {
+  "id": "stanton:RR_HUR_L2",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-32",
+  "name_en": "HUR-L2 Faithful Dream Station",
+  "name_zh": "赫-L2 坚贞梦想站",
+  "length": 6.269
+ },
+ {
+  "id": "stanton:RR_HUR_L3",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-33",
+  "name_en": "HUR-L3 Thundering Express Station",
+  "name_zh": "赫-L3 雷霆快车站",
+  "length": 5.719
+ },
+ {
+  "id": "stanton:RR_HUR_L4",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-34",
+  "name_en": "HUR-L4 Melodic Fields Station",
+  "name_zh": "赫-L4 旋律领域站",
+  "length": 6.794
+ },
+ {
+  "id": "stanton:RR_HUR_L5",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-35",
+  "name_en": "HUR-L5 High Course Station",
+  "name_zh": "赫-L5 高速路线站",
+  "length": 6.614
+ },
+ {
+  "id": "stanton:microtech/insjericho",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-36",
+  "name_en": "INS Jericho",
+  "name_zh": "杰里科号",
+  "length": 7.641
+ },
+ {
+  "id": "stanton:RR_MIC_L1",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-37",
+  "name_en": "MIC-L1 Shallow Frontier Station",
+  "name_zh": "微-L1 浅边站",
+  "length": 7.051
+ },
+ {
+  "id": "stanton:RR_MIC_L2",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-38",
+  "name_en": "MIC-L2 Long Forest Station",
+  "name_zh": "微-L2 长林站",
+  "length": 8.121
+ },
+ {
+  "id": "stanton:RR_MIC_L3",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-39",
+  "name_en": "MIC-L3 Endless Odyssey Station",
+  "name_zh": "微-L3 无尽漫游站",
+  "length": 8.624
+ },
+ {
+  "id": "stanton:RR_MIC_L4",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-40",
+  "name_en": "MIC-L4 Red Crossroads Station",
+  "name_zh": "微-L4 红色十字路口站",
+  "length": 8.586
+ },
+ {
+  "id": "stanton:RR_MIC_L5",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-41",
+  "name_en": "MIC-L5 Modern Icarus Station",
+  "name_zh": "微-L5 现代伊卡洛斯站",
+  "length": 8.68
+ },
+ {
+  "id": "stanton:cellin/securitypostkareah",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-42",
+  "name_en": "Security Post Kareah",
+  "name_zh": "卡利亚安保站",
+  "length": 7.81
+ },
+ {
+  "id": "stanton:TheCollectorAsteroid_Stanton1",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-43",
+  "name_en": "Wikelo Emporium Dasi Station",
+  "name_zh": "维克洛百货 达西站",
+  "length": 6.816
+ },
+ {
+  "id": "stanton:TheCollectorAsteroid_Stanton4",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-44",
+  "name_en": "Wikelo Emporium Kinga Station",
+  "name_zh": "维克洛百货 金加站",
+  "length": 7.571
+ },
+ {
+  "id": "stanton:TheCollectorAsteroid_Stanton2",
+  "system": "stanton",
+  "tier": "secondary",
+  "key": "arrival-45",
+  "name_en": "Wikelo Emporium Selo Station",
+  "name_zh": "维克洛百货 赛洛站",
+  "length": 7.718
+ },
+ {
+  "id": "stanton:RR_JP_StantonPyro",
+  "system": "stanton",
+  "tier": "gateway",
+  "key": "arrival-47",
+  "name_en": "Pyro Gateway",
+  "name_zh": "派罗星门空间站",
+  "length": 7.721
+ },
+ {
+  "id": "stanton:RR_JP_StantonTerra",
+  "system": "stanton",
+  "tier": "gateway",
+  "key": "arrival-48",
+  "name_en": "Terra Gateway",
+  "name_zh": "泰拉星门空间站",
+  "length": 7.246
+ },
+ {
+  "id": "pyro:RR_P6_L4",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-49",
+  "name_en": "Dudley & Daughters",
+  "name_zh": "达德利父女空间站",
+  "length": 8.355
+ },
+ {
+  "id": "pyro:RR_P6_L3",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-50",
+  "name_en": "Endgame",
+  "name_zh": "终局空间站",
+  "length": 7.067
+ },
+ {
+  "id": "pyro:RR_P5_L2",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-51",
+  "name_en": "Gaslight",
+  "name_zh": "煤气灯空间站",
+  "length": 7.818
+ },
+ {
+  "id": "pyro:RR_P6_L5",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-52",
+  "name_en": "Megumi Refueling",
+  "name_zh": "恩惠加油站",
+  "length": 6.691
+ },
+ {
+  "id": "pyro:/pyamexhang01",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-53",
+  "name_en": "PYAM-EXHANG-0-1",
+  "name_zh": "焰联-行政机库-0-1",
+  "length": 7.036
+ },
+ {
+  "id": "pyro:pyroi/pyamfarstat12",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-54",
+  "name_en": "PYAM-FARSTAT-1-2",
+  "name_zh": "焰联-远程站-1-2",
+  "length": 7.345
+ },
+ {
+  "id": "pyro:pyroi/pyamfarstat13",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-55",
+  "name_en": "PYAM-FARSTAT-1-3",
+  "name_zh": "焰联-远程站-1-3",
+  "length": 6.691
+ },
+ {
+  "id": "pyro:pyroi/pyamfarstat15",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-56",
+  "name_en": "PYAM-FARSTAT-1-5",
+  "name_zh": "焰联-远程站-1-5",
+  "length": 7.189
+ },
+ {
+  "id": "pyro:monox/pyamfarstat23",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-57",
+  "name_en": "PYAM-FARSTAT-2-3",
+  "name_zh": "焰联-远程站-2-3",
+  "length": 8.025
+ },
+ {
+  "id": "pyro:bloom/pyamfarstat35",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-58",
+  "name_en": "PYAM-FARSTAT-3-5",
+  "name_zh": "焰联-远程站-3-5",
+  "length": 7.05
+ },
+ {
+  "id": "pyro:pyrov/pyamfarstat51",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-59",
+  "name_en": "PYAM-FARSTAT-5-1",
+  "name_zh": "焰联-远程站-5-1",
+  "length": 6.565
+ },
+ {
+  "id": "pyro:pyrov/pyamfarstat53",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-60",
+  "name_en": "PYAM-FARSTAT-5-3",
+  "name_zh": "焰联-远程站-5-3",
+  "length": 6.932
+ },
+ {
+  "id": "pyro:/pyamsupvisr34",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-62",
+  "name_en": "PYAM-SUPVISR-3-4",
+  "name_zh": "焰联-监控站-3-4",
+  "length": 6.576
+ },
+ {
+  "id": "pyro:/pyamsupvisr35",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-63",
+  "name_en": "PYAM-SUPVISR-3-5",
+  "name_zh": "焰联-监控站-3-5",
+  "length": 7.171
+ },
+ {
+  "id": "pyro:RR_P3_L3",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-64",
+  "name_en": "Patch City",
+  "name_zh": "补丁城",
+  "length": 7.071
+ },
+ {
+  "id": "pyro:RR_P5_L5",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-65",
+  "name_en": "Rat's Nest",
+  "name_zh": "鼠巢空间站",
+  "length": 8.467
+ },
+ {
+  "id": "pyro:RR_P5_L4",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-66",
+  "name_en": "Rod's Fuel 'N Supplies",
+  "name_zh": "路德补给站",
+  "length": 7.662
+ },
+ {
+  "id": "pyro:RR_P3_L1",
+  "system": "pyro",
+  "tier": "secondary",
+  "key": "arrival-67",
+  "name_en": "Starlight Service Station",
+  "name_zh": "星光服务站",
+  "length": 8.8
+ },
+ {
+  "id": "pyro:RR_JP_PyroNyx",
+  "system": "pyro",
+  "tier": "gateway",
+  "key": "arrival-68",
+  "name_en": "Nyx Gateway",
+  "name_zh": "尼克斯星门空间站",
+  "length": 7.243
+ },
+ {
+  "id": "pyro:RR_JP_PyroStanton",
+  "system": "pyro",
+  "tier": "gateway",
+  "key": "arrival-69",
+  "name_en": "Stanton Gateway",
+  "name_zh": "斯坦顿星门空间站",
+  "length": 7.313
+ },
+ {
+  "id": "nyx:AsteroidClusterBase_Nyx_Social_Keeger_001",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-70",
+  "name_en": "People's Service Station Alpha",
+  "name_zh": "人民服务站 阿尔法",
+  "length": 7.844
+ },
+ {
+  "id": "nyx:AsteroidClusterBase_Nyx_Social_Keeger_004",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-72",
+  "name_en": "People's Service Station Lambda",
+  "name_zh": "人民服务站 拉姆达",
+  "length": 8.115
+ },
+ {
+  "id": "nyx:AsteroidClusterBase_Nyx_Social_Keeger_003",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-73",
+  "name_en": "People's Service Station Theta",
+  "name_zh": "人民服务站 西塔",
+  "length": 7.857
+ },
+ {
+  "id": "nyx:/qvbreakerstationbrk127",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-74",
+  "name_en": "QV Breaker Station BRK-127",
+  "name_zh": "QV 破碎站 BRK-127",
+  "length": 6.501
+ },
+ {
+  "id": "nyx:/qvbreakerstationbrk204",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-75",
+  "name_en": "QV Breaker Station BRK-204",
+  "name_zh": "QV 破碎站 BRK-204",
+  "length": 6.364
+ },
+ {
+  "id": "nyx:/qvbreakerstationbrk320",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-76",
+  "name_en": "QV Breaker Station BRK-320",
+  "name_zh": "QV 破碎站 BRK-320",
+  "length": 6.737
+ },
+ {
+  "id": "nyx:/qvbreakerstationbrk425",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-77",
+  "name_en": "QV Breaker Station BRK-425",
+  "name_zh": "QV 破碎站 BRK-425",
+  "length": 7.055
+ },
+ {
+  "id": "nyx:/qvbreakerstationbrk546",
+  "system": "nyx",
+  "tier": "secondary",
+  "key": "arrival-78",
+  "name_en": "QV Breaker Station BRK-546",
+  "name_zh": "QV 破碎站 BRK-546",
+  "length": 7.129
+ },
+ {
+  "id": "nyx:RR_JP_NyxPyro",
+  "system": "nyx",
+  "tier": "gateway",
+  "key": "arrival-79",
+  "name_en": "Pyro Gateway",
+  "name_zh": "派罗星门空间站",
+  "length": 7.921
+ },
+ {
+  "id": "stanton:system",
+  "system": "stanton",
+  "tier": "system",
+  "key": "arrival-stanton",
+  "name_en": "Stanton",
+  "name_zh": "斯坦顿",
+  "length": 60
+ },
+ {
+  "id": "nyx:system",
+  "system": "nyx",
+  "tier": "system",
+  "key": "arrival-nyx",
+  "name_en": "Nyx",
+  "name_zh": "尼克斯",
+  "length": 60
+ },
+ {
+  "id": "pyro:system",
+  "system": "pyro",
+  "tier": "system",
+  "key": "arrival-pyro",
+  "name_en": "Pyro",
+  "name_zh": "派罗",
+  "length": 60
+ }
+]

@@ -9,7 +9,7 @@ const idleSize = { width:64, height:64 }
 
 function createOverlay(mark=()=>{},afterArrival=()=>{}) {
   const {traceId,label}=require('./site-rules.cjs')
-  const {missionCards,profile,arrivalFilm}=require('./mission-cards.cjs')
+  const {missionCards,profile,arrivalFilm,destinationFilm}=require('./mission-cards.cjs')
   let shown='',shownAt=0,currentId='other'
   let wasBlocked=false, desk,shownLocally=true
   function outputVisible(){
@@ -109,7 +109,7 @@ function createOverlay(mark=()=>{},afterArrival=()=>{}) {
         const header=titleText(place,mode)
         const lastBody=shown===profile(place,snapshot)?.body.en&&Date.now()-shownAt<15000
         const mission=exit?null:missionCards(place,snapshot,mode,header,Date.now(),lastBody)
-        brief=replaying?null:arrivalFilm(place,snapshot,exit)
+        brief=replaying?null:(destinationFilm||arrivalFilm)(place,snapshot,exit)
         shown=label(place);shownAt=Date.now()
         const message={ ...header, ...locationContext(place,snapshot), ...mission, ...parts, id:token,
           zoomMs, zoomDurationMs:RAMP_MS, zoomFadeMs:FADE_MS }

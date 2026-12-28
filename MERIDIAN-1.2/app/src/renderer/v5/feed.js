@@ -39,7 +39,7 @@ function sampleFrame(i){
   op:nav?'QUANTUM_NAVIGATION':A(45,61)?'COMBAT':'FLIGHT',kind:car?'GROUND':'SPACESHIP',gear,lamps},
   flight:{speedMps:speed,heading,masterMode:mode,radarAltitude:altitude,altitude,vsi:vs,gForce:g,gPeak:6.1,
    boost:{engaged:on,critical:A(28.45,30.71),reserves:reserve/100,output:+on},ifcs:{coupled:!A(21.26,23.51),gSafe:true,cruise:A(69.7,71.1)}},
-  resources:{boost:reserve,h2,qf},quantum:{state,etaSeconds:eta,remainingM:travel?Math.ceil(3600000*pow(eta/8.3,2.53)):null,dest:align||travel?'MicroTech':undefined,
+  resources:{boost:reserve,h2,qf},quantum:{state,etaSeconds:eta,remainingM:travel?Math.ceil(3600000*pow(eta/8.3,2.53)):null,dest:align||travel?'microTech':undefined,
   calibration:align?S(80.31,83.3):+travel,spool:align?S(80.11,82.41):+travel},
   vitals:{health,oxygen,pressure,breathable:pressure>.8,heartRate:round(72+34*bell(t-8,.83)+35*S(120,125)-31*S(128,134)+4*sin(t)),envTemp:temp,gravity:eva?0:1,bodyTemp:36.8},
   defense:{shield:round(faces.reduce((a,b)=>a+b,0)/4),faces,hull:100},location:{map:{system:'stanton',body:t<93.45?'Crusader':'microTech',place:t<93.45?'Orison':'New Babbage',level:'body'},service:car?null:t<93.45&&!travel?{nameZh:'炽天使空间站',name:'Seraphim Station',pads:['L'],distanceM:353000+Math.round(t*50),quality:'reference'}:{nameZh:'特雷斯勒港',name:'Port Tressler',pads:['L'],distanceM:travel?null:189000,quality:travel?'destination-region':'reference'},hierarchy:['STANTON',t<93.45?'CRUSADER':'MICROTECH']},

@@ -42,17 +42,100 @@
   load(){}
   removeAttribute(k){if(k==='src'){this.pause();this.src=''}}
  }
+ // Keep the original mix separate from the output trim. The relay always carries
+ // the dry gain, so a phone receiving a tour never applies the slider twice.
+ const percent=v=>Number.isInteger(v)&&v>=0&&v<=100?v/100:1
+ const localLevels=new WeakMap(),playing=new Set(),graphs=new WeakMap(),mutedByTrim=new WeakSet()
+ let master=percent(root.latitudePrefs?.speechVolume),context,resuming=false
+ function wake(){
+  if(!context||context.state==='closed'||context.state==='running'){
+   root.removeEventListener?.('pointerup',wake,true)
+   return
+  }
+  if(resuming)return
+  root.addEventListener?.('pointerup',wake,true)
+  resuming=true
+  try{
+   Promise.resolve(context.resume()).then(()=>{
+    if(context.state==='running')root.removeEventListener?.('pointerup',wake,true)
+   }).catch(()=>{}).finally(()=>{resuming=false})
+  }catch{resuming=false}
+ }
+ function release(node){
+  const graph=graphs.get(node)
+  if(!graph)return
+  graph.input.disconnect()
+  graph.gain.disconnect()
+  graphs.delete(node)
+ }
+ function output(node,target){
+  let graph=graphs.get(node)
+  if(!graph){
+   // Some receivers expose a read-only element volume. Keep their mute
+   // state if another part of the program was already muting this element.
+   if(target>0&&mutedByTrim.delete(node))node.muted=false
+   try{
+    if(Math.abs(node.volume-target)<.00001)return
+    node.volume=target
+    if(Math.abs(node.volume-target)<.00001)return
+   }catch{}
+   try{
+    const Ctx=root.AudioContext||root.webkitAudioContext
+    if(!context||context.state==='closed')context=new Ctx()
+    const gain=context.createGain()
+    gain.gain.value=target
+    const input=context.createMediaElementSource(node)
+    try{node.volume=1}catch{}
+    input.connect(gain)
+    gain.connect(context.destination)
+    graph={input,gain}
+    graphs.set(node,graph)
+   }catch{
+    if(target===0&&!node.muted){node.muted=true;mutedByTrim.add(node)}
+    return
+   }
+  }
+  graph.gain.gain.value=target
+  if(context.state!=='running')wake()
+ }
+ function setSpeechVolume(value){
+  const next=percent(value)
+  if(next===master)return
+  master=next
+  for(const node of playing)output(node,localLevels.get(node)*master)
+ }
+ function setGain(node,level){
+  if(!localLevels.has(node)){node.volume=level;return}
+  localLevels.set(node,level)
+  output(node,level*master)
+ }
+ function gain(node){return localLevels.get(node)??node.volume}
+ function follow(){
+  const node=new root.Audio()
+  localLevels.set(node,1)
+  const start=()=>{playing.add(node);output(node,gain(node)*master)}
+  const stop=()=>playing.delete(node)
+  node.addEventListener('play',start)
+  for(const event of ['pause','ended','emptied','error'])node.addEventListener(event,stop)
+  output(node,master)
+  return node
+ }
  function track(kind){
-  const output=route(kind),node=output==='follow'?new root.Audio():new Cue()
+  const output=route(kind),node=output==='follow'?follow():new Cue()
   node.slOutput=output
   return node
  }
  function sink({resolve,unlock=()=>{},audio=()=>new root.Audio()}){
   let player,last,blocked=false,timer,serial=0,starting=false
+  let trim=percent(root.latitudePrefs?.speechVolume)
+  function setSpeechVolume(value){
+   trim=percent(value)
+   if(last&&player)output(player,last.gain*trim)
+  }
   function stop(){
    clearTimeout(timer);last=null;blocked=false;serial++;starting=false
    if(!player)return
-   player.onloadedmetadata=null;player.pause();player.removeAttribute('src');player.load()
+   player.onloadedmetadata=null;player.pause();release(player);player.removeAttribute('src');player.load()
    player=null
   }
   function position(){
@@ -85,12 +168,12 @@
     stop();player=audio();player.preload='auto';player.onloadedmetadata=position;player.src=src
    }
    clearTimeout(timer);timer=setTimeout(stop,2850)
-   last={name:packet.name,src,ms:packet.ms,at:performance.now()}
-   player.volume=packet.gain/100
+   last={name:packet.name,src,ms:packet.ms,at:performance.now(),gain:packet.gain/100}
+   output(player,last.gain*trim)
    position()
    if(!blocked&&!starting&&player.paused&&!player.ended)void resume()
   }
-  return {receive,resume,stop,get blocked(){return blocked}}
+  return {receive,resume,stop,setSpeechVolume,get blocked(){return blocked}}
  }
- root.SLNarration={track,route,sink}
+ root.SLNarration={track,route,sink,setSpeechVolume,gain,setGain}
 })(typeof window!=='undefined'?window:null)

@@ -4,20 +4,23 @@
 import {insignia,palette,chartLook} from './flight-poster.js'
 import {clockwork} from './flight-moments.js'
 import {GIFEncoder,quantize,applyPalette} from 'gifenc'
-const W=1180,H=684,TAU=Math.PI*2
+import {chartLayout,chartLocale,header,footer,hullName} from './flight-chart-layout.js'
+const TAU=Math.PI*2
 const clamp=(n,a=0,b=1)=>Math.min(Math.max(n,a),b)
 const easeOut=x=>{const t=clamp(x);return 1-(1-t)**3*(1+3*t)}
 const ease=v=>(1-Math.cos(Math.PI*clamp(v)))*.5
 const zh={nyx:'尼克斯',pyro:'派罗',stanton:'斯坦顿'}
-const space=(height=H)=>{const a=document.createElement('canvas');a.width=W;a.height=height;return a}
-function projection(track){
+const space=({width,height})=>{const a=document.createElement('canvas');a.width=width;a.height=height;return a}
+function projection(track,{portrait,width:W,head,mapEnd}){
  const systems=[...new Set(track.map(x=>x.system))],bodies=[],spots=new Map()
- const span=(W-62)/Math.max(1,systems.length)
+ const span=(W-62)/Math.max(1,systems.length),row=(mapEnd-head-20)/Math.max(1,systems.length)
  for(const [i,system]of systems.entries()){
   const points=new Map()
   for(const v of track)if(v.system===system&&!points.has(v.key))points.set(v.key,v)
-  const cx=31+span*(i+.5),cy=301,rx=span*.43,ry=163
-  bodies.push({cx,cy,rx,ry,system})
+  const top=portrait?head+10+row*i:head
+  const cx=portrait?W*.5:31+span*(i+.5),cy=portrait?top+row*.5+21:301
+  const rx=portrait?401:span*.43,ry=portrait?Math.min(444,row*.42-21):163
+  bodies.push({cx,cy,rx,ry,system,top})
   const distance=v=>v.xy?Math.hypot(...v.xy):0
   const far=Math.max(1,...Array.from(points.values(),distance))
   const group=[]
@@ -30,7 +33,7 @@ function projection(track){
     let best=Infinity,tx=p.x,ty=p.y
     for(let j=0;j<72;j++){
      const offset=18*Math.sqrt(j)
-     const x=clamp(p.x+1.32*offset*Math.cos(j*2.4),cx-rx,cx+rx),y=clamp(p.y+offset*Math.sin(j*2.4),130,476)
+     const x=clamp(p.x+1.32*offset*Math.cos(j*2.4),cx-rx,cx+rx),y=clamp(p.y+offset*Math.sin(j*2.4),portrait?cy-ry:130,portrait?cy+ry:476)
      let cost=offset+Math.max(0,34-Math.hypot(x-cx,y-cy))*8
      for(const q of group)cost+=Math.max(0,51-Math.hypot((x-q.x)*.54,y-q.y))*14
      if(cost<best){best=cost;tx=x;ty=y}
@@ -47,11 +50,9 @@ function layer(c,ink,dim,accent,light){
  const font=(px,weight)=>weight+' '+px+'px "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif'
  function label(text,x,y,px,col=ink,weight=500,align='left',limit=1200){
   c.save();c.textAlign=align;c.fillStyle=col;c.font=font(px,weight)
-  if(c.measureText(text).width>limit){
-   while(text.length>1&&c.measureText(text+'…').width>limit)text=text.slice(0,-1)
-   text+='…'
-  }
-  c.fillText(text,x,y);c.restore()
+  const length=c.measureText(text).width
+  if(length>limit)c.font=font(Math.max(Math.floor(px*.74),Math.floor(px*limit/length)),weight)
+  c.fillText(text,x,y,limit);c.restore()
  }
  function line(x,y,u,v,col,width=1){
   c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=col;c.lineWidth=width;c.stroke()
@@ -90,48 +91,46 @@ function fleetTints(track,bright){
  }
  return ids
 }
-export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}){
+export function routeArt(visits,mode,locale,style='theme',allVisits=visits,options={}){
+ const portrait=options.orientation==='portrait',dual=options.bilingual===true
+ const z=chartLocale(locale,dual)
  const clear=style==='clear'
  const t=style==='ice'?'mist':style==='dark'||clear?'graphite':palette(),colors=chartLook(style),bright=style==='ice'||t==='light'
  const [base,deep,ink,dim,accent,fire]=colors,cn=z(true,false)
  const shades=fleetTints(allVisits,bright),fleet=style==='fleet'||style==='theme'||clear
- const hulls=new Map(allVisits.filter(v=>v.ship).map(v=>[v.ship.key,v.ship.label]))
- const {bodies,spots}=projection(visits),name=v=>cn?v.zh||v.name:v.name
- const title=v=>cn?zh[v]||v:v.slice(0,1).toUpperCase()+v.slice(1)
+ const hulls=new Map(allVisits.filter(v=>v.ship).map(v=>[v.ship.key,hullName(v.ship,z)]))
+ const title=v=>z(zh[v]||v,v.slice(0,1).toUpperCase()+v.slice(1))
  const categories={city:z('城市','City'),station:z('空间站','Station'),outpost:z('地面站','Outpost'),planet:z('行星','Planet'),moon:z('卫星','Moon'),gate:z('跳跃点','Gateway'),region:z('区域','Region'),system:z('星系','System')}
- const events=options.events,journal=(events?.shown.length||events?.totals.length)?82:0
- const extra=journal+(options.fortune?76:0)
- const bg=space(H+extra),fg=space(),cv=space(H+extra),c=bg.getContext('2d')
- const {line,label,dot,glow,star}=layer(c,ink,dim,accent,bright)
+ const events=options.events,journal=!!(events?.shown.length||events?.totals.length)
+ const layout=chartLayout({portrait,dual,journal,fortune:options.fortune})
+ const {width:W,height:H,head,mapEnd}=layout
+ const {bodies,spots}=projection(visits,layout)
+ const bg=space(layout),fg=space(layout),cv=space(layout),c=bg.getContext('2d')
+ const background=layer(c,ink,dim,accent,bright)
+ const {line,label,dot,glow,star}=background
  const grad=c.createLinearGradient(0,H,W,0)
  grad.addColorStop(0,base);grad.addColorStop(.65,deep);grad.addColorStop(1,base)
  if(!clear){
- c.fillStyle=grad;c.fillRect(0,0,W,H+extra)
+ c.fillStyle=grad;c.fillRect(0,0,W,H)
  glow(W-170,20,506,fire,bright?.11:.085)
- glow(60,290,565,accent,.06)
+ glow(60,portrait?1050:290,portrait?930:565,accent,.06)
  let s=142
  const rand=()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
- for(let i=0;i<610;i++){
-  const x=rand()*W,y=rand()*403+106
+ for(let i=0;i<(portrait?1180:610);i++){
+  const x=rand()*W,y=rand()*(mapEnd-head-8)+head+4
   c.globalAlpha=.07+.36*rand()
   if(i%56===0)star(x,y,3,accent);else dot(x,y,rand()*1.08,ink)
  }
  c.globalAlpha=1
  }
  if(t==='briefing'){
-  for(let i=0;i<33;i++)line(30+35*i,98,30+35*i,510,accent+'12')
-  for(let i=0;i<12;i++)line(30,98+35*i,1150,98+35*i,accent+'12')
+  for(let x=30;x<=W-30;x+=35)line(x,head,x,mapEnd,accent+'12')
+  for(let y=head;y<mapEnd;y+=35)line(30,y,W-30,y,accent+'12')
  }
- insignia(c,33,20,56,accent,ink,t==='mist'&&!bright?ink:fire)
- label('STAR LATITUDE',105,42,18,ink,660);label(z('星纬  /  航程回顾','FLIGHT LOG  /  JOURNEY'),105,68,15,dim,560)
- const pad=v=>String(v).padStart(2,'0')
- const date=x=>{const d=new Date(x);return d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())}
- const clock=x=>{const d=new Date(x);return pad(d.getHours())+':'+pad(d.getMinutes())}
- const first=date(visits[0].at),last=date(visits.at(-1).end)
- label(first===last?first:first+'    —    '+last,W-40,42,20,ink,600,'right')
- label(bodies.length+z(' 个星系',bodies.length===1?' system':' systems')+'     /     '+spots.size+z(' 个地点',spots.size===1?' place':' places')+'     /     '+visits.length+z(' 段记录',visits.length===1?' visit':' visits'),W-40,68,16,dim,520,'right')
- line(39,91,W-39,91,dim+'3b')
- for(const {cx,cy,rx,ry,system} of bodies){
+ if(portrait)insignia(c,47,53,84,accent,ink,t==='mist'&&!bright?ink:fire)
+ else insignia(c,33,20,56,accent,ink,t==='mist'&&!bright?ink:fire)
+ header(background,layout,z,visits,bodies.length,spots.size,[ink,dim,accent])
+ for(const {cx,cy,rx,ry,system,top} of bodies){
   if(!clear){glow(cx,cy,178,accent,.105);glow(cx,cy,44,fire,.23)}
   for(let j=1;j<=5;j++){
    c.beginPath();c.ellipse(cx,cy,j*rx/5,j*ry/5,-.038,0,TAU);c.lineWidth=j===5?1.4:.95
@@ -143,26 +142,15 @@ export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}
    }
   }
   star(cx,cy,15,fire);dot(cx,cy,4,bright?accent:'#ffffff')
-  label((cn?title(system)+'  /  ':'')+system.toUpperCase(),cx,121,17,accent,650,'center')
+  label(title(system),cx,top+(portrait?38:30),portrait?26:17,accent,650,'center')
  }
  const mc=fg.getContext('2d')
  const {font}=layer(mc,ink,dim,accent,bright)
- mc.font=font(17,600)
- const taken=[],all=[...spots.values()]
- for(const p of all.slice(0,70)){
-  const w=Math.min(mc.measureText(name(p.v)).width,156),h=24
-  for(const [dx,dy]of [[15,6],[-w-15,6],[-w/2,-17],[-w/2,30],[21,-18],[-w-25,32],[14,26],[-w-18,-17]]){
-   const x=p.x+dx,y=p.y+dy
-   if(x<24||x+w>W-24||y<150||y>496||taken.some(b=>b.x<x+w+10&&b.x+b.w>x-10&&Math.abs(b.y-y)<h+3))continue
-   if(all.some(a=>a!==p&&a.x>x-11&&a.x<x+w+11&&a.y>y-h&&a.y<y+14))continue
-   p.text={x,y,w};taken.push({x,y,w});break
-  }
- }
  const at=i=>spots.get(visits[i]?.key)
  const color=v=>!v?.ship?dim:fleet?shades.get(v.ship.key)||accent:accent
  const arc=(a,b)=>{
   const dx=b.x-a.x,dy=b.y-a.y,lev=Math.max(1,Math.hypot(dx,dy)),curv=Math.min(72,lev*.18)
-  return {x:(a.x+b.x)/2-dy/lev*curv,y:clamp((a.y+b.y)/2+dx/lev*curv,134,470)}
+  return {x:(a.x+b.x)/2-dy/lev*curv,y:clamp((a.y+b.y)/2+dx/lev*curv,head+43,mapEnd-41)}
  }
  const seg=(g,a,b,t,w,col,q=arc(a,b))=>{
   const u=1-t,x=a.x*u*u+2*u*t*q.x+t*t*b.x,y=a.y*u*u+2*u*t*q.y+t*t*b.y
@@ -179,8 +167,52 @@ export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}
   const ships=lanes.get(id),k=v.ship?.key||'-'
   if(!ships.has(k))ships.set(k,ships.size)
   const q=arc(a,b),dist=Math.max(1,Math.hypot(b.y-a.y,b.x-a.x)),off=Math.min(72,ships.get(k)*18)
-  return {x:q.x-(b.y-a.y)*off/dist,y:clamp(q.y+(b.x-a.x)*off/dist,133,480)}
+  return {x:q.x-(b.y-a.y)*off/dist,y:clamp(q.y+(b.x-a.x)*off/dist,head+42,mapEnd-31)}
  })
+ const taken=[],all=[...spots.values()]
+ if(portrait)for(const b of bodies)taken.push({x:b.cx-155,y:b.top+11,w:310,h:31})
+ // Avoid writing a site name over its route, neighbouring markers or the
+ // centre star. Sampling is bounded even when showing an entire year.
+ const samples=[]
+ for(const [j,q]of controls.entries()){
+  if(!q||samples.length>=2304)continue
+  const a=at(j-1),b=at(j)
+  for(let n=1;n<16;n++){
+   const t=n/16,u=1-t
+   samples.push([a.x*u*u+2*u*t*q.x+t*t*b.x,a.y*u*u+2*u*t*q.y+t*t*b.y])
+  }
+ }
+ for(const b of bodies)taken.push({x:b.cx-15,y:b.cy-19,w:30,h:38})
+ const size=portrait?27:17
+ for(const p of all.slice(0,70)){
+  const {name,zh}=p.v,names=dual&&zh&&zh!==name?[zh,name]:[cn?zh||name:name]
+  const lines=names.map((t,i)=>{
+   const px=i?size-2:size
+   mc.font=font(px,600)
+   return {t,px,width:mc.measureText(t).width}
+  })
+  const w=Math.min(Math.max(...lines.map(s=>s.width)),portrait?372:229),h=lines.length*(size+5)
+  let best=Infinity
+  const gaps=portrait?[37,21,14]:[32,18,13]
+  for(const d of gaps){
+   const k=Math.round(d*.8)
+   const minLeft=25,maxLeft=W-w-25
+   const candidates=[[d,-h/2],[-w-d,-h/2],[-w/2,-h-d],[-w/2,d],[k,-h-k],[-w-k,k],[k,k],[-w-k,-h-k],
+    [clamp(p.x-w*.5,minLeft,maxLeft)-p.x,-h-d],[clamp(p.x-w*.5,minLeft,maxLeft)-p.x,d],
+    [d,-h-6],[-w-d,-h-6],[d,6],[-w-d,6]]
+   for(const [dx,dy] of candidates){
+    const x=p.x+dx,y=p.y+dy
+    if(x<24||x+w>W-24||y<head+(portrait?7:38)||y+h>mapEnd-5||taken.some(b=>b.x<x+w+10&&b.x+b.w>x-10&&b.y<y+h+2&&b.y+b.h>y-2))continue
+    if(all.some(a=>a!==p&&a.x>x-11&&a.x<x+w+11&&a.y>y-11&&a.y<y+h+11))continue
+    let score=gaps[0]-d
+    for(const [a,b]of samples)if(a>x-7&&a<x+w+7&&b>y-7&&b<y+h+7)score+=29
+    if(score<best){p.text={x,y,w,h,lines};best=score}
+    if(!best)break
+   }
+   if(!best)break
+  }
+  if(p.text)taken.push(p.text)
+ }
  let saved=-1,seen=new Set(),paths=new Set()
  function through(i){
   if(i<saved){mc.clearRect(0,0,W,H);saved=-1;seen.clear();paths.clear()}
@@ -208,7 +240,7 @@ export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}
   const contact=travel?lead*.58:.02
   const reveal=clamp((frac-contact)/.31)
   through(dt<1?i-1:i)
-  if(clear)ctx.clearRect(0,0,W,H+extra)
+  if(clear)ctx.clearRect(0,0,W,H)
   ctx.drawImage(bg,0,0);ctx.drawImage(fg,0,0)
   let ship=b
   if(travel){
@@ -258,16 +290,20 @@ export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}
    const active=point===b
    ctx.save();if(active&&!seen.has(point))ctx.globalAlpha=ease(reveal)
    ctx.save();ctx.translate(x,y);ctx.beginPath()
-   const r=4.8+(active?2.4*Math.sin(reveal*2.15)*(1-ease((frac-.77)/.23)):0)
+   const r=(portrait?7.5:4.8)+(active?2.4*Math.sin(reveal*2.15)*(1-ease((frac-.77)/.23)):0)
    if(t.category==='station')ctx.rect(-r,-r,r*2,r*2)
    else if(t.category==='outpost'){ctx.moveTo(0,-r-1);ctx.lineTo(r+2,r);ctx.lineTo(-r-2,r);ctx.closePath()}
    else ctx.arc(0,0,r,0,TAU)
    ctx.fillStyle=active?(v.ship?tint:accent):base;ctx.strokeStyle=active?ink:accent;ctx.lineWidth=2.5;ctx.fill();ctx.stroke();ctx.restore()
    if(text){
-    ctx.save();ctx.font=font(17,600);ctx.strokeStyle=deep;ctx.lineWidth=4;ctx.lineJoin='round'
-    const s=name(t).length>15?name(t).slice(0,14)+'…':name(t)
-    ctx.strokeText(s,text.x,text.y,156);ctx.fillStyle=active?ink:dim
-    ctx.fillText(s,text.x,text.y,156);ctx.restore()
+    ctx.save();ctx.strokeStyle=deep;ctx.lineWidth=portrait?6:4;ctx.lineJoin='round'
+    for(const [n,{t,px}] of text.lines.entries()){
+     ctx.font=font(px,n?535:615)
+     const y=text.y+size+n*(size+5)
+     ctx.strokeText(t,text.x,y,text.w);ctx.fillStyle=active?ink:dim
+     ctx.fillText(t,text.x,y,text.w)
+    }
+    ctx.restore()
    }
    ctx.restore()
   }
@@ -279,81 +315,24 @@ export function routeArt(visits,mode,z,style='theme',allVisits=visits,options={}
    }else brush.dot(ship.x,ship.y,4.2,ink)
    ctx.restore()
   }
-  brush.line(39,511,W-39,511,dim+'42')
-  const progress=clamp((i+frac)/visits.length)
-  brush.line(39,511,39+progress*(W-78),511,accent,3)
-  const route=travel?name(a.v)+'  →  '+name(v):name(v)
-  brush.label(title(v.system).toUpperCase()+'     /     '+(categories[v.category]||categories.region),40,547,17,accent,600)
-  brush.label(route,39,587,30,ink,670,'left',745)
-  brush.label(date(v.at)+'    '+clock(v.at),W-39,548,19,ink,600,'right')
-  const shipLabel=travel?v.ship?.label||z('未记录船型','Ship unknown'):i===0?z('记录起点','First stop'):z('新记录段','New segment')
-  ctx.save();ctx.font=brush.font(24,650)
-  brush.dot(W-56-Math.min(ctx.measureText(shipLabel).width,300),578,6.6,tint)
-  ctx.restore()
-  brush.label(shipLabel,W-39,586,24,tint,650,'right',300)
-  const nick=options.signature?.name()
-  if(nick)brush.label(z('飞行员   ','PILOT   ')+nick,565,57,22,ink,600,'center',490)
-  ctx.save()
-  if(journal){
-   brush.line(39,608,W-39,608,dim+'44')
-   const group=events.by.get(i)||[]
-   const pos=clamp((frac-.81)/.19)*group.length
-   const e=group[Math.min(group.length-1,Math.floor(pos))]
-   if(e){
-    ctx.save()
-    const arrival=clamp((frac-.74)/.075)
-    const glide=easeOut(arrival)
-    ctx.translate(10*(1-glide),0)
-    ctx.globalAlpha=glide
-    brush.label(e.time+'    /    '+e.type,40,637,17,accent,570,'left',events.totals.length?520:740)
-    brush.label(e.title,40,670,23,ink,620,'left',events.totals.length?500:740)
-    if(e.delta)brush.label(e.delta,events.totals.length?788:W-39,670,22,e.delta.startsWith('-')?fire:accent,650,'right',events.totals.length?228:344)
-    ctx.restore()
-   }else brush.label(z('航程纪事','Journey log'),40,655,19,dim,580)
-   if(events.totals.length)brush.line(807,625,807,672,dim+'50')
-   events.totals.forEach((v,n)=>brush.label(v,W-39,events.totals.length===1?655:638+n*30,18,ink,560,'right',313))
-   ctx.translate(0,journal)
-  }
-  if(options.fortune){
-   const {rank,title,line:quip,day}=options.fortune
-   brush.line(39,608,W-39,608,dim+'44')
-   brush.label(z('今日航签','Daily draw')+'  /  '+rank,40,641,20,accent,620,'left',207)
-   brush.label(day,40,664,16,dim,500,'left',196)
-   brush.label(title,263,639,22,ink,650,'left',874)
-   brush.label(quip,263,665,19,ink,510,'left',874)
-   ctx.translate(0,76)
-  }
-  brush.line(39,608,W-39,608,dim+'44')
-  const currentColor=visits[i].ship?.key
-  let left=41
-  const ordered=[...shades]
-  if(ordered.length>4)ordered.sort(([a],[b])=>Number(b===currentColor)-Number(a===currentColor))
-  for(const [id,col]of ordered.slice(0,4)){
-   const label=hulls.get(id),active=id===currentColor
-   brush.line(left,645,left+24,645,fleet?col:accent,active?5:3)
-   brush.label(label,left+35,651,17,active?ink:dim,active?640:520,'left',143)
-   left+=180
-  }
-  if(ordered.length>4)brush.label('+'+(ordered.length-4),left,651,16,dim)
-  if(!ordered.length)brush.label(z('航程记录','Flight log'),left,651,17,dim)
-  brush.label('github.com/Tom-2023/Star-Latitude',W-39,651,16,dim,540,'right')
-  ctx.restore()
+  footer(ctx,brush,layout,z,visits,v,travel?a.v:null,i,frac,options,
+   {ink,dim,accent,fire,shades,hulls,tint,fleet,category:categories[v.category]||categories.region,system:title(v.system)})
   return cv
  }
  return {canvas:cv,render,color,pick(x,y,after=-1){
   const p=all.reduce((n,p)=>Math.hypot(x-p.x,y-p.y)<Math.hypot(x-n.x,y-n.y)?p:n,all[0])
-  const hit=all.find(v=>v.text&&x>=v.text.x&&x<v.text.x+v.text.w+4&&Math.abs(v.text.y-y-6)<13)
+  const hit=all.find(v=>v.text&&x>=v.text.x&&x<v.text.x+v.text.w+4&&y>=v.text.y&&y<=v.text.y+v.text.h)
   const point=hit||p
   if(!hit&&Math.hypot(x-p.x,y-p.y)>24)return -1
   const index=visits.findIndex((v,i)=>i>after&&v.key===point.v.key)
   return index>=0?index:visits.findIndex(v=>v.key===point.v.key)
  }}
 }
-// Only export the chart. The balance, character data, microphone, and
-// manually entered ship names never enter the palette or animation.
+// Only export the chart. Signature, daily draw and account totals are opt-in.
 export async function animate(visits,mode,z,progress,alive,style='theme',allVisits=visits,options={}){
  const clear=style==='clear',art=routeArt(visits,mode,z,style,allVisits,options),encoder=GIFEncoder()
- const canvas=document.createElement('canvas'),width=944,height=Math.round(art.canvas.height*.8)
+ const portrait=options.orientation==='portrait'
+ const canvas=document.createElement('canvas'),width=portrait?720:944,height=portrait?1280:Math.round(art.canvas.height*.8)
  canvas.width=width;canvas.height=height
  const ctx=canvas.getContext('2d',{willReadFrequently:true,alpha:clear})
  const n=visits.length,clock=clockwork(n,options.events),frames=clock.frames

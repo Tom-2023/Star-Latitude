@@ -69,7 +69,8 @@ function filmOptions(id,en,steady){
  const handheld=window.latitudeUnit==='phone'||!window.latitudeUnit&&window.document?.body?.dataset.device==='mobile'
  // Keep the original camera and text coordinates. Limit only the backing
  // store of small, high-DPI handsets; desktop renders retain their old sizes.
- const pixels=small?(handheld?Math.min(1152000,Math.ceil(innerWidth*innerHeight*1.44*1.44)):1152000):2359296
+ const budget=small?(handheld?Math.min(1152000,Math.ceil(innerWidth*innerHeight*1.44*1.44)):1152000):2359296
+ const pixels=window.latitudePrefs?.lowMemory===true?Math.min(budget,small?648000:1080000):budget
  return {id,en,steady,pixels,handheld,ui:{bottom:0,right:0},small}
 }
 function plateKey(film,o){
@@ -448,16 +449,16 @@ function stage(canvas,opts){
      text(word(title,enTitle),x,y+s*1.19,s,P.text,'left',W*.68,700)
    })
  }
- function caption(zh,enText,amt=1,ink=P.green,speaker){
+ function caption(zh,enText,amt=1,ink=P.green,speaker,guide){
    if(!zh)return
    const s=portrait?29:24
    alpha(amt,()=>{
-     const words=enText.split(' '),lines=[]
+     const words=enText.split(' '),lines=guide?guide.en:[]
      const zhName=speaker?.[0]?speaker[0]+'　':'',enName=speaker?.[1]?speaker[1]+':  ':''
      g.font='500 '+s+'px "Segoe UI","Microsoft YaHei UI",sans-serif'
      const room=W*.88
      const prefixWidth=g.measureText(enName).width
-     if(words.length>3&&g.measureText(enText).width+prefixWidth>room*1.09){
+     if(!guide&&words.length>3&&g.measureText(enText).width+prefixWidth>room*1.09){
        // A balanced second line is easier to read than squeezing a whole
        // sentence into a narrow or folded display.
        let gap=Infinity,best=1
@@ -466,12 +467,18 @@ function stage(canvas,opts){
          if(d<gap){gap=d;best=j}
        }
        lines.push(words.slice(0,best).join(' '),words.slice(best).join(' '))
-     }else lines.push(enText)
+     }else if(!guide)lines.push(enText)
      // The controls may occupy over a tenth of a landscape phone. Place
      // both rows above them, even when playback is paused on a long line.
      const margin=(opts.ui?.bottom||0)*H
      const y=Math.min(H*.906,H-margin-s*(lines.length===2?1.95:1.51))
-     const base=y-s*(lines.length===2?1.43:.55)
+     let base=y-s*(lines.length===2?1.43:.55)
+     if(guide){
+       const n=guide.zh.length+guide.en.length
+       const span=s*(1.23+1.16*(n-2))
+       const low=guide.floor+s*.82,high=H-margin-span-s*.84
+       base=Math.min(high,Math.max(low,n===2?base:(low+high)/2))
+     }
      const shade=gradient(0,base-s*2.43,0,y+s*1.96,[[0,'#040d1b00'],[.45,'#030e19dd'],[1,'#020b13ef']])
      rect(0,base-s*2.43,W,H-base+s*2.43,shade)
      function attributed(name,body,yy,col,width,weight){
@@ -484,6 +491,19 @@ function stage(canvas,opts){
        const span=Math.min(width,left+right),x=.5*(W-span),prefix=span*left/(left+right)
        text(name,x,yy,s,speaker[2]||P.hot,'left',prefix,680)
        text(body,x+prefix,yy,s,col,'left',span-prefix,weight)
+     }
+     if(guide){
+       // The language selected for the UI goes first. Attribution and colour
+       // belong to the language, including when a station name wraps.
+       let yy=base
+       for(const isEn of (guide.englishFirst?[true,false]:[false,true])){
+         const parts=isEn?guide.en:guide.zh
+         for(const [i,body] of parts.entries()){
+           attributed(i?'':isEn?enName:zhName,body,yy,isEn?ink:P.text,isEn?room:W*.87,isEn?500:630)
+           yy+=s*(i===parts.length-1?1.23:1.16)
+         }
+       }
+       return
      }
      attributed(zhName,zh,base,P.text,W*.87,630)
      lines.forEach((l,j)=>attributed(j?'':enName,l,base+s*(1.23+1.16*j),ink,room,500))
@@ -511,7 +531,7 @@ function stage(canvas,opts){
  function destroy(){if(fixed)fixed.width=fixed.height=1;canvas.width=canvas.height=1}
  return {g,get context(){return g},handheld:opts.handheld,stableLayer,begin,resize,invalidate,screen,alpha,path,line,rect,ring,dot,glow,text,ticks,brackets,chevrons,hud,vignette,
    camera,grid,gradient,panel,extrude,runner,vector,actor,tag,target,heading,caption,destroy,
-   word,en,steady,get rightGap(){return (opts.ui?.right||0)*W},get clock(){return clock},get time(){return at},get sizes(){return sizes},P}
+   word,en,steady,get rightGap(){return (opts.ui?.right||0)*W},get bottomGap(){return (opts.ui?.bottom||0)*H},get clock(){return clock},get time(){return at},get sizes(){return sizes},P}
 }
 const kit={limit,ease,mix,ramp,fade,interp,rng,stage,color,palette,tau,C,S}
 // Full-viewport player envelope. Use the live mount as the plate throughout so
@@ -584,7 +604,7 @@ function walkLight(root,out,duration){
   return {reverse(){fx.reverse()},cancel(){fx.cancel();glow.remove()}}
  }catch{glow.remove();return null}
 }
-function createTransit(root,anchor,skip,ground=false){
+function createTransit(root,anchor,skip,ground=false,station=false){
  let raf=0,animation=null,feather=null,disposed=false,finish=null,guard=0
  let light=null
  const quiet=skip||!root.animate,origin=ground?walkOrigin():findDock(anchor)
@@ -666,7 +686,7 @@ function createTransit(root,anchor,skip,ground=false){
    // retriggering the media. It is cancellable even before the first repaint.
    raf=requestAnimationFrame(()=>{guard=setTimeout(()=>{
      if(!disposed&&root.dataset.flight==='hold')done()
-   },1000)})
+   },station?1500:1000)})
  }
  return {enter:done=>move(false,done),exit:done=>{resume();move(true,done)},hold,resume,
   cancel(){disposed=true;finish=null;release()}}
@@ -736,7 +756,17 @@ function canShow(){
 }
 let active=null
 function register(id,scene){
- if(!['orison','nyx','onyx','hathor'].includes(id)||chapters.has(id)||!Array.isArray(scene.beats)||scene.beats[0]!==0||!scene.beats.every((n,i,a)=>Number.isFinite(n)&&(i===0||n>a[i-1]))||typeof scene.paint!=='function')return false
+ const arrival=typeof id==='string'&&/^arrival-(?:stanton|pyro|nyx|(?!46|61|71)(?:0[1-9]|[1-7][0-9]))$/.test(id)
+ if(!arrival&&!['orison','nyx','onyx','hathor'].includes(id)||chapters.has(id)||!Array.isArray(scene.beats)||scene.beats[0]!==0||!scene.beats.every((n,i,a)=>Number.isFinite(n)&&(i===0||n>a[i-1]))||typeof scene.paint!=='function')return false
+ const hostOnly={'arrival-stanton':'arrival-01','arrival-pyro':'arrival-06','arrival-nyx':'arrival-09'}[id]
+ if(arrival&&scene.voice!==undefined){
+   const radio16=/^arrival-(?:01|02|04|05|1[0-3]|2[2-9]|3[0-9]|4[0178])$/.test(id)&&scene.voice==='v5/'+id+'-radio16.mp3'
+   const full=radio16||scene.voice==='v5/'+id+'-full.mp3'
+   if(full){
+    if(!Number.isFinite(scene.voiceEnd)||Math.abs(scene.voiceEnd-scene.beats[scene.beats.length-1])>.001)return false
+   }else if(scene.voice!=='v5/'+(hostOnly||id)+'.mp3')return false
+   if(!full&&hostOnly&&!(Number.isFinite(scene.voiceEnd)&&scene.voiceEnd>=1&&scene.voiceEnd<3))return false
+ }
  const cues=scene.cues||[]
  if(!Array.isArray(cues)||!cues.every(([a,b,zh,en],i)=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>a&&b<=scene.beats.at(-1)&&(!i||a>=cues[i-1][1])&&typeof zh==='string'&&typeof en==='string'))return false
  chapters.set(id,{...scene,cues});return true
@@ -745,15 +775,74 @@ function resolve(id,route,contract){
  const film=chapters.get(id)
  return film?.variant?.(route,contract)||film
 }
+// Station and spaceport calls only. Two edge traces settle into a quiet carrier.
+// Keep the center, spoken text, controls and channel handoff entirely clear.
+function receivedSignal(canvas,ms){
+ if(ms<=0||ms>=890)return
+ const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+ const unit=Math.min(w,h)/920,k=ramp(ms,0,144)*(1-ramp(ms,455,890))
+ const lock=ramp(ms,48,482)
+ g.save();g.setTransform(1,0,0,1,0,0)
+ for(const left of [true,false]){
+  g.save()
+  if(!left){g.translate(w,0);g.scale(-1,1)}
+  const cy=h/2
+  const shade=g.createLinearGradient(0,0,unit*88,0)
+  shade.addColorStop(0,color('#84defc',k*.15))
+  shade.addColorStop(1,'#84defc00')
+  g.fillStyle=shade;g.fillRect(0,0,unit*88,h)
+  g.translate(0,cy);g.scale(unit,unit)
+  const spread=(h/unit*.48-75)*(1-lock)+75
+  for(const side of [-1,1]){
+   g.save();g.scale(1,side)
+   g.strokeStyle=color('#b4ecff',k*.89);g.lineWidth=1.8
+   g.beginPath();g.moveTo(7,1);g.lineTo(7,spread-8);g.lineTo(14,spread)
+   g.lineTo(22,spread);g.stroke()
+   g.restore()
+  }
+  for(let i=0;i<5;i++){
+   const d=ramp(ms,58+i*39,172+i*39),pulse=ramp(ms,90+i*31,164+i*31)*(1-ramp(ms,168+i*31,376+i*31))
+   const height=(16-i*2+11*pulse)*d
+   g.fillStyle=color('#b9f4ff',k*d*(.6+.36*pulse))
+   g.fillRect(12+i*3.4,-height,1.84,2*height)
+  }
+  g.restore()
+ }
+ g.restore()
+}
 // Narrated location films use a single timeline. A blocked or missing voice
 // must never stall the diagram or take away closed captions.
-function narration(root,src,state,end,word,paintIcon){
+function narration(root,src,state,end,word,paintIcon,voiceEnd,voiceStart,station){
  const btn=root.querySelector('[data-cmd=voice]')
  if(!src||!btn||typeof Audio!=='function')return null
  const pref='sl.brief.voice.1',make=()=>window.SLNarration?.track('briefing')||new Audio()
- let track=make()
+ let signal=station?make():null,track=make()
+ let greeted=false,waitingUntil=0,signalTimer=0
+ const signalSrc='v5/arrival-signal-b.mp3'
+ function prepareSignal(){
+  if(!signal)return
+  signal.preload=admitted()&&on?'auto':'none'
+  signal.src=new URL(signalSrc,document.baseURI).href
+ }
+ function stopSignal(){
+  clearTimeout(signalTimer)
+  if(signal&&!signal.paused)signal.pause()
+ }
+ function pulse(){
+  if(!signal||!admitted()||!on||failed||document.hidden||state.closed||state.closing||state.paused||done)return
+  try{
+   signal.currentTime=0
+   // A failed cue must not silence or stall the actual pilot/host recording.
+   signal.play().catch(()=>{})
+   signalTimer=setTimeout(stopSignal,450)
+  }catch{}
+ }
  const admitted=()=>window.latitudePrefs?.audioEnabled!==false&&window.latitudePrefs?.briefingVoice!==false&&window.latitudePrefs?.briefingOutput!=='off'
- let on=true,failed=false,token=0,done=false,started=false
+ let on=true,failed=false,token=0,done=false,started=false,cutoff=0,waitingForBody=false
+ const head=Number.isFinite(voiceEnd)&&voiceEnd>0&&voiceEnd*1000<end
+ const length=head?Math.round(voiceEnd*1000):end
+ const start=Number.isFinite(voiceStart)&&voiceStart>0&&voiceStart*1000<length?Math.round(voiceStart*1000):0
+ const url=()=>new URL(src,document.baseURI).href+((head||start)&&(!track.slOutput||track.slOutput==='follow')?'#t='+start/1000+(head?','+voiceEnd:''):'')
  try{const choice=localStorage.getItem(pref);if(choice==='on'||choice==='off')on=choice==='on'}catch{}
  function label(){
   const yes=admitted()&&on&&!failed
@@ -769,24 +858,52 @@ function narration(root,src,state,end,word,paintIcon){
  }
  track.addEventListener('error',unavailable)
  label()
+ prepareSignal()
  track.preload=admitted()&&on?'auto':'none'
- track.src=new URL(src,document.baseURI).href
- const live=()=>admitted()&&!done&&on&&!failed&&!state.closed&&!state.closing&&!state.entering&&!state.paused&&!document.hidden&&state.at<end
- function sync(){
+ track.src=url()
+ const live=()=>admitted()&&!done&&on&&!failed&&!state.closed&&!state.closing&&!state.entering&&!state.paused&&!document.hidden&&state.at<length
+ function sync(completed=false){
+  clearTimeout(cutoff);stopSignal()
   const seq=++token
-  started=false
-  if(!live()){track.pause();return}
+  started=false;waitingForBody=false
+  if(!live()){
+   track.pause()
+   if(completed) pulse()
+   return
+  }
+  // A relay owns one track at a time. The approved radio masters start with
+  // 340 ms of silence. Use only the first 276 ms for B and preserve every word.
+  // Legacy guides already defer their original announcement to voiceStart.
+  const ring=station&&!greeted&&state.at<1
+  greeted=true
+  waitingUntil=Math.max(start,ring?276:0)
+  if(state.at<waitingUntil){
+   track.pause()
+   if(ring)pulse()
+   waitingForBody=true
+   cutoff=setTimeout(()=>{
+    if(seq!==token||!live())return
+    state.at=waitingUntil;state.base=performance.now()-waitingUntil
+    sync()
+   },Math.max(0,waitingUntil-state.at))
+   return
+  }
+  const requested=state.at
   const seek=()=>{
    if(seq!==token||!live())return
-   const now=state.at/1000
-   try{if(Math.abs(track.currentTime-now)>.065)track.currentTime=now}catch{}
+   const now=(start||station?Math.max(requested,start):state.at)/1000
+   try{if(track.currentTime<start/1000||Math.abs(track.currentTime-now)>.065)track.currentTime=now}catch{}
   }
   const loaded=track.readyState>=1
-  if(loaded)seek()
+  if(loaded||start||station)seek()
   track.play().then(()=>{
    if(seq!==token||!live())return
    if(!loaded)seek()
    started=true
+   if(head)cutoff=setTimeout(()=>{
+    if(seq!==token||done)return
+    started=false;track.pause()
+   },Math.max(0,length-track.currentTime*1000))
   }).catch(err=>{
    if(seq!==token||done)return
    if(err?.name==='NotAllowedError'){on=false;label()}else if(err?.name!=='AbortError')unavailable()
@@ -799,6 +916,7 @@ function narration(root,src,state,end,word,paintIcon){
   label();sync()
  }
  function position(now){
+  if(waitingForBody&&live())return Math.min(waitingUntil,Math.max(0,now-state.base))
   if(!started||track.paused||track.ended||track.seeking||track.readyState<2||!live())return null
   const ms=track.currentTime*1000
   if(!Number.isFinite(ms)||ms<0||ms>=end-10)return null
@@ -810,8 +928,10 @@ function narration(root,src,state,end,word,paintIcon){
   if(done)return
   if(window.SLNarration&&track.slOutput!==window.SLNarration.route('briefing')){
    ++token;track.removeEventListener('error',unavailable);track.pause();track.removeAttribute('src');track.load()
+   stopSignal()
+   if(signal){signal.removeAttribute('src');signal.load();signal=make();prepareSignal()}
    failed=false;track=make();track.preload=admitted()&&on?'auto':'none'
-   track.addEventListener('error',unavailable);track.src=new URL(src,document.baseURI).href
+   track.addEventListener('error',unavailable);track.src=url()
   }
   label();sync()
  }
@@ -819,7 +939,9 @@ function narration(root,src,state,end,word,paintIcon){
  function dispose(){
   if(done)return
   window.removeEventListener?.('sl-audio-prefs',changed)
-  done=true;token++;track.removeEventListener('error',unavailable)
+  done=true;token++;clearTimeout(cutoff);track.removeEventListener('error',unavailable)
+  stopSignal()
+  if(signal){signal.removeAttribute('src');signal.load()}
   track.pause();track.removeAttribute('src');track.load()
  }
  return {sync,toggle,position,dispose}
@@ -866,8 +988,12 @@ function mount(host,{id='orison',route,contract,en=!!window.StarDisplay?.en,back
  // The dialog, rather than a hidden control, takes initial focus.
  root.tabIndex=-1;root.focus({preventScroll:true})
  const progress=o.handheld?rail(root,beats,en):null
- const transit=createTransit(root,dock,calm||clean,ground)
- const narrator=narration(root,film.voice,state,end,word,on=>glyph(icons[on?'voice':'mute']))
+ // The station list excludes plain planets 14–21, the three systems and all
+ // task films. Restrict the signal to the two fully synchronized master types.
+ const station=/^arrival-(?:0[1-9]|1[0-3]|2[2-9]|3\d|4[0-5789]|5\d|6[02-9]|7[02-9])$/.test(id)&&
+  (film.voice==='v5/'+id+'-full.mp3'||film.voice==='v5/'+id+'-radio16.mp3')
+ const transit=createTransit(root,dock,calm||clean,ground,station)
+ const narrator=narration(root,film.voice,state,end,word,on=>glyph(icons[on?'voice':'mute']),film.voiceEnd,film.voiceStart,station)
  function controls(){
    if(state.indicator!==state.paused){
      state.indicator=state.paused;btn.innerHTML=glyph(icons[state.paused?'play':'pause'])
@@ -882,16 +1008,19 @@ function mount(host,{id='orison',route,contract,en=!!window.StarDisplay?.en,back
    const t=state.at*.001
    const size=scene.begin(t)
    draw(Math.min(t,(end-1)*.001),size)
+   if(station&&!calm)receivedSignal(canvas,state.at)
    const last=film.cues.at(-1)
    const cue=last&&t>=last[0]?last:film.cues.find(([a,b])=>a<=t&&t<b)
    if(cue){
      const h=Math.min(.34,(cue[1]-cue[0])*.23)
-     scene.caption(cue[2],cue[3],cue===last?ramp(t,cue[0],cue[0]+h):fade(t,cue[0],cue[1],h),undefined,film.speaker)
+     const amount=cue===last?ramp(t,cue[0],cue[0]+h):fade(t,cue[0],cue[1],h)
+     if(draw.subtitle)draw.subtitle(cue,amount,size)
+     else scene.caption(cue[2],cue[3],amount,undefined,film.speaker)
    }
    progress?.update(state.at);state.last=state.at;controls()
  }
  function fitControls(){
-   if(clean||root.dataset.hide==='yes'){ui.bottom=ui.right=0;return}
+   if(clean||(root.dataset.hide==='yes'&&!id.startsWith('arrival-'))){ui.bottom=ui.right=0;return}
    const box=bar.parentElement,quit=root.querySelector('.sfm-x')
    // A short, wide desktop window needs the same four pixels of breathing
    // room as a phone cover display. Reserve the actual visible bar height.
@@ -915,7 +1044,7 @@ function mount(host,{id='orison',route,contract,en=!!window.StarDisplay?.en,back
    if(!canShow())return close(true)
    state.at=narrator?.position(t)??limit(t-state.base,0,end)
    if(state.at>=end){
-     state.at=end;narrator?.sync();clearTimeout(state.hide);root.dataset.hide='yes';fitControls();render()
+     state.at=end;narrator?.sync(true);clearTimeout(state.hide);root.dataset.hide='yes';fitControls();render()
      return transit.hold(finish)
    }
    if(o.handheld&&small){
@@ -991,7 +1120,8 @@ function mount(host,{id='orison',route,contract,en=!!window.StarDisplay?.en,back
  }):null
  observer?.observe(root)
  active={root,close,jump,render,id,key:film.key,route:film.route,get time(){return state.at},get paused(){return state.paused},duration:end}
- if(ready&&root.clientWidth===innerWidth&&root.clientHeight===innerHeight){state.last=0;controls()}
+ if(id.startsWith('arrival-')&&!clean)fitControls()
+ if(ready&&!id.startsWith('arrival-')&&root.clientWidth===innerWidth&&root.clientHeight===innerHeight){state.last=0;controls()}
  else{if(ready)scene.invalidate();render()}
  transit.enter(()=>{
    if(state.closed||state.closing)return

@@ -64,8 +64,8 @@ body[data-device=mobile]:has(.cockpit.qt:not([hidden]),.emergency-warning:not([h
 /* Receiver choice is shown only before authentication. Take the color from
    the desktop once the authenticated display settings arrive. */
 body[data-device=mobile] #link[data-selecting]{
- background:radial-gradient(75% 79% at 49% 27%,#15394a,#0b1a25);
- color:#eef9ff;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))
+ background:var(--link-bg,radial-gradient(75% 79% at 49% 27%,#15394a,#0b1a25));
+ color:var(--link-ink,#eef9ff);padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))
 }
 #link[data-selecting] #info{color:#b8cedc;max-width:22rem;line-height:1.55;text-wrap:balance}
 #link[data-selecting] #word{color:#99e4da;font-weight:600}
@@ -120,6 +120,40 @@ body[data-receiver-skin=planet]{
  --link-bg:linear-gradient(120deg,#06182bb8,#091828aa),url(idle-nyx.webp) center / cover;
  --link-muted:#e4eff5;--link-accent:#deefff;--link-button:#eef9ff;--link-dim:#132434bb;--link-pick:#3a535f;--link-radius:28px;
 }
+
+/* Receiver menus use the same continuous, two-hour daylight envelope as
+   idle. None of the inherited colours switch at the semantic midpoint.
+   A restrained blue centre keeps the white labels clear, with daylight at
+   the edges. The button foreground always travels with its own material. */
+body[data-device=mobile][data-receiver-clock]{
+ --link-bg:
+  radial-gradient(ellipse 74% 82% at 50% 50%,color-mix(in srgb,#172e4400,#184765cf var(--receiver-day)),transparent),
+  radial-gradient(ellipse 84% 108% at 10% 0%,color-mix(in srgb,#455363c8,#f1fbffae var(--receiver-day)),transparent),
+  radial-gradient(ellipse 88% 96% at 100% 0%,color-mix(in srgb,#3056702e,#a6eee9b6 var(--receiver-day)),transparent),
+  linear-gradient(157deg,color-mix(in srgb,#1b2632,#669abb var(--receiver-day)),color-mix(in srgb,#101822,#9abae2 var(--receiver-day)));
+ --link-ink:#f6fbff;--link-muted:#ecf7ff;--link-accent:#efffff;--link-gold:#ffd095;
+ --link-pick:color-mix(in srgb,#3a515f,#28597fc7 var(--receiver-day));
+ --link-dim:color-mix(in srgb,#101d27a6,#16385a68 var(--receiver-day));
+ --link-button:color-mix(in srgb,#e3f2f7,#edfeff var(--receiver-day));--link-text:#102b3d;--link-radius:28px
+}
+/* Older WebViews accept custom property declarations even when they cannot
+   paint color-mix(). Keep the menu opaque and interpolate with alpha there. */
+@supports not (color: color-mix(in srgb, #000, #fff)){
+ body[data-device=mobile][data-receiver-clock]{
+  --link-bg:
+   radial-gradient(ellipse 74% 90% at 50% 50%,#18354b85,transparent),
+   linear-gradient(157deg,rgba(114,165,194,var(--receiver-day)),rgba(106,147,191,var(--receiver-day))),
+   linear-gradient(157deg,#243242,#101822);
+  --link-pick:#335574;--link-dim:#152f496e;--link-button:#e6f6fd
+ }
+}
+body[data-device=mobile][data-receiver-clock] :is(#link,#actions) :is(.sl-link-brand,#hint,#info,#manual,.sl-tools button,#sl-alert-state){
+ text-shadow:0 1px 2px #10304fb3,0 1px 7px #0d2f535e
+}
+body[data-device=mobile][data-receiver-clock] #sl-web-dialog{
+ background:linear-gradient(#122a4766,#11355530),var(--link-bg,#142c40)
+}
+
 body[data-device=mobile] :is(#link,#actions){
  background:var(--link-bg);color:var(--link-ink);padding-top:max(13px,env(safe-area-inset-top));
 }

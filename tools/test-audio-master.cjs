@@ -21,7 +21,7 @@ function profile(dir,data){
  const file=path.join(dir,'latitude.json')
  if(data)fs.writeFileSync(file,JSON.stringify(data))
  const prefs=preferences(dir,'zh'),suite=settings(dir,'zh',prefs),bank=open(dir)
- const panelRead=vm.runInNewContext(fragment(read(path.join(panel,'panel-session.cjs')),'const readDisplay=','let displayPrefs=')+'readDisplay',{fs,require:require('node:module').createRequire(path.join(panel,'panel-session.cjs')),consoleFile:file,host:{},app:{isReady:()=>false}})
+ const panelRead=vm.runInNewContext(fragment(read(path.join(panel,'panel-session.cjs')),'const idleMain=','let displayPrefs=')+'readDisplay',{fs,require:require('node:module').createRequire(path.join(panel,'panel-session.cjs')),consoleFile:file,host:{},path,Buffer,app:{isReady:()=>false}})
  const s=read(path.join(src,'release.cjs'))
  const send=fragment(s,"const alertPolicy=require('./alert-policy.cjs')",'function watchWarnings(')
  const volume=fragment(s,'function applySound(','overlay.setTitleMix')

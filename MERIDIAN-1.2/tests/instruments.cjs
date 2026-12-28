@@ -23,6 +23,10 @@ test('station name and actual weapon name cross the phone allowlist only in gunn
  m.context.role='GUNNER';p=frame(m)
  assert.equal(p.context.seatName,'Upper');assert.equal(p.weapons.list[0].name.length,180)
  assert.deepEqual(Object.keys(p.weapons.list[0]).sort(),['name','powered','preset','ready'])
+ for(const raw of ['Upper Captain Alice','Upper left','Unknown','Lower 1567','Upper_Private']) {
+  m.context.seatName=raw;assert.ok(!('seatName'in frame(m).context),raw)
+ }
+ m.context.seatName='Lower';assert.equal(frame(m).context.seatName,'Lower')
  m.context.motion='ON_FOOT';assert.ok(!('seatName'in frame(m).context))
 })
 test('catalogue lookup is exact and ambiguous labels or unknown weapons do not return a spec',()=>{

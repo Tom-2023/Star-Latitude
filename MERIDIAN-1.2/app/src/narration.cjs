@@ -2,12 +2,27 @@
 // Route only a bundled track key and clock sample. Receivers never nominate a file path.
 const listed=new Set(['/v5/strike-voice.mp3','/v5/nyx-mira.mp3','/v5/orison-voice.mp3','/v5/hathor-voice.mp3']);
 for(let i=1;i<=20;i++)listed.add('/v5/onyx-'+String(i).padStart(2,'0')+'.mp3');
+// One reviewed 272 ms transceiver beep. It uses the same mute, destination,
+// signed media list and pairing checks as station narration.
+listed.add('/v5/arrival-signal-b.mp3')
+// Recorded station broadcasts only. 46, 61, 71 and 80 have no verified site.
+for(let i=1;i<=79;i++)if(![46,61,71].includes(i))listed.add('/v5/arrival-'+String(i).padStart(2,'0')+'.mp3');
 for(const id of '400i 600iexplorer 600itouring 890jump a2hercules asgard c2hercules carrack carrackexpedition caterpillar constellationmkivandromeda constellationmkivaquila constellationmkivphoenix constellationmkivphoenixemerald constellationmkivtaurus constellationmkivtauruswikelowarspecial constellationmkvcentaurus galaxy hammerhead hullc idrism idrisp ironclad ironcladassault liberator m2hercules perseus polaris reclaimer starfarer starfarergemini starlancermax starlancertac tiburon'.split(' ')){
  for(const role of ['','-pilot'])listed.add('/v5/command-tour-'+id+role+'.mp3')
 }
 // Limit relay and HTTP to files shipped for a ready timeline. Some development
 // packages contain an older MP3 under the same name while its new script is silent.
 const fs=require('node:fs'),path=require('node:path')
+// Full guides are opt-in per completed, compiled slot. Never infer a file
+// from a directory scan or from a client-supplied route.
+try{
+ const guides=require('./renderer/v5/arrival-guide.js')
+ for(const [name,sum] of Object.entries(guides)){
+  const full=/^arrival-(?:stanton|pyro|nyx|(?!46|61|71)(?:0[1-9]|[1-7][0-9]))-full\.mp3$/.test(name)
+  const radio16=/^arrival-(?:01|02|04|05|1[0-3]|2[2-9]|3[0-9]|4[0178])-radio16\.mp3$/.test(name)
+  if((full||radio16)&&/^[a-f0-9]{64}$/.test(sum))listed.add('/v5/'+name)
+ }
+}catch{/* older packages ship only the fixed opening list */}
 const declared=Object.freeze([...listed])
 const media=new Set()
 function indexRecordings(){
@@ -24,9 +39,9 @@ function indexRecordings(){
 }
 indexRecordings()
 const kinds=['briefing','captain','pilot']
-const route=v=>['phone','computer','off'].includes(v)?v:'follow'
+const route=(v,k)=>['phone','computer','off','follow'].includes(v)?v:k==='briefing'?'computer':'follow'
 function preferences(settings){
- return Object.fromEntries(kinds.map(k=>[k+'Output',route(settings[k+'Output'])]))
+ return Object.fromEntries(kinds.map(k=>[k+'Output',route(settings[k+'Output'],k)]))
 }
 function voiceKey(name){
  if(typeof name!=='string'||!media.has('/v5/'+name))return null
