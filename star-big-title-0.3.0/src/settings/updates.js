@@ -2,12 +2,15 @@
 export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
  const $=id=>document.getElementById(id), sheet=$('update-sheet')
  const add=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
- let data,seen=new Set(),knows=new Set(),snapshot='',active=''
+ let data,seen=new Set(),knows=new Set(),snapshot='',active='',expanded=''
  const offered=new Set()
  // document.activeElement is the Material host while typing in its shadow input.
  const field='input,textarea,select,[contenteditable]:not([contenteditable="false"]),md-outlined-text-field,md-filled-text-field,md-outlined-select,md-filled-select'
  function offer(){
   return data?.state==='available'&&data.enabled&&data.manifest?.tag&&data.manifest.changes?.length?data.manifest:null
+ }
+ function installationIssue(h){
+  return h?.blocker||(h?.state==='inventory'?'install-inventory':h?.missing>0?'install-missing':'')
  }
  function consider(){
   if(data?.tourPending&&!seen.has('orientation')&&orient()){
@@ -15,7 +18,7 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
    return
   }
   const release=offer()
-  if(!release||offered.has(release.tag)||!ready()||data.busy||data.problem)return
+  if(!release||offered.has(release.tag)||!ready()||data.busy||data.problem||installationIssue(data.integrity))return
   if(sheet.open){offered.add(release.tag);return}
   // Never interrupt the first-run screens, another dialog, typing or a game on the other monitor.
   if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]')||
@@ -50,10 +53,20 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
   available:['新版可用','Update available'],rate:['GitHub 请求受限，稍后再试','GitHub rate limit · retry later'],
   'download':['开始下载','Download started'],handover:['准备重启','Preparing restart'],booted:['新版启动成功','New build started'],
   'game':['请先退出游戏，再更新','Exit the game before installing'],
-  'folder':['需使用独立、完整且可写的解压目录。请将自建文件移到其他目录后重试。','Extract to a separate writable folder. Keep personal files outside that directory.'],
-  'helper':['更新工具缺失或校验未通过。请从官方项目页重新下载完整压缩包。','Updater missing or invalid. Download the complete project release.'],
+  'preparing':['正在核对安装目录','Checking the app folder'],
+  'folder':['无法准备更新目录','Cannot prepare the update folder'],
+  'install-inventory':['需要修复本机清单','Local inventory needs repair'],
+  'install-missing':['安装文件不完整','App files are missing'],
+  'install-extra':['发现清单外的项目','Unexpected items in the app folder'],
+  'install-link':['安装目录含链接或重解析点','Links or reparse points found'],
+  'install-access':['无法安全读取安装目录','Cannot safely inspect the app folder'],
+  'install-change':['安装目录已变化','The app folder changed'],
+  'wake-migrate':['请先迁移旧版唤醒组件','Move the legacy wake model first'],
+  'wake-invalid':['旧版唤醒组件未通过检查','Legacy wake model did not pass verification'],
+  'wake-temp':['发现唤醒组件临时目录','Wake model staging folder found'],
+  'helper':['更新工具缺失或无效','Updater missing or invalid'],
   'failed':['下载或写入未完成，原版本已保留。','Download or write failed. Your current version is intact.'],
-  'package':['安装包检查失败，原版本已保留。','Package validation failed. Current installation retained.'],
+  'package':['安装包检查失败','Package validation failed'],
   'restored':['新版未正常启动，已回退','Startup failed · previous build restored'],
   'install':['更新准备未完成，仍在使用原版','Update preparation failed. Previous version retained.'],
   'install-name':['主程序文件名已改变','Unexpected application filename'],
@@ -64,6 +77,22 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
   'downloading':['正在下载','Downloading'],verifying:['校验与解压','Validating files'],installing:['即将重启','Restarting']
  }
  const label=k=>z(...(messages[k]||['记录','Event']))
+ // Short status in the header, one recovery instruction, then relative paths.
+ const recovery={
+  'install-extra':['在下方查看异常项目。退出后只移走自己确认的额外文件或文件夹，再检查完整性。不确定时，请将完整包解压到新的空目录。','See the affected items below. Quit the app and move only extras you recognize, then verify files again. If unsure, extract the full ZIP to a new, empty folder.'],
+  'install-link':['请保留原目录。退出后把完整包解压到新的空目录，不要复制链接、联接点或云端占位文件。','Keep the old folder. Quit the app and extract the full ZIP to a new, empty folder without copying links, junctions or cloud placeholders.'],
+  'install-access':['请退出占用文件的程序并检查读取权限，再检查完整性。仍有问题时，请将完整包解压到新的空目录。','Close apps using these files, check read access and verify again. If that fails, extract the full ZIP to a new, empty folder.'],
+  'wake-migrate':['从托盘退出星纬，运行发布页的「星纬升级助手」(Star-Latitude-Upgrade-Helper.exe) 迁移唤醒组件。重新打开后再检查完整性。','Quit Star Latitude from the tray. Use Star-Latitude-Upgrade-Helper.exe from the release page to migrate the wake model. Reopen the app and verify files again.'],
+  'wake-invalid':['请保留旧目录。将完整包解压到新的空目录，按需在伊森助手里重新下载增强唤醒组件。','Keep the old folder. Extract the full ZIP to a new, empty folder. You can download the enhanced wake model again in Eason.'],
+  'wake-temp':['若正在下载唤醒组件，请等下载结束再检查完整性。若下载已中断，请保留原目录，将完整包解压到新的空目录。','Wait for the wake model download to finish and verify again. If it was interrupted, keep the original folder and extract the full ZIP to a new, empty folder.'],
+  'install-inventory':['请先选择「修复并重启」。修复会下载同一构建的签名包核对目录。','Choose Repair and restart first. The app will download the signed ZIP for this exact build to check the folder.'],
+  'install-missing':['请先选择「修复并重启」补齐缺失文件，再尝试更新。','Choose Repair and restart to restore the missing files before updating.'],
+  'install-change':['请重新检查完整性。若构建编号有变化，请重启星纬后再试。','Verify files again. If the build ID changed, restart Star Latitude and try again.'],
+  'folder':['请检查程序所在的上级目录能否写入。若在原目录混入其他文件，请保留原目录，将完整包解压到新的空目录。','Check write access to the parent folder. If there are unrelated files, keep the original folder and extract the full ZIP to a new, empty folder.'],
+  'package':['已保留原版。请重新检查更新，仍有问题时从发布页下载完整包。','The current version is intact. Check for updates again or download the full ZIP from the release page.'],
+  'helper':['请从项目发布页下载完整包，解压到新的空目录。','Download the complete ZIP from the release page and extract it to a new, empty folder.']
+ }
+ function guidance(reason){return Object.hasOwn(recovery,reason)?z(...recovery[reason]):''}
  function marks(){
   for(const b of document.querySelectorAll('#pages [data-page=help],#section-tabs [data-page=guide],#topics [data-topic]')){
    const topic=b.dataset.topic||'guide',unread=knows.has(topic)&&!seen.has(topic)
@@ -137,11 +166,12 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
   const progress=data.progress,available=data.state==='available',head=data.head?.slice(0,7)||'—'
   const isNew=data.source==='different',restored=data.boot==='restored'
   const same=data.source==='same',diff=data.state==='different-build'
-  const header=progress?label(progress.step)+' '+progress.percent+'%':data.problem?label(data.problem):
+  const block=data.integrity?.blocker,issue=data.problem||installationIssue(data.integrity)
+  const header=progress?label(progress.step)+(progress.step==='preparing'?'':' '+progress.percent+'%'):issue?label(issue):
       restored?label('restored'):available?label('available')+'  '+data.manifest.version:label(data.state)
   $('revision-label').textContent=header
-  $('revision').classList.toggle('update-alert',available||diff||restored||!!data.problem)
-  $('revision').classList.toggle('update-failed',!!data.problem||['invalid','offline','rate','stale'].includes(data.state))
+  $('revision').classList.toggle('update-alert',available||diff||restored||!!issue)
+  $('revision').classList.toggle('update-failed',!!issue||['invalid','offline','rate','stale'].includes(data.state))
   $('revision').title=header
   $('update-summary').textContent=header
   // Compare local and signed release IDs independently from the moving main branch.
@@ -177,25 +207,27 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
   }else if(data.state==='stale'){
    note=z('备用站返回的版本早于已核验版本，已阻止安装。','The fallback returned an older release. Installation blocked.')
   }
-  if(!progress && data.problem){
-   const reason=data.problem
-   const tip=({
+  if(!progress && issue){
+   const reason=issue
+   const tip=(['install-inventory','install-missing'].includes(reason)&&data.integrity?.canRepair===false?guidance('helper'):guidance(reason))||({
     'install-name':z('从托盘退出。请从完整解压目录启动原名 Star Latitude.exe，别给主程序改名。','Quit from the tray and launch the original Star Latitude.exe from a complete extraction.'),
     'install-parent':z('请从托盘退出所有星纬窗口，再以普通用户启动一个实例。','Exit all instances from the tray, then start one instance as a standard user.'),
     'install-path':z('从托盘退出，直接从本机独立目录运行主程序。','Quit from the tray and run the app from its own local folder.'),
     'install-backup':z('核对安装目录的上一级可写且有足够空间。请保留已有备份。','Check the parent folder for write access and available space. Keep existing backups.'),
-    'install-worker':label('helper'),
+    'install-worker':guidance('helper'),
     'install':z('请从托盘退出，把整个程序文件夹移至本机可写的二级目录再试。','Quit from the tray and retry from a writable folder one level below a local drive root.'),
-    'helper':label('helper'),'folder':label('folder'),'package':label('package')
    })[reason]
-   if(typeof tip==='string')note=tip+z(' 请勿合并临时目录或单独运行 runner.exe。',' Do not merge staging folders or launch runner.exe manually.')
+   if(typeof tip==='string')note=tip
   }
   if(progress?.channel)note=z('下载完成后会核对签名对应的大小和 SHA-256，确认无误再安装。','The app will verify the size and SHA-256 against the signed release before installing.')
   else if(data.problem==='paused')note=z('已保留下载进度。再次选择更新或修复即可继续，切换下载源也能接着下。','Progress saved. Start the update or repair again to resume, even from another source.')
   else if(data.problem==='invalid')note=z('文件与签名清单不符，已阻止安装。请重新检查更新。','The file does not match the signed manifest. Installation was blocked. Check again.')
   else if(data.problem==='offline'||data.problem==='absent')note=z('下载未完成。选另一个下载源再试，已有进度会保留。','Download incomplete. Select another source and retry. Your progress has been saved.')
   $('up-msg').textContent=note
-  const notice=!!offer(),channel=data.channel||(data.allowMirror===false?'GitHub':'auto')
+  // In offer mode the footer hides both release links. Keep them available
+  // whenever the remedy is the separate helper or a fresh full ZIP.
+  const needsFiles=!!installationIssue(data.integrity)||['folder','helper','install-name','install-worker','package'].includes(issue)
+  const notice=!!offer()&&!needsFiles,channel=data.channel||(data.allowMirror===false?'GitHub':'auto')
   sheet.dataset.offer=String(notice)
   $('up-later').hidden=!notice||!!data.busy
   sheet.classList.toggle('update-in-progress',!!progress&&notice)
@@ -219,18 +251,24 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
    z('只使用 '+channel+'。选择「自动」可恢复自动换源。','Using '+channel+' only. Select Auto to allow other sources.'))
   const h=data.integrity,canInspect=data.packaged??data.enabled
   $('up-scan').disabled=!!data.busy||!canInspect
-  $('up-repair').hidden=!h?.canRepair||!['inventory','damaged','intact'].includes(h?.state)
+  $('up-repair').hidden=!!block||!h?.canRepair||!['inventory','damaged','intact'].includes(h?.state)
   $('up-repair').disabled=!!data.busy
   const health={
    scanning:()=>z('正在核对本机文件','Checking local files')+(h.total?'  '+h.checked+' / '+h.total:'…'),
-   inventory:()=>z('校验清单缺失或格式错误。','The local inventory is missing or invalid.'),
+   inventory:()=>z('无法读取有效的 SHA256.txt。','SHA256.txt is missing or invalid.'),
    damaged:()=>z('缺失 '+h.missing+'，不一致 '+h.changed+'，无法读取 '+h.unreadable+'。',h.missing+' missing, '+h.changed+' changed, '+h.unreadable+' unreadable.'),
    intact:()=>z('已核对 '+h.total+' 个文件，与本机清单一致。',h.total+' files match the local inventory.')
   }
-  $('up-health').textContent=(health[h?.state]?.()||(canInspect?
+  const {extraFiles=0,extraFolders=0,links=0,unreadable=0}=h||{}
+  const details=block?z('额外文件 '+extraFiles+'，额外目录 '+extraFolders+'，链接 '+links+'，无法读取 '+unreadable+'。未移动或删除任何文件。','Extra files: '+extraFiles+' · Extra folders: '+extraFolders+' · Links: '+links+' · Unreadable: '+unreadable+'. No files moved or deleted.'):''
+  $('up-health').textContent=details||(health[h?.state]?.()||(canInspect?
    z('本地核对安装文件，不上传日志。','Checks installed files locally. No logs are uploaded.'):
    z('请在完整安装目录中检查。','Open the installed app to verify files.')))+
    (h?.canRepair===false?z(' 无法确认版本，请重新解压完整包。',' Build unknown. Extract a fresh copy of the full ZIP.'):'')
+  const expansion=issue&&h?.examples?.length?issue:''
+  if(expansion!==expanded){
+   expanded=expansion;$('up-issues').open=!!expansion
+  }
   $('up-issues').hidden=!h?.examples?.length
   if(h?.examples?.length){
    const paths=$('up-paths');paths.replaceChildren()
@@ -239,7 +277,7 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
   $('up-label').textContent=notice?z('发现新版本 ','New release ')+data.manifest.tag:z('版本与更新','Releases')
   $('up-install').hidden=!notice||!!progress
   $('up-install').textContent=data.problem==='paused'?z('继续更新','Resume update'):z('更新并重启','Update and restart')
-  $('up-install').disabled=!!data.busy
+  $('up-install').disabled=!!data.busy||!!installationIssue(h)
   $('up-progress').hidden=!progress
   if(progress)$('up-progress').value=progress.percent
   if(transferring||h?.state==='scanning')return
@@ -276,7 +314,7 @@ export function updates({api,z,flash,ready=()=>true,orient=()=>false}){
  $('up-later').onclick=()=>sheet.close()
  $('up-install').onclick=async()=>{
   const tag=offer()?.tag
-  if(!tag||data.busy)return
+  if(!tag||data.busy||installationIssue(data.integrity))return
   const answer=await api.updateInstall(data.channel||(data.allowMirror===false?'GitHub':'auto'),tag)
   if(answer==='later'&&offer()?.tag===tag&&sheet.open)sheet.close()
  }

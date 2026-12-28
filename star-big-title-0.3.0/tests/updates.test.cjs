@@ -209,9 +209,10 @@ test('unread markers survive an upgrade until the specific topic changes',t=>{
  assert.deepEqual([...hotfix.read],['clocks'])
  assert.ok(hotfix.seen('title'))
  assert.ok(stateStore(dir).read.has('title'))
- // From 0.5.1, a previously acknowledged arrival title stays read. Changed topics reopen.
+ // 0.6.1 introduced a new title style. Reading it in 0.5.1 no longer covers the change.
+ assert.ok(notes.history.find(h=>h.version==='0.6.1').changes.some(row=>row[0]!=='baseline'&&row[1]==='title'))
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.5.1':['foot','title','armory','chart','clocks','updates','decks','interiors','fly']}}))
- assert.deepEqual([...stateStore(dir).read].sort(),['clocks','title'])
+ assert.deepEqual([...stateStore(dir).read],['clocks'])
  // Crossing intervening releases resets foot, even if a later release doesn't cover it.
  fs.writeFileSync(f,JSON.stringify({version:1,viewed:{'0.4.3':['foot','geodb','chart']}}))
  assert.deepEqual([...stateStore(dir).read],[])

@@ -1,4 +1,4 @@
-星纬 · STAR LATITUDE   |   Windows x64 · 0.6.1   |   版本与更新记录见控制台首页
+星纬 · STAR LATITUDE   |   Windows x64 · 0.6.2   |   版本与更新记录见控制台首页
 
 完整解压到独立文件夹。退出旧版托盘入口后，打开 Star Latitude.exe。
 请勿移动单个 EXE 或直接覆盖旧目录。压缩包和个人文件请放在程序目录外。
@@ -10,7 +10,7 @@ Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP
 手机与电脑需在可信局域网内。点击左侧「帮助 → 使用教程」，按手机类型扫码。
 安卓如需安装，先在「使用教程 → 安卓」扫描 APK 下载码，装好后再扫配对码。无安装包时可用浏览器。苹果用 Safari。
 安卓 0.2.1-beta.14 和鸿蒙调试版手机麦克风可选仅本次使用、始终允许或取消授权。仅在手机仪表前台按授权使用。语音默认关闭。可喊伊森或在游戏前台用小键盘加号、Shift 加等号唤醒。
-如果升级前已经开启常驻唤醒，请打开「伊森助手」检查本地增强选项。勾选并确认后才下载缺少的组件。取消勾选即可使用 Windows 唤醒，无需下载。下载失败可以重试。Windows 包内保留 Get-WakeModel.ps1 安装脚本。
+如果升级前已经开启常驻唤醒，请打开「伊森助手」检查本地增强选项。勾选并确认后才下载缺少的组件。取消勾选即可使用 Windows 唤醒，无需下载。下载失败可以重试。新版将增强文件存放在独立用户目录，请勿复制旧语音文件到安装目录。
 妙联宝用户请在「实体控制台」里打开插件目录，双击 .sdPlugin 更新至 1.0.6。导入完成后从托盘退出并重开妙联宝，点原有星纬键输入新的六位配对码。无需重排按键。Elgato 使用 .streamDeckPlugin。
 N4 Pro 常用预设中，「返回」退回上一层仪表。转动最右旋钮切换实体按键页。使用伊森键前，请在「伊森助手」开启「按键唤醒」并确认设置。
 只读可不开操作。扫码黑屏看「使用教程 → 选设备 → 扫码黑屏」，不用关闭防火墙。另一台电脑选副屏布局，在浏览器输入配对窗的地址。
@@ -31,7 +31,7 @@ N4 Pro 常用预设中，「返回」退回上一层仪表。转动最右旋钮�
 反馈 https://github.com/Tom-2023/Star-Latitude/issues
 隐私与支持 https://space.bilibili.com/395248170
 
-Windows x64 · Star Latitude 0.6.1
+Windows x64 · Star Latitude 0.6.2
 
 Quit the game and exit the previous version from the system tray. Back up both folders privately before updating.
   %APPDATA%\Star Latitude
@@ -51,7 +51,7 @@ Open Help → Tutorial on the PC. Pair one device at a time.
 Review the device and access level on the PC. Click Done. Choose Remember this device to reconnect the display next time. You can revoke access later.
 
 Voice control starts off. For an Android microphone, allow touch on the PC, grant microphone access in the native app and select the phone in Eason. A mic test sends levels only. Confirm before listening. After restarting the app, scan the pairing code again to use its microphone.
-If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. The Windows package still includes Get-WakeModel.ps1.
+If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. Wake files now live in your Windows user profile. Keep old components out of the installation folder.
 For MiraBox or Elgato, open Keypads on the PC. Install the matching plugin from resources/decks, then enter the six-digit pairing code.
 Tap FPS or ping to see your balance, then Details. Check the text before sharing it.
 Free, independent community tool. Neither endorsed nor supported by RSI or Cloud Imperium Games.

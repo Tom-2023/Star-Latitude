@@ -10,6 +10,41 @@ using System.Security.Cryptography;
 
 internal sealed class WakeKws : IDisposable {
     const string Folder="wake-kws";
+    // Production uses the same Windows known folder as voice-wake-path.cjs.
+    // Never accept a destination from command-line text, cwd or an env var.
+    static string ModelDirectory(){
+        var home=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+#if SL_KWS_ISOLATED
+        // Compiled only by tools/wake-060/test-offline.cjs.
+        return Path.Combine(home.FullName,Folder);
+#else
+        if(String.Equals(home.Name,"generated",StringComparison.OrdinalIgnoreCase)&&home.Parent!=null&&
+           String.Equals(home.Parent.Name,"build",StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(home.FullName,Folder);
+        var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if(String.IsNullOrEmpty(local)||local.Length<=3||local[1]!=':'||local[2]!='\\'||
+           new DriveInfo(Path.GetPathRoot(local)).DriveType!=DriveType.Fixed)throw new IOException();
+        return Path.Combine(local,"Star Latitude","Speech","kws-v1",Folder);
+#endif
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct FileInfoNative {
+        public uint Attributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME Created,Accessed,Written;
+        public uint Volume,HighSize,LowSize,Links,HighIndex,LowIndex;
+    }
+    [DllImport("kernel32.dll",SetLastError=true)]
+    static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle handle,out FileInfoNative info);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+    static extern uint GetFinalPathNameByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle handle,StringBuilder name,uint size,uint flags);
+    static void CheckFile(FileStream stream,string path){
+        FileInfoNative info;
+        var name=new StringBuilder(512);
+        uint count=GetFinalPathNameByHandle(stream.SafeFileHandle,name,(uint)name.Capacity,0);
+        if(count==0||count>=name.Capacity||!String.Equals(name.ToString(),@"\\?\"+path,StringComparison.OrdinalIgnoreCase)||
+           !GetFileInformationByHandle(stream.SafeFileHandle,out info)||info.Links!=1||
+           (info.Attributes&(uint)FileAttributes.ReparsePoint)!=0)throw new IOException();
+    }
     static readonly string[] Files={
         "onnxruntime.dll",
         "sherpa-onnx-c-api.dll",
@@ -244,8 +279,10 @@ internal sealed class WakeKws : IDisposable {
     void Init(bool zh,Dictionary<string,int> ids) {
         if(IntPtr.Size!=8||Marshal.SizeOf(typeof(Model))!=144||Marshal.SizeOf(typeof(Config))!=192)
             throw new PlatformNotSupportedException();
-        var dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Folder);
-        if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException();
+        var dir=ModelDirectory();
+        for(var d=new DirectoryInfo(dir);d!=null;d=d.Parent)
+            if((d.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException();
+        if(Directory.GetFileSystemEntries(dir).Length!=Files.Length)throw new IOException();
         var paths=new string[Files.Length];
         var held=new List<FileStream>();
         try {
@@ -255,6 +292,7 @@ internal sealed class WakeKws : IDisposable {
                     if((File.GetAttributes(paths[i])&FileAttributes.ReparsePoint)!=0)throw new IOException();
                     var source=new FileStream(paths[i],FileMode.Open,FileAccess.Read,FileShare.Read);
                     held.Add(source);
+                    CheckFile(source,paths[i]);
                     if(source.Length>20*1024*1024||BitConverter.ToString(sha.ComputeHash(source)).Replace("-","")!=Digests[i])
                         throw new InvalidDataException();
                 }

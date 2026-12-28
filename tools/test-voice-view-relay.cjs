@@ -265,6 +265,16 @@ async function smoke({page,phone,host,set,flight,walk,tap,wait,events}) {
   model.contract.completed=true
   await load(model)
   await view('film.play','tracked','unavailable')
+  // The completed Siege cannot replay as a tracked mission, but Orison still has an arrival film.
+  assert.deepEqual([model.location.map.system,model.location.map.body,model.location.map.place],['stanton','Crusader','Orison'])
+  await view('film.play','location','opened')
+  await wait(210)
+  assert.equal((await film())?.[0],'arrival-11')
+  await closeFilm()
+  await wait(150)
+  assert.equal(await film(),null)
+  model.location.map={system:'unknown',body:'Unknown',place:'Unknown'}
+  await load(model)
   await view('film.play','location','unavailable')
   model.location.map={system:'nyx',body:'Nyx I'}
   await load(model)

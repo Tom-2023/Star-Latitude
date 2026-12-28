@@ -71,8 +71,8 @@ async function get(name){
  result.invalid416++
 }
 async function main(){
- const uses060Catalog=version==='0.6.0'||version==='0.6.1'
- assert.equal(list.length,{'0.5.1':78,'0.5.2':92,'0.6.0':240,'0.6.1':240}[version])
+ const uses060Catalog=['0.6.0','0.6.1','0.6.2'].includes(version)
+ assert.equal(list.length,{'0.5.1':78,'0.5.2':92,'0.6.0':240,'0.6.1':240,'0.6.2':240}[version])
  if(uses060Catalog)assert.equal(list.length,169+Object.keys(require('./mission-media.cjs').supplements()).length)
  if(version==='0.5.2'||uses060Catalog){
   const {declared,media}=require(path.join(root,'narration.cjs'))

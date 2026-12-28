@@ -44,13 +44,18 @@ function stateStore(dir){
 function identity(root){
  try{
   const f=path.join(root,'StarLatitude.release')
-  if(!fs.lstatSync(f).isFile()||fs.statSync(f).size>1024)return ''
-  const [name,v,id]=fs.readFileSync(f,'utf8').trim().split(/\r?\n/)
-  if(name===notes.project&&version===v&&sha(id))return id
+  const folder=fs.lstatSync(root)
+  if(!folder.isDirectory()||folder.isSymbolicLink())return ''
+  const s=fs.lstatSync(f)
+  if(!s.isFile()||s.isSymbolicLink()||s.nlink>1||s.size>=1024)return ''
+  const rows=fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/)
+  const [name,v,id]=rows
+  if(rows.length===3&&name===notes.project&&version===v&&sha(id))return id
  }catch{}
  return ''
 }
 const workerProblems=new Set(['folder','package','install','install-parent','install-name','install-path','install-worker','install-backup'])
+const localProblems=new Set(['install-access','install-link','install-extra','install-inventory','install-missing','install-change','wake-migrate','wake-invalid','wake-temp'])
 function flag(code){throw Object.assign(new Error(code),{reason:code})}
 function bootState(root){
  const nonce=process.env.SL_RELEASE_TRIAL,mode=process.env.SL_RELEASE_STATE
@@ -69,7 +74,7 @@ function ready(boot){
   fs.writeFileSync(path.join(boot.dir,'healthy'),'1',{flag:'wx'});return true
  }catch{return false}
 }
-async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,channel:requested,repair=false,control={}}){
+async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,channel:requested,repair=false,control={},preflight}){
  // A separate, new sibling is required. Never rename an arbitrary directory,
  // a development checkout or the root of a drive.
  if(!source||identity(root)!==source||root===path.parse(root).root||!fs.lstatSync(root).isDirectory())flag('folder')
@@ -97,6 +102,11 @@ async function stageUpdate({root,source,manifest,engine,progress,busy,exit,mark,
   },signal,requested,control)
   if(signal?.aborted)flag('cancelled')
   progress('verifying',100)
+  if(busy())flag('game')
+  // The directory may have changed while the download was in progress.
+  // No runner is started until a second read-only check succeeds.
+  await preflight()
+  if(signal?.aborted)flag('cancelled')
   if(busy())flag('game')
   fs.writeFileSync(worker,runner,{flag:'wx',mode:0o700})
   sub=spawn(worker,[String(process.pid),version,manifest.version,manifest.sha256,manifest.commit,...(repair?['repair']:[])],{cwd:work,windowsHide:true,detached:true,stdio:'ignore'})
@@ -150,14 +160,15 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
   if(!enabled()||!working||!control?.route||!control?.abort)return false
   control.abort.abort();return true
  }
+ const health=local=>({...local,canRepair:!!source&&!local.blocker&&identity(root)===source})
  async function scan(){
   if(!app.isPackaged||!enabled()||working||running||busy())return frozen()
   working=true;problem='';integrity={state:'scanning',checked:0,total:0};send()
   try{
    const local=await require('./update-integrity.cjs').inspect(root,{progress:part=>{integrity={state:'scanning',...part};send()}})
-   integrity={...local,canRepair:!!source}
-   mark('scan-'+integrity.state)
-  }catch{integrity={state:'inventory',canRepair:!!source}}
+   integrity=health(local)
+   mark(integrity.blocker||'scan-'+integrity.state)
+  }catch{integrity={state:'inventory',blocker:'install-access',canRepair:false};mark('install-access')}
   finally{working=false;send()}
   return frozen()
  }
@@ -191,7 +202,33 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
   if(repair?(!integrity?.canRepair||!['damaged','inventory','intact'].includes(integrity.state)):info.state!=='available'||!info.manifest)return false
   let manifest=repair?null:info.manifest
   working=true;problem='';send()
+  let snapshot
+  async function preflight(){
+   let local
+   try{local=await require('./update-integrity.cjs').inspect(root,{structureOnly:true})}
+   catch{integrity={state:'inventory',blocker:'install-access',canRepair:false};flag('install-access')}
+   // A missing or unreadable list is not an authorization to move unknown
+   // content. Same-build repair uses the server-signed archive's list and the
+   // native runner still checks every entry before swap.
+   const blocked=local.blocker||
+    (!repair&&local.state==='inventory'?'install-inventory':'')||
+    (!repair&&local.missing?'install-missing':'')
+   if(blocked){
+    integrity=health(local)
+    flag(blocked)
+   }
+   if(!source||identity(root)!==source||snapshot!==undefined&&snapshot!==local.digest){
+    integrity=null
+    flag('install-change')
+   }
+   snapshot=local.digest
+   // A structural pass must never be presented as a successful hash scan.
+   if(integrity?.blocker||integrity?.digest!==local.digest)integrity=null
+  }
   try{
+   if(busy())flag('game')
+   progress={step:'preparing',percent:0};send()
+   await preflight()
    if(busy())flag('game')
    const v=repair?version:manifest.version
    const where=channel==='auto'?'':channel==='CNB'?(zh?'国内 CNB':'CNB'):'GitHub'
@@ -204,18 +241,24 @@ function manager({app,session,net,dialog,window,log,busy,enabled}){
     detail:zh?'这是测试版本，建议慎重更新。请先备份设置，更新时仪表会暂时断开。需要回退时，先从托盘退出，再到同级 Star-Latitude-backup-… 目录运行旧版 Star Latitude.exe。':'Test build. Back up your settings before updating. Displays will briefly disconnect. To revert, quit from the tray and run Star Latitude.exe in the adjacent Star-Latitude-backup-… folder.'})
    if(answer.response!==1)return 'later'
    if(busy())flag('game')
+   // A confirmation dialog may remain open while another operation writes.
+   await preflight()
+   if(busy())flag('game')
    if(repair){
     progress={step:'repair-check',percent:0};send()
     manifest=await engine.repairManifest(channel)
     if(busy())flag('game')
+    // Resolving the signed same-build manifest is itself a network round trip.
+    await preflight()
+    if(busy())flag('game')
    }
    control={abort:new AbortController()}
    mark(repair?'repair-start':'download')
-   await stageUpdate({root,source,engine,manifest,busy,mark,channel,repair,control,
+   await stageUpdate({root,source,engine,manifest,busy,mark,channel,repair,control,preflight,
     progress:(step,percent,details)=>{progress={step,percent,...details};send()},exit:()=>app.quit()})
    return true
   }catch(e){
-   problem=e.reason==='cancelled'?'paused':e.code==='ENOSPC'?'disk-full':(workerProblems.has(e.reason)||['game','invalid','helper','rate','build-mismatch','absent','offline','slow'].includes(e.reason))?e.reason:'failed'
+   problem=e.reason==='cancelled'?'paused':e.code==='ENOSPC'?'disk-full':(workerProblems.has(e.reason)||localProblems.has(e.reason)||['game','invalid','helper','rate','build-mismatch','absent','offline','slow'].includes(e.reason))?e.reason:'failed'
    mark(problem);return false
   }finally{control=null;working=false;progress=null;send()}
  }

@@ -136,12 +136,6 @@ function winRTWords(lang,continuous,library){
 }
 // This is a presence check for Settings only. The speech helper owns the
 // actual hash and compatibility checks before it loads any of these files.
-const wakeParts=[
- 'onnxruntime.dll','sherpa-onnx-c-api.dll',
- 'encoder-epoch-13-avg-2-chunk-8-left-64.int8.onnx',
- 'decoder-epoch-13-avg-2-chunk-8-left-64.onnx',
- 'joiner-epoch-13-avg-2-chunk-8-left-64.int8.onnx','tokens.txt'
-]
 function windowsEngine(packaged){
  let pcm={}
  function selected(input,lang){return validInput(input)&&!!pcm[lang]}
@@ -153,11 +147,20 @@ function windowsEngine(packaged){
   if(now>=wakeChecked&&now-wakeChecked<2000&&wakeChecked)return wakePresent
   wakeChecked=now;wakePresent=false
   try{
-   const dir=path.join(helperDir(),'wake-kws')
-   if(!fs.lstatSync(dir).isDirectory())return false
-   wakePresent=wakeParts.every(name=>{
-    const entry=fs.lstatSync(path.join(dir,name))
-    return entry.isFile()&&entry.size>0
+   const {modelRoot,plain}=require('./voice-wake-path.cjs')
+   const wakeParts=Object.entries(require('./voice-wake-model.cjs').wakeFileSizes)
+   const dir=path.join(packaged?modelRoot():helperDir(),'wake-kws')
+   let parent=path.parse(dir).root
+   for(const part of dir.slice(parent.length).split(path.sep)){
+    parent=path.join(parent,part)
+    plain(parent)
+   }
+   if(!fs.lstatSync(dir).isDirectory()||fs.readdirSync(dir).length!==wakeParts.length)return false
+   wakePresent=wakeParts.every(([name,size])=>{
+    const file=path.join(dir,name)
+    plain(file)
+    const entry=fs.lstatSync(file)
+    return entry.isFile()&&entry.nlink===1&&entry.size===size
    })
    return wakePresent
   }catch{return false}

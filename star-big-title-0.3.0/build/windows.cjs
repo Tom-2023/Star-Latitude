@@ -4,7 +4,7 @@ module.exports = {
   appId:'StarLatitude.Console',
   productName:'Star Latitude',
   extraMetadata:{
-    name:'star-latitude',version:'0.6.1', productName:'Star Latitude', main:'src/release.cjs',
+    name:'star-latitude',version:'0.6.2', productName:'Star Latitude', main:'src/release.cjs',
     description:'Flight displays and arrivals for Star Citizen', scripts:undefined,
   },
   // Electron may defer the runtime download until first use after npm ci.
@@ -12,7 +12,7 @@ module.exports = {
   npmRebuild:false,
   directories:{ output:'dist' },
   extraFiles:[{from:'build/generated/StarLatitude.Display.exe',to:'StarLatitude.Display.exe'}],
-  extraResources:[{from:'../tools/wake-060/Get-WakeModel.ps1',to:'Get-WakeModel.ps1'},...require('../src/deck-desk.cjs').packages.map(name=>({from:'../devices/decks/dist/'+name,to:'decks/'+name})),{from:'build/generated/StarLatitude.Update.exe',to:'StarLatitude.Update.exe'},{from:'build/generated/StarLatitude.Voice.exe',to:'StarLatitude.Voice.exe'},{from:'build/generated/StarLatitude.Lan.exe',to:'StarLatitude.Lan.exe'}],
+  extraResources:[...require('../src/deck-desk.cjs').packages.map(name=>({from:'../devices/decks/dist/'+name,to:'decks/'+name})),{from:'build/generated/StarLatitude.Update.exe',to:'StarLatitude.Update.exe'},{from:'build/generated/StarLatitude.Voice.exe',to:'StarLatitude.Voice.exe'},{from:'build/generated/StarLatitude.Lan.exe',to:'StarLatitude.Lan.exe'}],
   files:[
     'src/arrival-watch.cjs','src/arrival-keys.json','src/ship-radio*.cjs','src/settings/ship-radio.css','src/settings/first-tour.css',
     'src/quantum-music.cjs','src/chrome-watch.cjs','src/deck-bridge.cjs','src/deck-model.js','src/deck-desk.cjs','src/deck-check.cjs','src/deck-profile.cjs','src/voice-*.cjs','src/flight-report*.cjs','src/flight-report-tanks.json',

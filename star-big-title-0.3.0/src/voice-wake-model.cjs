@@ -1,8 +1,9 @@
 'use strict'
 // Main process only. No PowerShell, user-supplied URLs, archive paths or destinations.
-// The only public options are an explicit consent flag and a cancellation signal.
+// The legacy import only reads the six known files and never starts a download.
 const fs = require('node:fs/promises')
 const path = require('node:path').win32
+const {modelRoot,plain,systemDirectory}=require('./voice-wake-path.cjs')
 const {createHash} = require('node:crypto')
 const {spawn} = require('node:child_process')
 const {setTimeout: wait} = require('node:timers/promises')
@@ -28,6 +29,7 @@ const runtime = {
  ]
 }
 const entries = model.entries.concat(runtime.entries)
+const wakeFileSizes=Object.freeze(Object.fromEntries(entries.map(([name,size])=>[name,size])))
 const digest = buf => createHash('sha256').update(buf).digest('hex').toUpperCase()
 function requireThat(ok,reason='integrity'){if(!ok)throw new Error(reason)}
 function cleanPath(p){
@@ -38,6 +40,7 @@ function cleanPath(p){
 }
 async function checkedDirectory(dir){
  cleanPath(dir)
+ plain(dir)
  const s=await fs.lstat(dir)
  requireThat(s.isDirectory()&&!s.isSymbolicLink()&&(await fs.realpath(dir)).toLowerCase()===dir.toLowerCase(),'path')
 }
@@ -49,17 +52,37 @@ async function rootDirectory(dir){
   await checkedDirectory(parent)
  }
 }
-async function verifyFolder(dir){
- await checkedDirectory(dir)
+async function modelFiles(dir,keep=false){
+ await rootDirectory(dir)
  const listing=await fs.readdir(dir)
  requireThat(listing.length===entries.length)
+ const files=[]
  for(const [name,size,hash] of entries){
   requireThat(listing.includes(name))
-  const file=path.join(dir,name),s=await fs.lstat(file)
-  requireThat(s.isFile()&&!s.isSymbolicLink()&&s.nlink===1&&s.size===size)
-  requireThat(digest(await fs.readFile(file))===hash)
+  const file=path.join(dir,name)
+  cleanPath(file)
+  plain(file)
+  const s=await fs.lstat(file,{bigint:true})
+  requireThat(s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.size===BigInt(size))
+  const handle=await fs.open(file,'r')
+  try{
+   const opened=await handle.stat({bigint:true})
+   requireThat(opened.isFile()&&opened.dev===s.dev&&opened.ino===s.ino&&opened.nlink===1n&&opened.size===s.size)
+   // Use a bounded read. Never reopen a path between verification and import.
+   const content=Buffer.allocUnsafe(size)
+   let pos=0
+   while(pos<size){
+    const {bytesRead}=await handle.read(content,pos,size-pos,pos)
+    requireThat(bytesRead>0)
+    pos+=bytesRead
+   }
+   requireThat(digest(content)===hash)
+   if(keep)files.push([name,content])
+  }finally{await handle.close()}
  }
+ return files
 }
+async function verifyFolder(dir){await modelFiles(dir)}
 async function absent(dir){
  try{await fs.lstat(dir);return false}catch(e){if(e.code==='ENOENT')return true;throw e}
 }
@@ -145,7 +168,7 @@ async function decode(tar,archive,bytes,signal){
  const args=['-xOf','-','--',...archive.entries.map(([name])=>archive.prefix+name)]
  const out=Buffer.alloc(archive.entries.reduce((sum,e)=>sum+e[1],0))
  const task=spawn(tar,args,{windowsHide:true,shell:false,cwd:path.dirname(tar),stdio:['pipe','pipe','ignore'],
-  env:{SystemRoot:process.env.SystemRoot,PATH:path.dirname(tar)},signal,timeout:30000})
+  env:{SystemRoot:path.dirname(path.dirname(tar)),PATH:path.dirname(tar)},signal,timeout:30000})
  let offset=0,failed=false
  const ended=new Promise(resolve=>{
   task.on('error',()=>{failed=true})
@@ -169,31 +192,49 @@ async function decode(tar,archive,bytes,signal){
   return [name,part]
  })
 }
-async function install(root,signal){
- const target=path.join(root,'wake-kws')
- await rootDirectory(root)
+async function prepare(root){
  cleanPath(path.join(root,'.wake-stage-123456',model.entries[1][0]))
- if(!await absent(target)){await verifyFolder(target);return true}
- const windows=process.env.SystemRoot
- await rootDirectory(windows)
- const bin=path.join(windows,'System32')
- await checkedDirectory(bin)
+ // Only create our three fixed subdirectories, one at a time. Never create
+ // or traverse a missing or redirected Windows profile directory.
+ const base=path.dirname(path.dirname(path.dirname(root)))
+ await rootDirectory(base)
+ for(const child of [path.dirname(path.dirname(root)),path.dirname(root),root]){
+  if(await absent(child))try{await fs.mkdir(child,{mode:0o700})}catch(e){if(e.code!=='EEXIST')throw e}
+  await checkedDirectory(child)
+ }
+}
+async function* download(signal){
+ const bin=systemDirectory()
+ await rootDirectory(bin)
  const tar=path.join(bin,'tar.exe'),st=await fs.lstat(tar)
+ plain(tar)
  requireThat(st.isFile()&&!st.isSymbolicLink(),'extract')
+ for(const archive of [model,runtime]){
+  const data=await verifiedArchive(archive,signal)
+  yield* await decode(tar,archive,data,signal)
+ }
+}
+async function install(signal,legacy){
+ const root=modelRoot(),target=path.join(root,'wake-kws')
+ let src
+ if(legacy!==undefined){
+  cleanPath(legacy)
+  requireThat(/\\resources\\wake-kws$/i.test(legacy)&&legacy.toLowerCase()!==target.toLowerCase(),'path')
+  src=await modelFiles(legacy,true)
+ }
+ signal.throwIfAborted()
+ await prepare(root)
+ if(!await absent(target)){await verifyFolder(target);return true}
  const stage=await fs.mkdtemp(path.join(root,'.wake-stage-')),written=[]
  try{
   await checkedDirectory(stage)
-  for(const archive of [model,runtime]){
-   const data=await verifiedArchive(archive,signal)
-   const members=await decode(tar,archive,data,signal)
-   for(const [name,content] of members){
+  for await(const [name,content] of src||download(signal)){
     signal.throwIfAborted()
-    await checkedDirectory(stage)
+    await rootDirectory(stage)
     const file=path.join(stage,name)
     const handle=await fs.open(file,'wx',0o600)
     written.push(file)
     try{await handle.writeFile(content)}finally{await handle.close()}
-   }
   }
   await rootDirectory(root)
   await verifyFolder(stage)
@@ -217,8 +258,16 @@ async function installWakeModel({confirmed,signal}={}){
  running=true
  try{
   const limit=AbortSignal.timeout(375000)
-  return await install(process.resourcesPath,signal?AbortSignal.any([signal,limit]):limit)
+  return await install(signal?AbortSignal.any([signal,limit]):limit)
  }catch{return false}
  finally{running=false}
 }
-module.exports={installWakeModel}
+async function migrateWakeModel(legacyDir){
+ // A missing argument must never fall through into the download path.
+ if(typeof legacyDir!=='string'||!legacyDir||running||process.platform!=='win32'||process.arch!=='x64'||!process.resourcesPath)return false
+ running=true
+ try{return await install(AbortSignal.timeout(30000),legacyDir)}
+ catch{return false}
+ finally{running=false}
+}
+module.exports={installWakeModel,verifyFolder,migrateWakeModel,wakeFileSizes}

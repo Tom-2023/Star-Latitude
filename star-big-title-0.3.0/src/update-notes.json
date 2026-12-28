@@ -2,9 +2,33 @@
   "schema": 1,
   "project": "Tom-2023/Star-Latitude",
   "channel": "stable",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "edition": "Pilot 06",
   "history": [
+    {
+      "version": "0.6.2",
+      "date": "2026-12-29",
+      "changes": [
+        [
+          "fix",
+          "updates",
+          "可以直接升级到 0.6.2。如果 0.6.0 或 0.6.1 提示「需使用独立、完整且可写的解压目录」，请先从托盘退出星纬，在发布页下载独立的「星纬升级助手」，放在星纬目录外运行。处理完成后重新打开原版，点「更新并重启」。",
+          "Upgrade directly to 0.6.2. If 0.6.0 or 0.6.1 asks for a dedicated, complete and writable folder, quit from the tray and run Star-Latitude-Upgrade-Helper.exe from the release page outside the install folder. Reopen the old app and choose Update and restart."
+        ],
+        [
+          "fix",
+          "voice",
+          "伊森的本地增强改存到当前 Windows 用户的独立目录。今后下载语音组件不会再影响程序更新。沿用原有语音选择和授权。",
+          "Eason now stores local wake components separately for each Windows user. Downloading them no longer changes the installation folder. Your speech preferences and permissions are preserved."
+        ],
+        [
+          "fix",
+          "updates",
+          "更新前会检查额外文件、空目录和链接，并提示如何处理。助手只处理已核实的旧版增强目录。遇到其他文件，可将完整 ZIP 解压到新的空目录，保留原文件。",
+          "Update checks now identify extra files, empty directories and links. The helper only handles verified legacy wake folders. For other files, keep the old folder and extract the full ZIP to a new empty one."
+        ]
+      ]
+    },
     {
       "version": "0.6.1",
       "date": "2026-12-29",
