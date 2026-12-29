@@ -2,6 +2,12 @@
 
 《星际公民》玩家制作的免费 Windows 多屏仪表与进港导览。手机看航线，副屏查货位，进港时听空管和站务带路。
 
+> **安装前请看 · [语音与游戏操作边界、条款原文及 99 类口令](docs/PLAYER-CONTROL.md)**　2026-12-29 自查
+>
+> 星纬是独立玩家作品，未获 RSI 或 CIG 认证、背书或支持。玩家主动下令，每次最多请求一个当前可用动作。想只读数据，请在游戏中关闭 **Game Telemetry Actions**。0.6.2 可关闭伊森语音控制，独立的游戏语音开关仍在本机测试。
+>
+> 待机新闻自动读取公开官网网页，无需登录游戏账号。这项读取方式和部分图片的授权仍需核实。请先了解[数据使用与清除](docs/USAGE.md#privacy)及[隐私和支持联系方式](https://message.bilibili.com/#/whisper/mid395248170)。[English · controls & limitations](docs/PLAYER-CONTROL.md#english)
+
 **[下载 Windows x64](https://github.com/Tom-2023/Star-Latitude/releases/latest)**　·　**[国内下载](https://cnb.cool/star-latitude/app/-/releases/latest)**　·　[星纬展示站](https://tom-2023.github.io/Star-Latitude/)　·　[安装与回退](docs/UPDATES.md)　·　[更新记录](CHANGELOG.md)　·　[English](#english)
 
 [![星纬 0.6 × 星际公民　今晚，谁陪你飞？点击播放宣传片](docs/showcase-06/media/trailer.webp)](https://www.bilibili.com/video/BV1Ba2WzaEKG/)
@@ -135,7 +141,7 @@
 
 ## 为星纬充电
 
-星纬的所有功能都免费。如果它让你飞得更顺手，欢迎[去 B 站充电](https://space.bilibili.com/395248170)，也可以选择微信或支付宝。谢谢你支持星纬继续更新。
+星纬所有功能免费。自愿捐助的接收方为[星纬作者（B 站 UID 395248170）](https://space.bilibili.com/395248170)，用于开发与维护。可选择 B 站充电、微信或支付宝。RSI 不代收、不背书。捐助不会带来功能、提前体验、优先支持或其他权益。
 
 | 微信支付 | 支付宝 |
 | :---: | :---: |
@@ -340,6 +346,8 @@ node tools/test-station-index.cjs
 - 请通过[问题页](https://github.com/Tom-2023/Star-Latitude/issues)描述版本、设备和操作步骤。请勿公开游戏口令、二维码、诊断包或私人日志。星纬免费，遇到冒名收费可[联系维护者](https://message.bilibili.com/#/whisper/mid395248170)。
 
 ## English
+
+> **[Read before use · Player control, sources and known issues](docs/PLAYER-CONTROL.md#english)** · Reviewed 29 December 2026. This independent project is neither endorsed nor supported by RSI or CIG. Leave Game Telemetry Actions off for read-only use. Website news retrieval and some artwork remain under review.
 
 Star Latitude is a free, unofficial Star Citizen companion for Windows with a phone dashboard, a secondary display and arrival overlays. Version 0.6.2 keeps wake files outside the app folder. If an older update is blocked, see the [upgrade instructions](docs/UPDATES.md). MiraBox users should import the supplied 1.0.6 plugin and pair again. [Watch the new demo](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38) or see [test coverage and limits](docs/NOTE-06.md#english). Version 0.6.0 adds cargo planning by contract and stop, arrival tours and configurable alerts. Open Route planner from Cruise, Cargo or the cargo grid on your phone or second display. Wake Eason on the desktop and say “Flight details” or “Audio settings”. In game, try “What ships are sold at Orison?” for offline listings. You can select Chinese alerts by PinkNekoPunch individually. Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available. On 0.4.5 through 0.6.0, back up your profile, exit the game and use the version button → Check now → Update and restart. For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. Use Android 0.2.1-beta.14 with 0.6.1 or open the dashboard in a browser. On iPhone and iPad, use Safari. See the [Android pairing guide](docs/RECEIVERS.md#pairing-and-optional-audio) and [local build instructions](docs/UPDATES.md#local-build-and-startup-check). The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
