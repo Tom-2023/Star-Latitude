@@ -1,16 +1,18 @@
 # 下载、更新与回退 · Windows x64
 
-> **0.6.2 电脑端与安卓 0.2.1-beta.14**　请先备份设置和预设。以发布页实际提供的版本为准。[本次更新](../CHANGELOG.md)　·　[0.5.1 文字热修](0.5.1-hotfix.zh-CN.md)　·　[历次更新](../CHANGELOG.md)
+> **0.7.0 正式版 · Windows**　请先备份设置和预设。以发布页实际提供的版本为准。[本次更新](../CHANGELOG.md)　·　[0.5.1 文字热修](0.5.1-hotfix.zh-CN.md)　·　[English](#english)
 
-## 从 0.4.11、0.5.x、0.6.0 或 0.6.1 升级到 0.6.2
+## 从旧正式版升级到 0.7.0
+
+如果之前用过 0.6.3 尝鲜版，请先从托盘退出。正式版沿用原正式版的个人目录，尝鲜版设置独立保留。请勿把两套程序或个人目录合并。只装过尝鲜版时，按下方首次安装步骤把完整包解压到独立的空目录，在正式版重新确认配对和授权。
 
 1. **先留一份自己的数据。** 退出游戏，从系统托盘完全退出星纬。将 `%APPDATA%\Star Latitude` 和 `%APPDATA%\Star Latitude Instruments` 两个文件夹复制到自己电脑上的其他位置。里面可能有身份和配对信息，请勿上传或发到群里。
-2. **在星纬里检查更新。** 重新启动电脑端，点首页右上角版本栏 →「检查更新」。看到 0.6.2，核对公告后选「更新并重启」。程序会校验下载内容、保留旧目录并重启。更新期间手机和副屏会短暂断开。先不想换版，可以选「本次不更新」。
-3. **检查手机。** 安卓建议更新到 0.2.1-beta.14。电脑端「使用教程 → 安卓」生成下载码，用系统相机扫码，下载完成后打开 APK，旧版用户选「更新」。启动星纬，在应用内选「手机仪表盘」，扫一次普通配对码。麦克风权限可先跳过。需要时在手机授权，电脑允许触控，在「语音控制」选手机，试麦后再确认开启。原 beta.9 仍走独立麦克风码。iPhone、iPad 用 Safari，浏览器和「作为副屏」使用电脑麦克风。鸿蒙请用系统相机扫网页配对码，在系统浏览器打开。仅指定设备已装 0.1.6 签名调试版时才用应用内扫码。详见[使用说明](USAGE.md)。
-4. **更新妙联宝插件。** 星纬升级后，在「实体控制台」打开插件目录，双击本版 `.sdPlugin` 安装 1.0.6。等导入完成后，从系统托盘退出并重新启动妙联宝。在原有星纬键上重新配对即可。N4 Pro 常用预设的「返回」用于退出上一层仪表，转最右旋钮翻页。伊森键需开启「按键唤醒」并确认。Elgato 无需安装妙联宝插件。
-5. **先看一眼自己的预设。** 核对常驻页面、欢迎语、自定义音效、音量、矿头组合和武器。星座半人马座旧版 P5 组有两个合并的 S3 挂点，无法准确对应新版的独立武器。原来的选择会保留，出现「部分旧版挂点已变化，待复核」时，请逐项确认后再保存。
+2. **在星纬里检查更新。** 重新启动电脑端，点首页右上角版本栏 →「检查更新」。看到 0.7.0，核对公告后选「更新并重启」。程序会校验下载内容、保留旧目录并重启。更新期间手机和副屏会短暂断开。先不想换版，可以选「本次不更新」。
+3. **检查手机。** 本版配套安卓接收端为 0.2.1-beta.16。电脑端「使用教程 → 安卓」生成下载码，用系统相机扫码，下载完成后打开 APK，旧版用户选「更新」。启动星纬，在应用内选「手机仪表盘」，扫一次普通配对码。麦克风权限可先跳过。需要时在手机授权，电脑允许触控，在「语音控制」选手机，试麦后再确认开启。原 beta.9 仍走独立麦克风码。iPhone、iPad 用 Safari，浏览器和「作为副屏」使用电脑麦克风。鸿蒙可在华为应用市场搜索「星纬仪表盘」，或用系统相机扫码，在系统浏览器连接。详见[使用说明](USAGE.md)。
+4. **选一种实体控制台连接方式。** 妙联宝 N4 Pro 使用 USB 直连时请先退出 Stream Dock，再在「连接与设备」开启直连。改用插件时先关闭直连，从「实体控制台」打开插件目录。妙联宝用户导入 `.sdPlugin` 1.0.9，重启厂商程序后在原来的星纬键上重新配对。Elgato 用户选 `.streamDeckPlugin` 1.0.5.0。N4 Pro 常用预设用「返回」退出上一层仪表，最右旋钮翻页。伊森键需开启「按键唤醒」并确认。
+5. **先看一眼自己的预设。** 核对常驻页面、欢迎语、自定义音效、音量、矿头组合和武器。星座半人马座旧版 P5 组有两个合并的 S3 挂点，无法准确对应新版的独立武器。原来的选择会保留，出现「部分旧版挂点已变化，待复核」时，请逐项确认后再保存。 首次升级后简报、舰长导览和驾驶员导览声音转到游戏电脑。可在音频设置逐项改回，原有静音和音量保留。
 
-如果还看不到 0.6.2，请先核对[正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)上的版本和文件名。只提交了源码、尚未发布安装包时，软件不会更新。国内镜像同步较晚时可以在软件里指定 GitHub。
+如果还看不到 0.7.0，请先核对[正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest)上的版本和文件名。只提交了源码、尚未发布安装包时，软件不会更新。国内镜像同步较晚时可以在软件里指定 GitHub。
 
 如果升级前已经开启常驻唤醒，请打开「伊森助手」检查本地增强选项。勾选并确认后才下载缺少的组件。取消勾选即可使用 Windows 唤醒，无需下载。下载失败可以重试。从 0.6.2 起，语音组件保存在当前用户的 `%LOCALAPPDATA%\Star Latitude\Speech\kws-v1\wake-kws`，请勿把旧版的安装脚本或语音文件复制到新版程序目录。
 
@@ -20,8 +22,8 @@
 
 1. 完全退出星纬，包括系统托盘。在 [GitHub 发布页](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.6.2) 或 [国内发布页](https://cnb.cool/star-latitude/app/-/releases/tag/v0.6.2) 下载 `Star-Latitude-Upgrade-Helper.exe`，保存在星纬安装目录外。
 2. 运行升级助手，选中旧版目录里的 `Star Latitude.exe`。核对显示的目录、版本和处理方案再确认。助手在本机核对旧版和语音文件，另存已验证的组件并把旧目录备份到安装目录旁。若仅多出空的增强目录，则只备份该空目录。
-3. 处理完成后先启动原来的星纬，直接点「检查更新」→「更新并重启」。看到 0.6.2 再试唤醒。请勿在旧版重新下载增强组件。
-4. 如果助手提示文件不全、有其他文件、目录不可写或仍被占用，请保留原目录。也可从发布页下载完整的 `Star-Latitude-0.6.2-win-x64.zip`，解压到全新的可写空目录后启动 `Star Latitude.exe`。无需覆盖、合并或删除旧文件，也不要单独运行更新器。若新版仍提示缺少增强组件，在伊森助手里确认后重新下载。
+3. 处理完成后先启动原来的星纬，直接点「检查更新」→「更新并重启」。看到 0.6.2 或更新版本再试唤醒。请勿在旧版重新下载增强组件。
+4. 如果助手提示文件不全、有其他文件、目录不可写或仍被占用，请保留原目录。也可从发布页下载当前正式版的 Windows x64 完整 ZIP，解压到全新的可写空目录后启动 `Star Latitude.exe`。无需覆盖、合并或删除旧文件，也不要单独运行更新器。若新版仍提示缺少增强组件，在伊森助手里确认后重新下载。
 
 ## 旧版提示「更新程序未能启动」怎么办
 
@@ -40,7 +42,7 @@
 - 手动解压的用户可以直接运行保留的旧版。旧目录已丢失时，从 [0.4.11 发布页](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.4.11) 取 Windows 完整包，校验后解压到另一个空目录。不要往新版文件夹里覆盖。
 - 旧程序会重存它认识的设置。若想保留新版专有选择，回退之前请再备份个人目录。例如在 0.5.0 打开的「手机播放简报」，退回 0.4.11 再升级后可能恢复默认关闭。回退程序无需清空个人目录。
 
-**程序备份与设置快照分别保留。** 0.6.2 首次正常启动会尝试把已有的 `latitude.json`、`settings.json`、`display.json` 复制到 `%APPDATA%\Star Latitude\Rollback\before-0.6.2`，完成后写入 `.done`。控制台设置与标题设置原本保存在 `Star Latitude`，显示设置原本保存在 `Star Latitude Instruments`。只想恢复某一项时，退出星纬并另存现有文件，再把对应的快照文件复制回原目录。快照不包含自定义音频、矿头预设、口令、账单和手机浏览器数据。请保留手机原来的浏览器、站点数据和配对入口。
+**程序备份与设置快照分别保留。** 0.7.0 首次正常启动会尝试把已有的 `latitude.json`、`settings.json`、`display.json` 复制到 `%APPDATA%\Star Latitude\Rollback\before-0.7.0`，完成后写入 `.done`。已有同名快照目录会保留，核验失败也不会覆盖。请先确认备份完整，勿依赖单一快照。控制台设置与标题设置原本保存在 `Star Latitude`，显示设置原本保存在 `Star Latitude Instruments`。只想恢复某一项时，退出星纬并另存现有文件，再把对应的快照文件复制回原目录。快照不包含自定义音频、矿头预设、口令、账单和手机浏览器数据。请保留手机原来的浏览器、站点数据和配对入口。
 
 ## 推荐的旧版本
 
@@ -55,12 +57,12 @@
 ## 第一次使用或从 04b 升级
 
 1. 在 [星纬正式发布页](https://github.com/Tom-2023/Star-Latitude/releases/latest) 下载名称以 `-win-x64.zip` 结尾的文件和同名 `.zip.sha256`。GitHub 自动生成的 Source code 包只含源码。
-2. 在下载目录打开 PowerShell。下方用 0.6.2 的文件名举例，请替换成实际下载的 ZIP 文件名。把输出的 Hash 与发布页同版 `.zip.sha256` 里开头的 64 位值逐位比较，忽略大小写。不一致就不要解压或运行。包内还含每个文件的校验清单。项目使用独立发布密钥签署更新清单。EXE 没有 Windows Authenticode 证书。不要停用操作系统防护。
+2. 在下载目录打开 PowerShell。下方用 0.7.0 的文件名举例，请替换成实际下载的 ZIP 文件名。把输出的 Hash 与发布页同版 `.zip.sha256` 里开头的 64 位值逐位比较，忽略大小写。不一致就不要解压或运行。包内还含每个文件的校验清单。项目使用独立发布密钥签署更新清单。EXE 没有 Windows Authenticode 证书。不要停用操作系统防护。
 3. 从托盘退出上一版。完整解压到一个新的、本人可写的短路径，例如 `D:\Apps\StarLatitude`。请把压缩包、校验文件和私人文档放在程序目录外。双击 `Star Latitude.exe`。保留整个目录结构。
 4. 原来的 04b 没有在线更新器，需要这一次手动解压。使用相同 Windows 用户账户时，应用会沿用配置目录。游戏重置了遥测口令或手机接续失败时，请按「使用教程」重新连接。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.6.2-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Star-Latitude-0.7.0-win-x64.zip'
 ```
 
 ## 下载渠道
@@ -93,13 +95,17 @@ $check.ExitCode
 
 ## English
 
-If you use 0.4.5 through 0.6.1, exit the game and quit Star Latitude from the tray. Back up both `%APPDATA%\Star Latitude` and `%APPDATA%\Star Latitude Instruments` privately. Reopen the console, select the version button and check for updates. Once 0.6.2 is available, review the notice and confirm **Update and restart**. Starting with 0.4.6, **Not this time** defers the offer until you relaunch or reopen from the tray.
+If you use a stable version from 0.4.5 through 0.6.2, exit the game and quit Star Latitude from the tray. Back up both `%APPDATA%\Star Latitude` and `%APPDATA%\Star Latitude Instruments` privately. Reopen the console, select the version button and check for updates. Once 0.7.0 is available, review the notice and confirm **Update and restart**. Starting with 0.4.6, **Not this time** defers the offer until you relaunch or reopen from the tray.
 
-For Android 0.2.1-beta.14, scan the download QR code under **Help → Tutorial → Android** with the system camera. Install or update the app. In **Phone dashboard**, scan the PC pairing code. On the PC, select **Remember this device** and click **Done**. This restores the display on future connections.
+**Moving from the 0.6.3 preview?** Quit it from the tray. Keep its files and profile separate. The stable build uses your previous stable profile. If you only used the preview, install the full Windows ZIP in a new folder and confirm your devices and permissions in the stable build.
+
+For Android 0.2.1-beta.16, scan the download QR code under **Help → Tutorial → Android** with the system camera. Install or update the app. In **Phone dashboard**, scan the PC pairing code. On the PC, select **Remember this device** and click **Done**. This restores the display on future connections. On HarmonyOS, look for **星纬仪表盘** in HUAWEI AppGallery or open the pairing page in the system browser.
+
+**Physical keypads.** For direct USB on a MiraBox N4 Pro, quit Stream Dock first. For plugin mode, turn off direct USB and import the matching plugin. Use `.sdPlugin` 1.0.9 for MiraBox or `.streamDeckPlugin` 1.0.5.0 for Elgato. Restart the vendor app and pair again. After upgrading, check the audio output for briefings and ship tours. These move to the gaming PC on first upgrade. You can change them individually in Audio.
 
 If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. As of 0.6.2, Eason stores wake files outside the installation folder, under the current Windows user profile.
 
-**Blocked on 0.6.0 or 0.6.1?** You can skip directly to 0.6.2. If the updater asks for a dedicated folder, quit from the tray, download `Star-Latitude-Upgrade-Helper.exe` from the [0.6.2 release](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.6.2) and run it outside your installation folder. Select the old `Star Latitude.exe`, review the check and confirm. The helper verifies known files locally and backs up the original wake folder. Reopen the old app and update before downloading any more components. Alternatively, extract the full Windows ZIP into a new, empty, writable folder. Keep the previous installation separate.
+**Blocked on 0.6.0 or 0.6.1?** You can update directly to 0.6.2 or later. If the updater asks for a dedicated folder, quit from the tray, download `Star-Latitude-Upgrade-Helper.exe` from the [0.6.2 release](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.6.2) and run it outside your installation folder. Select the old `Star Latitude.exe`, review the check and confirm. The helper verifies known files locally and backs up the original wake folder. Reopen the old app and update before downloading any more components. Alternatively, extract the full Windows ZIP into a new, empty, writable folder. Keep the previous installation separate.
 
 To use the Android microphone, allow touch on the PC, grant microphone access on the phone and choose the phone in **Eason**. Test levels, then confirm before listening. After restarting the phone app, scan the pairing code again for microphone use. For iPhone and iPad, open the dashboard in Safari. Browsers and display-only clients use the PC microphone.
 
@@ -111,7 +117,7 @@ Quit the game and exit Star Latitude from the tray. Back up both profile folders
 
 To roll back, quit from the tray and back up both profile folders again. After an in-app update, run `Star Latitude.exe` from the sibling `Star-Latitude-backup-…` folder for your previous version. After a manual upgrade, use the original folder you kept. Older builds may discard newer settings when saving. If an in-app upgrade fails its startup check, the updater attempts to restore the previous version automatically.
 
-The first normal startup of 0.6.2 attempts to save `latitude.json`, `settings.json` and `display.json` under `%APPDATA%\Star Latitude\Rollback\before-0.6.2`. Keep your full backup for custom recordings, mining presets and other profile files. Preserve your phone browser’s site data separately. Review weapon presets on the Constellation Mk V Centaurus. Two old P5 size-three slots are retained but cannot be assigned automatically to individual mounts.
+The first normal startup of 0.7.0 attempts to save `latitude.json`, `settings.json` and `display.json` under `%APPDATA%\Star Latitude\Rollback\before-0.7.0`. Existing snapshots remain intact even if validation fails. Keep your full backup for custom recordings, mining presets and other profile files. Preserve your phone browser’s site data separately. Review weapon presets on the Constellation Mk V Centaurus. Two old P5 size-three slots are retained but cannot be assigned automatically to individual mounts.
 
 ### Local build and startup check
 

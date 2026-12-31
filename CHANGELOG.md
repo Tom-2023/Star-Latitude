@@ -2,6 +2,52 @@
 
 [下载与升级](docs/UPDATES.md) · [逐艘记录](docs/VEHICLES.md) · [资料与署名](SOURCES.md)
 
+## 0.7.0 · 2026-12-31
+
+### 新增 · Added
+
+- **start** 各位驾驶员，元旦快乐！谢谢你们这一年陪星纬试飞。愿 2027 年的第一趟航程，一路顺风，平安到站。 2027 Happy New Year! Thanks for flying with Star Latitude and helping us test it. Wishing you a smooth first flight and a safe landing.
+- **start** 手机、副屏、实体控制台和游戏遥测任选一种连接。首次进入可选极简版或标准版。极简版保留飞船语音和登舰动画。标准版可逐项选择，保存后直接进入仪表。 Connect a phone, a second display, a keypad or game telemetry. Minimal keeps ship announcements and boarding films. In Standard, pick individual features and save to enter the dashboard.
+- **display** 在「屏幕与仪表 → 主屏飞行 HUD」集中调整仪表、常驻导航、量子航线、简报小窗和字幕。点「全开总览」查看各层位置，切换船型和场景预览。 Open Displays → Main display flight HUD to arrange gauges, navigation, quantum routes, briefing windows and captions. Use Overview to check all layers and preview a ship and scene.
+- **fly** 选电脑、手机或副屏浏览主屏，游戏中长按 F10 约 0.8 秒也能打开。手机和副屏实调时会看到主屏画面，没开游戏时是桌面，记得先收起私密内容。 Choose a controller or hold F10 in game for about 0.8 seconds. A paired phone or second display sees the main screen during editing, including the desktop when the game is closed. Hide private windows first.
+- **fly** 从空白处框选多个读数再编组。拖动时保留各项大小和间距，右键可隐藏。点「保存并退出」应用排版，取消或按 Esc 放弃修改。预设支持导出、导入预览和保存。 Drag over empty space to select and group readings. Moving them preserves size and spacing. Right-click to hide. Save and exit applies your layout. Cancel or Esc discards edits. Export presets or preview and save an import.
+- **display** 主屏飞行 HUD 默认关闭。顶部仪表和战机仪表可按船厂、场景分别保存。游戏前台按 + / = 隐藏或恢复主屏数据，按 − 单独切换主屏影片和随片字幕。 The main HUD starts off. Save top-strip and fighter layouts by manufacturer and scene. With the game in front, + / = toggles main display data and − toggles the main film and its captions.
+- **display** 主屏按游戏回传显示量子充能进度。未确认目标时不画航线。量子泡随船型调整。「充能舰首光弧」默认关闭，开启后只在充能时显示。主屏、手机和副屏可统一显示剩余航程 %、剩余时间或剩余量子燃料。 The main display shows the reported quantum charge. A route appears once the destination is confirmed. The quantum bubble fits the ship. The optional bow arc appears only while charging and is off by default. Choose distance remaining (%), time remaining or quantum fuel remaining for all displays.
+- **display** 在「主屏机甲 HUD」分别设置上机和离机效果。「接入速度」和「离机速度」可分别选舒缓、标准或快速，默认舒缓。识别到本人上机时，其他主屏内容暂时隐藏。驾驶中可选择保留精简读数，缺失数据留空。离机后默认等 3 秒恢复，可设 0 至 30 秒。提前恢复会缩短离机效果，选 0 秒会跳过离机效果。 Set entry and exit effects under Main display mech HUD. Choose Relaxed, Standard or Fast for Entry speed and Exit speed separately. Both default to Relaxed. When you enter a recognised exosuit, other overlays on the main display hide. You can keep compact readings visible while driving. Missing values stay blank. Overlays return 3 seconds after exit by default. Set a delay of 0 to 30 seconds. A shorter delay can trim the exit effect. Zero skips it.
+- **decks** 实体控制台可对照键面改键、调整参数、绑定船厂预设和分享配置。九页方案包含步行、采矿、回收与加油，第 9 页为加油。 Use the keypad diagram to assign keys and readings, link manufacturer presets and share layouts. The nine-page layout includes on-foot, mining, salvage and refuelling. Refuelling is page 9.
+- **briefings** 极光 Mk II 的驾驶员导览新增新手、老手两版英文原声与中英字幕。斯坦顿、派罗、尼克斯换用各自的英语入境广播。 Aurora Mk II has beginner and veteran pilot tours with English audio and bilingual captions. Stanton, Pyro and Nyx have separate arrival broadcasts.
+- **start** 首次使用可选「只用官方遥测」，也可允许星纬在本机读取 Game.log。只用遥测时，需要日志的功能会停用。以后可在「游戏连接」更改。 At first launch, choose Telemetry only or let Star Latitude read Game.log on this PC. Features that need the log stay off in telemetry-only mode. You can change this under Game link.
+- **foot** 步行导航默认采用夜间配色。点生命体征查看心率趋势、体温、血氧和环境读数。缺失的读数显示横线。乘车指引列出线路、方向、上车站、下一站、下车站和后续步行路线。 Walking navigation opens in night mode. Tap your vitals to see heart rate trends, temperature, blood oxygen and environmental readings. A dash marks missing data. Transit directions show the line, direction, boarding stop, next stop, where to get off and how to walk from there.
+- **display** 新增屏幕总览。点开主屏、副屏或手机，查看内容并调整位置、比例和显示项目。副屏和手机可单独固定待机，性能监测按需开启。在「仪表布局」选择「新版战斗模式」或「旧版战斗模式」。手机和副屏默认沿用旧版，选择会随整套布局分享。 Open Screen overview to inspect each display, position and scale content, or pin a phone or second screen to standby. Performance monitoring is optional. In Instrument layout, pick New combat mode or Classic combat mode for phones and second displays. Classic is the default. Full layout presets include this choice.
+- **briefings** 任务简报、到达介绍和舰船导览默认主副同播。支持所有单屏、双屏及三屏组合，也可关闭自动播放。选择「作为副屏」的平板按副屏处理。已收录的任务在确认跟踪约 45 秒后播放。 Briefings, arrivals and ship tours play on the main and second displays by default. Select any one, two or all three, or disable autoplay. A tablet in panel mode counts as a second display. Supported contracts play about 45 seconds after tracking is confirmed.
+- **display** 炮手位默认前盾朝上，支持恢复原版朝向。每个方向的数值和护盾弧同步变化。 The gunner shield defaults to bow up. Select the original orientation in Displays. Arcs and values follow each shield face.
+- **voice** 可选舰内播报预设与民航客机离地距离播报。报高默认关闭，可选单位和适用船型。游戏语音控制默认关闭，需单独确认。普通低高度告警默认需同时满足高度低于 500 米、下降速度超过 12 米/秒、飞行速度至少 100 公里/小时。 Choose onboard announcement presets and airliner altitude callouts. Callouts are off by default. You can select units and ships. Game voice controls are off until you confirm. The standard low-altitude warning defaults to three simultaneous conditions. Altitude must be below 500 m, descent faster than 12 m/s and speed at least 100 km/h.
+- **decks** 在「总览」或「连接与设备」可开启妙联宝 N4 Pro USB 直连。先退出厂商程序，使用原插件前先关闭直连。增加页面组、自动跟随、手动锁页与重连。 Enable MiraBox N4 Pro direct USB under Overview or Connections. Exit the vendor app for direct mode. Turn direct mode off before using the plugin. Page groups, automatic page changes, manual page locks and reconnection are available.
+- **fly** 飞行报告可按舰船查看和分享驾驶时长。停靠与量子航行期间仍在驾驶席的时间计入，其他席位和断线时段不计。缺少席位信息的历史记录单独标注。 View and share time at the controls for each ship. Time in the pilot seat counts while landed and in quantum travel. Other seats and disconnected intervals are excluded. Older records without seat data are labelled separately.
+
+### 修复 · Fixed
+
+- **display** 调整不同分辨率下的全息位置、字幕避让与预览缩放。炮手席区分舰艏方向和炮塔角度，未回传的交替射击状态不再显示为关闭。 Adjusted hologram positioning, subtitle clearance and preview scaling. Gunners can distinguish ship heading from turret direction. Missing stagger data no longer appears as Off.
+- **chart** 航程回顾过滤只识别到星系的记录，保留原始历史。更新尼克斯 I 和德尔塔的位置，航点按各自星系的比例显示。 Trip recaps skip system-only fixes without changing the original log. Nyx I and Delta use updated coordinates on a consistent scale within each system.
+- **foot** 优化地面车、机甲与悬浮载具的上座识别和首帧显示。 Improved seat detection and the first visible frame for ground vehicles, mechs and grav-lev bikes.
+- **cargo** 货运页与舱位图进入同一配载流程。在支持的船型上可往返查看货舱和合约，保留试排。没有配载图的船仍可查看清单。 Cargo and the bay map open the same planner. Switch between holds and contracts without losing your draft. Ships without a supported plan use the list.
+- **audio** 减少开关手环、切座、短时掉线引起的欢迎语或安全提醒重播。登船播报可按离座、换船和间隔组合。到达介绍按地点独立冷却，默认 30 分钟。 Reduced duplicate welcomes and safety messages following wrist display changes, seat transitions or short dropouts. Configure boarding rules and a separate per-location cooldown, 30 minutes by default.
+- **display** 改善平板转屏留边、播放图标和高度读数挤压。屏幕短暂无响应时提示遥测不稳定并暂时保留原面板，恢复后收起提示。 Improved rotation margins, playback icons and instrument spacing. Short telemetry gaps retain the previous panel with a warning, which clears when data returns.
+- **title** D 款红线字卡只在 300% 切换超大排版。其余尺寸沿用双栏与原有字距，拖动或切回默认时保留位置设置。 The D time card uses the extra-large layout only at 300%. Other sizes keep their original two columns and letter spacing.
+
+### 调整 · Changed
+
+- **chart** 常驻导航默认不显示星图，可手动开启总览或航线跟拍。缺少航线时回到总览。主屏星图的量子倒计时默认关闭，量子航行语音仍可播放。 The map in persistent navigation is off by default. Choose an overview or follow your route. If the route is unknown, the map returns to overview. The main map’s quantum countdown starts off. Quantum voice cues remain available.
+- **briefings** 允许读取日志后，星纬或已绑定摇杆发出的降落请求会等本站空管批准再播介绍。只用遥测时沿用申请触发。切换星系后播放入境广播，避免重复提示准备穿越。 With local logs enabled, an inbound request from Star Latitude or a bound stick waits for clearance at that station. Telemetry-only mode keeps request-based playback. Crossing systems starts the arrival broadcast and suppresses a second departure cue.
+- **decks** N4 Pro 旋钮灯可跟随船厂色和警报。桌面模式可启动你在本机选定的应用，默认关闭，需单独授权。程序路径和授权不随布局分享。 N4 Pro dial lights can follow manufacturer colours and alerts. In desktop mode, you can launch apps you select on this PC. Launching apps is off by default and requires separate permission. Shared layouts exclude app paths and permissions.
+- **audio** PV 默认降低 7 dB，支持分组与单片音量。可调整民航提示条件和自定义音效。七项系统故障提示默认关闭，正常量子提示保留。 PV audio starts 7 dB lower with group and individual trims. Adjust airliner thresholds and custom sounds. All seven fault cues default to off. Normal quantum cues remain available.
+- **voice** 可设置伊森的自定义唤醒词。语音跳转和帮助页对应新的主屏编辑入口。 Set a custom wake phrase for Eason. Voice navigation and help now point to the combined HUD editor.
+- **briefings** 主屏字幕在小窗外，副屏和手机保留片内字幕。导览双语字幕和主屏播报字幕默认开启。小窗从最近边缘进入，播放完毕后收回。手动回看不占用自动播放冷却。 The main display has a separate caption strip. Other displays retain in-video captions. Bilingual tour captions and speech captions are on by default. The inset slides in from the nearest edge and retracts when finished. Manual replay is separate from the autoplay cooldown.
+- **audio** 首次升级将简报、舰长导览和驾驶员导览的声音都切到游戏电脑。可在音频设置分别改回。原有总开关和音量保留。 On first upgrade, briefing, captain and pilot narration move to the gaming PC. You can change each output in Audio. Existing volume and master mute are preserved.
+- **display** 全息舰体动作按屏幕和机构开关。放架、舱门、货轴和机翼按回传联动，调整时长和镜头收尾。只有支持独立变形的船型才显示相应按键。 Select displays and actions for holograms. Landing gear, doors, spindles and wings respond to reported state with revised timing and camera easing. Only independently deployable mechanisms get a dedicated key.
+- **start** 待机官网简讯显示有日期的中文编译与本机缓存。需要最新消息，可点官网资讯、更新说明和开发者回复。 Standby news uses dated editorial highlights and local cache. Open Comm-Link, Patch notes and Dev Tracker for live articles.
+- **pairing** 手机和副屏沿用原来的配对方式。鸿蒙可在华为应用市场搜索「星纬仪表盘」，也可在系统浏览器连接。支持安装 APK 的设备还可使用安卓下载码。 Keep using your current pairing method. Search Huawei AppGallery for 星纬仪表盘 or open the pairing page in the system browser. Devices that support APKs can also use the Android download code.
+
 ## 0.6.2 · 2026-12-29
 
 ### 修复 · Fixed

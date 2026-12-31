@@ -1,25 +1,48 @@
-星纬 · STAR LATITUDE   |   Windows x64 · 0.6.2   |   版本与更新记录见控制台首页
+星纬 · STAR LATITUDE   |   Windows x64 · 0.7.0 正式版   |   版本与更新记录见控制台首页
 
 完整解压到独立文件夹。退出旧版托盘入口后，打开 Star Latitude.exe。
 请勿移动单个 EXE 或直接覆盖旧目录。压缩包和个人文件请放在程序目录外。
 
-初次使用在首页阅读来源和说明。无需游戏账号或密码。
+正式版使用 %APPDATA%\Star Latitude 保存控制台设置。安装前请备份配置和预设。旧的尝鲜版资料独立保留，勿直接覆盖正式版的配置目录。
+初次使用在首页阅读来源和说明。无需测试口令。按向导选择手机、电脑副屏、实体控制台或游戏遥测，连接一种即可。选择极简版或标准版后直接进入，标准版可逐项调整。将鼠标停在功能上看说明，帮助里的「功能位置与演示」可随时回看。
+首次进入时要选择日志权限，升级后尚未选择也会提醒。选「只用官方遥测」不读游戏和启动器日志，车型无法确认时跳过对应动画。选「允许读取本机日志」可用本人的载具频道提示辅助认车型，识别本船成员加入和本人离开载具，查找本地合约说明和游戏版本，并可另选包含游戏事件的诊断。允许读取后，在星纬或已绑定的摇杆发起降落请求，需等同一艘船、同一站点的批准信号才触发到站介绍。只有遥测时沿用原来的申请触发。原始日志不上传。拿不准请选只用遥测。之后可在「连接与设备 → 游戏连接 → 更改选择」切换。
 Esc → 选项（Options）→ 通讯、面部捕捉、VR & 头瞄（Comms, FOIP, VR & Head Tracking）。
-「本地服务访问 / Local Services Access」选「外部 / External」，「游戏遥测 / Game Telemetry」与「游戏遥测操作 / Game Telemetry Actions」均选「是 / Yes」。仅在可信网络使用，外部会允许其他电脑连接。更改后等服务重启再连接。
-点「游戏遥测访问口令 / Game Telemetry Passphrase」复制，回星纬粘贴后点「连接」。端口自动识别。
-手机与电脑需在可信局域网内。点击左侧「帮助 → 使用教程」，按手机类型扫码。
+「本地服务访问 / Local Services Access」选「外部 / External」。完整功能把以下三项都选为「是 / Yes」。
+  1. 游戏遥测 / Game Telemetry 用于读取仪表数据。
+  2. 游戏遥测操作 / Game Telemetry Actions 允许请求游戏动作。
+  3. 游戏遥测调试信息 / Game Telemetry Debug Info 用于帧率和延迟。
+点击「游戏遥测访问口令 / Game Telemetry Passphrase」复制现有口令，只在同一台电脑的星纬中粘贴，点「连接」。请勿点「重新生成 / Regenerate」，它会断开原连接。
+手机与电脑接入同一可信局域网。匹配布局后，手机只扫星纬配对码，无需输入游戏口令。
 安卓如需安装，先在「使用教程 → 安卓」扫描 APK 下载码，装好后再扫配对码。无安装包时可用浏览器。苹果用 Safari。
-安卓 0.2.1-beta.14 和鸿蒙调试版手机麦克风可选仅本次使用、始终允许或取消授权。仅在手机仪表前台按授权使用。语音默认关闭。可喊伊森或在游戏前台用小键盘加号、Shift 加等号唤醒。
+华为手机和平板请在电脑打开「帮助 → 使用教程 → 选设备 → 华为 · 鸿蒙」。拿不准系统版本，可以直接选系统浏览器。
+  1. 华为应用市场（鸿蒙 6.0 及以上推荐）　搜索「星纬仪表盘」并安装。打开应用，选与电脑相同的「手机仪表盘」或「作为副屏」，点「扫码配对」扫电脑上的码。
+  2. 系统浏览器（免安装）　用系统相机扫同一个配对码，在浏览器中选相同用途，点「连接」。普通网页使用电脑麦克风。
+  3. 能直接安装安卓应用的设备　点「能装 APK · 扫码下载」，再点「生成 APK 下载码」。先用系统相机扫码下载，装好后打开星纬应用扫配对码。下载码 10 分钟内有效。
+安卓 0.2.1-beta.16 和鸿蒙应用的手机麦克风可选仅本次使用、始终允许或取消授权。仅在手机仪表前台按授权使用。语音默认关闭。开启后的唤醒词和按键以伊森助手设置为准。
+在「屏幕与仪表 → 主屏飞行 HUD」点「全开总览」，选船厂和船型，点「轮播」看不同场景。选择调整设备，点对应的「在电脑端浏览」「在手机端浏览」或「在副屏浏览」。没开游戏时可以在桌面调。游戏中长按 F10 约 0.8 秒打开「F10 调整对象」，新安装默认是全开总览。已有设置会保留。
+  · 拖框移动，拉右下角缩放。多选飞行读数时从空白处框选，点「编组与隐藏」编组或打散。右键隐藏读数。
+  · 导览双语字幕和机载语音字幕分别调整。点选对应框即可换样式。工具栏挡住内容时，可点「移到上方」或「移到下方」。
+  · 点「保存并退出」应用本次排版。点「取消」或按 Esc 放弃修改。在「我的预设」导出分享，收到文件先导入预览再保存。
+手机或配对副屏打开仪表菜单，电脑副屏点右侧「主屏布局」。已授权设备的编辑请求默认自动同意。点「我知道了，开始调整」后，所选设备会实时看到主屏上的游戏和 HUD。没开游戏时可看到桌面，请先收起私密窗口和通知。双指缩放和平移预览，单指拖动组件。空白处框选，长按读数可隐藏。点「保存并退出」应用，点「取消」恢复原排版，退出即停止传输。
+主屏星图的量子倒计时默认关闭。在「主屏飞行 HUD → 量子航线 → 显示」勾选「主屏星图显示量子倒计时」，点「保存布局」。只在游戏提供预计用时时显示。语音倒数和副屏、手机的读数不变。
+启用量子航线后，主屏按游戏回传显示量子充能进度，未确认目标时不画航线。量子泡随船型调整。「充能舰首光弧」默认关闭，开启后只在充能时显示。
+主屏、手机和副屏共用量子读数。默认显示剩余航程 %，也可选剩余时间或剩余量子燃料。主星图的倒计时仍可单独设置。
+在「仪表布局」选择「新版战斗模式」或「旧版战斗模式」。手机和副屏默认沿用旧版，整套布局预设会保存此选择。
+在「主屏机甲 HUD」调整上机和离机效果。「接入速度」和「离机速度」可分别选舒缓、标准或快速，默认舒缓。识别到本人上机后，其他主屏内容暂时隐藏。驾驶中读数默认收起，可开启「驾驶中保留状态」。离机后默认等 3 秒恢复原主屏，可选 0 至 30 秒。离机效果和恢复计时同时开始。提前恢复会缩短离机效果。设为 0 秒立即恢复并跳过离机效果。
+首次安装时，主屏飞行 HUD、常驻星图、量子航线默认关闭。升级保留原设置。进入主程序或开启效果时会提醒隐藏键。游戏前台默认按上排 = 临时隐藏或恢复主屏数据。按 − 切换主屏视频与随片字幕，声音照常。自定义键位以设置页为准。
 如果升级前已经开启常驻唤醒，请打开「伊森助手」检查本地增强选项。勾选并确认后才下载缺少的组件。取消勾选即可使用 Windows 唤醒，无需下载。下载失败可以重试。新版将增强文件存放在独立用户目录，请勿复制旧语音文件到安装目录。
-妙联宝用户请在「实体控制台」里打开插件目录，双击 .sdPlugin 更新至 1.0.6。导入完成后从托盘退出并重开妙联宝，点原有星纬键输入新的六位配对码。无需重排按键。Elgato 使用 .streamDeckPlugin。
-N4 Pro 常用预设中，「返回」退回上一层仪表。转动最右旋钮切换实体按键页。使用伊森键前，请在「伊森助手」开启「按键唤醒」并确认设置。
+妙联宝 N4 Pro 直连可在「连接与设备 → 实体控制台 → USB 直连与配对」开启。先用数据线接入一台设备，从托盘退出 Stream Dock。要用原场景，先关闭直连再启动厂商软件。
+使用妙联宝插件时，在「实体控制台」里打开插件目录，双击 .sdPlugin 更新至 1.0.9。导入完成后从托盘退出并重开妙联宝，点原有星纬键输入新的六位配对码。无需重排按键。Elgato 使用 .streamDeckPlugin 1.0.5.0。
+N4 Pro 常用预设中，「返回」退回上一层仪表。转动最右旋钮手动翻页，按下恢复自动跟随。到「按键与旋钮」点选具体按键修改功能，确认保存位置后保存。使用伊森键前，请在「伊森助手」开启「按键唤醒」并确认设置。
+没有游戏遥测时，N4 Pro 可显示桌面页。仅在本机选择并允许启动应用，换电脑后需重新绑定。导出预设不带本机程序路径或启动权限。
 只读可不开操作。扫码黑屏看「使用教程 → 选设备 → 扫码黑屏」，不用关闭防火墙。另一台电脑选副屏布局，在浏览器输入配对窗的地址。
 新设备验证通过后预选「始终允许」，在电脑点「完成」生效。可改只读，授权可撤销。
 配对地址、口令与日志请仅留本机。局域网通信未加密，切勿做端口转发。
 更新可选自动、GitHub 或国内 CNB。先核验签名，等你确认后才下载并重启。更新前请先退出游戏。
-旧版若提示「更新程序未能启动」，请别把旁边的文件合并进来。从托盘退出星纬，备份 %APPDATA%\Star Latitude 和 %APPDATA%\Star Latitude Instruments，保留旧程序。校验完整 ZIP 后解压到新的空目录，例如 D:\Games\StarLatitude，从里面打开原名 Star Latitude.exe。详见 Notices/docs/UPDATES.md。
+旧版若提示「更新程序未能启动」，请别把旁边的文件合并进来。从托盘退出星纬，分别备份 %APPDATA%\Star Latitude 与 %APPDATA%\Star Latitude Instruments，保留旧程序。校验完整 ZIP 后解压到新的空目录，例如 D:\Games\StarLatitude，从里面打开原名 Star Latitude.exe。详见 Notices/docs/UPDATES.md。
 手机与副屏点「服务器 FPS」或「延迟 PING」看余额，再点「明细」。复制后去聊天框粘贴，检查后自己发送。
-离座后自动换图。右上角可切换「舱图」和「步行导航」，副屏常驻页只在驾驶时生效。
+离座后手机默认打开「步行导航」，点下方的身体读数看「人体与环境」。右上角可切回「舱图」。副屏仍按舱图和步行场景切换，常驻页只在驾驶时生效。
+使用星系介绍时，位置确认切换到另一个星系后才播放。刚出星门会避开同一段行程的星门准备提示和空间站介绍。
 功能介绍 https://www.bilibili.com/video/BV1AjS7zFEst/
 
 本工具免费、非官方，与 RSI 和 Cloud Imperium Games 无隶属关系。
@@ -31,28 +54,41 @@ N4 Pro 常用预设中，「返回」退回上一层仪表。转动最右旋钮�
 反馈 https://github.com/Tom-2023/Star-Latitude/issues
 隐私与支持 https://space.bilibili.com/395248170
 
-Windows x64 · Star Latitude 0.6.2
+Windows x64 · Star Latitude 0.7.0 Stable
 
-Quit the game and exit the previous version from the system tray. Back up both folders privately before updating.
-  %APPDATA%\Star Latitude
-  %APPDATA%\Star Latitude Instruments
+Quit the game and exit Star Latitude from the system tray. Keep older installations and preview profiles intact. Back up your settings and presets privately.
+  %APPDATA%\Star Latitude and %APPDATA%\Star Latitude Instruments
 Keep the old installation intact. Extract the entire ZIP into a new writable folder such as D:\Games\StarLatitude. Run Star Latitude.exe from that folder. Keep the ZIP and personal files elsewhere.
 If an update fails, leave any temporary files beside the old installation alone. See Notices/docs/UPDATES.md for verification and rollback.
 
 In Star Citizen, open Esc → Options → Comms, FOIP, VR & Head Tracking.
-Set Local Services Access to External and Game Telemetry to Yes. For touch controls, also enable Game Telemetry Actions. Wait for the service to restart.
-Click Game Telemetry Passphrase to copy it. Paste it into the PC app and click Connect.
-Use a trusted private network. Dashboard traffic is unencrypted. Keep codes and links private and do not forward ports.
+Set Local Services Access to External. For full functionality set Game Telemetry, Game Telemetry Actions and Game Telemetry Debug Info to Yes. Leave Actions off for read-only use. Debug Info provides frame rate and latency.
+Click Game Telemetry Passphrase to copy the current value. Paste it into Star Latitude on the same PC and select Connect. Regenerate disconnects existing clients.
+Choose how the PC can use local logs. Telemetry only keeps local logs off. Allowing local logs can help identify vehicles, crew changes and exits. For an inbound request via Star Latitude or your bound stick, the enhanced arrival film waits for matching clearance. With telemetry alone, the request still triggers it. Raw logs stay on this PC.
+Use a trusted private network. Match the layout and scan the Star Latitude pairing code on your phone. Enter the game passphrase on the gaming PC only. Dashboard traffic is unencrypted. Keep codes and links private and do not forward ports.
+https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/
 
 Open Help → Tutorial on the PC. Pair one device at a time.
-  Android 0.2.1-beta.14 — Scan the APK download code with the system camera. Choose Update if a compatible version is installed. In the app, select Phone dashboard and scan the PC pairing code.
+  Android 0.2.1-beta.16 — Scan the APK download code with the system camera. Choose Update if a compatible version is installed. In the app, select Phone dashboard and scan the PC pairing code.
+  HarmonyOS 6 / 7 (recommended) — Search HUAWEI AppGallery for 星纬仪表盘 and install the app. Select 手机仪表盘 (phone dashboard) or 作为副屏 (second display) to match the PC. Tap 扫码配对 (Scan to pair) and scan the code on the PC.
+  Huawei devices that accept Android apps — Select Supports APK, then Create APK QR. Scan the download code with the system camera within 10 minutes. Open the app and scan the separate pairing code.
+  HarmonyOS (no installation) — Scan the same code with the system camera. Open the link in the system browser, match the role and tap Connect. For voice input over HTTP, use the PC microphone.
   iPhone and iPad — Open the pairing link in Safari. Tap to enable alerts on the device. Voice commands use the PC microphone.
   Second display — Open the address in the pairing window on the other computer. Browser and display-only clients use the PC microphone.
 Review the device and access level on the PC. Click Done. Choose Remember this device to reconnect the display next time. You can revoke access later.
+Open Main layout in the dashboard menu or on the second monitor. Choose Preview on phone or Preview on second display. By default, the PC automatically accepts layout requests from authorised paired devices. Close private windows before tapping Start editing. Your chosen device will see the live game and HUD or, with the game closed, your desktop. Pinch and pan the preview with two fingers. Drag an item with one finger, select several by dragging over empty space, or hold to hide. Save & exit applies your changes. Cancel restores the original layout. Exiting stops the stream.
 
-Voice control starts off. For an Android microphone, allow touch on the PC, grant microphone access in the native app and select the phone in Eason. A mic test sends levels only. Confirm before listening. After restarting the app, scan the pairing code again to use its microphone.
+Voice control starts off. For an Android or HarmonyOS phone microphone, allow touch on the PC, grant microphone access in the native app and select the phone in Eason. A mic test sends levels only. Confirm before listening. After restarting the app, scan the pairing code again to use its microphone.
 If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. Wake files now live in your Windows user profile. Keep old components out of the installation folder.
-For MiraBox or Elgato, open Keypads on the PC. Install the matching plugin from resources/decks, then enter the six-digit pairing code.
+Open Displays → Main display flight HUD. Use Overview to see all layers or Cycle to step through scenes. Choose a ship and a controller, then click Preview on this PC to edit here. Hold F10 in game for about 0.8 seconds to open the selected F10 target. Tour captions and voice captions have separate controls. Drag over empty space to select and group items. Right-click to hide, drag a corner to resize. Save to apply changes. Press Esc to cancel. Export a draft or import a layout in My presets.
+The main map countdown is off by default. Open Main display flight HUD → Quantum route → Display, select Show countdown on the main map and click Save layout. It appears when the game provides an ETA. Voice cues and other displays are unchanged.
+With Quantum route on, the main display shows the drive’s reported charge as it spools. No route appears until a destination is confirmed. The quantum bubble fits the ship. The optional bow arc appears only while charging and is off by default.
+The main display, phone and second display share the same quantum readout. Distance remaining (%) is the default. You can switch to time remaining or quantum fuel remaining. The map countdown is separate.
+In Instrument layout, choose New combat mode or Classic combat mode for phones and second displays. Classic is the default. Full layout presets include this choice.
+Open Main display mech HUD to adjust entry and exit effects. Choose Relaxed, Standard or Fast for Entry speed and Exit speed separately. Both default to Relaxed. Other overlays hide when you enter a recognised exosuit. Enable Keep status while driving to see compact readings. Overlays return 3 seconds after exit by default. Set the delay from 0 to 30 seconds. The exit effect and the delay start together. An earlier return shortens the effect. Zero restores the overlays immediately and skips the exit effect.
+The flight HUD, persistent map and quantum route start off on new installations. Upgrades keep your choices. The app shows your hide keys at startup and when you enable an effect. In game, the default top-row = toggles HUD data. Minus toggles video and its captions. Sound continues.
+For a MiraBox N4 Pro, quit Stream Dock and select direct USB under Connections. Turn direct USB off before returning to vendor software. For plugins, open Keypads on the PC. Install the matching plugin (MiraBox 1.0.9 or Stream Deck 1.0.5.0) from resources/decks, then enter the six-digit pairing code.
+With no live game telemetry, the N4 Pro can open your own desktop apps. Choose apps locally on each PC. Shared layouts exclude app paths and launch permissions.
 Tap FPS or ping to see your balance, then Details. Check the text before sharing it.
 Free, independent community tool. Neither endorsed nor supported by RSI or Cloud Imperium Games.
 See Notices for credits, licenses, guide, limitations and rollback instructions.

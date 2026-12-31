@@ -119,7 +119,28 @@ packages. Build tools and any materials they supply retain their own terms.
 
 B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.5 第二轮确认片段，按标题动画节奏分段、调平并淡入淡出。B 款在原重音之后接入。A 和 D 的来源沿用上方记录。原始航空录音的修改日期为 2026-12-24，压缩包内的 THIRD_PARTY_NOTICES.txt 包含相应音源的许可说明。
 
+Star Latitude 0.7.0 · 驾驶员体征示意图 / Pilot display meshes
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+BodyParts3D 4.0 IS-A
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://creativecommons.org/licenses/by/4.0/
+星纬选取部分骨骼、胸骨、软骨与椎间盘，去重、重采样、缩放、旋转、对齐并逐件简化，按身体区域标注和编码。
+Star Latitude selected bones, sternum, cartilage and discs, removed a duplicate, resampled, scaled, rotated and aligned the parts to the display silhouette, then simplified, labelled and encoded the meshes for the game display.
+
+MakeHuman / MPFB2 · base.obj · hm08
+Copyright (C) 2020 Data Collection AB, Joel Palmius and Jonas Hauquier.
+http://www.makehumancommunity.org
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+外轮廓取自 2020 年 9 月以 CC0 发布的基础网格。星纬选用衣物辅助层及部分头部、手部网格，重新调整姿态与比例，三角化、分区并编码。
+Star Latitude used the CC0 base mesh released in September 2020. The garment helper, head and hand surfaces were reposed, rescaled, triangulated, labelled and encoded. No MPFB add-on code is included.
+
 Star Latitude 0.5.0 · 舰内警铃 / Onboard alarms
+
+历史来源记录。0.7.0 不分发下列五个录音，故障和撤舰沿用航空双响及客舱或通用撤舰提示。
+Historical credits. Version 0.7.0 excludes the five recordings below. System faults use the aviation chime and evacuation uses the cabin or general siren.
 
 A–D source collection / 录音汇集页
 https://www.policeinterceptor.com/navysounds.htm

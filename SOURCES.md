@@ -2,6 +2,42 @@
 
 星纬是面向玩家的免费社区项目。这里区分直接使用的代码和数据、用于核对的资料及仅供参考的实拍。引用链接不代表作者授权转载视频、图片或游戏资产。各上游的声明和许可保留在相应目录中。星纬的问题请在[本项目](https://github.com/Tom-2023/Star-Latitude/issues)反馈。
 
+<a id="pilot-mesh"></a>
+
+## 驾驶员体征示意图 / Pilot display meshes
+
+`pilot-suit-data.js` 包含人体外轮廓和骨架两层独立数据，用于游戏仪表与设置预览。图形经过简化，仅作游戏内示意。
+
+### 骨架 / Skeleton
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+
+[BodyParts3D 4.0 IS-A 数据下载 / Data](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html) · [原始授权与署名 / Attribution terms](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) · [CC BY 4.0 协议 / Licence](https://creativecommons.org/licenses/by/4.0/)
+
+星纬从 `isa_BP3D_4.0_obj_99.zip` 选取部分骨骼、胸骨、软骨与椎间盘，去除重复部件，按仪表轮廓重采样、缩放、旋转及对齐。逐部件简化三角网格，标注身体区域，量化坐标后编码。
+
+Star Latitude selected bones, sternum, cartilage and discs from BodyParts3D 4.0 IS-A, removed a duplicate and resampled, scaled, rotated and aligned the parts to the display silhouette. Each mesh was simplified separately. Body regions were labelled and coordinates quantised for the game display.
+
+### 外轮廓 / Body silhouette
+
+[MakeHuman](http://www.makehumancommunity.org) / MPFB2 · `base.obj` · basemesh hm08 · [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Copyright (C) 2020 Data Collection AB, Joel Palmius and Jonas Hauquier.
+
+原文件注明此基础网格于 2020 年 9 月以 CC0 发布。星纬选用衣物辅助层和部分头部、手部网格，重新调整姿态与比例，三角化、分区并编码。使用范围为 MPFB 随附的网格素材，未纳入 MPFB 插件程序代码。
+
+The source header records the September 2020 CC0 release. Star Latitude selected the garment helper and parts of the head and hands, adjusted the pose and proportions, triangulated and labelled the mesh and encoded it for display. Only asset data was used. The MPFB add-on code is not included.
+
+## 主屏简报收台音 / Radio sign-off
+
+`MERIDIAN-1.2/app/src/renderer/v5/brief-channel-close.wav` 使用 Freesound 的 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 对讲机提示音。
+
+| 作者与作品 | 使用的片段和处理 |
+| --- | --- |
+| bruce965 · [Walkie Talkie - Roger Beep](https://freesound.org/people/bruce965/sounds/321906/) · [HQ MP3](https://cdn.freesound.org/previews/321/321906_1755779-hq.mp3) | 只取前 95 毫秒内的干净短音，通过变速使音高缓慢下降，轻收尾。 |
+
+生成脚本为 `tools/build-brief-channel-063.cjs`。源文件命名为 `321906.mp3`，脚本先核验文件摘要再处理。运行时仅播放本地 48 kHz 单声道短音，无需访问音效网站。
+
 ## 代码与协议 / Code and protocols
 
 | 来源 | 本项目采用的内容 | 声明 |
@@ -49,6 +85,9 @@ The original licenses of these components remain in force. Individual name adapt
 
 ## 音效 / Audio
 
+- [寒寒暮雪为霜](https://space.bilibili.com/8304222) 提供美玲·霍克（メイリン・ホーク）日语语音包。当前在本机尝鲜版核对伊森播报、应答和舰船导览。语音包的提供者与配音角色分开署名。
+- [PinkNekoPunch](https://space.bilibili.com/28030578) 提供 11 条中文战机告警，涵盖雷达、导弹、近地和起落架等提示。
+
 - A、D 沿用上游 Star Big Title 的合成提示音 `arrival.wav`，见其[第三方声明](star-big-title-0.3.0/THIRD_PARTY_NOTICES.txt)。
 - 早期试听稿 B 地点大字以纸张掠过、短促机械音衔接出场。C 战术简报的打字颗粒跟随字幕出现顺序。长短版使用 [Mildly Useless](https://mildlyuseless.com/) 的 [UI Typing Tick](https://mildlyuseless.com/res/ui-typing-tick)、[Paper Swipe](https://mildlyuseless.com/res/foley-paper-swipe) 等八条 CC0 音源。原页、直链与校验值见 [素材表](tools/title-cc0.json)。混制脚本见 [render-title-sounds.py](tools/render-title-sounds.py)。
 - 告警采用[实录节选](MERIDIAN-1.2/app/src/renderer/v5/warning-audio.js)，并独立标明来源。各片段只作游戏提示，分配给哪种情况由星纬决定，不代表某机型的原始告警含义。
@@ -61,6 +100,8 @@ The original licenses of these components remain in force. Individual name adapt
 - The previous tactical cue layers trimmed keyboard recordings and short digital effects with EQ and timing changes. The source recordings remain CC0 or public domain. No recorded in-game soundtrack or movie audio is included.
 
 ## 空港和星图 / Spaceports and system view
+
+- 0.6.4 航程图核对了 [StarCitizenWiki 星图位置表](https://github.com/StarCitizenWiki/scunpacked-data/blob/HEAD/starmap_positions.json)（文件标识 05cc0daf68fee186e0b0e05eb7abc6e6e6456195）和 [Citizen Starter Guide 的 5.0 星图](https://citizen-starter-guide.com/star-citizen-location-finder/)（[数据日期 2026-12-21](https://quattrobaje3na-png.github.io/Star-Citizen-Location-Finder/manifest.json)）。按米取整更新尼克斯 I 与人民服务站德尔塔的位置，并将空间站归入尼克斯 I。尼克斯 II 和 III 仍保留原星图参考位置。
 
 - [奥里森实机图](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-01.jpg) 和 [十八区实机图](https://starcitizen.tools/File:Arccorp-area18-spaceport-aerial01-3.5.jpg) 均为 Jonrellim 在 Star Citizen Wiki 发布的作品。星纬用这两张图作为漫创 Nano Banana 3 的对应参考，生成白底插画，再进行透明化、调色、景深分层和矢量环境合成。衍生插画 [orison.png](MERIDIAN-1.2/app/src/renderer/landmarks/orison.png) 与 [area18.png](MERIDIAN-1.2/app/src/renderer/landmarks/area18.png) 以 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 共享。原作及游戏相关权利归相应权利人。
 - Adapted from Jonrellim’s [Dunlow capture](https://starcitizen.tools/File:Crusader-orison-spaceport-exterior-01.jpg) and [Riker capture](https://starcitizen.tools/File:Arccorp-area18-spaceport-aerial01-3.5.jpg). The two adapted landmark images, including AI-assisted illustration, keying and colour changes, are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No endorsement is implied.
@@ -118,6 +159,10 @@ B、C 新旧款的颗粒及退出量子三声取自本项目大羽 Seed Audio 1.
 [FlyByWire A32NX Wwise 原始录音](https://github.com/flybywiresim/a32nx-wwise/tree/b4c58ff3875ef00b61a680ccbb35acc4bcebc2ef/sound/Originals/SFX) 中的 masterwarning、evachorncockpit、2chimes 用于 flight-chimes.cjs。节选、调平、淡入淡出、重采样，主警告重复两次，广播首尾各一组双铃。录音和改编段按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 提供。触发规则为游戏辅助提示，不代表真实飞机操作规范。本段只说明 flight-chimes.cjs 的三种提示。其他舰内警铃与配音见下文。
 
 ## 0.5.0 舰内警铃与配音 / Ship alarms and voices
+
+下列五条警铃仅保留历史来源。0.7.0 安装包排除 A 至 E，旧设置自动改用航空双响或通用撤舰提示，玩家导入的音频保留。
+
+Version 0.7.0 excludes alarm recordings A through E. Legacy selections use the aviation chime or general evacuation siren. Imported audio stays on the user's device.
 
 舰内警铃 A 至 E 为剪辑后的游戏辅助提示。项目对录音做了截取、滤波、调平和循环衔接，D、E 另有变速。原始文件名、录音场景与片段起点如下，时间相对于各自来源。
 
