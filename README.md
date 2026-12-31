@@ -1,12 +1,28 @@
 # 星纬 · Star Latitude
 
-> **Windows x64 · 0.7.0 正式版**　请在[发布页](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.7.0)下载 **Star-Latitude-0.7.0-win-x64.zip**。[中英文公告](CHANGELOG.md)　·　[备份与安装](docs/UPDATES.md)
->
-> **源码范围**　本次标签更新发布记录和使用文档。公开工程保留 0.6.2 代码基线，网页自动生成的源码压缩包无法构建完整的 0.7.0。以下截图与影片保留原演示版本，功能以相应版本的运行包为准。
->
-> **Windows release and source scope**　Download **Star-Latitude-0.7.0-win-x64.zip** from the [v0.7.0 release](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.7.0). This tag updates documentation and release notes. The public source snapshot retains the 0.6.2 codebase and does not reproduce the 0.7.0 binary. Screenshots and videos show their original demo versions.
+《星际公民》玩家制作的免费 Windows 多屏仪表与进港导览。手机看护盾，副屏查航线，进港听空管和站务交接。下船以后，按站名和电梯按钮找到下一班车。
 
-《星际公民》玩家制作的免费 Windows 多屏仪表与进港导览。手机看航线，副屏查货位，进港时听空管和站务带路。
+**[下载 Windows x64 · 0.7.0](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.7.0/Star-Latitude-0.7.0-win-x64.zip)**　·　[SHA-256](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.7.0/Star-Latitude-0.7.0-win-x64.zip.sha256)　·　[国内下载](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[星纬展示站](https://tom-2023.github.io/Star-Latitude/)　·　[安装与回退](docs/UPDATES.md)　·　[中英文公告](CHANGELOG.md)　·　[English](#english)
+
+> 星纬鸿蒙版已正式上线，仅适用于纯血鸿蒙 6.0、7.0。在华为应用市场搜索『星纬仪表盘』即可安装。低版本且支持安卓应用的手机，在星纬电脑端选『能装 APK · 扫码下载』，点『生成 APK 下载码』，用手机扫码下载安装。装好后另扫配对码。
+
+[![星纬 0.7 元旦特辑《新年第一班》· 点击播放](https://tom-2023.github.io/Star-Latitude/media/pilot07.webp)](https://www.bilibili.com/video/BV1vp24zNEGZ/)
+
+**[0.7 元旦特辑《新年第一班》 · 01:29](https://www.bilibili.com/video/BV1vp24zNEGZ/)**　·　[新版仪表](https://tom-2023.github.io/Star-Latitude/#screens)　·　[18 艘舰船往期导览](https://tom-2023.github.io/Star-Latitude/#films)
+
+往期影片　[0.6 宣传片](https://www.bilibili.com/video/BV1Ba2WzaEKG/)　·　[0.6 实机演示](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38)　·　[0.5 多屏驾驶舱](https://www.bilibili.com/video/BV1AjS7zFEst/)　·　[0.5 QV 简报](https://www.bilibili.com/video/BV1AjS7zFEst/?p=13)
+
+> **0.7.0 元旦版**　元旦快乐！首次连接后选择极简或标准。在「屏幕与仪表」打开主屏飞行 HUD，或在游戏中长按 F10 约 0.8 秒调整布局。用手机或副屏实调时会看到电脑主屏，请先收起私人窗口。
+>
+> **飞行和战斗**　手机与副屏默认沿用旧版战斗模式。在「仪表布局」选择「新版战斗模式」可查看分区护盾和舰体，整套布局预设会保存这项选择。锐伦护板可点击收回，再按展开。CIG 暂未开放游戏内控制。
+>
+> **量子航行**　主屏按游戏回传显示充能进度。量子泡随船型调整，原三种效果已下架。「充能舰首光弧」默认关闭，开启后仅在充能时显示。主屏、手机和副屏默认显示剩余航程 %，也可改看剩余时间或剩余量子燃料。
+>
+> **机甲 HUD**　在「主屏机甲 HUD」选择玻璃、蚀刻或晶格。接入和离机速度可分别设为舒缓、标准或快速，默认舒缓。确认上机后其他主屏内容暂时隐藏，离机后默认等 3 秒恢复，可调为 0 至 30 秒。
+>
+> **步行换乘**　在支持的城市查看线路、方向、上车站、下一站和下车站，出站后跟着指引找电梯。心率、体温和辐射读数来自游戏。
+
+> **已安装 0.6.2 正式版？**　在电脑端点「检查更新」，看到 0.7.0 后确认「更新并重启」。新用户直接下载 Windows ZIP。GitHub 下方的 `Source code` 供开发者查阅，内含 0.6.2 源代码和 0.7.0 文档。
 
 > **安装前请看 · [语音与游戏操作边界、条款原文及 99 类口令](docs/PLAYER-CONTROL.md)**　2026-12-29 自查
 >
@@ -14,29 +30,19 @@
 >
 > 待机新闻自动读取公开官网网页，无需登录游戏账号。这项读取方式和部分图片的授权仍需核实。请先了解[数据使用与清除](docs/USAGE.md#privacy)及[隐私和支持联系方式](https://message.bilibili.com/#/whisper/mid395248170)。[English · controls & limitations](docs/PLAYER-CONTROL.md#english)
 
-**[下载 Windows x64](https://github.com/Tom-2023/Star-Latitude/releases/latest)**　·　**[国内下载](https://cnb.cool/star-latitude/app/-/releases/latest)**　·　[星纬展示站](https://tom-2023.github.io/Star-Latitude/)　·　[安装与回退](docs/UPDATES.md)　·　[更新记录](CHANGELOG.md)　·　[English](#english)
-
-[![星纬 0.6 × 星际公民　今晚，谁陪你飞？点击播放宣传片](docs/showcase-06/media/trailer.webp)](https://www.bilibili.com/video/BV1Ba2WzaEKG/)
-
-**[宣传片　02:29](https://www.bilibili.com/video/BV1Ba2WzaEKG/)**　·　**[实机演示　01:59](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38)**　·　[18 艘舰船的舰长与驾驶员导览](docs/pilot-06-video.md)
-
-> **0.7.0 元旦版**　元旦快乐！首次连接后选择极简或标准。打开「屏幕与仪表 → 主屏飞行 HUD」，或在游戏中长按 F10 约 0.8 秒调整布局。用手机或副屏实调时可以看到主屏内容，请先收起私人窗口。[查看变更记录](CHANGELOG.md)。下载按钮始终指向当前已公开版本。
->
-> 主屏显示游戏回传的量子充能进度，量子泡随船型调整。「充能舰首光弧」默认关闭，开启后只在充能时显示。主屏、手机和副屏共用量子读数。默认显示剩余航程 %，也可选剩余时间或剩余量子燃料。
-> 在「仪表布局」选择「新版战斗模式」或「旧版战斗模式」。手机和副屏默认沿用旧版，整套布局预设会保存此选择。
-> 在「主屏机甲 HUD」调整上机和离机效果。「接入速度」和「离机速度」可分别选舒缓、标准或快速，默认舒缓。离机后默认等 3 秒恢复其他主屏内容，可调为 0 至 30 秒。
-
-> **0.6.2 更新修复**　旧版可直接更新。若 0.6.0 或 0.6.1 提示需要独立解压目录，请从托盘退出星纬，将发布页的 `Star-Latitude-Upgrade-Helper.exe` 放到安装目录外运行，选中旧版 `Star Latitude.exe`，确认处理后再打开原版更新。也可直接解压完整包到全新的空目录。[查看升级步骤](docs/UPDATES.md)
+> **0.6.2 更新修复**　旧版可直接更新。若 0.6.0 或 0.6.1 提示需要独立解压目录，请从托盘退出星纬，将 [0.6.2 发布页](https://github.com/Tom-2023/Star-Latitude/releases/tag/v0.6.2)的 `Star-Latitude-Upgrade-Helper.exe` 放到安装目录外运行，选中旧版 `Star Latitude.exe`，确认处理后再打开原版更新。也可直接解压完整包到全新的空目录。[查看升级步骤](docs/UPDATES.md)
 
 > **从 0.6.0 或更早版本升级**　伊森可重新确认或取消本地增强。使用妙联宝插件时，请从「实体控制台」导入本版 `.sdPlugin` 更新到 1.0.9，退出并重启妙联宝，用原键重新配对。原有布局可以保留。还改了报告文字、玻璃主题间距、D 款字卡、锐伦与缇律全息模型和混元四层舱图。
 
 ## 从出发到返航
 
-| 进港听空管和站务交接 | 登舰看舱内设施 | 货运按站点排箱 |
+| 新版战斗模式 | 充能舰首光弧 | 量子泡与舰体 |
 | :--- | :--- | :--- |
-| [![炽天使空间站进港](docs/showcase-06/media/hero.webp)](docs/showcase-06/media/hero.webp) | [![400i 舰船导览](docs/showcase-06/media/ship.webp)](docs/showcase-06/media/ship.webp) | [![任务与配载舱图](docs/showcase-06/media/cargo.webp)](docs/showcase-06/media/cargo.webp) |
-| **查矿物与商店** | **设实体按键** | **分享飞行报告** |
-| [![矿物与商店查询](docs/showcase-06/media/market.webp)](docs/showcase-06/media/market.webp) | [![妙联宝按键预设](docs/showcase-06/media/deck.webp)](docs/showcase-06/media/deck.webp) | [![飞行报告](docs/showcase-06/media/report.webp)](docs/showcase-06/media/report.webp) |
+| [![新版战斗模式](https://tom-2023.github.io/Star-Latitude/media/battle07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/battle07zh.webp) | [![充能舰首光弧](https://tom-2023.github.io/Star-Latitude/media/arc07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/arc07zh.webp) | [![量子泡与舰体](https://tom-2023.github.io/Star-Latitude/media/jump07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/jump07zh.webp) |
+| **机甲 · 玻璃** | **机甲 · 蚀刻** | **机甲 · 晶格** |
+| [![机甲 · 玻璃](https://tom-2023.github.io/Star-Latitude/media/glass07.webp)](https://tom-2023.github.io/Star-Latitude/media/glass07.webp) | [![机甲 · 蚀刻](https://tom-2023.github.io/Star-Latitude/media/etched07.webp)](https://tom-2023.github.io/Star-Latitude/media/etched07.webp) | [![机甲 · 晶格](https://tom-2023.github.io/Star-Latitude/media/lattice07.webp)](https://tom-2023.github.io/Star-Latitude/media/lattice07.webp) |
+| **步行换乘** | **剩余时间** | **主屏飞行 HUD** |
+| [![步行换乘](https://tom-2023.github.io/Star-Latitude/media/ride07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/ride07zh.webp) | [![剩余时间](https://tom-2023.github.io/Star-Latitude/media/read07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/read07zh.webp) | [![主屏飞行 HUD](https://tom-2023.github.io/Star-Latitude/media/hud07zh.webp)](https://tom-2023.github.io/Star-Latitude/media/hud07zh.webp) |
 
 点图放大。截图采用演示数据。更多画面可在[展示站](https://tom-2023.github.io/Star-Latitude/)查看。
 
@@ -56,7 +62,7 @@
 
 **Windows x64**　安装和保留旧版建议预留 **4 GiB 磁盘**。开游戏后再看可用内存，单屏可先按 **4 GiB** 留量，多屏建议 **6 GiB**。这是给游戏波动、系统和星纬共同留的余量。内存紧张可先开「设置 → 显示校准 → 轻量模式」，只连接实际使用的屏幕。
 
-测试机为 Ryzen 9 9950X3D、RTX 5090、128 GB 内存、三星 990 PRO。关闭游戏，五种画面各测两轮，手机也由电脑模拟绘制。下面是整机占用均值，不能据此推算游戏掉帧。
+下表为 0.6 系列的历史测试。测试机为 Ryzen 9 9950X3D、RTX 5090、128 GB 内存、三星 990 PRO。关闭游戏，五种画面各测两轮，手机也由电脑模拟绘制。下面是整机占用均值，不能据此推算游戏掉帧。
 
 | 画面 · 默认 → 轻量 | 全机 CPU | GPU 忙碌 | 工作集 MiB | 独占显存 MiB |
 |---|---:|---:|---:|---:|
@@ -72,15 +78,12 @@
 | --- | --- |
 | 安卓手机、平板 | 建议 Android 12 及以上、6 GB 内存，更新系统 WebView。最低 API 26。可直接传输电脑完整包里的安卓 APK，也可在「使用教程 → 安卓」扫码下载。配套接收器为 0.2.1-beta.16。 |
 | iPhone、iPad | 建议 iPhone 12、iPad mini 6 同级或更新设备，iOS 或 iPadOS 17 以上，用 Safari 扫码。iPhone 有真机配对记录，iPad mini 7 的 1133 × 744 横屏和竖屏做过模拟布局检查。听告警先在仪表上点「启用告警声音」，可通过 Safari「分享 → 添加到主屏幕」创建图标。普通网页请用电脑麦，网页收音须另配受信 HTTPS 并主动授权，主屏流程仍待真机复核。 |
-| 鸿蒙 6 / 7 | **推荐**在华为应用市场搜索「星纬仪表盘」并安装。选「手机仪表盘」或「作为副屏」，点「扫码配对」扫电脑上的码。**免安装**可用系统相机扫同一个码，在系统浏览器里连接，语音使用电脑麦克风。两端连同一局域网，选择相同用途。|
+| 纯血鸿蒙 6.0 / 7.0 | **推荐**在华为应用市场搜索「星纬仪表盘」并安装。选「手机仪表盘」或「作为副屏」，点「扫码配对」扫电脑上的码。**免安装**可用系统相机扫同一个码，在系统浏览器里连接，语音使用电脑麦克风。两端连同一局域网，选择相同用途。|
 | 另一台电脑 | 闲置 Windows 或 Mac 可用浏览器打开「副屏布局」的配对地址。电脑和接收设备须在同一可信局域网。 |
 
 已用模拟窗口核过 16∶9、约 19.5∶9 的手机、4∶3 和 16∶10 平板、接近方形的折叠屏以及 2560 × 1080 宽屏。机型举例用于选设备，模拟布局仅检查显示，不能保证每台真机都达到相同帧率。
 
-
-> **想用我之前实飞、第一支宣传片里主要展示的那一版，直接下 0.4.6。** 这是目前我自己用下来最稳的一版。新版要是用着不顺手，先换回这版就行。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
-
-**[GitHub 最新版](https://github.com/Tom-2023/Star-Latitude/releases/latest)　·　[国内镜像最新版](https://cnb.cool/star-latitude/app/-/releases/latest)　·　[新版功能演示](https://www.bilibili.com/video/BV1AjS7zFEst/)　·　[新版 QV 简报](https://www.bilibili.com/video/BV1AjS7zFEst/?p=13)　·　[看仪表与功能](#界面预览)　·　[按船名找启动动画](docs/STARTUP.md)**
+> **往期实飞版 0.4.6**　如需回看第一支宣传片中的版本，请另解压到独立目录。 [国内下载 0.4.6](https://cnb.cool/star-latitude/app/-/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip) · [GitHub 下载 0.4.6](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.6/Star-Latitude-0.4.6-win-x64.zip)
 
 在电脑上查看飞行简报，让手机或平板承担触控和独立信息显示。可以只用一台手机，也可以用两台移动设备分别显示仪表与副屏。软件由玩家开发，未获游戏官方背书。软件可离线查看舰船资料，实际仪表读数来自游戏开放的遥测接口。
 
@@ -88,11 +91,7 @@
 >
 > 该限制仅适用于许可索引第 5 项列出的星纬原创内容，包括独立编写的安卓客户端、审阅页、图标生成器、独立构建工具和原创文档。个人为自己的用途选用工具，适用许可第 2(c) 条。
 
-| RSI 北极星 · 分区上电 | 德雷克海盗船 · 扫描启动 |
-| :---: | :---: |
-| [![RSI 北极星 · 分区上电](docs/showcase/polaris.webp)](docs/showcase/polaris.webp) | [![德雷克海盗船 · 扫描启动](docs/showcase/corsair.webp)](docs/showcase/corsair.webp) |
-
-[查看全部 308 段启动动画](docs/STARTUP.md)　·　256 个舰船条目和 52 个地面载具条目，含同系列变体。以上为演示数据。
+[查看全部 308 段启动动画](docs/STARTUP.md)　·　256 个舰船条目和 52 个地面载具条目，含同系列变体。[按船名找启动动画](docs/STARTUP.md)
 
 ## 安装前请先看
 
@@ -139,7 +138,7 @@
 
 **起落架到底放没放？**　看键上的「收起」「收放中」「放下」就行。没回传时标「未知」。有分区数据时，护盾键会按对应方向画出余量。N4 Pro 在「旋钮模式」把「星纬旋钮」拖到触摸条第三格。旋转和按下都留空，默认看加力余量，也可在「本页第三格」改回「护盾和船体」。已有旋钮功能继续保留，告警优先。
 
-**量子路上想听歌**　选好本机文件就启用。歌只在游戏电脑上放，不上传。音乐音量单独调，淡入、淡出可以分别关闭或选 1、2、3 秒。临近抵达时音乐会给退出提示让路。就算告警发到手机上，电脑也会在导弹、近地等提醒时把音乐压低，量子退出提示和紧急撤离警报响起时停播。点「移除」只取消关联。用法留到后续预告里再细讲。
+**量子路上想听歌**　选好本机文件就启用。歌只在游戏电脑上放，不上传。音乐音量单独调，淡入、淡出可以分别关闭或选 1、2、3 秒。临近抵达时音乐会给退出提示让路。就算告警发到手机上，电脑也会在导弹、近地等提醒时把音乐压低，量子退出提示和紧急撤离警报响起时停播。点「移除」只取消关联。
 
 **想换中文报警声**　感谢 [PinkNekoPunch](https://space.bilibili.com/28030578) 提供 11 条中文战机报警声音。在「音频设置」点对应音效旁的「＋」逐项选择，原音也保留。
 
@@ -165,47 +164,21 @@
 
 点击图片可看原图。请在支付应用内核对收款方与金额。电脑端首页右上角也可以打开「为星纬充电」。
 
-## 0.5.0 动态预览
+## 往期视频与导览
 
-以下是旧版演示，最新影片见 [0.6 视频目录](docs/pilot-06-video.md)。
-
-[![星纬 0.5.0 多屏驾驶舱](docs/showcase/pilot-05/star-latitude.jpg)](https://www.bilibili.com/video/BV1AjS7zFEst/)
+[0.6 舰船视频目录](docs/pilot-06-video.md)　·　[0.5.0 多屏驾驶舱](https://www.bilibili.com/video/BV1AjS7zFEst/)
 
 [按船名选舰长和驾驶员导览](docs/pilot-05-video.md#舰船逐层导览)　·　[北极星](https://www.bilibili.com/video/BV1AjS7zFEst/?p=6)　·　[890 Jump](https://www.bilibili.com/video/BV1AjS7zFEst/?p=8)　·　[银河](https://www.bilibili.com/video/BV1AjS7zFEst/?p=10)　·　[舰载语音](https://www.bilibili.com/video/BV1AjS7zFEst/?p=12)
 
-手机看飞行读数，副屏看航线，双手留在驾驶杆上也能叫伊森帮忙。下面都是从星纬界面和任务简报截取的动态预览。点图放大，读数和行程采用演示数据，外设为布局模拟。
-
-### 出发前　先把路线看一遍
-
-| 围攻奥里森 · 穿梭艇与各平台 | 玛瑙设施 · 随合约切换讲解 |
-| :--: | :--: |
-| [![奥里森](docs/showcase/pilot-05/orison.webp)](docs/showcase/pilot-05/orison.webp) | [![玛瑙设施](docs/showcase/pilot-05/onyx.webp)](docs/showcase/pilot-05/onyx.webp) |
-| **哈索尔 · 激光校准** | **战术打击群 · QV 提取站新版** |
-| [![哈索尔](docs/showcase/pilot-05/hathor.webp)](docs/showcase/pilot-05/hathor.webp) | [![QV](docs/showcase/pilot-05/qv.webp)](docs/showcase/pilot-05/qv.webp) |
-| **尼克斯一 · 米拉带你看海** | **银河 · 舰长与驾驶员全舰导览** |
-| [![尼克斯一](docs/showcase/pilot-05/nyx.webp)](docs/showcase/pilot-05/nyx.webp) | [![银河](docs/showcase/pilot-05/galaxy.webp)](docs/showcase/pilot-05/galaxy.webp) |
-
 任务简报默认在副屏播放。首次读到匹配的跟踪合约后，约第 45 至 60 秒寻找播放时机。没赶上就跳过。打开当前合约就能手动播，有玛瑙支线时按合约选片。同一块屏在这段计时里提前点过，就不会再自动播一遍。尼克斯一由抵达触发。舰船导览只在副屏播放，主电源开启至少三秒且入场动画结束后才开始。任务简报、船内布局和部分武器参数是示意，不能当成实时情报。部分英文语音采用 AI 合成。
-
-### 飞行中　要看的放到手边
-
-| 德拉玛 · 旋转星体与列夫斯基 | 十八区 · 武器与配件查询 |
-| :--: | :--: |
-| [![三维星图](docs/showcase/pilot-05/map.webp)](docs/showcase/pilot-05/map.webp) | [![十八区](docs/showcase/pilot-05/area18.webp)](docs/showcase/pilot-05/area18.webp) |
-| **伊森 · 语音操控与回执** | **妙联宝与 Stream Deck · 自定义按键** |
-| [![语音](docs/showcase/pilot-05/eason.webp)](docs/showcase/pilot-05/eason.webp) | [![控制台](docs/showcase/pilot-05/keypads.webp)](docs/showcase/pilot-05/keypads.webp) |
-| **铁甲 · 逐层看舱室** | **仪表记录 · 双屏同步回放** |
-| [![铁甲](docs/showcase/pilot-05/tour.webp)](docs/showcase/pilot-05/tour.webp) | [![仪表回放](docs/showcase/pilot-05/replay.webp)](docs/showcase/pilot-05/replay.webp) |
 
 [更新说明和使用提醒](docs/0.5.0-beta.zh-CN.md)　·　[查看发布页](https://github.com/Tom-2023/Star-Latitude/releases)　·　[反馈问题](https://github.com/Tom-2023/Star-Latitude/issues)
 
 ## 界面预览
 
-以下为不同版本的客户端和移动仪表演示，点图可以放大。画面中的位置、交易和席位使用演示数据。当前布局请看电脑端 **副屏与动画 → 换船预览 → 分类选看**。
+以上 0.7 截图采用演示数据。可到[展示站](https://tom-2023.github.io/Star-Latitude/#screens)放大查看，或在电脑端打开 **副屏与动画 → 换船预览 → 分类选看**。
 
 ### 战术打击群 · QV 提取站首发版回顾
-
-[![尼克斯战术打击群任务简报，舰队进入 QV 提取站外围](docs/showcase/qv-briefing.webp)](https://www.bilibili.com/video/BV1irSWzKEcB/)
 
 [▶ 战术打击群 · B 站观看](https://www.bilibili.com/video/BV1irSWzKEcB/)　·　[下载客户端简报 MP4](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.4.10/Star-Latitude-QV-Briefing.mp4)
 
@@ -221,67 +194,25 @@
 
 同一组速度、高度与航向，换艘船看看布局怎么变。导弹来袭时，手机可以直接操作热诱弹和噪声场。实机操作需要授权和游戏接口支持。
 
-| 北极星 · 巡航 | 海盗船 · 巡航 |
-| :---: | :---: |
-| [![北极星 · 巡航](docs/showcase/hud-rsi.webp)](docs/showcase/hud-rsi.webp) | [![海盗船 · 巡航](docs/showcase/hud-drak.webp)](docs/showcase/hud-drak.webp) |
-| **起源 400i · 巡航** | **盖塔克锐伦 · 巡航** |
-| [![起源 400i · 巡航](docs/showcase/hud-orig.webp)](docs/showcase/hud-orig.webp) | [![盖塔克锐伦 · 巡航](docs/showcase/hud-gama.webp)](docs/showcase/hud-gama.webp) |
-| **战斗仪表** | **导弹来袭** |
-| [![战斗仪表](docs/showcase/combat.webp)](docs/showcase/combat.webp) | [![导弹来袭](docs/showcase/defense.webp)](docs/showcase/defense.webp) |
-
 ### 多人席位
 
 以北极星为例。席位识别和可用读数取决于舰型及遥测，炮位示意不代表实际有人值守。
-
-| 舰长 · 护盾与炮位 | 炮手 · 火控与武器 |
-| :---: | :---: |
-| [![舰长 · 护盾与炮位](docs/showcase/captain.webp)](docs/showcase/captain.webp) | [![炮手 · 火控与武器](docs/showcase/gunner.webp)](docs/showcase/gunner.webp) |
-| **工程师 · 系统故障** | **鱼雷操控员 · 挂架与弹种** |
-| [![工程师 · 系统故障](docs/showcase/engineer.webp)](docs/showcase/engineer.webp) | [![鱼雷操控员 · 挂架与弹种](docs/showcase/torpedo.webp)](docs/showcase/torpedo.webp) |
 
 ### 星图与地面导航
 
 在星图里切换斯坦顿、派罗、尼克斯，点开站点看地标与商店。商品和价格是历史记录，出发前请在游戏里核实。
 
-| 斯坦顿 · 十字军 | 耶拉 · 六角湾 |
-| :---: | :---: |
-| [![斯坦顿 · 十字军](docs/showcase/Crusader.webp)](docs/showcase/Crusader.webp) | [![耶拉 · 六角湾](docs/showcase/HEX.webp)](docs/showcase/HEX.webp) |
-| **派罗 · 星图** | **尼克斯 · 星图** |
-| [![派罗 · 星图](docs/showcase/pyro.webp)](docs/showcase/pyro.webp) | [![尼克斯 · 星图](docs/showcase/nyx.webp)](docs/showcase/nyx.webp) |
-| **奥里森 · 空港与商店** | **人民服务站 · 步行导航** |
-| [![奥里森 · 空港与商店](docs/showcase/station.webp)](docs/showcase/station.webp) | [![人民服务站 · 步行导航](docs/showcase/walk.webp)](docs/showcase/walk.webp) |
-
 ### 船内导航与作业工具
 
 先看甲板和炮位，再试配装、装箱和多人采矿。装载量与可破碎质量是估算值。点击服务器帧数切换余额，再点 aUEC 打开明细。
-
-| 船内导航 · 甲板布局 | 武备预设 · 双视图 |
-| :---: | :---: |
-| [![船内导航 · 甲板布局](docs/showcase/plan.webp)](docs/showcase/plan.webp) | [![武备预设 · 双视图](docs/showcase/guns.webp)](docs/showcase/guns.webp) |
-| **铁甲突袭 · 货箱混装** | **鼹鼠 · 三矿头协作** |
-| [![铁甲突袭 · 货箱混装](docs/showcase/cargo.webp)](docs/showcase/cargo.webp) | [![鼹鼠 · 三矿头协作](docs/showcase/mine.webp)](docs/showcase/mine.webp) |
-| **aUEC · 收支明细** | **音频设置 · 分项开关与换音** |
-| [![aUEC · 收支明细](docs/showcase/copy.webp)](docs/showcase/copy.webp) | [![音频设置 · 分项开关与换音](docs/showcase/audio.webp)](docs/showcase/audio.webp) |
 
 ### 四种抵达标题
 
 同在炽天使空间站，看四种排版。A 款保留了 [GrakePCH 的原版设计](https://www.bilibili.com/video/BV1mjU7zNEGy/)。地点大字可以关闭，四套提示音也能分别开关。
 
-| A · 原版 | B · 地点大字 |
-| :---: | :---: |
-| [![A · 原版](docs/showcase/original.webp)](docs/showcase/original.webp) | [![B · 地点大字](docs/showcase/cinematic.webp)](docs/showcase/cinematic.webp) |
-| **C · 战术简报** | **D · 危机字卡** |
-| [![C · 战术简报](docs/showcase/military.webp)](docs/showcase/military.webp) | [![D · 危机字卡](docs/showcase/engineering.webp)](docs/showcase/engineering.webp) |
-
 ### 电脑控制台
 
-| 经典 | 战术简报 |
-| :---: | :---: |
-| [![经典](docs/showcase/orbit.webp)](docs/showcase/orbit.webp) | [![战术简报](docs/showcase/briefing.webp)](docs/showcase/briefing.webp) |
-| **液态玻璃 · 雾蓝** | **液态玻璃 · 石墨** |
-| [![液态玻璃 · 雾蓝](docs/showcase/mist.webp)](docs/showcase/mist.webp) | [![液态玻璃 · 石墨](docs/showcase/graphite.webp)](docs/showcase/graphite.webp) |
-
-[再看星球背景的液态玻璃](docs/showcase/planet.webp)　·　[第一次连接游戏和手机](docs/USAGE.md#第一次连接)　·　[安装与回退](docs/UPDATES.md)
+[查看当前界面](https://tom-2023.github.io/Star-Latitude/#screens)　·　[第一次连接游戏和手机](docs/USAGE.md#第一次连接)　·　[安装与回退](docs/UPDATES.md)
 
 ## 不进入游戏也能查看
 
@@ -322,11 +253,11 @@ python tools/assemble.py
 
 需要发布页相同的字体时，请在打包前按下方可选资料步骤恢复 OFL 字体。请保留整个输出目录。单独拿走 EXE 或只使用 `dist/win-unpacked` 会缺少仪表。`MERIDIAN-1.2/launch` 保留上游兼容脚本供测试使用，整合版请走上面的统一入口。
 
-## 安卓与 iOS
+## 安卓、iOS 与鸿蒙
 
 iPhone 和 iPad 用 Safari。安卓建议使用 0.2.1-beta.16。系统相机扫「使用教程 → 安卓」的下载码，装过旧版选「更新」。打开应用后可跳过麦克风授权。要用手机收音，请选「手机仪表盘」，用应用扫一次电脑的普通配对码，在电脑允许触控，再到「语音控制」选择输入并确认。试麦只传电平。iPhone、iPad、浏览器和「作为副屏」布局使用电脑麦克风。仪表连接只用于可信私人网络，请勿向公网转发端口。
 
-[闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。鸿蒙 0.1.8 已上架，最低支持鸿蒙 6.0（API 20），在 Mate 60 Pro 和 Mate 80 Pro 上通过云端自定义测试，平板配对仍待实机验证。通过卓易通运行安卓 APK 的兼容性尚未验证。
+[闲置笔记本、Mac 与鸿蒙接收端](docs/RECEIVERS.md)各有自己的验证范围。Mac 仍在试用。星纬鸿蒙版仅适用于纯血鸿蒙 6.0、7.0。鸿蒙接收端 0.1.8（最低 API 20），在 Mate 60 Pro 和 Mate 80 Pro 上通过云端自定义测试，平板配对仍待实机验证。通过卓易通运行安卓 APK 的兼容性尚未验证。
 
 构建 APK 需要已完成上方桌面依赖与 `build:ui` 步骤、JDK 17 或兼容版本、Android SDK Platform 36、Build Tools 36.0.0 及 [ZXing core 3.5.3](https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/)。将 `JAVA_HOME`、`ANDROID_HOME`、`ZXING_CORE` 分别指向 JDK 根目录、SDK 根目录和原始 JAR 文件。若目录布局不同，使用 `ANDROID_TOOLS` 与 `ANDROID_JAR` 覆盖工具目录和平台文件。
 
@@ -365,9 +296,34 @@ node tools/test-station-index.cjs
 
 ## English
 
-> **[Read before use · Player control, sources and known issues](docs/PLAYER-CONTROL.md#english)** · Reviewed 29 December 2026. This independent project is neither endorsed nor supported by RSI or CIG. Leave Game Telemetry Actions off for read-only use. Website news retrieval and some artwork remain under review.
+Star Latitude is a free, unofficial Star Citizen companion for Windows. Use your phone as a dashboard, keep a route on a second display and see flight data over the game.
 
-Star Latitude is a free, unofficial Star Citizen companion for Windows. It adds a phone dashboard, a second display and overlays for the game. [Watch the new demo](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38) or see [test coverage and limits](docs/NOTE-06.md#english). Check [Releases](https://github.com/Tom-2023/Star-Latitude/releases/latest) for the version currently available.
+**[Download Windows x64 · 0.7.0](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.7.0/Star-Latitude-0.7.0-win-x64.zip)** · [SHA-256](https://github.com/Tom-2023/Star-Latitude/releases/download/v0.7.0/Star-Latitude-0.7.0-win-x64.zip.sha256) · [CNB mirror](https://cnb.cool/star-latitude/app/-/releases/latest) · [English website](https://tom-2023.github.io/Star-Latitude/en.html)
+
+> The native HarmonyOS edition of Star Latitude is now available for HarmonyOS 6.0 and 7.0 only. Search HUAWEI AppGallery for **星纬仪表盘** to install it. If your phone runs an older version and supports Android apps, select **Supports APK · Download QR** in Star Latitude on your PC, then select **Create APK QR**. Scan the code with your phone to download and install the app. After installation, scan the separate pairing code.
+
+**[Watch the 0.7 New Year special · 01:29](https://www.bilibili.com/video/BV1vp24zNEGZ/)** · [0.6 trailer](https://www.bilibili.com/video/BV1Ba2WzaEKG/) · [0.6 demo](https://www.bilibili.com/video/BV1Ba2WzaEKG/?p=38) · [0.5 cockpit tour](https://www.bilibili.com/video/BV1AjS7zFEst/)
+
+**0.7.0 · 2027 Happy New Year!** Choose Minimal or Standard after pairing. Hold F10 for about 0.8 seconds to edit the main HUD. Hide private windows before you start a live preview.
+
+- **Combat.** Phones and second displays keep Classic combat mode by default. Choose New combat mode in Instrument layout to see shield faces around the ship. Layout presets remember your choice. Tap the Railen armor plates to retract them in the preview, then tap again to extend them. CIG has not enabled in-game control.
+- **Quantum travel.** The HUD shows the charge reported by the game. The quantum bubble adjusts to your ship. It replaces the three previous effects. The optional bow arc appears only while charging and is off by default. Choose distance remaining (%), time remaining or quantum fuel remaining across the main display, phone and second display.
+- **Mech HUD.** Choose Glass, Etched or Lattice. Set Entry speed and Exit speed independently to Relaxed, Standard or Fast. Both default to Relaxed. Other main overlays hide on entry and return 3 seconds after exit by default. You can set the delay from 0 to 30 seconds.
+- **On foot.** In supported cities, check the line, direction, boarding stop, next stop and where to get off. Follow the directions to the elevator. Vital signs come from the game.
+
+| New combat mode | Bow arc while charging | Ship-specific quantum bubble |
+| :--- | :--- | :--- |
+| [![New combat mode](https://tom-2023.github.io/Star-Latitude/media/battle07en.webp)](https://tom-2023.github.io/Star-Latitude/media/battle07en.webp) | [![Bow arc while charging](https://tom-2023.github.io/Star-Latitude/media/arc07en.webp)](https://tom-2023.github.io/Star-Latitude/media/arc07en.webp) | [![Ship-specific quantum bubble](https://tom-2023.github.io/Star-Latitude/media/jump07en.webp)](https://tom-2023.github.io/Star-Latitude/media/jump07en.webp) |
+| **Mech · Glass** | **Mech · Etched** | **Mech · Lattice** |
+| [![Mech · Glass](https://tom-2023.github.io/Star-Latitude/media/glass07en.webp)](https://tom-2023.github.io/Star-Latitude/media/glass07en.webp) | [![Mech · Etched](https://tom-2023.github.io/Star-Latitude/media/etched07.webp)](https://tom-2023.github.io/Star-Latitude/media/etched07.webp) | [![Mech · Lattice](https://tom-2023.github.io/Star-Latitude/media/lattice07.webp)](https://tom-2023.github.io/Star-Latitude/media/lattice07.webp) |
+| **Transit directions** | **Time remaining** | **Main display HUD** |
+| [![Transit directions](https://tom-2023.github.io/Star-Latitude/media/ride07en.webp)](https://tom-2023.github.io/Star-Latitude/media/ride07en.webp) | [![Time remaining](https://tom-2023.github.io/Star-Latitude/media/read07en.webp)](https://tom-2023.github.io/Star-Latitude/media/read07en.webp) | [![Main display HUD](https://tom-2023.github.io/Star-Latitude/media/hud07en.webp)](https://tom-2023.github.io/Star-Latitude/media/hud07en.webp) |
+
+Screens show demo data. Select an image to enlarge it.
+
+**Upgrading from 0.6.2?** Use **Check for updates** on the PC and confirm the update to 0.7.0. For a new install, download the Windows ZIP. The GitHub source archives contain 0.6.2 source and 0.7.0 documentation for developers.
+
+> **[Read before use · Player control, sources and known issues](docs/PLAYER-CONTROL.md#english)** · Reviewed 29 December 2026. This independent project is neither endorsed nor supported by RSI or CIG. Leave Game Telemetry Actions off for read-only use. Website news retrieval and some artwork remain under review.
 
 **Get started.** For a new install, verify the Windows ZIP against the published SHA-256 and extract it into a short, writable path. Run `Star Latitude.exe`. See the [upgrade guide](docs/UPDATES.md#english) for rollback, profile snapshots and changes to Centaurus presets. On stable versions 0.4.5 through 0.6.2, back up both profiles, exit the game and select the version button → Check now → Update and restart. If you used a preview, keep it in a separate folder. The stable build uses your stable profile. The Windows client can try CNB and GH-Proxy if the main download fails. You can disable automatic switching.
 
@@ -381,19 +337,11 @@ Supported ships have separate pilot and captain tours on the secondary display. 
 
 The gunner panel shows only reported shield faces or a total. On an Idris, the twin S5 M7A preset is a comparison while weapon data is missing. Manual fits do not change the game loadout. On supported keypads, the gear key shows UP, MOVING, DOWN or UNKNOWN. N4 Pro strip slot 3 defaults to boost reserve when both dial actions are blank. To switch back, select Hull and shields.
 
-Quantum music is optional. In Settings → Audio settings → Quantum music, choose a local audio file. No music is bundled or uploaded. Fade in and fade out can each be disabled or set to 1, 2 or 3 seconds. Even when alerts play on a phone, the PC lowers music for warnings such as incoming missiles and stops it for quantum exit or evacuation cues. A future preview will cover this feature.
+Quantum music is optional. In Settings → Audio settings → Quantum music, choose a local audio file. No music is bundled or uploaded. Fade in and fade out can each be disabled or set to 1, 2 or 3 seconds. Even when alerts play on a phone, the PC lowers music for warnings such as incoming missiles and stops it for quantum exit or evacuation cues.
 
-Transfer the Android APK from the full PC package or scan the Android setup QR. On HarmonyOS 6 or 7, we recommend searching HUAWEI AppGallery for **星纬仪表盘**. Install it, choose the same role as on your PC, and tap **Scan to pair**. To skip installation, scan the same code with the system camera and open it in the system browser. Keep both devices on the same local network. The browser uses your PC microphone. Native 0.1.8 passed a cloud test on two phones. Tablet pairing still needs device testing.
+After installing the HarmonyOS app, choose the same role as on your PC, and tap **Scan to pair**. To skip installation, scan the same code with the system camera and open it in the system browser. Keep both devices on the same local network. The browser uses your PC microphone. Native 0.1.8 passed a cloud test on two phones. Tablet pairing still needs device testing.
 
 Built-in audio is on by default. Voice control and wake-word listening are off. On Android beta.16 you can skip mic access. Select Remember this device on the PC for display reconnection. Scan again to use the phone microphone after an app restart. To use it later, scan the regular phone dashboard pairing code in the app, allow touch on the PC and grant mic access on the phone. Choose the phone in **Eason** and confirm before listening. Tests send levels only. In the HarmonyOS app, choose microphone access before scanning in phone dashboard mode. Browsers, iPhone, iPad and display-only clients use the PC microphone.
-
-**0.7.0 · 2027 Happy New Year!** Choose Minimal or Standard after pairing. Hold F10 for about 0.8 seconds to edit the main HUD. Hide private windows before starting a live preview. The download links point to the latest public build.
-
-The main display shows the quantum drive’s reported charge. The quantum bubble fits each ship. The optional bow arc appears only while charging and is off by default. The main display, phone and second display share the same quantum readout. Distance remaining (%) is the default. You can switch to time remaining or quantum fuel remaining.
-
-In Instrument layout, choose New combat mode or Classic combat mode for phones and second displays. Classic is the default. Full layout presets include this choice.
-
-Under **Main display mech HUD**, choose entry and exit effects. Choose Relaxed, Standard or Fast for Entry speed and Exit speed separately. Both default to Relaxed. Other overlays return 3 seconds after exit by default. The delay is adjustable from 0 to 30 seconds.
 
 **0.6.2 · Eason wake files and updates.** If you already had always-on wake enabled, open Eason and review the local enhancement option. Select it and confirm to download missing components. Clear the checkbox to use Windows speech recognition without a download. If the download fails, you can retry. If 0.6.0 or 0.6.1 reports an unexpected installation folder, quit from the tray. Run the upgrade helper outside that folder, choose the old Star Latitude.exe, and update before downloading wake components again.
 
